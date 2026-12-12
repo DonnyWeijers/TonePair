@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ToneMatch · voor Kemper Profiler Stage</title>
+<title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -136,7 +136,11 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 .bar{-webkit-backdrop-filter:blur(12px)}
 /* Geen Web MIDI (iPhone/iPad): alleen de uitleg tonen, de rest van de MIDI-kaarten verbergen */
 .bar .status:empty{display:none}
-.nomidi #sendBtn,.nomidi #pillMidi,.nomidi #rigPill,.nomidi .side>.card:nth-child(2),.nomidi .side>.card:first-child>:not(.eyebrow):not(h2):not(#midiStatus){display:none}
+.nomidi #sendBtn,.nomidi #pillMidi,.nomidi #rigPill,.nomidi .side>.card:nth-child(2),.nomidi .side>.card:first-child>:not(.eyebrow):not(h2):not(.devrow):not(#midiStatus):not(#fxStatus){display:none}
+/* Apparaat: Kemper (MIDI) of FX100 (Bluetooth) */
+.devrow{display:block;margin:2px 0 14px}
+span.fx-only,span.k-only{display:inline}
+.dev-kemper .fx-only,.dev-kemper #fxStatus,.dev-fx100 .k-only,.dev-fx100 #midiStatus{display:none!important}
 @media (max-width:1050px){.nomidi .side{order:1}}
 </style>
 </head>
@@ -146,9 +150,9 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div><b>ToneMatch</b><small>voor Kemper Profiler Stage</small></div>
+  <div><b>ToneMatch</b><small id="brandSub">voor Kemper Profiler Stage</small></div>
  </div>
- <span class="pill" id="pillMidi"><i class="led" id="ledMidi"></i>MIDI</span>
+ <span class="pill" id="pillMidi"><i class="led" id="ledMidi"></i><span id="pillMidiT">MIDI</span></span>
  <span class="pill"><i class="led" id="ledAudio"></i>Audio</span>
  <span class="pill" id="rigPill"><i class="led" id="ledRig"></i><span id="rigPillT">Geen rig gekozen</span></span>
 </header>
@@ -159,7 +163,7 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 <section class="card hero">
  <p class="eyebrow">Toon zoeken</p>
  <h1>Speel elk nummer met <em>de juiste toon</em>.</h1>
- <p class="sub">Plak een Spotify-link. ToneMatch zoekt artiest en genre op, stelt een toon voor op basis van je gitaar en stuurt die rechtstreeks naar je Stage.</p>
+ <p class="sub">Plak een Spotify-link. ToneMatch zoekt artiest en genre op, stelt een toon voor op basis van je gitaar en stuurt die rechtstreeks naar je Kemper Profiler Stage of Line 6 AMPLIFi FX100.</p>
  <div class="search">
   <input id="url" type="url" placeholder="https://open.spotify.com/track/…" aria-label="Spotify-link">
   <button id="goBtn">Zoek toon</button>
@@ -171,7 +175,7 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 
 <div class="empty" id="emptyState">
  <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#323741" stroke-width="4" stroke-dasharray="4 6"/><circle cx="32" cy="32" r="14" fill="#1b1e23" stroke="#f2a93b" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="21" stroke="#f2a93b" stroke-width="2.5" stroke-linecap="round"/></svg>
- <ol><li><b>Verbind</b> je Stage via USB (paneel Verbinding)</li><li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen en stuur naar je rig</li></ol>
+ <ol><li><b>Verbind</b> je <span class="k-only">Stage via USB</span><span class="fx-only">FX100 via Bluetooth</span> (paneel Verbinding)</li><li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen en stuur naar je rig</li></ol>
 </div>
 
 <section class="card" id="result" hidden>
@@ -209,7 +213,7 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 <section class="card">
  <p class="eyebrow">Toonanalyse</p>
  <h2>Luister mee via USB-audio</h2>
- <p class="sub">Speel, neem een momentopname, draai aan een knop en neem er nog een. Zo zie je precies wat er in laag, mid en hoog verandert. Vereist Profiler OS 9 of nieuwer.</p>
+ <p class="sub">Speel, neem een momentopname, draai aan een knop en neem er nog een. Zo zie je precies wat er in laag, mid en hoog verandert. <span class="k-only">Vereist Profiler OS 9 of nieuwer.</span><span class="fx-only">Sluit de FX100 met een USB-kabel aan op de computer.</span></p>
  <div class="row" style="margin-top:16px;align-items:flex-end">
   <button id="audBtn">Audio openen</button>
   <label style="flex:1;min-width:200px">Ingang<select id="audSel"><option value="">eerst openen</option></select></label>
@@ -227,6 +231,8 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 <section class="card">
  <p class="eyebrow">Stap 1</p>
  <h2>Verbinding</h2>
+ <label class="devrow">Apparaat<select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option></select></label>
+ <div class="k-only">
  <div class="row"><button id="midiBtn" style="flex:1">Verbind MIDI</button><button class="alt" id="testBtn">Diagnose</button></div>
  <div class="grid2" style="margin-top:12px">
   <label>Uitgang<select id="outSel"></select></label>
@@ -234,12 +240,20 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
   <label>Kanaal<input id="ch" type="number" min="1" max="16" value="1"></label>
   <label>Protocol<select id="proto"><option value="nrpn">NRPN</option><option value="sysex">SysEx</option></select></label>
  </div>
+ </div>
+ <div class="fx-only">
+  <div class="row"><button id="fxBtn" style="flex:1">Verbind via Bluetooth</button><button class="alt" id="fxReadBtn" disabled>Lees toon</button></div>
+  <p class="note">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
+ </div>
  <div class="status" id="midiStatus">Nog niet verbonden. Gebruik Chrome of Edge.</div>
- <details id="diagBox"><summary>Diagnose-resultaat</summary><pre id="diag" style="max-height:none;white-space:pre-wrap">Klik op "Diagnose".</pre></details>
- <details><summary>MIDI-monitor</summary><pre id="mon">–</pre></details>
+ <div class="status" id="fxStatus">Nog niet verbonden.</div>
+ <p class="note fx-only" id="fxInfo"></p>
+ <details class="k-only" id="diagBox"><summary>Diagnose-resultaat</summary><pre id="diag" style="max-height:none;white-space:pre-wrap">Klik op "Diagnose".</pre></details>
+ <details class="k-only"><summary>MIDI-monitor</summary><pre id="mon">–</pre></details>
+ <details class="fx-only"><summary>Bluetooth-log</summary><pre id="fxLog" style="max-height:260px;white-space:pre-wrap">–</pre></details>
 </section>
 
-<section class="card">
+<section class="card k-only">
  <p class="eyebrow">Stap 2</p>
  <h2>Rig kiezen</h2>
  <label>Rig om te bewerken<select id="rigSel"></select></label>
@@ -258,7 +272,7 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 </section>
 </aside>
 </div>
-<p class="foot">ToneMatch is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH of Spotify.</p>
+<p class="foot">ToneMatch is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</p>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -341,7 +355,7 @@ let base=null,baseSaved=false;
 const gtrNote=()=>{const g=GTR[$('gtr').value],c=$('cat').value;$('gtrNote').innerHTML='<span><b>'+g.n+':</b> '+(g.pick[c]||'')+' '+g.note+'</span>';syncChips()};
 $('gtr').innerHTML=Object.entries(GTR).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
 $('gtr').value=store.get('gtr','lp');
-$('live').onchange=()=>{if($('live').checked&&!armed){$('scanSt').textContent='Live sturen werkt pas nadat je "Laad gekozen rig" of "Stuur naar gekozen rig" hebt gebruikt.';$('scanSt').className='status err'}};
+$('live').onchange=()=>{if(DEV!=='fx100'&&$('live').checked&&!armed){$('scanSt').textContent='Live sturen werkt pas nadat je "Laad gekozen rig" of "Stuur naar gekozen rig" hebt gebruikt.';$('scanSt').className='status err'}};
 $('gtr').onchange=()=>{store.set('gtr',$('gtr').value);if(cur&&!$('result').hidden)show(analyse(cur));else gtrNote()};
 const setOn=c=>{for(const g in G)on[g]=!!(REC[c]?.on||[]).includes(g)};
 
@@ -358,12 +372,7 @@ $('midiBtn').onclick=async()=>{
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const NOMIDI=IOS?'Op iPhone en iPad kan geen enkele browser MIDI sturen: Safari heeft geen Web MIDI, en elke browser op iOS gebruikt Safari. Zoeken, de voorgestelde toon en de toonanalyse werken wel. Stel de knoppen met de hand in op de Stage, of stuur de toon vanaf een computer met Chrome of Edge.'
  :'Deze browser heeft geen Web MIDI. Stuur de toon vanaf Chrome of Edge op een computer; zoeken en de voorgestelde toon werken hier wel.';
-if(!navigator.requestMIDIAccess){
- document.body.classList.add('nomidi');
- $('midiStatus').textContent=NOMIDI;
- for(const id of ['midiBtn','testBtn','scanBtn','selBtn','sendBtn','live'])$(id).disabled=true;
- // de uitleg staat al in de zoekstatus en de Verbinding-kaart: de vastgezette balk blijft zo één regel (telefoon)
-}
+// zonder Web MIDI (of Web Serial voor de FX100) zet applyDevice() de pagina in de stand "alleen met de hand instellen"
 function fillPorts(){
  const po=$('outSel').value,pi=$('inSel').value; // eerdere keuze bewaren (statechange vuurt ook bij het openen van een poort)
  const o=[...access.outputs.values()],i=[...access.inputs.values()];
@@ -434,23 +443,23 @@ async function sendAll(){
   st.textContent='Verstuurd naar "'+tgt+'". Dit staat nu in het werkgeheugen van de Stage: sla het op de Stage zelf op om het te bewaren.';st.className='status ok';
  }catch(e){st.textContent=e.message;st.className='status err'}
 }
-$('sendBtn').onclick=sendAll;
+$('sendBtn').onclick=()=>DEV==='fx100'?fxSend():sendAll();
 $('selBtn').onclick=async()=>{const st=$('scanSt');try{const n=await prepareTarget();st.textContent='Rig geladen en gecontroleerd: "'+n+'". Er is nog niets overschreven.';st.className='status ok'}catch(e){st.textContent=e.message;st.className='status err'}};
 
 // ---------- UI ----------
 $('cat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 function buildKnobs(){
  const r=REC[$('cat').value]||{};
- $('groups').innerHTML=Object.entries(G).map(([g,d])=>{
+ $('groups').innerHTML=Object.entries(GV()).map(([g,d])=>{
   const sl=d.slot?`<label class="slotl">slot<select data-s="${g}">${(g==='mod'?['MOD','X']:['A','B','C','D','X']).map(x=>`<option${x===(SC[g]||d.slot)?' selected':''}>${x}</option>`).join('')}</select></label>`:'';
   const sw=d.fx?`<label class="pwr" title="Blok aan/uit"><input type="checkbox" data-g="${g}"${on[g]?' checked':''}></label>`:'';
-  const rec=g==='in'?'':(r[g]||'');
+  const rec=g==='in'?'':fxRec(g,r[g]||'');
   return `<div class="grp${!d.fx||on[g]?' live':''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${sl}${sw}</div>${rec?`<p class="rec">${rec}</p>`:''}<div class="knobs">`+
    Object.entries(d.p).map(([k,p])=>`<div class="knob"><div class="dial" data-k="${k}" tabindex="0" role="slider" aria-label="${p[1]}" aria-valuemin="0" aria-valuemax="10"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" tabindex="-1" id="k_${k}" min="0" max="10" step="0.1" value="${vals[k]}"><output id="o_${k}">${(+vals[k]).toFixed(1)}</output><span class="kl">${p[1]}</span></div>`).join('')+'</div></div>'}).join('');
- for(const g in G)for(const k in G[g].p){$('k_'+k).oninput=e=>{vals[k]=+e.target.value;$('o_'+k).textContent=vals[k].toFixed(1);paintKnob(k);
-  if($('live').checked&&armed){try{setParam(pageOf(g),G[g].p[k][0],vals[k])}catch{}}};dflt[k]=vals[k];paintKnob(k)}
+ const GG=GV();for(const g in GG)for(const k in GG[g].p){$('k_'+k).oninput=e=>{vals[k]=+e.target.value;$('o_'+k).textContent=vals[k].toFixed(1);paintKnob(k);
+  if(DEV==='fx100'){if($('live').checked)fxLive(k)}else if($('live').checked&&armed){try{setParam(pageOf(g),G[g].p[k][0],vals[k])}catch{}}};dflt[k]=vals[k];paintKnob(k)}
  $('groups').querySelectorAll('.dial').forEach(wireDial);
- $('groups').querySelectorAll('[data-g]').forEach(c=>c.onchange=()=>{on[c.dataset.g]=c.checked;$('grp_'+c.dataset.g).classList.toggle('live',c.checked);if($('live').checked&&armed){try{setSwitch(pageOf(c.dataset.g),G[c.dataset.g].sw||3,c.checked?1:0)}catch{}}});
+ $('groups').querySelectorAll('[data-g]').forEach(c=>c.onchange=()=>{on[c.dataset.g]=c.checked;$('grp_'+c.dataset.g).classList.toggle('live',c.checked);if(DEV==='fx100'){if($('live').checked)fxLive(c.dataset.g==='dly'?'dly_mix':'rev_mix')}else if($('live').checked&&armed){try{setSwitch(pageOf(c.dataset.g),G[c.dataset.g].sw||3,c.checked?1:0)}catch{}}});
  $('groups').querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{SC[c.dataset.s]=c.value;store.set('slots',SC)});
 }
 // ---------- Rotary-knoppen: slepen (omhoog/omlaag), scrollen, pijltjestoetsen; dubbelklik = terug naar voorstel; Shift = fijn ----------
@@ -509,7 +518,7 @@ async function pick(t){
   tags=((a&&a.tags)||[]).sort((x,y)=>y.count-x.count).slice(0,5).map(x=>x.name).join(', ');
  }catch{}
  cur={song:t.trackName,artist:t.artistName,genre:[t.primaryGenreName,tags].filter(Boolean).join(', ')};
- show(analyse(cur));st.textContent=navigator.requestMIDIAccess?'Klaar. Pas aan waar nodig en stuur naar de Kemper.':'Klaar. Pas aan waar nodig en stel deze waarden met de hand in op de Stage.';st.className='status ok';$('goBtn').disabled=false;
+ show(analyse(cur));st.textContent=readyText();st.className='status ok';$('goBtn').disabled=false;
 }
 function analyse(c){
  const saved=store.get('artists',{})[c.artist.toLowerCase()+'|'+$('gtr').value];
@@ -527,7 +536,7 @@ $('saveBtn').onclick=()=>{
 function show(j){
  base=j.params;baseSaved=!!j.saved;fillVals(base,!baseSaved);
  $('song').textContent=`${j.song||'?'} – ${j.artist||'?'}`;$('desc').textContent=j.description||'';
- $('fx').textContent='Let op: amp-, cab- en effecttype kies je zelf op de Stage (of via de rig). De app stuurt de parameters en aan/uit van die effecten; de tips per blok zeggen welk type of welke range past.';
+ $('fx').textContent=fxNoteText();
  $('cat').value=CATS[j.category]?j.category:'crunch';setOn($('cat').value);buildKnobs();gtrNote();fillRigSel();$('result').hidden=false;
 }
 $('cat').addEventListener('change',()=>{if(!cur||!$('result').hidden===false)return;
@@ -648,7 +657,7 @@ async function openAudio(id){
   stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
   const curId=stream.getAudioTracks()[0].getSettings().deviceId;
-  const k=devs.find(d=>/kemper|profiler/i.test(d.label));
+  const k=devs.find(d=>audRx().test(d.label));
   if(!id&&k&&k.deviceId!==curId)return openAudio(k.deviceId); // automatisch de Kemper kiezen
   $('audSel').innerHTML=devs.map(d=>`<option value="${d.deviceId}">${esc(d.label||'audio-ingang')}</option>`).join('');$('audSel').value=curId;
   actx=actx||new AudioContext();await actx.resume();
@@ -656,8 +665,8 @@ async function openAudio(id){
   if(!an){an=actx.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=.6;fbuf=new Float32Array(an.frequencyBinCount);requestAnimationFrame(frame)}
   src.connect(an); // bewust niet naar de speakers: geen rondzingen
   const lab=devs.find(d=>d.deviceId===curId)?.label||'';
-  st.className='status '+(/kemper|profiler/i.test(lab)?'ok':'err');
-  st.textContent=/kemper|profiler/i.test(lab)?'Luistert naar "'+lab+'". Speel iets en kijk naar het spectrum.':'Luistert naar "'+lab+'". Dit lijkt niet de Kemper: kies de Kemper/Profiler in de lijst (zichtbaar vanaf OS 9, USB-B-kabel).';
+  st.className='status '+(audRx().test(lab)?'ok':'err');
+  st.textContent=audRx().test(lab)?'Luistert naar "'+lab+'". Speel iets en kijk naar het spectrum.':'Luistert naar "'+lab+'". '+(DEV==='fx100'?'Dit lijkt niet de FX100: kies de AMPLIFi FX100 in de lijst (USB-kabel).':'Dit lijkt niet de Kemper: kies de Kemper/Profiler in de lijst (zichtbaar vanaf OS 9, USB-B-kabel).');
   $('snapBtn').disabled=false;
  }catch(e){st.className='status err';st.textContent='Audio-ingang niet te openen: '+e.message+' (sta de microfoon toe via het slotje in de adresbalk)'}
 }
@@ -697,14 +706,318 @@ $('snapBtn').onclick=()=>{
   $('snapNote').textContent=snapB?'Waarden zijn het aandeel van elke band in het totaal (dB), dus onafhankelijk van hoe hard je speelt. Groen = B heeft daar meer energie, oranje = minder. Een volgende opname schuift B naar A.':'Verander nu iets (bijvoorbeeld Treble) en neem een tweede opname om te vergelijken.';
  },3000)};
 
+// ---------- Apparaat: Kemper Profiler Stage (USB-MIDI) of Line 6 AMPLIFi FX100 (Bluetooth) ----------
+let DEV=store.get('device','kemper');if(!['kemper','fx100'].includes(DEV))DEV='kemper';
+const DEVN={kemper:{name:'Kemper Profiler Stage',short:'Stage'},fx100:{name:'Line 6 AMPLIFi FX100',short:'FX100'}};
+const canSend=()=>DEV==='fx100'?!!navigator.serial:!!navigator.requestMIDIAccess;
+function noSendText(){
+ if(DEV!=='fx100')return NOMIDI;
+ return IOS?'Op iPhone en iPad kan geen enkele browser de FX100 bedienen: Safari kan geen Bluetooth-seriële verbinding openen, en elke browser op iOS gebruikt Safari. Zoeken, de voorgestelde toon en de toonanalyse werken wel. Stel de knoppen met de hand in op de FX100, of stuur de toon vanaf een computer met Chrome of Edge.'
+  :'Deze browser kan geen Bluetooth-seriële verbinding openen (Web Serial). Gebruik Chrome of Edge 117 of nieuwer op een computer; zoeken en de voorgestelde toon werken hier wel.';
+}
+// De FX100 kent alleen deze ToneMatch-knoppen (Definition, Clarity, cab-, drive- en modulatieblokken bestaan daar niet)
+const FXKEEP={amp:['gain'],eq:['bass','mid','treble','presence'],dly:['dly_mix'],rev:['rev_mix']};
+const FXT={amp:'Versterker (Amp)',dly:'Delay (FX1-3)',rev:'Reverb (FX4)'};
+const FXG=Object.fromEntries(Object.entries(FXKEEP).map(([g,ks])=>[g,{...G[g],t:FXT[g]||G[g].t,
+ p:Object.fromEntries(ks.map(k=>[k,k==='gain'?[G[g].p[k][0],'Drive',G[g].p[k][2]]:G[g].p[k]]))}]));
+const GV=()=>DEV==='fx100'?FXG:G;
+const fxRec=(g,t)=>DEV==='fx100'&&g==='amp'?t.replace(/^Zoek een /,'Kies op de FX100 een ').replace(/profiel/g,'versterkermodel'):t;
+const fxNoteText=()=>DEV==='fx100'
+ ?'Let op: versterker-, cab- en effectmodel kies je zelf op de FX100. ToneMatch zet Drive, de EQ en de mix en aan/uit van de delay (een delay- of echomodel in FX1-3) en de reverb (FX4) op de live toon, en leest die daarna terug ter controle. Opslaan doe je op de FX100 zelf.'
+ :'Let op: amp-, cab- en effecttype kies je zelf op de Stage (of via de rig). De app stuurt de parameters en aan/uit van die effecten; de tips per blok zeggen welk type of welke range past.';
+const readyText=()=>canSend()?'Klaar. Pas aan waar nodig en stuur naar de '+(DEV==='fx100'?'FX100':'Kemper')+'.'
+ :'Klaar. Pas aan waar nodig en stel deze waarden met de hand in op de '+DEVN[DEV].short+'.';
+const audRx=()=>DEV==='fx100'?/amplifi|fx ?100|line ?6/i:/kemper|profiler/i;
+
+// ---------- Line 6 AMPLIFi FX100: protocol via Bluetooth (Web Serial, SPP) ----------
+// JavaScript-port van het protocol uit Amplifree (https://github.com/zz9pa/Amplifree): Copyright 2026 Amplifree
+// contributors, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0; zie NOTICE.md en LICENSES/Apache-2.0.txt in
+// https://github.com/DonnyWeijers/tonematch). Aangepast: van Kotlin naar JavaScript
+// en beperkt tot verbinden, de live toon lezen en live parameters zetten.
+// Lagen: Bluetooth SPP -> "IAP x"-synchronisatie -> RSMC-frames (CRC-16) -> BSP-kop -> stroom per dienst
+// (editor 0x03ED, bibliotheek 0x03EF) -> opdrachten {id,lengte,argumenten} en antwoorden {type,lengte,data}.
+// Veiligheid: alleen de opdrachten in AF_OK worden verstuurd (lezen + live parameter zetten). Opslaan, presets laden,
+// modellen wisselen en firmware/update-opdrachten bestaan in deze code niet.
+const AF={SPP:'00001101-0000-1000-8000-00805f9b34fb',ED:0x03ED,LIB:0x03EF,SRC_ED:0x2002,SRC_LIB:0x2003,WIN:8,
+ GET_VERSION:1,GET_SYM_SIZE:2,GET_SYM:3,HANDSHAKE:4,LIB_GET_PRESET:0x0B,ED_SET_PARAM:10,ED_DIRTY:0x0F,ED_FBV:0x10,MIN_FW:0x01000400};
+const AF_OK={[AF.ED]:new Set([1,4,10,0x0F,0x10]),[AF.LIB]:new Set([1,2,3,4,0x0B])};
+const afCat=(...a)=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+const afDV=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
+const afLe32=(b,o=0)=>afDV(b).getInt32(o,true);
+const afU32=v=>{const b=new Uint8Array(4);afDV(b).setUint32(0,v>>>0,true);return b};
+const afAscii=s=>new TextEncoder().encode(s);
+const afPad4=p=>p.length%4?afCat(p,new Uint8Array(4-p.length%4)):p;
+const fmtVer=w=>{const p=s=>((w>>>s)&255).toString(16);return p(24)+'.'+p(16)+'.'+p(8)+((w&255)?'.'+p(0):'')};
+async function waitFor(fn,ms){const end=Date.now()+ms;while(!fn()){if(Date.now()>end)return false;await sleep(20)}return true}
+// CRC-16/CCITT-FALSE (RSMC) en CRC-32 (handshake over de hele symbolentabel)
+function afCrc16(b,o=0,n=b.length-o){let c=0xFFFF;for(let i=o;i<o+n;i++){c^=b[i]<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c}
+const AF_T32=(()=>{const t=new Int32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c}return t})();
+function afCrc32(b){let c=-1;for(let i=0;i<b.length;i++)c=AF_T32[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0}
+// RSMC-frame: 55 55 00 seq ack nak len(2) payloadCRC(2) kopCRC(2), dan de payload
+function afRsmc(seq,ack,nak,p=new Uint8Array(0)){const b=new Uint8Array(12+p.length);b[0]=b[1]=0x55;b[3]=seq&255;b[4]=ack&255;b[5]=nak&255;
+ b[6]=p.length&255;b[7]=(p.length>>8)&255;const pc=afCrc16(p);b[8]=pc&255;b[9]=pc>>8;const hc=afCrc16(b,0,12);b[10]=hc&255;b[11]=hc>>8;b.set(p,12);return b}
+class AfRsmcDecoder{
+ constructor(){this.b=new Uint8Array(0);this.bad=0}
+ push(chunk){this.b=afCat(this.b,chunk);const out=[];
+  for(;;){let i=0;while(i+1<this.b.length&&!(this.b[i]===0x55&&this.b[i+1]===0x55))i++;if(i)this.b=this.b.slice(i);
+   if(this.b.length<12)return out;
+   const h=this.b.slice(0,12),given=h[10]|(h[11]<<8);h[10]=h[11]=0;
+   if(afCrc16(h)!==given){this.bad++;this.b=this.b.slice(1);continue}
+   const len=h[6]|(h[7]<<8);if(this.b.length<12+len)return out;
+   const p=this.b.slice(12,12+len);this.b=this.b.slice(12+len);
+   if(len>0&&afCrc16(p)!==(h[8]|(h[9]<<8))){this.bad++;continue} // een lege frame is een hartslag: CRC niet controleren
+   out.push({seq:h[3],ack:h[4],nak:h[5],p})}}
+}
+// BSP-kop: woord0 = type<<28 | flags<<26 | dst ; woord1 = aux<<16 | src (little-endian)
+function afBsp(type,dst,aux,src,flags=2){const b=new Uint8Array(8),d=afDV(b);d.setUint32(0,(((type&15)<<28)|((flags&3)<<26)|(dst&0xFFFF))>>>0,true);d.setUint32(4,(((aux&0xFFFF)<<16)|(src&0xFFFF))>>>0,true);return b}
+function afBspParse(b){if(b.length<8)return null;const d=afDV(b),w0=d.getUint32(0,true),w1=d.getUint32(4,true);return{type:(w0>>>28)&15,flags:(w0>>>26)&3,dst:w0&0xFFFF,src:w1&0xFFFF,aux:(w1>>>16)&0xFFFF}}
+// Eén RSMC-payload kan meerdere BSP-frames bevatten; elk frame is dst+8 bytes, opgevuld tot een veelvoud van 4
+function afSplit(p){const out=[];let o=0;while(o+8<=p.length){const h=afBspParse(p.subarray(o,o+8));if(!h)break;const t=h.dst+8;if(t<8||o+t>p.length)break;out.push(p.slice(o,o+t));o+=(t+3)&~3}return out}
+// Stroom per dienst: teller per segment, venster = 4096 + verbruikte bytes, het venster van de FX100 begint op 512
+class AfStream{
+ constructor(aux){this.aux=aux;this.src=aux===AF.ED?AF.SRC_ED:AF.SRC_LIB;this.reset()}
+ reset(){this.txCtr=1;this.txSent=0;this.peerEdge=512;this.peerMtu=228;this.rxConsumed=0;this.lastRx=-1;this.lastAdv=4096;this.gap=0;this.broken=false;this.connected=false}
+ window(){return(4096+this.rxConsumed)>>>0}
+ maxSeg(){return this.peerMtu-16}
+ credit(){return Math.max(0,this.peerEdge-this.txSent)}
+ connectSeg(){this.reset();const b=new Uint8Array(12),d=afDV(b);d.setUint32(0,(228<<16)>>>0,true);d.setUint32(4,((0x21<<24)|(1<<8))>>>0,true);d.setUint32(8,4096,true);return afCat(afBsp(2,12,this.aux,this.src),b)}
+ grow(w){const delta=((w>>>0)-(this.peerEdge%4294967296)+4294967296)%4294967296;if(delta>=1&&delta<=0x7FFFFFFF)this.peerEdge+=delta}
+ onFrame(f){const h=afBspParse(f);if(!h)return null;const d=afDV(f);
+  if(h.type===2){if(f.length<20)return null;const w0=d.getUint32(8,true),w1=d.getUint32(12,true),mtu=(w0>>>16)&0xFFFF;
+   this.peerMtu=mtu>=64&&mtu<=1024?mtu:228;this.grow(d.getUint32(16,true));this.lastRx=(w1>>>8)&255;this.gap=0;this.connected=true;return{bytes:null,flags:(w1>>>24)&255}}
+  if(h.type!==1||f.length<16)return null;
+  const w0=d.getUint32(8,true),ctr=(w0>>>8)&255,flags=(w0>>>24)&255;this.grow(d.getUint32(12,true));
+  if(!(this.lastRx<0||ctr===((this.lastRx+1)&255))){const ahead=(ctr-this.lastRx)&255;if(ahead>=2&&ahead<=127&&++this.gap>=3)this.broken=true;return{bytes:null,flags}}
+  this.gap=0;this.lastRx=ctr;const p=f.slice(16);this.rxConsumed+=p.length;return{bytes:p,flags}}
+ needsAck(){return this.window()!==this.lastAdv}
+ emit(p,fl){this.txCtr=(this.txCtr+1)&255;const win=this.window(),e=new Uint8Array(8),d=afDV(e);
+  d.setUint32(0,(((fl|(win!==this.lastAdv?0x08:0))<<24)|(this.txCtr<<8))>>>0,true);d.setUint32(4,win,true);this.lastAdv=win;return afCat(afBsp(1,p.length+8,this.aux,this.src),e,p)}
+ dataSeg(p){const f=this.emit(p,0x04);this.txSent+=p.length;return f}
+ heartbeatSeg(){return this.emit(new Uint8Array(0),0x10)}
+ ackSeg(){return this.emit(new Uint8Array(0),0x08)}
+}
+class AfRecords{ // {type:u32, len:u32, data} uit de bytestroom van een dienst
+ constructor(){this.b=new Uint8Array(0);this.skip=0;this.broken=false}
+ feed(x){if(this.broken)return[];if(this.skip>0){const n=Math.min(this.skip,x.length);x=x.subarray(n);this.skip-=n}
+  if(x.length)this.b=afCat(this.b,x);const out=[];
+  while(this.b.length>=8){const d=afDV(this.b),type=d.getInt32(0,true),len=d.getInt32(4,true);
+   if(len<0||len>600000){this.b=new Uint8Array(0);this.broken=true;break}if(this.b.length<8+len)break;
+   out.push({type,data:this.b.slice(8,8+len)});this.b=this.b.slice(8+len)}
+  return out}
+}
+// Symbolentabel: u32 aantal, u32 totale grootte, aantal x 12 bytes index, dan de namen gescheiden door NUL (id = positie)
+function afSymNames(raw){if(raw.length<8)return[];const n=afLe32(raw,0),start=8+n*12;if(n<0||start>=raw.length)return[];
+ const a=new TextDecoder('latin1').decode(raw.subarray(start)).split('\0');while(a.length&&a[a.length-1]==='')a.pop();return a}
+function afSymValid(raw){if(raw.length<8)return false;const n=afLe32(raw,0),total=afLe32(raw,4);
+ return n>=1&&n<=100000&&total===raw.length&&8+n*12<raw.length&&afSymNames(raw).length===n}
+// Preset: records {sleutel:u32, type:u16, waarde}; 0x8000000x zijn structuur (sectie, blok, model), de rest zijn parameters
+function afPreset(body,names){const recs=[],d=afDV(body),n=body.length;let i=0;
+ while(i+6<=n){const key=d.getInt32(i,true),type=d.getUint16(i+4,true);let j=i+6,v=null;
+  if(type===0){}else if(type===1||type===2||type===3||type===7){if(j+4>n)break;v={i:d.getInt32(j,true),f:d.getFloat32(j,true)};j+=4}
+  else if(type===4){if(j+4>n)break;const len=d.getInt32(j,true);j+=4;if(len<0||j+len>n)break;v={s:new TextDecoder('latin1').decode(body.subarray(j,j+len)).replace(/\0+$/,'')};j+=len}
+  else break;recs.push({key,type,v});i=j}
+ const sym=k=>names[k]??('sym#'+k),blocks=[];let cur=null,sec=0,name='';
+ for(const r of recs){if(r.type===4&&!name)name=r.v.s;
+  if(r.key===(0x80000000|0))sec=r.v?r.v.i:0;
+  else if(r.key===(0x80000003|0)&&sec===1&&r.v){cur={symbol:sym(r.v.i),flow:null,params:{}};blocks.push(cur)}
+  else if(r.key===(0x80000005|0)&&cur&&r.v)cur.flow=sym(r.v.i);
+  else if(r.key>=0&&cur&&sec===1)cur.params[sym(r.key)]={type:r.type,i:r.v?.i,f:r.v?.f}}
+ return{name,blocks}}
+
+const fxLogLines=[];
+function fxLog(t){fxLogLines.push(new Date().toLocaleTimeString('nl-NL')+'  '+t);if(fxLogLines.length>400)fxLogLines.shift();$('fxLog').textContent=fxLogLines.join('\n')}
+function fxSet(t,c=''){$('fxStatus').textContent=t;$('fxStatus').className='status'+(c?' '+c:'')}
+
+class Amplifi{
+ constructor(){this.port=null;this.ready=false;this.running=false;this.tone=null;this.names=[];this.ids=new Map();this.fw=0;this.pending=new Map();this.draining=false;this.lastSet=0}
+ async connect(){
+  if(!navigator.serial)throw new Error(noSendText());
+  fxSet('Kies de FX100 in de lijst van de browser…');
+  try{this.port=await navigator.serial.requestPort({filters:[{bluetoothServiceClassId:AF.SPP}],allowedBluetoothServiceClassIds:[AF.SPP]})}
+  catch(e){throw new Error(e.name==='NotFoundError'?'Geen apparaat gekozen. Staat de FX100 aan en is hij gekoppeld in de Bluetooth-instellingen van de computer?':e.message)}
+  fxUi();fxSet('Verbinding openen…');
+  await this.port.open({baudRate:115200}); // de baudrate is verplicht maar betekent niets voor Bluetooth
+  this.writer=this.port.writable.getWriter();
+  Object.assign(this,{dec:new AfRsmcDecoder(),txSeq:0,rxSeq:0,peerAck:0,synced:false,running:true,saw:false,released:false,
+   lastRx:Date.now(),lastAckProgress:Date.now(),outQ:Promise.resolve(),ed:null,lib:null});
+  this.readLoop();fxLog('Poort geopend');
+  // Een eerdere sessie kan half open zijn blijven staan: eerst beëindigen, dan opnieuw synchroniseren
+  this.raw(afAscii('IAP x STOP'));await sleep(500);this.raw(afAscii('IAP x OK'));await sleep(300);this.raw(afAscii('IAP x START'));await sleep(600);
+  fxSet('Synchroniseren…');
+  if(!await this.sync())throw new Error('De FX100 antwoordt niet. Zet hem uit en aan, verbind hem opnieuw in de Bluetooth-instellingen en probeer het nog eens.');
+  this.keep=setInterval(()=>this.keepAlive(),1000);
+  await this.session();
+ }
+ raw(b){if(this.writer)this.writer.write(b).catch(e=>{if(this.running)this.fail('Schrijven naar de FX100 mislukt: '+e.message)})}
+ hb(){this.raw(afRsmc(this.txSeq,this.rxSeq,(this.rxSeq+AF.WIN)&255))}
+ async sync(ms=4000){ // de FX100 begint niet opnieuw bij 0: neem zijn tellers over, en hij praat pas als wij iets sturen
+  const end=Date.now()+ms;
+  while(Date.now()<end){this.saw=false;this.hb();if(await waitFor(()=>this.saw,400)){this.txSeq=this.peerAck;this.synced=true;fxLog(`Gesynchroniseerd (tx ${this.txSeq}, rx ${this.rxSeq})`);return true}}
+  return false}
+ async readLoop(){const r=this.port.readable.getReader();this.reader=r;
+  try{for(;;){const{value,done}=await r.read();if(done)break;if(value)for(const f of this.dec.push(value))this.onFrame(f)}}
+  catch(e){if(this.running)fxLog('Lezen mislukt: '+e.message)}
+  finally{try{r.releaseLock()}catch{}this.released=true}
+  if(this.running)this.fail('De verbinding met de FX100 is verbroken.')}
+ onFrame(f){this.lastRx=Date.now();if(f.ack!==this.peerAck||((this.txSeq-f.ack)&255)===0)this.lastAckProgress=Date.now();this.peerAck=f.ack;
+  if(!this.synced)this.rxSeq=f.seq;
+  else if(f.p.length&&f.seq===((this.rxSeq+1)&255)){this.rxSeq=f.seq;this.dispatch(f.p)} // herhaling of gat: opnieuw bevestigen, de FX100 stuurt opnieuw
+  this.hb();this.saw=true}
+ dispatch(p){const touched=new Set();
+  for(const fr of afSplit(p)){const h=afBspParse(fr),svc=h.aux===AF.SRC_ED?this.ed:h.aux===AF.SRC_LIB?this.lib:null;if(!svc)continue;
+   const r=svc.st.onFrame(fr);if(!r)continue;
+   if(h.type===1&&(r.flags&0x02)&&!svc.closed){svc.closed=true;fxLog((svc===this.ed?'Editor':'Bibliotheek')+'stroom gesloten door de FX100')}
+   if(svc.st.broken)svc.closed=true;
+   if(!r.bytes||!r.bytes.length)continue;touched.add(svc);
+   for(const rec of svc.rec.feed(r.bytes))this.route(svc,rec);
+   if(svc.rec.broken)svc.closed=true}
+  for(const svc of touched)if(svc.st.needsAck())this.enqueue(svc.st.ackSeg())} // anders stopt de FX100 na 4 kB
+ route(svc,rec){
+  if(rec.type===1){if(svc.waiter){const w=svc.waiter;svc.waiter=null;w(rec)}return}
+  if((rec.type===2||rec.type===4)&&rec.data.length>=16&&Date.now()-this.lastSet>1500){const d=afDV(rec.data);fxLog('Op de FX100 veranderd: '+this.sym(d.getInt32(0,true))+'.'+this.sym(d.getInt32(4,true)))}}
+ sym(i){return this.names[i]??('sym#'+i)}
+ enqueue(p){this.outQ=this.outQ.then(()=>this.sendPayload(p)).catch(()=>{})}
+ async sendPayload(p){ // nooit meer dan het venster van 8 frames voorbij de laatste bevestiging
+  if(!await waitFor(()=>((this.txSeq-this.peerAck)&255)<AF.WIN-1||!this.running,3000)){this.fail('De FX100 bevestigt niets meer.');return}
+  if(!this.running)return;
+  this.txSeq=(this.txSeq+1)&255;this.raw(afRsmc(this.txSeq,this.rxSeq,(this.rxSeq+AF.WIN)&255,afPad4(p)))}
+ async streamWrite(svc,data,ms=10000){let off=0;const end=Date.now()+ms;
+  while(off<data.length){if(!this.running)return false;
+   const n=Math.min(data.length-off,svc.st.credit(),svc.st.maxSeg());
+   if(n>0){this.enqueue(svc.st.dataSeg(data.subarray(off,off+n)));off+=n;continue}
+   if(Date.now()>end){fxLog('De FX100 geeft geen ruimte om te sturen');return false}await sleep(10)}
+  return true}
+ call(svc,cmd,args=new Uint8Array(0),ms=4000){ // één opdracht tegelijk per dienst; antwoorden komen in volgorde
+  if(!AF_OK[svc.aux]?.has(cmd))return Promise.reject(new Error('Opdracht '+cmd+' is geblokkeerd: ToneMatch stuurt alleen lees- en live-opdrachten.'));
+  const run=svc.lock.then(async()=>{
+   if(svc.closed||!this.running)return null;
+   if(svc.suspect){await sleep(1000);svc.suspect=false} // een te laat antwoord op de vorige opdracht mag niet voor dit antwoord doorgaan
+   let w;const got=new Promise(res=>{w=res});svc.waiter=w;
+   if(!await this.streamWrite(svc,afCat(afU32(cmd),afU32(args.length),args))){svc.waiter=null;return null}
+   const r=await Promise.race([got,sleep(ms).then(()=>null)]);if(!r){svc.waiter=null;svc.suspect=true}return r});
+  svc.lock=run.catch(()=>{});return run}
+ async session(){
+  const mk=aux=>({aux,st:new AfStream(aux),rec:new AfRecords(),lock:Promise.resolve(),waiter:null,suspect:false,closed:false});
+  const ed=this.ed=mk(AF.ED),lib=this.lib=mk(AF.LIB);lib.rec.skip=4; // de bibliotheek begint met een versiewoord van 4 bytes
+  fxSet('Sessie openen…');
+  this.enqueue(ed.st.connectSeg());this.enqueue(lib.st.connectSeg());
+  if(!await waitFor(()=>ed.st.connected&&lib.st.connected,4000))throw new Error('De FX100 nam de verbinding niet aan. Zet hem uit en aan en probeer het opnieuw.');
+  if(!await this.streamWrite(lib,new Uint8Array([1,0,0,0]))||!await waitFor(()=>lib.rec.skip===0,4000))throw new Error('De presetdienst van de FX100 antwoordt niet.');
+  if(!await this.call(lib,AF.GET_VERSION))throw new Error('De FX100 antwoordt niet.');
+  fxSet('Symbolentabel ophalen…');
+  const sz=await this.call(lib,AF.GET_SYM_SIZE),want=sz&&sz.data.length>=4?afLe32(sz.data):0;
+  if(want<64||want>500000)throw new Error('De FX100 gaf de grootte van zijn symbolentabel niet door.');
+  const tr=await this.call(lib,AF.GET_SYM,undefined,60000);if(!tr)throw new Error('Het ophalen van de symbolentabel duurde te lang.');
+  const raw=tr.data.length===want+4?tr.data.slice(4):tr.data;
+  if(!afSymValid(raw))throw new Error(`Ongeldige symbolentabel ontvangen (${tr.data.length} bytes, verwacht ${want}).`);
+  this.names=afSymNames(raw);this.ids=new Map(this.names.map((n,i)=>[n,i]));
+  if(!this.ids.has('Amp')||!this.ids.has('GuitarProc'))throw new Error('Dit lijkt geen AMPLIFi: de symbolentabel kent geen Amp en GuitarProc.');
+  const crc=afU32(afCrc32(raw));
+  const lh=await this.call(lib,AF.HANDSHAKE,crc);if(!lh||afLe32(lh.data)!==0)throw new Error('De FX100 weigerde de handshake'+(lh?' ('+afLe32(lh.data)+')':'')+'.');
+  const ev=await this.call(ed,AF.GET_VERSION);if(!ev||ev.data.length<4)throw new Error('De editordienst van de FX100 antwoordt niet.');
+  this.fw=afLe32(ev.data)>>>0;fxLog('Firmware '+fmtVer(this.fw)+', '+this.names.length+' symbolen');
+  if(this.fw<AF.MIN_FW)throw new Error('Firmware '+fmtVer(this.fw)+' is te oud. Werk de FX100 eerst bij met Line 6 Updater.');
+  const eh=await this.call(ed,AF.HANDSHAKE,crc);if(!eh||afLe32(eh.data)!==0)throw new Error('De editordienst van de FX100 weigerde de handshake.');
+  await this.call(ed,AF.ED_DIRTY);await this.call(ed,AF.ED_FBV); // alleen lezen, net als de officiële app bij het starten
+  this.ready=true;await this.readLive();
+ }
+ async readLive(){
+  if(!this.ready)throw new Error('Niet verbonden met de FX100.');
+  const r=await this.call(this.lib,AF.LIB_GET_PRESET,afU32(-1),10000); // -1 = de live toon
+  if(!r||afLe32(r.data)!==0||r.data.length<=4)throw new Error('De live toon van de FX100 kon niet gelezen worden.');
+  this.tone=afPreset(r.data.slice(4),this.names);
+  fxLog('Live toon "'+this.tone.name+'": '+this.tone.blocks.map(b=>b.symbol+(b.flow?' '+b.flow:'')).join(', '));fxUi();return this.tone}
+ async setParam(block,param,kind,v){ // SetDspModelParam {blok, parameter, type, waarde}: type 3 = aan/uit, 4 = getal
+  const s=this.ids.get(block),p=this.ids.get(param);if(s==null||p==null){fxLog('Onbekend op deze FX100: '+block+'.'+param);return false}
+  this.lastSet=Date.now(); // de echo van onze eigen wijziging niet als "op de FX100 veranderd" melden
+  const a=new Uint8Array(16),d=afDV(a);d.setInt32(0,s,true);d.setInt32(4,p,true);
+  if(kind==='b'){d.setInt32(8,3,true);d.setInt32(12,v?1:0,true)}else{d.setInt32(8,4,true);d.setFloat32(12,v,true)}
+  const r=await this.call(this.ed,AF.ED_SET_PARAM,a,2500),ok=!!r&&afLe32(r.data)===0;
+  fxLog(`${block}.${param} = ${kind==='b'?(v?'aan':'uit'):v.toFixed(3)}: ${ok?'ok':r?'geweigerd ('+afLe32(r.data)+')':'geen antwoord'}`);return ok}
+ queue(it){this.pending.set(it.block+'.'+it.param,it);if(!this.draining)this.drain()} // live bijsturen: alleen de nieuwste waarde per knop
+ async drain(){this.draining=true;try{while(this.pending.size&&this.ready){const[k,it]=this.pending.entries().next().value;this.pending.delete(k);await this.setParam(it.block,it.param,it.kind,it.v)}}finally{this.draining=false}}
+ keepAlive(){if(!this.running)return;
+  for(const s of[this.ed,this.lib])if(s&&s.st.connected&&!s.closed)this.enqueue(s.st.heartbeatSeg()); // de FX100 sluit een stille stroom
+  const quiet=Date.now()-this.lastRx;if(quiet>2500)this.hb();
+  if(quiet>10000||(((this.txSeq-this.peerAck)&255)>0&&Date.now()-this.lastAckProgress>10000))this.fail('De FX100 antwoordt niet meer.');
+  else if(this.ready&&(this.ed.closed||this.lib.closed))this.fail('De FX100 sloot de verbinding. Verbind opnieuw.')}
+ fail(msg){if(!this.running&&!this.port)return;fxLog(msg);fxSet(msg,'err');this.disconnect()}
+ async disconnect(){const was=this.running;this.running=false;this.ready=false;clearInterval(this.keep);this.pending.clear();
+  if(was&&this.writer)try{await Promise.race([this.writer.write(afAscii('IAP x STOP')),sleep(300)])}catch{}
+  try{await this.reader?.cancel()}catch{}await waitFor(()=>this.released||!this.reader,1000);
+  try{this.writer?.releaseLock()}catch{}try{await this.port?.close()}catch{}
+  this.port=null;this.writer=null;this.reader=null;
+  if(was&&!/err/.test($('fxStatus').className))fxSet('Verbinding verbroken.');fxLog('Verbinding gesloten');fxUi()}
+}
+const FX=new Amplifi();
+const fxBlock=(t,s)=>t?.blocks.find(b=>b.symbol===s)?.flow||'–';
+function fxUi(){
+ $('fxBtn').textContent=FX.port?'Verbreek':'Verbind via Bluetooth';$('fxReadBtn').disabled=!FX.ready;const t=FX.tone;
+ $('fxInfo').textContent=FX.ready?`Firmware ${fmtVer(FX.fw)}`+(t?` · live toon "${t.name||'naamloos'}" · Amp ${fxBlock(t,'Amp')} · FX1-4: ${['FX1','FX2','FX3','FX4'].map(s=>fxBlock(t,s)).join(', ')}`:''):'';
+ if(FX.ready&&!/err/.test($('fxStatus').className))fxSet('Verbonden. Wijzigingen gaan naar de live toon van de FX100.','ok');
+ syncTop()}
+// Wat ToneMatch op de FX100 zet: Amp-knoppen (0-10 wordt 0-1) en mix + aan/uit van de delay (FX1-3) en reverb (FX4) in GuitarProc.
+// Alleen parameters die de live toon echt heeft, met een getal tussen 0 en 1, worden gestuurd; de rest wordt gemeld.
+function fxParam(t,block,name){const b=t?.blocks.find(x=>x.symbol===block);return b&&(b.params[name+'State']||b.params[name])}
+function fxPlan(t,only){const plan=[],skip=[];
+ const amp=(key,cands,label)=>{if(only&&only!==key)return;const n=cands.find(c=>fxParam(t,'Amp',c));if(!n){skip.push(label);return}
+  const p=fxParam(t,'Amp',n);if(p.type!==3||!(p.f>=0&&p.f<=1)){skip.push(label+' (onverwacht bereik)');return}
+  plan.push({block:'Amp',param:n,kind:'f',v:Math.round(vals[key]*100)/1000,label})};
+ amp('gain',['Drive'],'Drive');amp('bass',['Bass'],'Bass');amp('mid',['Mid','Middle'],'Mid');amp('treble',['Treble'],'Treble');amp('presence',['Presence'],'Presence');
+ const fxSlot=(slot,key,g,label)=>{if(only&&only!==key)return;if(!slot){skip.push(label+' (geen '+label.toLowerCase()+'model op deze toon)');return}
+  const n=slot.slice(2),en=fxParam(t,'GuitarProc','FX'+n+'Enable'),mix=fxParam(t,'GuitarProc','FX'+n+'Mix');
+  if(en&&en.type===1)plan.push({block:'GuitarProc',param:'FX'+n+'Enable',kind:'b',v:!!on[g],label:label+' aan/uit'});
+  if(mix&&mix.type===3&&mix.f>=0&&mix.f<=1)plan.push({block:'GuitarProc',param:'FX'+n+'Mix',kind:'f',v:Math.round(vals[key]*100)/1000,label:label+' mix'});else skip.push(label+' mix')};
+ fxSlot(['FX1','FX2','FX3'].find(s=>/delay|echo/i.test(fxBlock(t,s))),'dly_mix','dly','Delay');
+ fxSlot(fxBlock(t,'FX4')!=='–'?'FX4':null,'rev_mix','rev','Reverb');
+ return{plan,skip}}
+const fxSame=(t,it)=>{const p=fxParam(t,it.block,it.param);return!!p&&(it.kind==='b'?!!p.i===it.v:Math.abs(p.f-it.v)<0.006)};
+function fxLive(key){if(FX.ready&&FX.tone)for(const it of fxPlan(FX.tone,key).plan)FX.queue(it)}
+async function fxSend(){
+ const st=$('sendStatus');
+ if(!FX.ready){st.className='status err';st.textContent='Verbind eerst de FX100 (Stap 1, Verbind via Bluetooth).';return}
+ $('sendBtn').disabled=true;st.className='status';
+ try{
+  st.textContent='Live toon lezen…';const t=await FX.readLive();
+  const{plan,skip}=fxPlan(t);if(!plan.length)throw new Error('niets te sturen: de live toon heeft geen Amp-, delay- of reverbinstellingen die ToneMatch herkent.');
+  const refused=[];
+  for(const[i,it]of plan.entries()){st.textContent=`Sturen ${i+1}/${plan.length}: ${it.label}…`;if(!await FX.setParam(it.block,it.param,it.kind,it.v))refused.push(it.label)}
+  st.textContent='Teruglezen ter controle…';await sleep(300);const back=await FX.readLive();
+  const wrong=plan.filter(it=>!fxSame(back,it)).map(it=>it.label);
+  st.className='status '+(wrong.length?'err':'ok');
+  st.textContent=`${plan.length-wrong.length} van ${plan.length} instellingen staan op de FX100 (teruggelezen).`+(wrong.length?' Niet bevestigd: '+wrong.join(', ')+'.':'')
+   +(refused.length?' Geweigerd: '+refused.join(', ')+'.':'')+(skip.length?' Overgeslagen: '+skip.join(', ')+'.':'')+' Alleen de live toon is veranderd: opslaan doe je op de FX100.';
+ }catch(e){st.className='status err';st.textContent='Mislukt: '+e.message}
+ $('sendBtn').disabled=!canSend()}
+$('fxBtn').onclick=async()=>{
+ if(FX.port){await FX.disconnect();return}
+ $('fxBtn').disabled=true;
+ try{await FX.connect()}catch(e){fxLog('Mislukt: '+e.message);fxSet(e.message,'err');await FX.disconnect()}
+ finally{$('fxBtn').disabled=!canSend();fxUi()}};
+$('fxReadBtn').onclick=()=>FX.readLive().catch(e=>fxSet(e.message,'err'));
+
+function applyDevice(){
+ const b=document.body;b.classList.toggle('dev-fx100',DEV==='fx100');b.classList.toggle('dev-kemper',DEV!=='fx100');
+ $('devSel').value=DEV;$('brandSub').textContent='voor '+DEVN[DEV].name;$('pillMidiT').textContent=DEV==='fx100'?'Bluetooth':'MIDI';
+ $('sendBtn').textContent=DEV==='fx100'?'Stuur naar FX100':'Stuur naar rig';
+ const ok=canSend();b.classList.toggle('nomidi',!ok);
+ for(const id of['midiBtn','testBtn','scanBtn','selBtn','sendBtn','live','fxBtn'])$(id).disabled=!ok;
+ $('fxReadBtn').disabled=!(ok&&FX.ready);
+ if(!ok)$(DEV==='fx100'?'fxStatus':'midiStatus').textContent=noSendText();
+ if(cur&&!$('result').hidden){buildKnobs();$('fx').textContent=fxNoteText();$('aiStatus').textContent=readyText()}
+ syncTop()}
+$('devSel').onchange=async()=>{if(FX.port)await FX.disconnect();DEV=$('devSel').value;store.set('device',DEV);applyDevice()};
+applyDevice();
+
 // ---------- Statuslampjes in de bovenbalk ----------
 function syncTop(){ // alleen wijzigen als het echt anders is (anders triggert de observer zichzelf)
  const set=(el,p,v)=>{if(el[p]!==v)el[p]=v};
- const m=$('midiStatus').className,a=$('audSt').className;
- set($('ledMidi'),'className','led'+(m.includes('ok')?' ok':m.includes('err')&&access?' err':''));
+ const fx=DEV==='fx100',m=$(fx?'fxStatus':'midiStatus').className,a=$('audSt').className;
+ set($('ledMidi'),'className','led'+(m.includes('ok')?' ok':m.includes('err')&&(fx||access)?' err':''));
  set($('ledAudio'),'className','led'+(a.includes('ok')?' ok':a.includes('err')?' err':''));
- const o=$('rigSel').selectedOptions[0];set($('rigPillT'),'textContent',o&&o.value?o.textContent:'Geen rig gekozen');
- set($('ledRig'),'className','led'+(armed?' on':''));
+ const o=$('rigSel').selectedOptions[0];
+ set($('rigPillT'),'textContent',fx?(FX.tone?'Live: '+(FX.tone.name||'naamloos'):'Geen toon gelezen'):o&&o.value?o.textContent:'Geen rig gekozen');
+ set($('ledRig'),'className','led'+((fx?FX.ready:armed)?' on':''));
  set($('emptyState'),'hidden',!$('result').hidden);
 }
 new MutationObserver(syncTop).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
