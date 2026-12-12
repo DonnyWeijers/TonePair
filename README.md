@@ -91,9 +91,9 @@ from ToneMatch's 0–10 settings to its parameters (hide what it lacks), and rea
 Everything runs in the browser. Song and artist lookups go to the Spotify oEmbed endpoint, MusicBrainz and the
 iTunes Search API, and the fonts come from Google Fonts. Settings stay in the browser's `localStorage`.
 
-## Credits
+## License
 
-The AMPLIFi protocol code is derived from Amplifree, Copyright 2026 Amplifree contributors, Apache License 2.0: see
-[NOTICE.md](NOTICE.md) and [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt).
+[Apache License 2.0](LICENSE). Contributions are accepted under the same license. The AMPLIFi protocol code is
+derived from Amplifree, Copyright 2026 Amplifree contributors, also Apache-2.0: see [NOTICE.md](NOTICE.md).
 
 ToneMatch is an independent tool and is not affiliated with Kemper GmbH, Line 6, Yamaha Guitar Group or Spotify.

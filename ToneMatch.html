@@ -1,9 +1,11 @@
 <!DOCTYPE html>
+<!-- ToneMatch · Copyright 2026 Donny Weijers and ToneMatch contributors · SPDX-License-Identifier: Apache-2.0
+     Source, LICENSE and NOTICE.md: https://github.com/DonnyWeijers/tonematch -->
 <html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="version" content="13.0.0"><!-- semantic version of this release, same as the git tag v13.0.0 -->
+<meta name="version" content="13.0.1"><!-- semantic version of this release, same as the git tag v13.0.1 -->
 <title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -732,7 +734,7 @@ const audRx=()=>DEV==='fx100'?/amplifi|fx ?100|line ?6/i:/kemper|profiler/i;
 
 // ---------- Line 6 AMPLIFi FX100: protocol via Bluetooth (Web Serial, SPP) ----------
 // JavaScript-port van het protocol uit Amplifree (https://github.com/zz9pa/Amplifree): Copyright 2026 Amplifree
-// contributors, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0; zie NOTICE.md en LICENSES/Apache-2.0.txt in
+// contributors, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0; zie NOTICE.md en LICENSE in
 // https://github.com/DonnyWeijers/tonematch). Aangepast: van Kotlin naar JavaScript
 // en beperkt tot verbinden, de live toon lezen en live parameters zetten.
 // Lagen: Bluetooth SPP -> "IAP x"-synchronisatie -> RSMC-frames (CRC-16) -> BSP-kop -> stroom per dienst
