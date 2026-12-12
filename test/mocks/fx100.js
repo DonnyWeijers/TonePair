@@ -19,6 +19,8 @@
     'FX3Enable', 'FX3EnableState', 'FX3Mix', 'FX3MixState', 'FX4Enable', 'FX4EnableState', 'FX4Mix', 'FX4MixState',
     'BritPlexiBrt', 'Chorus', 'DigitalDelay', 'Spring', 'Time', 'TimeState', 'Feedback', 'FeedbackState', 'Cab4x12'];
   NAMES.push('L6BoostPlusEQ', 'L6SineChorus', 'L6DigitalDelay', 'MediumHall', 'Line6SuperClean', 'ToneMatchGuitarFlow', 'Gain', 'GainState');
+  const amps = ['Line6SuperClean', 'ClassA30TopBoost', 'BritPlexiLead100', 'BritGainJ800', 'BritGainJ2000', 'TreadplateDual'];
+  if (!CFG.noModels) NAMES.push(...amps.slice(1));
   for (let i = 0; i < 700; i++) NAMES.push('Pad' + i); // > 8 KB: the page must advertise its window or the transfer stalls
   const id = n => NAMES.indexOf(n);
   const blob = new TextEncoder().encode(NAMES.map(n => n + '\0').join(''));
@@ -82,6 +84,17 @@
     if (lib && cmd === 0x0B && args.length === 4 && a.getInt32(0, true) === -1) return respond(s, cat(u32(0), presetBody()));
     if (!lib && cmd === 1) return respond(s, u32(CFG.fw));
     if (!lib && (cmd === 0x0F || cmd === 0x10)) return respond(s, cat(u32(0), u32(0)));
+    if (!lib && cmd === 8 && args.length === 8 && NAMES[a.getUint32(0, true)] === 'Amp') {
+      const flow = NAMES[a.getUint32(4, true)];
+      if (amps.includes(flow)) {
+        if (CFG.rejectModel) return respond(s, u32(7));
+        if (!CFG.ignoreModel) {
+          const gain = flow === 'Line6SuperClean' ? 'GainState' : 'DriveState';
+          P.Amp = { flow, p: { [gain]: [3, 0.1], BassState: [3, 0.5], MidState: [3, 0.5], TrebleState: [3, 0.5], PresenceState: [3, 0.5] } };
+        }
+        return respond(s, u32(0));
+      }
+    }
     if (!lib && cmd === 10) {
       const blk = NAMES[a.getInt32(0, true)], par = NAMES[a.getInt32(4, true)], vt = a.getInt32(8, true);
       const x = P[blk], k = par + 'State';

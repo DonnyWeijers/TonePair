@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { open, search, text } from './fixtures.ts';
 
-type Mock = { sets: { blk: string; par: string; v?: number; err?: string }[]; forbidden: string[]; bad: number; hostCtrErr: number; iap: string[] };
+type Mock = { cmds: string[]; sets: { blk: string; par: string; v?: number; err?: string }[]; forbidden: string[]; bad: number; hostCtrErr: number; iap: string[] };
 const fx = (page: Page) => page.evaluate(() => (window as any).__fx as Mock);
 
 async function connect(page: Page) {
@@ -59,6 +59,7 @@ test('real FX100 tone "Acoustic beauty": delay in FX3, chorus in FX2 untouched, 
   await search(page);
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('9 van 9 instellingen staan op de FX100 (teruggelezen). Alleen de live toon', { timeout: 30_000 });
+  expect((await fx(page)).cmds).not.toContain('ed 8');
   const pars = (await fx(page)).sets.map((s) => s.par);
   expect(pars).toEqual(expect.arrayContaining(['Gain', 'FX3Enable', 'FX3Mix', 'FX4Enable', 'FX4Mix']));
   expect(pars.filter((p) => p.startsWith('FX2'))).toEqual([]);
@@ -90,3 +91,45 @@ test('browser without Web Serial', async ({ page }) => {
   await expect(text(page, 'fxStatus')).toContainText('Deze browser kan geen Bluetooth-seriële verbinding openen');
   for (const id of ['fxBtn', 'sendBtn', 'live']) await expect(text(page, id)).toBeDisabled();
 });
+
+test('opt in to a live amp change, check the new model before writing, then return to clean', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = await open(page, { fx100: { real: true } });
+  await connect(page);
+  await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+  await search(page);
+  for (const [cat, target, param] of [['high_gain', 'TreadplateDual', 'Drive'], ['clean', 'Line6SuperClean', 'Gain']]) {
+    await page.click('#catChips [data-v="' + cat + '"]');
+    await expect(text(page, 'fxPreview')).toContainText(target);
+    await expect(page.locator('#fxChangeAmp')).not.toBeChecked();
+    const before = (await fx(page)).sets.length;
+    await page.check('#fxChangeAmp');
+    await page.click('#sendBtn');
+    await expect(text(page, 'sendStatus')).toContainText('Model bevestigd: ' + target, { timeout: 10_000 });
+    await expect(text(page, 'sendStatus')).toHaveClass(/ok/);
+    const m = await fx(page);
+    expect(m.cmds.slice(m.cmds.lastIndexOf('ed 8'), m.cmds.lastIndexOf('ed 8') + 3)).toEqual(['ed 8', 'lib 11', 'ed 10']);
+    expect(m.sets.slice(before).some((it) => it.par === param)).toBe(true);
+    expect(m.forbidden).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
+for (const mode of ['rejectModel', 'ignoreModel', 'noModels']) {
+  test('amp model safety: ' + mode, async ({ page }) => {
+    await open(page, { fx100: { real: true, [mode]: true } });
+    await connect(page);
+    await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+    await search(page);
+    await page.click('#catChips [data-v="high_gain"]');
+    if (mode === 'noModels') {
+      await expect(page.locator('#fxChangeAmp')).toBeDisabled();
+      expect((await fx(page)).cmds).not.toContain('ed 8');
+    } else {
+      await page.check('#fxChangeAmp');
+      await page.click('#sendBtn');
+      await expect(text(page, 'sendStatus')).toContainText('Mislukt:', { timeout: 10_000 });
+      expect((await fx(page)).sets).toEqual([]);
+    }
+  });
+}

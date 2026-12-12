@@ -1,12 +1,13 @@
 // Line 6 AMPLIFi FX100 on the page: the Bluetooth log, the connection card, sending and live changes.
 
-import { $, $btn, notifyTop, setStatus, sleep } from '../../lib/dom.ts';
+import { $, $btn, $in, $sel, notifyTop, setStatus, sleep } from '../../lib/dom.ts';
 import { FIREFOX, IOS, IPAD } from '../../lib/env.ts';
 import { on, vals } from '../../state.ts';
 import { G, type Group } from '../../tone/params.ts';
 import type { Device } from '../device.ts';
 import { fmtVer } from './bytes.ts';
 import { fxBlock, fxPlan, fxSame } from './plan.ts';
+import { suggestedAmp } from './models.ts';
 import { Amplifi } from './session.ts';
 
 const logLines: string[] = [];
@@ -46,9 +47,25 @@ export const FX = new Amplifi({
       : [],
 });
 
+let sending = false;
+
+export function previewAmp(reset = false): void {
+  const change = $in('fxChangeAmp');
+  const current = fxBlock(FX.tone, 'Amp');
+  const target = FX.ready && current !== '–' ? suggestedAmp($sel('cat').value, FX.ids) : undefined;
+  change.disabled = !target || current === target || sending;
+  if (reset || !target || current === target) change.checked = false;
+  $('fxPreview').textContent = !FX.ready ? 'Verbind de FX100 om het model te zien.'
+    : !target ? 'Geen passend model gevonden. Behoud ' + current + '.'
+    : current === target ? 'Huidig model: ' + current + '. Geen wissel nodig.'
+    : change.checked ? 'Bij sturen: ' + current + ' → ' + target + '. Zet het volume eerst laag.'
+    : 'Behoud ' + current + '. Voorstel: ' + target + '.';
+}
+
 function fxUi(): void {
+  previewAmp();
   $('fxBtn').textContent = FX.port ? 'Verbreek' : 'Verbind via Bluetooth';
-  $btn('fxReadBtn').disabled = !FX.ready;
+  $btn('fxReadBtn').disabled = sending || !FX.ready;
   const t = FX.tone;
   $('fxInfo').textContent = FX.ready
     ? `Firmware ${fmtVer(FX.fw)}` +
@@ -62,7 +79,7 @@ function fxUi(): void {
 
 /** Sends one knob (live). */
 function fxLive(key: string): void {
-  if (FX.ready && FX.tone) for (const it of fxPlan(FX.tone, vals, on, key).plan) FX.queue(it);
+  if (!sending && FX.ready && FX.tone) for (const it of fxPlan(FX.tone, vals, on, key).plan) FX.queue(it);
 }
 
 async function fxSend(): Promise<void> {
@@ -71,12 +88,27 @@ async function fxSend(): Promise<void> {
     setStatus(st, 'Verbind eerst de FX100 (Stap 1, Verbind via Bluetooth).', 'err');
     return;
   }
+  if (sending) return;
+  const target = $in('fxChangeAmp').checked ? suggestedAmp($sel('cat').value, FX.ids) : undefined;
+  const original = fxBlock(FX.tone, 'Amp');
+  const values = { ...vals };
+  const enabled = { ...on };
+  sending = true;
   $btn('sendBtn').disabled = true;
+  $sel('devSel').disabled = true;
+  $btn('fxBtn').disabled = true;
+  $btn('fxReadBtn').disabled = true;
+  $in('fxChangeAmp').disabled = true;
   $(st).className = 'status';
   try {
     $(st).textContent = 'Live toon lezen…';
-    const t = await FX.readLive();
-    const { plan, skip } = fxPlan(t, vals, on);
+    let t = await FX.readLive();
+    if (target && fxBlock(t, 'Amp') !== target) {
+      if (fxBlock(t, 'Amp') !== original) throw new Error('De versterker is gewijzigd. Controleer het voorstel opnieuw.');
+      $(st).textContent = 'Versterker wisselen naar ' + target + '…';
+      t = await FX.loadAmp(target);
+    }
+    const { plan, skip } = fxPlan(t, values, enabled);
     if (!plan.length) {
       throw new Error('niets te sturen: de live toon heeft geen Amp-, delay- of reverbinstellingen die ToneMatch herkent.');
     }
@@ -88,9 +120,11 @@ async function fxSend(): Promise<void> {
     $(st).textContent = 'Teruglezen ter controle…';
     await sleep(300);
     const back = await FX.readLive();
+    if (target && fxBlock(back, 'Amp') !== target) throw new Error('Versterkermodel niet bevestigd: ' + target);
     const wrong = plan.filter((it) => !fxSame(back, it)).map((it) => it.label);
     setStatus(
       st,
+      (target ? 'Model bevestigd: ' + target + '. ' : '') +
       `${plan.length - wrong.length} van ${plan.length} instellingen staan op de FX100 (teruggelezen).` +
         (wrong.length ? ' Niet bevestigd: ' + wrong.join(', ') + '.' : '') +
         (refused.length ? ' Geweigerd: ' + refused.join(', ') + '.' : '') +
@@ -101,6 +135,10 @@ async function fxSend(): Promise<void> {
   } catch (e) {
     setStatus(st, 'Mislukt: ' + (e as Error).message, 'err');
   }
+  sending = false;
+  $sel('devSel').disabled = false;
+  fx100.buttons(fx100.canSend());
+  previewAmp(true);
   $btn('sendBtn').disabled = !fx100.canSend();
 }
 
@@ -131,7 +169,7 @@ export const fx100: Device = {
   canSend: () => !!navigator.serial,
   noSendText,
   noteText: () =>
-    'Let op: versterker-, cab- en effectmodel kies je zelf op de FX100. ToneMatch zet Drive, de EQ en de mix en aan/uit van de delay (een delay- of echomodel in FX1-3) en de reverb (FX4) op de live toon, en leest die daarna terug ter controle. Opslaan doe je op de FX100 zelf.',
+    'Het versterkermodel blijft standaard gelijk. Kies cab en effecten zelf op de FX100. ToneMatch zet Drive, de EQ en de mix en aan/uit van de delay (een delay- of echomodel in FX1-3) en de reverb (FX4) op de live toon, en leest die daarna terug ter controle. Opslaan doe je op de FX100 zelf.',
   groups: () => FXG,
   recText: (g, t) => (g === 'amp' ? t.replace(/^Zoek een /, 'Kies op de FX100 een ').replace(/profiel/g, 'versterkermodel') : t),
   send: fxSend,
@@ -151,6 +189,7 @@ export const fx100: Device = {
 };
 
 export function initFx100(): void {
+  $in('fxChangeAmp').onchange = () => previewAmp();
   $('fxBtn').onclick = async () => {
     if (FX.port) {
       await FX.disconnect();

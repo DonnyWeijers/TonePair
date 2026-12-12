@@ -2,6 +2,7 @@
 
 import { $, $btn, $in, $sel, setStatus, store } from '../lib/dom.ts';
 import { dev, readyText } from '../devices/index.ts';
+import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
 import { artistTags, findTracks, normUrl, spotifyTitle, type Track } from '../search.ts';
 import { app, on, vals } from '../state.ts';
@@ -40,6 +41,7 @@ function gtrNote(): void {
   const c = $sel('cat').value;
   $('gtrNote').innerHTML = '<span><b>' + g.name + ':</b> ' + ((isCategory(c) && g.pick[c]) || '') + ' ' + g.note + '</span>';
   syncChips();
+  previewAmp(true);
 }
 
 const savedTones = (): Record<string, SavedTone> => store.get('artists', {});

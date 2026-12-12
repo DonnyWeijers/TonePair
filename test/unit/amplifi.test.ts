@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ascii, concat, crc16, crc32, fmtVer, u32 } from '../../src/devices/amplifi/bytes.ts';
 import { bsp, bspParse, RsmcDecoder, rsmc, splitBsp } from '../../src/devices/amplifi/frames.ts';
+import { isAmpModel, suggestedAmp } from '../../src/devices/amplifi/models.ts';
 import { fxIsDelay, fxPlan, fxSame } from '../../src/devices/amplifi/plan.ts';
 import { decodePreset, Records, symNames, symValid, type Tone } from '../../src/devices/amplifi/records.ts';
 
@@ -112,4 +113,16 @@ test('plan for the real tone: delay goes to FX3, missing knobs are reported', ()
   assert.deepEqual(skip, ['Treble (niet in dit versterkermodel)', 'Presence (niet in dit versterkermodel)']);
   assert.deepEqual(fxPlan(REAL, vals, {}, 'dly_mix').plan.map((p) => p.param), ['FX3Enable', 'FX3Mix']);
   assert.ok(fxSame(REAL, plan[1]) === false && fxSame(REAL, { ...plan[1], v: 0.59 }));
+});
+
+test('suggested FX100 amps must be known, present and matched to the category', () => {
+  const ids = new Map([['Line6Insane', 0], ['Line6SuperClean', 2], ['FX3', 4]]);
+  assert.equal(suggestedAmp('clean', ids), 'Line6SuperClean');
+  assert.equal(suggestedAmp('high_gain', ids), 'Line6Insane');
+  ids.set('TreadplateDual', 5);
+  assert.equal(suggestedAmp('high_gain', ids), 'TreadplateDual');
+  assert.equal(suggestedAmp('lead', ids), undefined);
+  assert.equal(suggestedAmp('constructor', ids), undefined);
+  assert.equal(isAmpModel('FX3'), false);
+  assert.equal(isAmpModel('L6DigitalDelay'), false);
 });

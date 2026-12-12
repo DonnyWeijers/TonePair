@@ -59,7 +59,9 @@ Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeij
    Bluetooth settings. Only one device can control the FX100 at a time: close the AMPLIFi Remote app on your phone or
    tablet first. On a Mac, allow the browser under System Settings > Privacy & Security > Bluetooth.
 2. Press **Verbind via Bluetooth** and choose the FX100. The panel shows the firmware and the live tone.
-3. Choose the amp, cab and effect models on the FX100 itself. ToneMatch sets Drive, Bass, Mid, Treble and Presence,
+3. Keep the current amp or enable **Versterkermodel wisselen bij sturen** for one send. This experimental option
+   previews an available model for the tone type. Turn the volume down first. Choose cab and effects on the FX100.
+   ToneMatch sets Drive, Bass, Mid, Treble and Presence,
    and mix and on/off of the delay (a delay or echo model in FX1–FX3) and the reverb (FX4).
 4. Press **Stuur naar FX100**. Settings the live tone doesn't have are skipped and listed. Save on the FX100 to keep it.
 
@@ -84,8 +86,9 @@ The FX100 has no MIDI. It is controlled over Bluetooth, like Line 6's AMPLIFi Re
 with a CRC-16, a stream per service (editor and preset library) with flow control, and commands that address
 parameters through the symbol table the amp sends on connect. ToneMatch's code is a JavaScript port of
 [Amplifree](https://github.com/zz9pa/Amplifree) (Apache-2.0, tested on an AMPLIFi 150), reduced to connecting,
-reading the live tone and setting live parameters. Only read commands and *set parameter* are sent, through a
-whitelist: no preset saves, preset loads, model changes or firmware commands.
+reading the live tone and editing it. With explicit opt-in, ToneMatch loads a live Amp model and checks
+it before setting knobs. The command whitelist excludes preset saves, preset loads, changes to other models
+and firmware commands.
 
 ## Releases
 

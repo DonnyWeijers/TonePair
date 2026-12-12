@@ -5,8 +5,8 @@
 
 // Layers: Bluetooth SPP -> "IAP x" sync -> RSMC frames (CRC-16) -> BSP header -> one stream per service
 // (editor 0x03ED, librarian 0x03EF) -> commands {id, length, arguments} and replies {type, length, data}.
-// Safety: only the commands in COMMANDS_ALLOWED are ever sent (read + set a live parameter). Saving, loading presets,
-// swapping models and firmware/update commands do not exist in this code.
+// Safety: only the commands in COMMANDS_ALLOWED are ever sent (read + edit the live tone). Saving, loading presets,
+// changing non-amp models and firmware/update commands do not exist in this code.
 
 export const AF = {
   /** Serial Port Profile: the FX100's Bluetooth RFCOMM service. */
@@ -23,6 +23,7 @@ export const AF = {
   GET_SYM: 3,
   HANDSHAKE: 4,
   LIB_GET_PRESET: 0x0b,
+  ED_LOAD_MODEL: 8,
   ED_SET_PARAM: 10,
   ED_DIRTY: 0x0f,
   ED_FBV: 0x10,
@@ -32,6 +33,6 @@ export const AF = {
 
 /** The only commands ToneMatch sends, per service. Anything else is refused before it reaches the amp. */
 export const COMMANDS_ALLOWED: Readonly<Record<number, ReadonlySet<number>>> = {
-  [AF.ED]: new Set([AF.GET_VERSION, AF.HANDSHAKE, AF.ED_SET_PARAM, AF.ED_DIRTY, AF.ED_FBV]),
+  [AF.ED]: new Set([AF.GET_VERSION, AF.HANDSHAKE, AF.ED_LOAD_MODEL, AF.ED_SET_PARAM, AF.ED_DIRTY, AF.ED_FBV]),
   [AF.LIB]: new Set([AF.GET_VERSION, AF.GET_SYM_SIZE, AF.GET_SYM, AF.HANDSHAKE, AF.LIB_GET_PRESET]),
 };
