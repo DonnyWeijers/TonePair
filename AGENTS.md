@@ -28,4 +28,6 @@ locally, run them in `mcr.microsoft.com/playwright:v1.66.0-noble` (the version m
 - Add a test when you change pure logic (tone rules, FX100 plan or protocol). Don't add tests for their own sake.
 - When a real device shows something the simulator does not, add it to the simulator (see `real` in
   `test/mocks/fx100.js`), so the fix stays covered.
-- Releases: set the version in `package.json` (semver, see README), tag `vX.Y.Z`, attach `dist/ToneMatch.html`.
+- CI publishes patch releases automatically on main. Leave package versions unchanged for fixes.
+  For features or breaking changes use an explicit higher semver based on the latest release tag
+  and update both package files. CI creates the tag, HTML release and image.

@@ -91,8 +91,10 @@ whitelist: no preset saves, preset loads, model changes or firmware commands.
 
 Versions follow [semantic versioning](https://semver.org/): git tags `vX.Y.Z`, with notes on the
 [Releases](https://github.com/DonnyWeijers/tonematch/releases) page. Major: a device or a stored setting (such as
-remembered artist tones) stops working as before. Minor: a new feature or device. Patch: fixes. The version is set
-once, in `package.json`; the build puts it in `ToneMatch.html`, which shows it at the bottom of the page. v13.0.0 continues the
+remembered artist tones) stops working as before. Minor: a new feature or device. Patch: fixes. CI releases the next patch on pushes to `main`, including documentation changes.
+For a minor or major release, set a higher version in `package.json` and update `package-lock.json`.
+CI applies the release version in the temporary checkout before testing and publishes the tested HTML and
+GHCR image. The latest release tag records the published version. Local builds use `package.json`. v13.0.0 continues the
 numbering of the earlier `ToneMatch-vNN.html` files.
 
 ## Adding a device
