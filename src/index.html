@@ -31,15 +31,13 @@
 <div class="mainc">
 
 <section class="card hero">
- <p class="eyebrow">Toon zoeken</p>
- <h1>Speel elk nummer met <em>de juiste toon</em>.</h1>
- <p class="sub">Plak een Spotify-link. ToneMatch zoekt artiest en genre op, stelt een toon voor op basis van je gitaar en stuurt die rechtstreeks naar je Kemper Profiler Stage of Line 6 AMPLIFi FX100.</p>
- <div class="search">
-  <input id="url" type="url" placeholder="https://open.spotify.com/track/…" aria-label="Spotify-link">
-  <button id="goBtn">Zoek toon</button>
- </div>
- <label class="hint">Of zoek op titel + artiest (ook handig als de link niet gevonden wordt)<input id="term" type="text" placeholder="bijv. Sultans of Swing Dire Straits"></label>
- <div class="status" id="aiStatus"></div>
+ <h1>Vind de <em>juiste toon</em>.</h1>
+ <p class="sub">Zoek een nummer of plak een Spotify-link.</p>
+ <form class="search" id="searchForm" role="search">
+  <input id="term" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nummer, artiest of Spotify-link" aria-label="Nummer, artiest of Spotify-link">
+  <button type="submit" id="goBtn">Zoek toon</button>
+ </form>
+ <div class="status" id="aiStatus" role="status"></div>
  <div id="cands"></div>
 </section>
 

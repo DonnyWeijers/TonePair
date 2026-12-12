@@ -55,7 +55,6 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .search input{border:0;background:transparent;font-size:15px;padding:10px 12px}
 .search input:focus{box-shadow:none}
 .search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
-.hint{margin-top:12px}
 #cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
 #cands button{text-align:left;white-space:normal;padding:12px 14px;font-weight:500;line-height:1.35}
 /* ---------- empty state ---------- */
@@ -139,3 +138,56 @@ span.fx-only,span.k-only{display:inline}
 #verificationReport .match td:last-child{color:var(--ok)}
 #verificationReport .mismatch td:last-child{color:var(--hot)}
 #verificationReport .unknown td:last-child{color:var(--accent)}
+
+/* Flexible panels for phones and narrow tablet windows. */
+#groups{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.ghead,.top{flex-wrap:wrap}
+.nomidi .controls{grid-template-columns:minmax(0,1fr)}
+.nomidi #result .switch,.nomidi .empty{display:none}
+@media (max-width:1050px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .side,.controls>*,.grid2>*{min-width:0}
+ .card,.status{overflow-wrap:anywhere}
+ .bar{flex-wrap:wrap}
+}
+@media (any-pointer:coarse){
+ button,select:not(.sr),input[type=search],input[type=text],summary,.switch,.pwr{min-height:44px}
+ .pwr{min-width:44px;justify-content:center}
+ summary{align-items:center}
+ .bar{bottom:max(12px,env(safe-area-inset-bottom))}
+ .knobs{row-gap:14px}
+ .dial{-webkit-touch-callout:none}
+}
+@media (min-width:601px) and (max-width:1050px){
+ .shell{padding:20px 18px 90px}
+ .top{padding:12px 18px;gap:12px}
+ .hero{padding:24px}
+}
+@media (max-width:600px){
+ .shell{gap:14px;padding:12px 10px 84px}
+ .card,.empty{padding:15px}
+ .mainc,.side{gap:14px}
+ .brand{gap:8px;min-width:0}
+ .brand small{font-size:10px;letter-spacing:.03em}
+ .empty svg{display:none}
+ .empty ol{line-height:1.55}
+ .search{margin-top:16px;gap:4px;flex-direction:column}
+ .search button{padding-inline:12px;min-height:44px}
+ .songhead{gap:12px}
+ .cover{width:48px;height:48px}
+ .cover::after{inset:18px}
+ .song{font-size:21px}
+ .controls,.grid2{grid-template-columns:minmax(0,1fr)}
+ .chip{padding-inline:12px;white-space:normal}
+ .grp{padding:10px 10px 14px}
+ .knobs{justify-content:space-evenly}
+ .bar{padding:8px;gap:8px}
+ .bar button,.row button{flex:1 1 100%;white-space:normal}
+}
+@media (max-width:389px){
+ .cover{display:none}
+}
+@media (max-height:500px){
+ .top,.bar{position:static}
+}
+@media (max-width:600px){#verificationReport table{overflow-wrap:normal}}

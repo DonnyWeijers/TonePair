@@ -26,3 +26,49 @@ for (const name of ['iPhone 15', 'iPad (gen 7) landscape']) {
     });
   });
 }
+
+test('one search field resolves Spotify links and URIs on Enter', async ({ page }) => {
+  await open(page);
+  const input = page.getByRole('searchbox');
+  await expect(page.locator('.hero input')).toHaveCount(1);
+  const id = '0123456789abcdefghijAB';
+  for (const query of [`https://open.spotify.com/intl-nl/track/${id}?si=test`, `spotify:track:${id}`]) {
+    await input.fill(query);
+    const lookup = page.waitForRequest('https://itunes.apple.com/search**');
+    await input.press('Enter');
+    expect(new URL((await lookup).url()).searchParams.get('term')).toBe('Sultans of Swing');
+    await expect(page.locator('#cands button')).toHaveCount(2);
+  }
+  await input.fill('https://open.spotify.com/album/123');
+  await input.press('Enter');
+  await expect(text(page, 'aiStatus')).toContainText('één nummer');
+  await expect(page.locator('#cands button')).toHaveCount(0);
+});
+
+test('manual tone controls fit narrow windows and tablet portrait', async ({ page }) => {
+  await open(page);
+  await search(page);
+  await expect(page.locator('#live')).toBeHidden();
+  for (const width of [320, 375, 390, 430, 744, 820, 1024]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await overflow(page), String(width)).toBeLessThanOrEqual(0);
+    expect(await page.locator('#groups').evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  }
+});
+
+test('a wide verification report scrolls inside the card', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await open(page);
+  await search(page);
+  // WebKit cannot send device settings, so simulate a populated report for layout only.
+  await page.locator('#verificationReport').evaluate((report: HTMLDetailsElement) => {
+    report.hidden = false;
+    report.open = true;
+    const row = report.querySelector('tbody')!.insertRow();
+    for (const value of ['Versterkermodel', 'Line6SuperClean', 'Line6SuperClean', 'Gelijk']) {
+      row.insertCell().textContent = value;
+    }
+  });
+  await expect(page.locator('#checkRows td')).toHaveCount(4);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});

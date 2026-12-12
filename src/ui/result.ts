@@ -66,6 +66,7 @@ const analyse = (): Suggestion => {
 
 async function pick(t: Track): Promise<void> {
   $('cands').innerHTML = '';
+  $btn('goBtn').disabled = true;
   $('aiStatus').textContent = 'Genre ophalen…';
   const tags = await artistTags(t.artistName);
   app.cur = { song: t.trackName, artist: t.artistName, genre: [t.primaryGenreName, tags].filter(Boolean).join(', ') };
@@ -75,19 +76,25 @@ async function pick(t: Track): Promise<void> {
 }
 
 async function search(): Promise<void> {
-  const url = normUrl($in('url').value);
+  if ($btn('goBtn').disabled) return;
+  const query = $in('term').value.trim();
+  const url = normUrl(query);
   const st = 'aiStatus';
   $('cands').innerHTML = '';
-  if (!url && !$in('term').value.trim()) {
-    setStatus(st, 'Link niet herkend. Gebruik Delen > Link kopiëren bij een nummer (geen album of playlist), of vul titel + artiest in bij de zoekterm.', 'err');
+  if (!query) {
+    setStatus(st, 'Vul een nummer, artiest of Spotify-link in.', 'err');
     return;
   }
+  if (!url && /^(?:https?:\/\/|spotify:|(?:open\.spotify\.com|spotify\.link)\/)/i.test(query)) {
+    setStatus(st, 'Gebruik een Spotify-link naar één nummer of zoek op titel en artiest.', 'err');
+    return;
+  }
+  $in('term').blur();
   $btn('goBtn').disabled = true;
   setStatus(st, 'Nummer opzoeken…');
-  const title = url ? await spotifyTitle(url) : '';
-  const term = [title, $in('term').value.trim()].filter(Boolean).join(' ');
+  const term = url ? await spotifyTitle(url) : query;
   if (!term) {
-    setStatus(st, 'Titel niet automatisch op te halen. Vul hieronder titel + artiest in.', 'err');
+    setStatus(st, 'Titel niet automatisch op te halen. Zoek op titel en artiest.', 'err');
     $btn('goBtn').disabled = false;
     return;
   }
@@ -124,7 +131,10 @@ export function initResult(): void {
   $('cat').innerHTML = Object.entries(CATS)
     .map(([k, v]) => `<option value="${k}">${v}</option>`)
     .join('');
-  $('goBtn').onclick = search;
+  $('searchForm').onsubmit = (event) => {
+    event.preventDefault();
+    void search();
+  };
   $('saveBtn').onclick = () => {
     const cur = app.cur;
     if (!cur) return;
