@@ -17,6 +17,8 @@ jobs:
           persist-credentials: false
       - run: brew install xcodegen
       - run: ios/setup.sh
+      - name: Bundle id from setup.sh reached the project
+        run: grep -q 'PRODUCT_BUNDLE_IDENTIFIER = io.github.tonematch.app;' ios/ToneMatch.xcodeproj/project.pbxproj
       - run: >
           xcodebuild -project ios/ToneMatch.xcodeproj -scheme ToneMatch -configuration Release
           -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build

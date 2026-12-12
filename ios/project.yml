@@ -9,8 +9,9 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Must be unique per Apple account: change it in Xcode (Signing & Capabilities) if Xcode says it is taken.
-    PRODUCT_BUNDLE_IDENTIFIER: io.github.tonematch.app
+    # Your own values from ios/local.env (see setup.sh), so a new `setup.sh` run keeps them.
+    PRODUCT_BUNDLE_IDENTIFIER: ${TONEMATCH_BUNDLE_ID}
+    DEVELOPMENT_TEAM: ${TONEMATCH_TEAM}
     TARGETED_DEVICE_FAMILY: "1,2"
     CODE_SIGN_STYLE: Automatic
 targets:

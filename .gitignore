@@ -7,3 +7,4 @@ ios/ToneMatch/Info.plist
 ios/ToneMatch/Resources/ToneMatch.html
 ios/build/
 ios/out/
+ios/local.env

@@ -38,10 +38,15 @@ Put the name(s) in `project.yml`, run `./setup.sh` again and rebuild.
 
 Needs a Mac with Xcode and `brew install xcodegen`.
 
-1. `ios/setup.sh` (optionally `npm run build` first, to use the page from this checkout instead of the latest release).
-2. Open `ios/ToneMatch.xcodeproj`. In *Signing & Capabilities* pick your team (your Apple ID); change the bundle
-   identifier if Xcode says it is taken.
-3. Connect the iPhone, turn on Developer Mode (iOS: Settings > Privacy & Security), and Run.
+1. Create `ios/local.env` (not in git) with a bundle identifier of your own:
+   `printf 'TONEMATCH_BUNDLE_ID=nl.yourname.tonematch\n' > ios/local.env`
+2. `ios/setup.sh` (optionally `npm run build` first, to use the page from this checkout instead of the latest release).
+3. Open `ios/ToneMatch.xcodeproj`. In *Signing & Capabilities*: *Automatically manage signing* on, *Team* = your
+   Personal Team. Connect the iPhone and pick it as the run destination, so Xcode can register it.
+4. Keep the team for later `setup.sh` runs: `grep -m1 DEVELOPMENT_TEAM ios/ToneMatch.xcodeproj/project.pbxproj`
+   gives the ID; add `TONEMATCH_TEAM=<id>` to `ios/local.env`.
+5. Turn on Developer Mode (iOS: Settings > Privacy & Security), trust your Apple ID (Settings > General > VPN & Device
+   Management), and Run.
 
 With a free Apple ID the app runs for 7 days, then it needs a new Run from Xcode. CI (`.github/workflows/ios.yml`)
 builds an unsigned `ToneMatch-unsigned.ipa` as an artifact, which SideStore or AltStore can sign with your own Apple ID.
