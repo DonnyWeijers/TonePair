@@ -18,8 +18,9 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 - `src/ui/` result card, knobs, top bar; `src/audio.ts` tone analysis; `src/search.ts` song search
 - `src/index.html` + `src/style.css` page template; `scripts/build.mjs` writes `dist/ToneMatch.html`
 - `test/unit/` pure logic (`node --test`), `test/e2e/` Playwright with simulated devices in `test/mocks/`
-- `ios/` iPhone/iPad app (test): the page in a web view with `navigator.serial` bridged to the FX100 over
-  ExternalAccessory (`ios/README.md`). The app only passes bytes: protocol and safety stay in the page.
+- `ios/` iPhone/iPad app: the page in a web view with `navigator.serial` bridged to the FX100 (ExternalAccessory)
+  and Web MIDI bridged to the Kemper (CoreMIDI), see `ios/README.md`. The app only passes bytes: protocols and safety
+  stay in the page. `APP` (`src/lib/env.ts`) tells the page it runs there.
 
 ## Commands
 `npm ci`, then `npm test` (typecheck, unit tests, build, browser tests) or `npm run build`. Without Node or browsers

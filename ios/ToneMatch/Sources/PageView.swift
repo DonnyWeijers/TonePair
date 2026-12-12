@@ -1,4 +1,5 @@
-// The ToneMatch page (bundled ToneMatch.html) in a web view, with navigator.serial bridged to the FX100.
+// The ToneMatch page (bundled ToneMatch.html) in a web view, with navigator.serial bridged to the FX100
+// (ExternalAccessory) and navigator.requestMIDIAccess bridged to the Kemper (CoreMIDI).
 
 import SwiftUI
 import WebKit
@@ -12,12 +13,21 @@ struct PageView: UIViewRepresentable {
     let cfg = WKWebViewConfiguration()
     cfg.allowsInlineMediaPlayback = true
     let uc = cfg.userContentController
-    if let url = Bundle.main.url(forResource: "serial-shim", withExtension: "js"),
-      let js = try? String(contentsOf: url, encoding: .utf8)
-    {
-      uc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    // Tells the page it runs in the app (src/lib/env.ts APP), before any page script.
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    uc.addUserScript(
+      WKUserScript(
+        source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)' });",
+        injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    for name in ["serial-shim", "midi-shim"] {
+      if let url = Bundle.main.url(forResource: name, withExtension: "js"),
+        let js = try? String(contentsOf: url, encoding: .utf8)
+      {
+        uc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+      }
     }
     uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmSerial")
+    uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmMidi")
 
     let wv = WKWebView(frame: .zero, configuration: cfg)
     wv.uiDelegate = context.coordinator
@@ -39,18 +49,40 @@ struct PageView: UIViewRepresentable {
 
 final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate {
   let link: AccessoryLink
+  let midi: MIDIBridge
   weak var webView: WKWebView?
 
   init(link: AccessoryLink) {
     self.link = link
+    self.midi = MIDIBridge(log: { [weak link] in link?.log($0) })
     super.init()
     link.onData = { [weak self] d in
       self?.run("window.__tmSerialRx && window.__tmSerialRx('\(d.base64EncodedString())')")
     }
     link.onClosed = { [weak self] in self?.run("window.__tmSerialClosed && window.__tmSerialClosed()") }
+    midi.onMessage = { [weak self] id, d in
+      self?.run("window.__tmMidiIn && window.__tmMidiIn(\(Self.js(id)), '\(d.base64EncodedString())')")
+    }
+    midi.onChange = { [weak self] in
+      guard let self else { return }
+      self.run("window.__tmMidiPorts && window.__tmMidiPorts(\(Self.js(self.midiPorts())))")
+    }
   }
 
   private func run(_ js: String) { webView?.evaluateJavaScript(js, completionHandler: nil) }
+
+  private func midiPorts() -> [String: [[String: String]]] {
+    let p = midi.ports()
+    return ["inputs": p.inputs.map(\.dict), "outputs": p.outputs.map(\.dict)]
+  }
+
+  /// A value as a JavaScript literal (JSON), so names with quotes can't break the script.
+  private static func js(_ value: Any) -> String {
+    guard let d = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]),
+      let s = String(data: d, encoding: .utf8)
+    else { return "null" }
+    return s
+  }
 
   func userContentController(
     _ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
@@ -58,6 +90,10 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate 
   ) {
     guard let body = message.body as? [String: Any], let op = body["op"] as? String else {
       replyHandler(nil, "TypeError: onbekend bericht")
+      return
+    }
+    if message.name == "tmMidi" {
+      midiMessage(op, body, replyHandler)
       return
     }
     switch op {
@@ -84,6 +120,31 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate 
       replyHandler(true, nil)
     default:
       replyHandler(nil, "TypeError: onbekende opdracht \(op)")
+    }
+  }
+
+  private func midiMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
+    switch op {
+    case "start":
+      do {
+        try midi.start()
+        reply(midiPorts(), nil)
+      } catch {
+        reply(nil, error.localizedDescription)
+      }
+    case "send":
+      guard let id = body["id"] as? String, let nums = body["data"] as? [NSNumber] else {
+        reply(nil, "TypeError: ongeldig MIDI-bericht")
+        return
+      }
+      do {
+        try midi.send(to: id, nums.map { $0.uint8Value })
+        reply(true, nil)
+      } catch {
+        reply(nil, error.localizedDescription)
+      }
+    default:
+      reply(nil, "TypeError: onbekende MIDI-opdracht \(op)")
     }
   }
 

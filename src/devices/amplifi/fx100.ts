@@ -1,7 +1,7 @@
 // Line 6 AMPLIFi FX100 on the page: the Bluetooth log, the connection card, sending and live changes.
 
 import { $, $btn, $in, $sel, notifyTop, setStatus, sleep } from '../../lib/dom.ts';
-import { FIREFOX, IOS, IPAD } from '../../lib/env.ts';
+import { APP, FIREFOX, IOS, IPAD } from '../../lib/env.ts';
 import { on, vals } from '../../state.ts';
 import { G, type Group } from '../../tone/params.ts';
 import type { Device } from '../device.ts';
@@ -293,6 +293,10 @@ export const fx100: Device = {
 };
 
 export function initFx100(): void {
+  if (APP) {
+    $('fxNote').textContent =
+      'Koppel de FX100 in Instellingen > Bluetooth en sluit de AMPLIFi Remote-app helemaal: de FX100 accepteert één bediening tegelijk. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.';
+  }
   $in('fxChangeAmp').onchange = () => previewAmp();
   $('fxBtn').onclick = async () => {
     if (FX.port) {

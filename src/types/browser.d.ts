@@ -40,3 +40,8 @@ interface Navigator {
   readonly serial?: Serial;
   readonly userAgentData?: NavigatorUAData;
 }
+
+// Set by the ToneMatch iOS app before the page loads (ios/ToneMatch/Sources/PageView.swift).
+interface Window {
+  readonly ToneMatchApp?: { readonly platform: string; readonly version: string };
+}

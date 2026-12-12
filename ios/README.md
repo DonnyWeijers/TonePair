@@ -1,39 +1,21 @@
-# ToneMatch for iPhone and iPad (FX100 test)
+# ToneMatch for iPhone and iPad
 
-Browsers on iOS can't open a Bluetooth serial connection, and the FX100 only talks to iOS apps through Apple's
-ExternalAccessory framework. This app wraps the normal ToneMatch page in a web view and gives it `navigator.serial`
-backed by an ExternalAccessory session (`Resources/serial-shim.js` ↔ `Sources/AccessoryLink.swift`). The app only
-passes bytes; the protocol and its safety rules stay in the page.
+Browsers on iOS can't reach either device: there is no Web Serial (FX100) and no Web MIDI (Kemper). This app wraps
+the normal ToneMatch page in a web view and adds both:
 
-**Status: test.**
+| Page API | App side | Device |
+|---|---|---|
+| `navigator.serial` (`Resources/serial-shim.js`) | ExternalAccessory session (`Sources/AccessoryLink.swift`) | Line 6 AMPLIFi FX100 over Bluetooth |
+| `navigator.requestMIDIAccess` (`Resources/midi-shim.js`) | CoreMIDI (`Sources/MIDIBridge.swift`) | Kemper Profiler Stage over USB |
 
-1. **The FX100's protocol name** is `com.line6.bt` (from the AMPLIFi Remote app's `Info.plist`). iOS only shows an
-   accessory to apps that declare its protocol in `UISupportedExternalAccessoryProtocols` (`project.yml`). The FX100
-   connects to iOS as an iAP1 accessory over classic Bluetooth.
-2. **Unknown: whether the byte stream is the same** as over Bluetooth serial (Android, Chrome on a computer), where
-   the session starts with `IAP x` text. Over ExternalAccessory, iOS handles the iAP layer itself.
+The app only passes bytes and MIDI messages; the protocols and their safety rules stay in the page. The page sees
+`window.ToneMatchApp` (`src/lib/env.ts` `APP`) and shows connection tips for iPhone/iPad instead of for a computer.
 
-Kemper (MIDI) is not in the app yet.
-
-## Find the real protocol name
-
-It is in the AMPLIFi Remote app's `Info.plist`. On a Mac with Apple Silicon, if AMPLIFi Remote is installed from the
-App Store:
-
-```sh
-find /Applications -maxdepth 4 -name Info.plist -path '*AMPLIFi*' -exec plutil -extract UISupportedExternalAccessoryProtocols json -o - {} \;
-```
-
-Otherwise with Apple Configurator (Mac App Store): connect the iPhone, *Actions > Add > Apps*, pick AMPLIFi Remote,
-and stop at the "already installed" question. The `.ipa` is then in
-`~/Library/Group Containers/K36BKF7T3D.group.com.apple.configurator/Library/Caches/Assets/TemporaryItems/MobileApps/`:
-
-```sh
-unzip -p "<file>.ipa" 'Payload/*.app/Info.plist' > /tmp/amplifi.plist
-plutil -extract UISupportedExternalAccessoryProtocols json -o - /tmp/amplifi.plist
-```
-
-Put the name(s) in `project.yml`, run `./setup.sh` again and rebuild.
+**Status**
+- **FX100: works** (connect, read the live tone, send). Its accessory protocol is `com.line6.bt` (from the AMPLIFi
+  Remote app's `Info.plist`); it connects to iOS as an iAP1 accessory over classic Bluetooth, and the byte stream is
+  the same as over Bluetooth serial.
+- **Kemper: to test.** The Stage is a standard USB MIDI device (Profiler OS 10.2+), which iOS supports.
 
 ## Build and install (free Apple ID)
 
@@ -41,7 +23,8 @@ Needs a Mac with Xcode and `brew install xcodegen`.
 
 1. Create `ios/local.env` (not in git) with a bundle identifier of your own:
    `printf 'TONEMATCH_BUNDLE_ID=nl.yourname.tonematch\n' > ios/local.env`
-2. `ios/setup.sh` (optionally `npm run build` first, to use the page from this checkout instead of the latest release).
+2. `ios/setup.sh`. It takes the page from `dist/` if you ran `npm run build` (Node 22.18+), else from the latest
+   GitHub release.
 3. Open `ios/ToneMatch.xcodeproj`. In *Signing & Capabilities*: *Automatically manage signing* on, *Team* = your
    Personal Team. Connect the iPhone and pick it as the run destination, so Xcode can register it.
 4. Keep the team for later `setup.sh` runs: `grep -m1 DEVELOPMENT_TEAM ios/ToneMatch.xcodeproj/project.pbxproj`
@@ -52,13 +35,32 @@ Needs a Mac with Xcode and `brew install xcodegen`.
 With a free Apple ID the app runs for 7 days, then it needs a new Run from Xcode. CI (`.github/workflows/ios.yml`)
 builds an unsigned `ToneMatch-unsigned.ipa` as an artifact, which SideStore or AltStore can sign with your own Apple ID.
 
-## Test on the FX100
+## FX100
 
 1. Pair the FX100 in iOS Settings > Bluetooth. Close the AMPLIFi Remote app completely (the FX100 takes one controller).
-2. Tab **FX100-test**: is the FX100 listed, with which protocols? If nothing is listed, the protocol name is wrong.
-   *Zoek Bluetooth-accessoire…* shows iOS's own picker for accessories that are not paired yet.
-3. **Luistertest** opens the connection for 3 s without sending anything and logs what arrives.
-4. Tab **ToneMatch**: *Verbind via Bluetooth*. The FX100's Bluetooth log in the page shows the sync.
-5. *Kopieer log* on the test tab and in the page, and share both. The logs hold no serial numbers.
+2. Tab **FX100-test** lists what iOS shows the app (name, firmware, protocols). **Luistertest** opens the connection
+   for 3 s without sending anything and logs what arrives.
+3. Tab **ToneMatch**: *Verbind via Bluetooth*. The Bluetooth log in the page shows the sync.
+
+## Kemper
+
+1. Connect the Stage's USB-B port to the iPhone or iPad: a USB-B to USB-C cable, or for Lightning the Lightning to
+   USB 3 Camera Adapter. Close other MIDI apps.
+2. Tab **ToneMatch**: choose the Kemper, *Verbind MIDI*, then *Diagnose*. The log on the **FX100-test** tab also lists
+   the MIDI ports the app sees.
+
+## Find an accessory's protocol name
+
+iOS only shows an accessory to apps that declare its protocol in `UISupportedExternalAccessoryProtocols`
+(`project.yml`). The name is in the maker's app's `Info.plist`. With Apple Configurator (Mac App Store): connect the
+iPhone, *Actions > Add > Apps*, pick the app, and leave the "already exists" question open. The download is then a file
+named after the App Store id (no extension) in
+`~/Library/Group Containers/K36BKF7T3D.group.com.apple.configurator/Library/Caches/Assets/TemporaryItems/MobileApps/*/`.
+Copy it in Finder (Terminal may not be allowed in), then:
+
+```sh
+unzip -p <copy> 'Payload/*.app/Info.plist' > /tmp/app.plist
+plutil -extract UISupportedExternalAccessoryProtocols json -o - /tmp/app.plist
+```
 
 The page can be inspected from Safari on a Mac (*Develop* menu) while the app runs.

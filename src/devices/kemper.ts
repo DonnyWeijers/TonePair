@@ -4,7 +4,7 @@
 import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store } from '../lib/dom.ts';
 import { parameter, query, settings, to14, verify, type Result, type Setting } from './kemper-check.ts';
 import { clearReport, hasReport, showReport } from '../ui/verification.ts';
-import { IOS } from '../lib/env.ts';
+import { APP, IOS } from '../lib/env.ts';
 import { on, vals } from '../state.ts';
 import { G, SLOT, type SlotName } from '../tone/params.ts';
 import type { Device } from './device.ts';
@@ -680,6 +680,12 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
 }
 
 export function initKemper(): void {
+  if (APP) {
+    setStatus(
+      'midiStatus',
+      'Nog niet verbonden. Sluit de Stage met een USB-kabel aan op de iPhone of iPad (USB-C, of bij Lightning de camera-adapter) en tik op Verbind MIDI.',
+    );
+  }
   for (const id of ['rigSel', 'inSel', 'outSel', 'ch', 'proto']) {
     $(id).addEventListener('change', () => { armed = false; invalidateCheck(); });
   }
