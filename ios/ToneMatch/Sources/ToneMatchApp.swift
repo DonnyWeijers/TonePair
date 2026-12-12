@@ -44,7 +44,11 @@ struct DiagnosticsView: View {
         Section {
           Button("Zoek Bluetooth-accessoire…") {
             EAAccessoryManager.shared().showBluetoothAccessoryPicker(withNameFilter: nil) { err in
-              if let err { link.log("Kiezer: " + err.localizedDescription) }
+              if let err = err as NSError? {
+                // EABluetoothAccessoryPickerError: 0 already connected, 1 not found, 2 cancelled, 3 failed
+                let why = [0: "al verbonden", 1: "niets gevonden", 2: "gesloten zonder keuze", 3: "mislukt"][err.code]
+                link.log("Kiezer: " + (why ?? err.localizedDescription))
+              }
               link.refresh()
             }
           }
