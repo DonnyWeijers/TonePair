@@ -56,7 +56,8 @@ Open `ToneMatch.html` in **Chrome or Edge** on a computer (double-click it, or s
 **Line 6 AMPLIFi FX100**
 
 1. Update the FX100 with Line 6 Updater (ToneMatch refuses firmware older than 1.0.4) and pair it in the computer's
-   Bluetooth settings.
+   Bluetooth settings. Only one device can control the FX100 at a time: close the AMPLIFi Remote app on your phone or
+   tablet first. On a Mac, allow the browser under System Settings > Privacy & Security > Bluetooth.
 2. Press **Verbind via Bluetooth** and choose the FX100. The panel shows the firmware and the live tone.
 3. Choose the amp, cab and effect models on the FX100 itself. ToneMatch sets Drive, Bass, Mid, Treble and Presence,
    and mix and on/off of the delay (a delay or echo model in FX1–FX3) and the reverb (FX4).
@@ -73,7 +74,8 @@ If the FX100 doesn't connect or a setting isn't confirmed, open an issue with th
 | Safari, and every browser on iPhone and iPad | No | No |
 
 Without a way to send, the page hides the send controls and explains why; search, the suggested tone, the knobs,
-*Onthoud voor artiest* and the tone analysis still work. Set the values by hand on the device. The tone analysis
+*Onthoud voor artiest* and the tone analysis still work. Set the values by hand on the device; on an iPad, put the
+AMPLIFi Remote app next to ToneMatch in Split View. The tone analysis
 needs Profiler OS 9 or newer on the Kemper; with the FX100, connect it over USB.
 
 ## How the FX100 connection works

@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="version" content="13.1.0"><!-- semantic version of this release, same as the git tag v13.1.0 -->
+<meta name="version" content="13.1.1"><!-- semantic version of this release, same as the git tag v13.1.1 -->
 <title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -718,7 +718,10 @@ const DEVN={kemper:{name:'Kemper Profiler Stage',short:'Stage'},fx100:{name:'Lin
 const canSend=()=>DEV==='fx100'?!!navigator.serial:!!navigator.requestMIDIAccess;
 function noSendText(){
  if(DEV!=='fx100')return NOMIDI;
- return IOS?'Op iPhone en iPad kan geen enkele browser de FX100 bedienen: Safari kan geen Bluetooth-seriële verbinding openen, en elke browser op iOS gebruikt Safari. Zoeken, de voorgestelde toon en de toonanalyse werken wel. Stel de knoppen met de hand in op de FX100, of stuur de toon vanaf een computer met Chrome of Edge.'
+ const IPAD=/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ return IOS?'Op iPhone en iPad kan geen enkele browser de FX100 bedienen: de browser kan geen Bluetooth-seriële verbinding openen (elke browser op iOS gebruikt de motor van Safari), en de FX100 praat daar alleen met apps. Zoeken, de voorgestelde toon en de toonanalyse werken wel. '
+  +(IPAD?'Tip: zet de AMPLIFi Remote-app in Split View naast ToneMatch en neem de waarden over (Drive, EQ, mix van delay en reverb; ToneMatch 0-10 = de knopstand in de app). ':'Tip: neem de waarden over in de AMPLIFi Remote-app (Drive, EQ, mix van delay en reverb). ')
+  +'Of stuur de toon vanaf een computer met Chrome of Edge.'
   :'Deze browser kan geen Bluetooth-seriële verbinding openen (Web Serial). Gebruik Chrome of Edge 117 of nieuwer op een computer; zoeken en de voorgestelde toon werken hier wel.';
 }
 // De FX100 kent alleen deze ToneMatch-knoppen (Definition, Clarity, cab-, drive- en modulatieblokken bestaan daar niet)
@@ -842,15 +845,25 @@ class Amplifi{
   try{this.port=await navigator.serial.requestPort({filters:[{bluetoothServiceClassId:AF.SPP}],allowedBluetoothServiceClassIds:[AF.SPP]})}
   catch(e){throw new Error(e.name==='NotFoundError'?'Geen apparaat gekozen. Staat de FX100 aan en is hij gekoppeld in de Bluetooth-instellingen van de computer?':e.message)}
   fxUi();fxSet('Verbinding openen…');
-  await this.port.open({baudRate:115200}); // de baudrate is verplicht maar betekent niets voor Bluetooth
+  const info=this.port.getInfo?.()||{};
+  fxLog('Gekozen poort: '+(Object.keys(info).length?Object.entries(info).map(([k,v])=>k+'='+(typeof v==='number'?'0x'+v.toString(16):v)).join(', '):'geen details van de browser'));
+  if(info.bluetoothServiceClassId==null&&info.usbVendorId!=null)fxLog('Let op: dit is een USB-poort, niet de Bluetooth-verbinding van de FX100.');
+  if(/Firefox\//.test(navigator.userAgent))fxLog('Firefox: Bluetooth via Web Serial is in Firefox niet getest en Firefox toont alle seriële poorten. Werkt het niet, gebruik dan Chrome of Edge.');
+  try{await this.port.open({baudRate:115200})}
+  catch(e){fxLog('Openen mislukt: '+e.name+': '+e.message);
+   throw new Error('De Bluetooth-verbinding met de FX100 ging niet open. Meestal komt dat doordat (1) de FX100 nog verbonden is met een telefoon of iPad (de FX100 accepteert één bediening tegelijk): sluit daar de AMPLIFi Remote-app of zet Bluetooth op dat apparaat uit; of (2) de browser geen Bluetooth-toestemming heeft (Mac: Systeeminstellingen > Privacy en beveiliging > Bluetooth > Google Chrome aan). Zet daarna de FX100 uit en aan en probeer het opnieuw.')} // de baudrate is verplicht maar betekent niets voor Bluetooth
   this.writer=this.port.writable.getWriter();
   Object.assign(this,{dec:new AfRsmcDecoder(),txSeq:0,rxSeq:0,peerAck:0,synced:false,running:true,saw:false,released:false,
-   lastRx:Date.now(),lastAckProgress:Date.now(),outQ:Promise.resolve(),ed:null,lib:null});
+   lastRx:Date.now(),lastAckProgress:Date.now(),outQ:Promise.resolve(),ed:null,lib:null,rxBytes:0,rxHead:new Uint8Array(0)});
   this.readLoop();fxLog('Poort geopend');
   // Een eerdere sessie kan half open zijn blijven staan: eerst beëindigen, dan opnieuw synchroniseren
   this.raw(afAscii('IAP x STOP'));await sleep(500);this.raw(afAscii('IAP x OK'));await sleep(300);this.raw(afAscii('IAP x START'));await sleep(600);
   fxSet('Synchroniseren…');
-  if(!await this.sync())throw new Error('De FX100 antwoordt niet. Zet hem uit en aan, verbind hem opnieuw in de Bluetooth-instellingen en probeer het nog eens.');
+  if(!await this.sync()){
+   const hex=[...this.rxHead].map(b=>b.toString(16).padStart(2,'0')).join(' '),txt=new TextDecoder('latin1').decode(this.rxHead).replace(/[^\x20-\x7e]/g,'.');
+   fxLog(this.rxBytes?`Ontvangen: ${this.rxBytes} bytes, maar geen geldig AMPLIFi-bericht (${this.dec.bad} met een foute controlesom). Eerste bytes: ${hex} | ${txt}`:'Ontvangen: niets. De gekozen poort gaf geen enkel antwoord.');
+   throw new Error((this.rxBytes?'Er komt wel iets binnen, maar het is geen antwoord van een AMPLIFi. ':'De FX100 antwoordt niet. ')
+    +'Controleer: (1) koos je in de lijst echt de FX100? (2) Is de FX100 nog verbonden met een telefoon of iPad met de AMPLIFi Remote-app? Verbreek die verbinding eerst. (3) Zet de FX100 uit en aan en probeer het opnieuw. Gebruik bij voorkeur Chrome of Edge.')}
   this.keep=setInterval(()=>this.keepAlive(),1000);
   await this.session();
  }
@@ -861,7 +874,9 @@ class Amplifi{
   while(Date.now()<end){this.saw=false;this.hb();if(await waitFor(()=>this.saw,400)){this.txSeq=this.peerAck;this.synced=true;fxLog(`Gesynchroniseerd (tx ${this.txSeq}, rx ${this.rxSeq})`);return true}}
   return false}
  async readLoop(){const r=this.port.readable.getReader();this.reader=r;
-  try{for(;;){const{value,done}=await r.read();if(done)break;if(value)for(const f of this.dec.push(value))this.onFrame(f)}}
+  try{for(;;){const{value,done}=await r.read();if(done)break;if(!value)continue;
+   this.rxBytes+=value.length;if(this.rxHead.length<48)this.rxHead=afCat(this.rxHead,value.subarray(0,48-this.rxHead.length));
+   for(const f of this.dec.push(value))this.onFrame(f)}}
   catch(e){if(this.running)fxLog('Lezen mislukt: '+e.message)}
   finally{try{r.releaseLock()}catch{}this.released=true}
   if(this.running)this.fail('De verbinding met de FX100 is verbroken.')}
