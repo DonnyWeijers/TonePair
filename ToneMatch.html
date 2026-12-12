@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="version" content="13.0.1"><!-- semantic version of this release, same as the git tag v13.0.1 -->
+<meta name="version" content="13.1.0"><!-- semantic version of this release, same as the git tag v13.1.0 -->
 <title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -350,7 +350,10 @@ const GTR={
   pick:{clean:'Neck-humbucker, tone 6-7, volume 7-8.',edge:'Neck of beide, tone 7-8, volume 8-9.',crunch:'Bridge, tone 8-10, volume 10.',rhythm_drive:'Bridge, tone 8-10, volume 10.',lead:'Bridge, of neck met tone 6-7 voor een zangerige lead; volume 10.',high_gain:'Bridge, tone 10, volume 10.'}},
  st:{n:'Fender Stratocaster Reissue \u201976 (Fat 50s)',off:{gain:0.7,bass:0.3,mid:0.3,compressor:0.5,clean_sens:0.5,dist_sens:0.5,gate:1},
   note:'Single coils met iets meer output dan vintage (Fat 50s): minder uitgang dan humbuckers, dus iets meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog) en kijk of het profiel de lage mids niet te dun maakt.',
-  pick:{clean:'Neck of tussenstand (neck+mid), tone 8-10.',edge:'Tussenstand of neck, volume 8-9 om op te ruimen.',crunch:'Tussenstand of bridge, tone 8-10, volume 10.',rhythm_drive:'Bridge, tone 10, volume 10.',lead:'Bridge, of neck/tussenstand voor sustain en een zangerige toon; volume 10.',high_gain:'Bridge, tone 10; zet de noise gate hoger.'}}
+  pick:{clean:'Neck of tussenstand (neck+mid), tone 8-10.',edge:'Tussenstand of neck, volume 8-9 om op te ruimen.',crunch:'Tussenstand of bridge, tone 8-10, volume 10.',rhythm_drive:'Bridge, tone 10, volume 10.',lead:'Bridge, of neck/tussenstand voor sustain en een zangerige toon; volume 10.',high_gain:'Bridge, tone 10; zet de noise gate hoger.'}},
+ tele:{n:'Squier Telecaster 2019 (single coils)',off:{gain:0.6,bass:0.4,mid:0.2,treble:-0.4,presence:-0.3,compressor:0.5,clean_sens:0.5,dist_sens:0.5,gate:1},
+  note:'Twee single coils (Affinity of Classic Vibe, Indonesië): helder en twangy met een felle aanslag, minder uitgang dan humbuckers. Daarom iets meer gain en Clean/Distortion sense, en Treble/Presence iets lager tegen de scherpe bridge-pickup. Let op brom bij veel gain (noise gate omhoog); bij high gain klinkt een Tele dunner, dus geef wat meer Bass/Mid of zet een boost ervoor.',
+  pick:{clean:'Neck of tussenstand, tone 7-9; bridge voor heldere country-twang.',edge:'Tussenstand of bridge, volume 8-9 om op te ruimen.',crunch:'Bridge, tone 8-10, volume 10: de klassieke Tele-crunch.',rhythm_drive:'Bridge, tone 9-10, volume 10.',lead:'Bridge voor een snijdende lead, of neck met tone 7-8 voor een ronde; volume 10.',high_gain:'Bridge, tone 10, noise gate hoger; een boost ervoor maakt hem voller.'}}
 };
 const fillVals=(src,useOff=true)=>{const off=useOff?(GTR[$('gtr').value]||{}).off||{}:{};
  for(const g in G)for(const k in G[g].p)vals[k]=Math.min(10,Math.max(0,+(src?.[k]??G[g].p[k][2])+(off[k]||0)))};

@@ -29,6 +29,19 @@ and artist, and ToneMatch suggests a tone for your guitar and sends it to your d
 | Kemper Profiler Stage (MK1) | Works | USB MIDI (NRPN or SysEx) via Web MIDI |
 | Line 6 AMPLIFi FX100 | New in v13.0.0; tested against a simulated FX100, not yet on the device | Bluetooth (SPP) via Web Serial |
 
+## Supported guitars
+
+The suggested tone is adjusted for the guitar you pick (on the 0–10 scale), and each tone type gets a tip for the
+pickup, tone and volume knobs.
+
+| Guitar | Pickups | Adjustment |
+|---|---|---|
+| Gibson Les Paul Classic | Humbuckers | Gain −0.6, Bass −0.3, Treble and Presence +0.3, Clean/Distortion sense −0.5 |
+| Fender Stratocaster Reissue '76 | Single coils (Fat 50s) | Gain +0.7, Bass and Mid +0.3, Compressor +0.5, Clean/Distortion sense +0.5, Noise gate +1 |
+| Squier Telecaster (2019, Indonesia) | Single coils | Gain +0.6, Bass +0.4, Mid +0.2, Treble −0.4, Presence −0.3, Compressor +0.5, Clean/Distortion sense +0.5, Noise gate +1 |
+
+Another guitar is one entry in `GTR` in `ToneMatch.html`: a name, the adjustments, a pickup tip per tone type and a note.
+
 ## Use
 
 Open `ToneMatch.html` in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
