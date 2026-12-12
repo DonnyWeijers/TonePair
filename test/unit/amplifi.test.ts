@@ -86,7 +86,7 @@ test('preset decoding: name, blocks, models and parameters', () => {
   assert.equal(t.blocks[1].params.BassState.f, 0.5);
 });
 
-// The tone of a real FX100 (first hardware test): chorus in FX2, delay in FX3, no Drive on Line6SuperClean
+// The tone of a real FX100 (first hardware test): chorus in FX2, delay in FX3, Line6SuperClean calls Drive "Gain"
 const REAL: Tone = {
   name: 'Acoustic beauty',
   blocks: [
@@ -94,7 +94,7 @@ const REAL: Tone = {
     { symbol: 'FX2', flow: 'L6SineChorus', params: {} },
     { symbol: 'FX3', flow: 'L6DigitalDelay', params: {} },
     { symbol: 'FX4', flow: 'MediumHall', params: {} },
-    { symbol: 'Amp', flow: 'Line6SuperClean', params: { BassState: { type: 3, f: 0.5 }, MidState: { type: 3, f: 0.5 } } },
+    { symbol: 'Amp', flow: 'Line6SuperClean', params: { BassState: { type: 3, f: 0.59 }, MidState: { type: 3, f: 0.47 }, GainState: { type: 3, f: 0.06 } } },
   ],
 };
 
@@ -107,9 +107,9 @@ test('plan for the real tone: delay goes to FX3, missing knobs are reported', ()
   const vals = { gain: 5, bass: 6, mid: 4, treble: 5, presence: 5, dly_mix: 2, rev_mix: 3 };
   const { plan, skip } = fxPlan(REAL, vals, { dly: true, rev: false });
   assert.deepEqual(plan.map((p) => `${p.block}.${p.param}=${p.v}`), [
-    'Amp.Bass=0.6', 'Amp.Mid=0.4', 'GuitarProc.FX3Enable=true', 'GuitarProc.FX3Mix=0.2', 'GuitarProc.FX4Enable=false', 'GuitarProc.FX4Mix=0.3',
+    'Amp.Gain=0.5', 'Amp.Bass=0.6', 'Amp.Mid=0.4', 'GuitarProc.FX3Enable=true', 'GuitarProc.FX3Mix=0.2', 'GuitarProc.FX4Enable=false', 'GuitarProc.FX4Mix=0.3',
   ]);
-  assert.deepEqual(skip, ['Drive (niet in dit versterkermodel)', 'Treble (niet in dit versterkermodel)', 'Presence (niet in dit versterkermodel)']);
+  assert.deepEqual(skip, ['Treble (niet in dit versterkermodel)', 'Presence (niet in dit versterkermodel)']);
   assert.deepEqual(fxPlan(REAL, vals, {}, 'dly_mix').plan.map((p) => p.param), ['FX3Enable', 'FX3Mix']);
-  assert.ok(fxSame(REAL, plan[0]) === false && fxSame(REAL, { ...plan[0], v: 0.5 }));
+  assert.ok(fxSame(REAL, plan[1]) === false && fxSame(REAL, { ...plan[1], v: 0.59 }));
 });

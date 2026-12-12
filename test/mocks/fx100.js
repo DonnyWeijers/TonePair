@@ -18,7 +18,7 @@
     'FX1Enable', 'FX1EnableState', 'FX1Mix', 'FX1MixState', 'FX2Enable', 'FX2EnableState', 'FX2Mix', 'FX2MixState',
     'FX3Enable', 'FX3EnableState', 'FX3Mix', 'FX3MixState', 'FX4Enable', 'FX4EnableState', 'FX4Mix', 'FX4MixState',
     'BritPlexiBrt', 'Chorus', 'DigitalDelay', 'Spring', 'Time', 'TimeState', 'Feedback', 'FeedbackState', 'Cab4x12'];
-  NAMES.push('L6BoostPlusEQ', 'L6SineChorus', 'L6DigitalDelay', 'MediumHall', 'Line6SuperClean', 'ToneMatchGuitarFlow');
+  NAMES.push('L6BoostPlusEQ', 'L6SineChorus', 'L6DigitalDelay', 'MediumHall', 'Line6SuperClean', 'ToneMatchGuitarFlow', 'Gain', 'GainState');
   for (let i = 0; i < 700; i++) NAMES.push('Pad' + i); // > 8 KB: the page must advertise its window or the transfer stalls
   const id = n => NAMES.indexOf(n);
   const blob = new TextEncoder().encode(NAMES.map(n => n + '\0').join(''));
@@ -41,7 +41,7 @@
     Object.assign(P, {
       GuitarProc: { flow: 'ToneMatchGuitarFlow', p: { FX1EnableState: [1, 1], FX1MixState: [3, 0.5], FX2EnableState: [1, 1], FX2MixState: [3, 0.5], FX3EnableState: [1, 1], FX3MixState: [3, 0.3], FX4EnableState: [1, 1], FX4MixState: [3, 0.3] } },
       FX1: { flow: 'L6BoostPlusEQ', p: {} }, FX2: { flow: 'L6SineChorus', p: {} }, FX3: { flow: 'L6DigitalDelay', p: {} }, FX4: { flow: 'MediumHall', p: {} },
-      Amp: { flow: 'Line6SuperClean', p: { BassState: [3, 0.5], MidState: [3, 0.5], TrebleState: [3, 0.5], PresenceState: [3, 0.5], VolumeState: [3, 0.7] } } });
+      Amp: { flow: 'Line6SuperClean', p: { BassState: [3, 0.59], MidState: [3, 0.47], TrebleState: [3, 0.46], GainState: [3, 0.06], PresenceState: [3, 0.47] } } });
   }
   const rec = (key, type, v) => type === 0 ? cat(u32(key), u16(type)) : type === 4 ? cat(u32(key), u16(4), u32(v.length), v) : cat(u32(key), u16(type), type === 3 ? f32(v) : u32(v));
   function presetBody() {
