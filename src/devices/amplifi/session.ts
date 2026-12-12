@@ -3,6 +3,7 @@
 
 import { sleep, waitFor } from '../../lib/dom.ts';
 import { ascii, concat, crc32, fmtVer, hex, le32, pad4, u32, view } from './bytes.ts';
+import { isAmpModel } from './models.ts';
 import { AF, COMMANDS_ALLOWED } from './constants.ts';
 import { bspParse, RsmcDecoder, rsmc, splitBsp, type RsmcFrame } from './frames.ts';
 import { decodePreset, Records, symNames, symValid, type Param, type Rec, type Tone } from './records.ts';
@@ -311,6 +312,10 @@ export class Amplifi {
         new Error('Opdracht ' + cmd + ' is geblokkeerd: ToneMatch stuurt alleen lees- en live-opdrachten.'),
       );
     }
+    if (cmd === AF.ED_LOAD_MODEL && (svc !== this.ed || args.length !== 8 ||
+        le32(args) !== this.ids.get('Amp') || !isAmpModel(this.names[le32(args, 4)] ?? ''))) {
+      return Promise.reject(new Error('Alleen een bekend versterkermodel in Amp is toegestaan.'));
+    }
     const run = svc.lock.then(async () => {
       if (svc.closed || !this.running) return null;
       if (svc.suspect) {
@@ -430,6 +435,29 @@ export class Amplifi {
     }
     this.hooks.ui();
     return tone;
+  }
+
+  /** Change only the live Amp. Never write parameters using the old model's layout. */
+  async loadAmp(model: string): Promise<Tone> {
+    const block = this.ids.get('Amp');
+    const id = this.ids.get(model);
+    const amp = this.tone?.blocks.find((b) => b.symbol === 'Amp');
+    if (!this.ready || !amp || block == null || id == null || !isAmpModel(model)) {
+      throw new Error('Versterkermodel niet beschikbaar op deze FX100.');
+    }
+    if (this.draining) throw new Error('Wacht tot de laatste knopwijziging is verwerkt en probeer opnieuw.');
+    this.hooks.log('Live versterker: ' + amp.flow + ' → ' + model);
+    this.tone = null;
+    const r = await this.call(this.ed, AF.ED_LOAD_MODEL, concat(u32(block), u32(id)), 5000);
+    if (!r || r.data.length < 4 || le32(r.data) !== 0) {
+      throw new Error('Modelwissel niet bevestigd. Lees de toon opnieuw.');
+    }
+    await sleep(350);
+    const back = await this.readLive();
+    if (back.blocks.find((b) => b.symbol === 'Amp')?.flow !== model) {
+      throw new Error('Ander model teruggelezen. Geen knopwaarden verstuurd.');
+    }
+    return back;
   }
 
   /** SetDspModelParam {block, parameter, type, value}: type 3 = on/off, 4 = number. */
