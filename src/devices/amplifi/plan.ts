@@ -90,8 +90,17 @@ export function fxPlan(
   return { plan, skip };
 }
 
-/** True when the tone read back holds the value that was sent. */
-export function fxSame(t: Tone, it: PlanItem): boolean {
+/** Missing, malformed and out-of-range values are never candidates for a rewrite. */
+export function fxValue(t: Tone, it: PlanItem): number | boolean | null {
   const p = fxParam(t, it.block, it.param);
-  return !!p && (it.kind === 'b' ? !!p.i === it.v : Math.abs((p.f as number) - (it.v as number)) < 0.006);
+  if (it.kind === 'b') return p?.type === 1 && (p.i === 0 || p.i === 1) ? !!p.i : null;
+  return p?.type === 3 && p.f !== undefined && p.f >= 0 && p.f <= 1 ? p.f : null;
+}
+
+export function fxEqual(a: number | boolean | null, b: number | boolean | null): boolean {
+  return typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 0.006 : a === b;
+}
+
+export function fxSame(t: Tone, it: PlanItem): boolean {
+  return fxEqual(fxValue(t, it), it.v);
 }

@@ -133,3 +133,42 @@ for (const mode of ['rejectModel', 'ignoreModel', 'noModels']) {
     }
   });
 }
+
+for (const [mode, writes, status] of [
+  ['retryBass', 2, '✓ Klopt na herhaling'],
+  ['wrongBass', 2, '✗ Wijkt af na herhaling'],
+  ['refuseBass', 1, 'Schrijfopdracht niet bevestigd'],
+] as const) {
+  test('FX100 read-back: ' + mode, async ({ page }) => {
+    const errors = await open(page, { fx100: { real: true, [mode]: true } });
+    await connect(page);
+    await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+    await search(page);
+    await page.click('#sendBtn');
+    await expect(page.locator('#checkRows tr').filter({ hasText: 'Bass' })).toContainText(status, { timeout: 15_000 });
+    const m = await fx(page);
+    expect(m.sets.filter(it => it.par === 'Bass')).toHaveLength(writes);
+    expect(m.sets).toHaveLength(8 + writes);
+    expect(m.cmds).not.toContain('ed 8');
+    expect(m.forbidden).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const event of [true, false]) {
+  test('FX100 detects manual edits via ' + (event ? 'events' : 'a read-only check'), async ({ page }) => {
+    test.setTimeout(60_000);
+    await open(page, { fx100: { real: true } });
+    await connect(page);
+    await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+    await search(page);
+    await page.click('#sendBtn');
+    await expect(text(page, 'sendStatus')).toContainText('9 van 9', { timeout: 10_000 });
+    await page.check('#live');
+    await page.evaluate(notify => (window as any).__fx.turnBass(notify), event);
+    await expect(text(page, 'sendStatus')).toContainText('Live bijsturen staat uit', { timeout: event ? 3000 : 15_000 });
+    await expect(page.locator('#live')).not.toBeChecked();
+    await expect(page.locator('#verificationReport')).toBeHidden();
+    expect((await fx(page)).sets).toHaveLength(9);
+  });
+}

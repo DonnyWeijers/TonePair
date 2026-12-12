@@ -80,8 +80,14 @@
  <div class="bar">
   <button id="sendBtn">Stuur naar rig</button>
   <button class="alt" id="saveBtn">Onthoud voor artiest</button>
-  <div class="status" id="sendStatus"></div>
+  <div class="status" id="sendStatus" role="status"></div>
  </div>
+ <details id="verificationReport" hidden>
+  <summary>Controle per instelling</summary>
+  <p class="note" id="checkNote"></p>
+  <table><thead><tr><th>Instelling</th><th>Gestuurd</th><th>Terug</th><th>Controle</th></tr></thead>
+  <tbody id="checkRows"></tbody></table>
+ </details>
 </section>
 
 <section class="card">

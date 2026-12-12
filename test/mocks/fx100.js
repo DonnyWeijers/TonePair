@@ -74,6 +74,14 @@
       SEGQ.push(seg(s, 4, s.out.slice(0, n))); s.sent += n; s.out = s.out.slice(n) }
   }
   const respond = (s, data) => { s.out = cat(s.out, u32(1), u32(data.length), data); pump(s) };
+  M.turnBass = (notify = true) => {
+    P.Amp.p.BassState[1] = 0.991;
+    if (!notify) return;
+    const ed = S[0x03ED];
+    ed.out = cat(ed.out, u32(4), u32(16), u32(id('Amp')), u32(id('Bass')), u32(4), f32(0.991));
+    pump(ed);
+    if (!replyT) replyT = setTimeout(reply, 8);
+  };
   function command(s, cmd, args) {
     const lib = s.hostAux === 0x03EF; M.cmds.push((lib ? 'lib ' : 'ed ') + cmd);
     const a = dv(args);
@@ -101,8 +109,15 @@
       if (!x || !x.p[k] || /State$/.test(par)) { M.sets.push({ blk, par, err: 'unknown' }); return respond(s, u32(0xFFFFFFFE)) }
       const v = vt === 4 ? a.getFloat32(12, true) : a.getInt32(12, true);
       if ((vt === 4) !== (x.p[k][0] === 3)) { M.sets.push({ blk, par, err: 'type' }); return respond(s, u32(0xFFFFFFFD)) }
-      x.p[k][1] = v; M.sets.push({ blk, par, v: vt === 4 ? Math.round(v * 1000) / 1000 : v });
+      if (par === 'Bass' && CFG.refuseBass) {
+        M.sets.push({ blk, par, err: 'refused' });
+        return respond(s, u32(7));
+      }
+      const ignore = par === 'Bass' && (CFG.wrongBass || (CFG.retryBass && !M.sets.some(it => it.par === par)));
+      if (!ignore) x.p[k][1] = v;
+      M.sets.push({ blk, par, v: vt === 4 ? Math.round(v * 1000) / 1000 : v });
       respond(s, u32(0));
+      if (ignore) return;
       // the amp also reports the change as an event (type 4: {slot, param, type, value})
       s.out = cat(s.out, u32(4), u32(16), u32(a.getInt32(0, true)), u32(a.getInt32(4, true)), u32(vt), args.slice(12, 16)); M.events++; pump(s);
       return;

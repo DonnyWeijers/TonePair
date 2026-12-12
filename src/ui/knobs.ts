@@ -12,6 +12,7 @@ import type { SlotName } from '../tone/params.ts';
 const dflt: Record<string, number> = {};
 
 export function buildKnobs(): void {
+  dev().invalidateCheck();
   const tips = REC[$in('cat').value as Category]?.tips || {};
   const groups = dev().groups();
   $('groups').innerHTML = Object.entries(groups)
@@ -36,6 +37,7 @@ export function buildKnobs(): void {
   for (const g in groups) {
     for (const k in groups[g].p) {
       $in('k_' + k).oninput = (e) => {
+        dev().invalidateCheck();
         vals[k] = +(e.target as HTMLInputElement).value;
         $('o_' + k).textContent = vals[k].toFixed(1);
         paintKnob(k);
@@ -51,6 +53,7 @@ export function buildKnobs(): void {
     .forEach((c) => {
       c.onchange = () => {
         const g = c.dataset.g as string;
+        dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
         if ($in('live').checked) dev().liveSwitch(g, c.checked);
@@ -59,7 +62,7 @@ export function buildKnobs(): void {
   $('groups')
     .querySelectorAll<HTMLSelectElement>('[data-s]')
     .forEach((c) => {
-      c.onchange = () => setSlot(c.dataset.s as string, c.value as SlotName);
+      c.onchange = () => { dev().invalidateCheck(); setSlot(c.dataset.s as string, c.value as SlotName); };
     });
 }
 
