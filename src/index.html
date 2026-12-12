@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!-- ToneMatch · Copyright 2026 Donny Weijers and ToneMatch contributors · SPDX-License-Identifier: Apache-2.0
+     Source, LICENSE and NOTICE.md: https://github.com/DonnyWeijers/tonematch
+     Built from src/ with `npm run build`: edit the sources there, not this file. -->
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="version" content="@VERSION@"><!-- semantic version of this release, same as the git tag v@VERSION@ -->
+<title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+<!-- @style -->
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="capG" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#4a4e56"/><stop offset=".6" stop-color="#23262b"/><stop offset="1" stop-color="#141518"/></radialGradient></defs></svg>
+
+<header class="top">
+ <div class="brand">
+  <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div><b>ToneMatch</b><small id="brandSub">voor Kemper Profiler Stage</small></div>
+ </div>
+ <span class="pill" id="pillMidi"><i class="led" id="ledMidi"></i><span id="pillMidiT">MIDI</span></span>
+ <span class="pill"><i class="led" id="ledAudio"></i>Audio</span>
+ <span class="pill" id="rigPill"><i class="led" id="ledRig"></i><span id="rigPillT">Geen rig gekozen</span></span>
+</header>
+
+<div class="shell">
+<div class="mainc">
+
+<section class="card hero">
+ <p class="eyebrow">Toon zoeken</p>
+ <h1>Speel elk nummer met <em>de juiste toon</em>.</h1>
+ <p class="sub">Plak een Spotify-link. ToneMatch zoekt artiest en genre op, stelt een toon voor op basis van je gitaar en stuurt die rechtstreeks naar je Kemper Profiler Stage of Line 6 AMPLIFi FX100.</p>
+ <div class="search">
+  <input id="url" type="url" placeholder="https://open.spotify.com/track/…" aria-label="Spotify-link">
+  <button id="goBtn">Zoek toon</button>
+ </div>
+ <label class="hint">Of zoek op titel + artiest (ook handig als de link niet gevonden wordt)<input id="term" type="text" placeholder="bijv. Sultans of Swing Dire Straits"></label>
+ <div class="status" id="aiStatus"></div>
+ <div id="cands"></div>
+</section>
+
+<div class="empty" id="emptyState">
+ <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#323741" stroke-width="4" stroke-dasharray="4 6"/><circle cx="32" cy="32" r="14" fill="#1b1e23" stroke="#f2a93b" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="21" stroke="#f2a93b" stroke-width="2.5" stroke-linecap="round"/></svg>
+ <ol><li><b>Verbind</b> je <span class="k-only">Stage via USB</span><span class="fx-only">FX100 via Bluetooth</span> (paneel Verbinding)</li><li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen en stuur naar je rig</li></ol>
+</div>
+
+<section class="card" id="result" hidden>
+ <div class="songhead">
+  <div class="cover" aria-hidden="true"></div>
+  <div style="min-width:0">
+   <p class="eyebrow">Voorgestelde toon</p>
+   <p class="song" id="song"></p>
+   <p class="sub" id="desc"></p>
+  </div>
+ </div>
+ <div class="controls">
+  <div>
+   <div class="ctl-title">Toontype</div>
+   <div class="chips" id="catChips"></div>
+   <select id="cat" class="sr" aria-label="Toontype"></select>
+  </div>
+  <label class="switch"><input type="checkbox" id="live"> Live bijsturen</label>
+ </div>
+ <div style="margin-top:16px">
+  <div class="ctl-title">Gitaar</div>
+  <div class="chips" id="gtrChips"></div>
+  <select id="gtr" class="sr" aria-label="Gitaar"></select>
+ </div>
+ <p class="tip" id="gtrNote"></p>
+ <div id="groups"></div>
+ <p class="fxnote" id="fx"></p>
+ <div class="bar">
+  <button id="sendBtn">Stuur naar rig</button>
+  <button class="alt" id="saveBtn">Onthoud voor artiest</button>
+  <div class="status" id="sendStatus"></div>
+ </div>
+</section>
+
+<section class="card">
+ <p class="eyebrow">Toonanalyse</p>
+ <h2>Luister mee via USB-audio</h2>
+ <p class="sub">Speel, neem een momentopname, draai aan een knop en neem er nog een. Zo zie je precies wat er in laag, mid en hoog verandert. <span class="k-only">Vereist Profiler OS 9 of nieuwer.</span><span class="fx-only">Sluit de FX100 met een USB-kabel aan op de computer.</span></p>
+ <div class="row" style="margin-top:16px;align-items:flex-end">
+  <button id="audBtn">Audio openen</button>
+  <label style="flex:1;min-width:200px">Ingang<select id="audSel"><option value="">eerst openen</option></select></label>
+  <button class="alt" id="snapBtn" disabled>● Momentopname (3 s)</button>
+ </div>
+ <div class="status" id="audSt"></div>
+ <canvas id="spec" width="1100" height="190"></canvas>
+ <table><thead><tr><th>Band</th><th>Nu</th><th>A</th><th>B</th><th>B − A</th><th>Knop</th></tr></thead><tbody id="bandT"></tbody></table>
+ <p class="note" id="snapNote"></p>
+</section>
+
+</div>
+
+<aside class="side">
+<section class="card">
+ <p class="eyebrow">Stap 1</p>
+ <h2>Verbinding</h2>
+ <label class="devrow">Apparaat<select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option></select></label>
+ <div class="k-only">
+ <div class="row"><button id="midiBtn" style="flex:1">Verbind MIDI</button><button class="alt" id="testBtn">Diagnose</button></div>
+ <div class="grid2" style="margin-top:12px">
+  <label>Uitgang<select id="outSel"></select></label>
+  <label>Ingang<select id="inSel"></select></label>
+  <label>Kanaal<input id="ch" type="number" min="1" max="16" value="1"></label>
+  <label>Protocol<select id="proto"><option value="nrpn">NRPN</option><option value="sysex">SysEx</option></select></label>
+ </div>
+ </div>
+ <div class="fx-only">
+  <div class="row"><button id="fxBtn" style="flex:1">Verbind via Bluetooth</button><button class="alt" id="fxReadBtn" disabled>Lees toon</button></div>
+  <p class="note">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
+ </div>
+ <div class="status" id="midiStatus">Nog niet verbonden. Gebruik Chrome of Edge.</div>
+ <div class="status" id="fxStatus">Nog niet verbonden.</div>
+ <p class="note fx-only" id="fxInfo"></p>
+ <details class="k-only" id="diagBox"><summary>Diagnose-resultaat</summary><pre id="diag" style="max-height:none;white-space:pre-wrap">Klik op "Diagnose".</pre></details>
+ <details class="k-only"><summary>MIDI-monitor</summary><pre id="mon">–</pre></details>
+ <details class="fx-only"><summary>Bluetooth-log</summary><pre id="fxLog" style="max-height:260px;white-space:pre-wrap">–</pre></details>
+</section>
+
+<section class="card k-only">
+ <p class="eyebrow">Stap 2</p>
+ <h2>Rig kiezen</h2>
+ <label>Rig om te bewerken<select id="rigSel"></select></label>
+ <div class="row" style="margin-top:10px"><button class="alt" id="selBtn" style="flex:1">Laad gekozen rig</button></div>
+ <div class="status" id="scanSt"></div>
+ <p class="note">Er wordt alleen naar deze rig geschreven. ToneMatch controleert eerst via de rignaam dat die rig actief is.</p>
+ <details><summary id="rigCount">Nog niet gescand.</summary>
+  <p class="note">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Stage in Performance mode en doe dit niet tijdens een optreden.</p>
+  <div class="grid2" style="margin-top:10px;align-items:end">
+   <label>Performance van<input id="pFrom" type="number" min="1" max="125" value="1"></label>
+   <label>tot en met<input id="pTo" type="number" min="1" max="125" value="10"></label>
+  </div>
+  <button id="scanBtn" class="alt" style="width:100%;margin-top:10px">Scan rigs</button>
+  <div id="rigList" style="max-height:260px;overflow:auto;margin-top:10px"></div>
+ </details>
+</section>
+</aside>
+</div>
+<p class="foot"><a id="ver" target="_blank" rel="noopener">ToneMatch</a> · ToneMatch is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</p>
+
+<script>
+<!-- @script -->
+</script>
+</body>
+</html>

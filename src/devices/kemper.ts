@@ -1,0 +1,570 @@
+// Kemper Profiler Stage over Web MIDI: ports, NRPN/SysEx parameter writes, rig names, rig scan and diagnosis.
+// ToneMatch only writes to the rig you chose, after checking by its name that it is the active rig.
+
+import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store } from '../lib/dom.ts';
+import { IOS } from '../lib/env.ts';
+import { on, vals } from '../state.ts';
+import { G, SLOT, type SlotName } from '../tone/params.ts';
+import type { Device } from './device.ts';
+
+// No Web MIDI: iPhone/iPad (Safari has none, and every browser on iOS uses Safari), Firefox without permission.
+// Searching, the suggested tone, "Onthoud voor artiest" and the tone analysis still work; only sending does not.
+const NOMIDI = IOS
+  ? 'Op iPhone en iPad kan geen enkele browser MIDI sturen: Safari heeft geen Web MIDI, en elke browser op iOS gebruikt Safari. Zoeken, de voorgestelde toon en de toonanalyse werken wel. Stel de knoppen met de hand in op de Stage, of stuur de toon vanaf een computer met Chrome of Edge.'
+  : 'Deze browser heeft geen Web MIDI. Stuur de toon vanaf Chrome of Edge op een computer; zoeken en de voorgestelde toon werken hier wel.';
+
+let access: MIDIAccess | null = null;
+/** True after the chosen rig was loaded and checked: only then do live changes go out. */
+let armed = false;
+let lastSel = 0;
+/** Messages per input during a diagnosis. */
+let seen: Record<string, number> = {};
+let sysHook: ((d: Uint8Array, port: MIDIInput) => void) | null = null;
+let rawLog: string[] | null = null;
+let lastSendErr = '';
+
+/** Effect slot chosen per movable group (drive, cmp, mod). */
+const SC: Record<string, SlotName> = store.get('slots', { drive: 'A', cmp: 'B', mod: 'MOD' });
+export const slotOf = (g: string): SlotName | undefined => SC[g] || G[g].slot;
+export function setSlot(g: string, slot: SlotName): void {
+  SC[g] = slot;
+  store.set('slots', SC);
+}
+const pageOf = (g: string): number => G[g].pg || SLOT[slotOf(g) as SlotName];
+
+const hex2 = (d: ArrayLike<number>): string => Array.from(d, (b) => b.toString(16).padStart(2, '0')).join(' ');
+
+function fillPorts(): void {
+  if (!access) return;
+  // keep the earlier choice (statechange also fires when a port is opened)
+  const po = $sel('outSel').value;
+  const pi = $sel('inSel').value;
+  const o = [...access.outputs.values()];
+  const i = [...access.inputs.values()];
+  setStatus(
+    'midiStatus',
+    o.length
+      ? `Verbonden. Uitgangen: ${o.map((p) => p.name).join(', ')}. Ingangen: ${i.map((p) => p.name).join(', ') || 'geen'}.`
+      : 'De browser heeft MIDI, maar ziet geen enkel MIDI-apparaat. Controleer: (1) USB-kabel in de USB-poort van de Stage en de Stage aan, (2) sluit programma\'s die de poort kunnen vasthouden (Rig Manager, DAW, andere MIDI-apps) en klik dan opnieuw op "MIDI verbinden", (3) herstart Chrome na het aansluiten. Alleen DIN-MIDI? Dan heb je een USB-MIDI-interface nodig; kies die hier.',
+    o.length ? 'ok' : 'err',
+  );
+  $('outSel').innerHTML = o.map((p) => `<option value="${p.id}">${p.name}</option>`).join('') || '<option value="">geen</option>';
+  $('inSel').innerHTML = '<option value="">geen</option>' + i.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+  const k = o.find((p) => /kemper|profiler/i.test(p.name ?? ''));
+  if (o.some((p) => p.id === po)) $sel('outSel').value = po;
+  else if (k) $sel('outSel').value = k.id;
+  const ki = i.find((p) => /kemper|profiler/i.test(p.name ?? ''));
+  if (pi && i.some((p) => p.id === pi)) $sel('inSel').value = pi;
+  else if (ki) $sel('inSel').value = ki.id;
+  else if (i.length === 1) $sel('inSel').value = i[0].id;
+  listen();
+}
+
+// Listens on ALL inputs: whichever input you choose, the Kemper's answer gets in, and the app then selects the input
+// that answered.
+function listen(): void {
+  access?.inputs.forEach((p) => {
+    p.onmidimessage = (m) => onMsg(p, m);
+  });
+}
+
+function onMsg(p: MIDIInput, m: MIDIMessageEvent): void {
+  const d = m.data;
+  if (!d) return;
+  if (d[0] === 0xfe || d[0] === 0xf8) return; // ignore active sensing and MIDI clock
+  seen[p.id] = (seen[p.id] || 0) + 1;
+  trackPos(d);
+  if (rawLog && d[0] === 0xf0) rawLog.push(hex2(d));
+  if (d[0] === 0xf0 && sysHook) sysHook(d, p);
+  const sel = p.id === $sel('inSel').value;
+  if (sel && armed && (d[0] & 0xf0) === 0xb0 && (d[1] === 47 || (d[1] >= 50 && d[1] <= 54)) && Date.now() - lastSel > 2500) {
+    armed = false;
+    setStatus('scanSt', 'De rig op de Stage is gewisseld. Live sturen staat uit tot je opnieuw "Laad gekozen rig" gebruikt.', 'err');
+  }
+  $('mon').textContent = ('[' + p.name + '] ' + hex2(d) + '\n' + $('mon').textContent)
+    .split('\n')
+    .slice(0, 60)
+    .join('\n');
+}
+
+function out(data: number[]): void {
+  const p = access && access.outputs.get($sel('outSel').value);
+  if (!p) throw new Error('Geen MIDI-uitgang gekozen');
+  p.send(data);
+}
+
+const chn = (): number => Math.min(15, Math.max(0, (+$in('ch').value || 1) - 1));
+const to14 = (v: number): number => Math.round((Math.min(10, Math.max(0, v)) / 10) * 16383);
+
+function setParam(page: number, num: number, v: number): void {
+  const x = to14(v);
+  const hi = x >> 7;
+  const lo = x & 127;
+  if ($sel('proto').value === 'sysex') out([0xf0, 0x00, 0x20, 0x33, 0x02, 0x7f, 0x01, 0x00, page, num, hi, lo, 0xf7]);
+  else {
+    const c = 0xb0 | chn();
+    out([c, 99, page]);
+    out([c, 98, num]);
+    out([c, 6, hi]);
+    out([c, 38, lo]);
+  }
+}
+
+function setSwitch(page: number, num: number, v: number): void {
+  if ($sel('proto').value === 'sysex') out([0xf0, 0x00, 0x20, 0x33, 0x02, 0x7f, 0x01, 0x00, page, num, 0, v, 0xf7]);
+  else {
+    const c = 0xb0 | chn();
+    out([c, 99, page]);
+    out([c, 98, num]);
+    out([c, 6, 0]);
+    out([c, 38, v]);
+  }
+}
+
+// ---------- Rigs ----------
+
+interface Rig {
+  perf: number;
+  slot: number;
+  name: string;
+}
+let rigs: Rig[] = store.get('rigs', []);
+let scanning = false;
+
+// Ways to ask the active rig's name. Not every Stage/OS answers every question; the diagnosis finds the one that works.
+const NAMEQ: Record<string, { t: string; b: number[] }> = {
+  rig43: { t: 'rignaam ($43)', b: [0x43, 0, 0, 1] },
+  slot47: { t: 'slotnaam ($47)', b: [0x47, 0, 0, 0, 0, 0, 1] },
+  perf47: { t: 'performancenaam ($47)', b: [0x47, 0, 0, 0, 1, 0, 0] },
+};
+const HDR = [
+  [2, 0x7f],
+  [0, 0],
+];
+/** key 'pos' = recognise the rig by its position (performance/slot) */
+type NameMethod = { key: string; h?: number };
+let nameMethod: NameMethod = store.get('nameMethod', { key: 'rig43', h: 0 });
+const buildReq = (key: string, h: number): number[] => [0xf0, 0, 0x20, 0x33, ...HDR[h], ...NAMEQ[key].b, 0xf7];
+
+/** Reply: the same address back, function code without the 4 (43 -> 03, 47 -> 07). */
+function askString(req: number[], ms = 900): Promise<{ text: string; port: MIDIInput } | null> {
+  const fn = req[6] & 0x0f;
+  const addr = req.slice(7, req.length - 1);
+  return new Promise((resolve) => {
+    const t = setTimeout(() => {
+      sysHook = null;
+      resolve(null);
+    }, ms);
+    sysHook = (d, p) => {
+      if (d[1] === 0 && d[2] === 0x20 && d[3] === 0x33 && d[6] === fn && addr.every((b, k) => d[7 + k] === b)) {
+        clearTimeout(t);
+        sysHook = null;
+        const st = 7 + addr.length;
+        const e = d.indexOf(0, st);
+        resolve({ text: String.fromCharCode(...d.slice(st, e < 0 ? d.length - 1 : e)), port: p });
+      }
+    };
+    try {
+      out(req);
+    } catch (e) {
+      const err = e as Error;
+      lastSendErr = err.name + ': ' + err.message;
+      clearTimeout(t);
+      sysHook = null;
+      resolve(null);
+    }
+  });
+}
+
+// Position from what the Stage reports itself: CC47 = performance (may only be a preselect), CC50-54 = slot loaded
+let prePerf: number | null = null;
+let act: { perf: number | null; slot: number | null } = { perf: null, slot: null };
+const posLabel = (pf: number, sl: number): string => `Performance ${pf + 1}, slot ${sl}`;
+function trackPos(d: Uint8Array): void {
+  if ((d[0] & 0xf0) !== 0xb0) return;
+  if (d[1] === 47 && d[2] < 125) prePerf = d[2];
+  if (d[1] >= 50 && d[1] <= 54 && d[2] > 0 && prePerf != null) {
+    act = { perf: prePerf, slot: d[1] - 49 };
+    notifyTop();
+  }
+}
+
+async function getRigName(): Promise<string | null> {
+  if (nameMethod.key === 'pos') return act.perf != null ? posLabel(act.perf, act.slot as number) : null;
+  const r = await askString(buildReq(nameMethod.key, nameMethod.h ?? 0));
+  if (r && r.port && r.port.id !== $sel('inSel').value) $sel('inSel').value = r.port.id;
+  return r ? r.text : null;
+}
+
+/** Loads the rig you chose and checks it by its name. */
+async function prepareTarget(): Promise<string> {
+  const v = $sel('rigSel').value;
+  if (!v) throw new Error('Kies eerst de rig die je wilt bewerken.');
+  if (!access || !access.inputs.size) {
+    throw new Error(
+      'Er is geen enkele MIDI-ingang, dus de app kan niet controleren welke rig actief is. Gebruik "Diagnose" bij Verbinding.',
+    );
+  }
+  armed = false;
+  let want: string | null | undefined = null;
+  if (v !== 'current') {
+    const [pf, sl] = v.split(':').map(Number);
+    want = rigs.find((r) => r.perf === pf && r.slot === sl)?.name;
+    const c = 0xb0 | chn();
+    out([c, 47, pf]);
+    await sleep(80);
+    out([c, 49 + sl, 1]);
+    lastSel = Date.now();
+    if (nameMethod.key === 'pos') {
+      act = { perf: pf, slot: sl };
+      want = posLabel(pf, sl);
+    }
+    await sleep(700);
+  }
+  const n = await getRigName();
+  if (n == null && nameMethod.key === 'pos') {
+    throw new Error(
+      'De app weet nog niet welke rig actief is. Kies een rig uit de lijst, of wissel eenmaal van rig op de Stage zelf (met UI to MIDI aan).',
+    );
+  }
+  if (n == null) {
+    throw new Error(
+      'Geen antwoord van de Kemper, dus de actieve rig is niet te controleren. Er is niets verstuurd. Gebruik "Diagnose" bij Verbinding om te zien waar het misgaat.',
+    );
+  }
+  if (want != null && n !== want) throw new Error('De actieve rig is "' + n + '", niet "' + want + '". Er is niets verstuurd.');
+  lastSel = Date.now();
+  armed = true;
+  return n;
+}
+
+async function sendAll(): Promise<void> {
+  try {
+    const target = await prepareTarget();
+    for (const g in G) {
+      const d = G[g];
+      const pg = pageOf(g);
+      for (const k in d.p) {
+        setParam(pg, d.p[k][0], vals[k]);
+        await sleep(15);
+      }
+      if (d.fx) {
+        setSwitch(pg, d.sw || 3, on[g] ? 1 : 0);
+        await sleep(15);
+      }
+    }
+    const n2 = await getRigName();
+    if (n2 !== target) {
+      setStatus(
+        'sendStatus',
+        'Let op: de actieve rig is tijdens het versturen veranderd naar "' + n2 + '". Controleer "' + target + '" op de Stage.',
+        'err',
+      );
+      return;
+    }
+    setStatus(
+      'sendStatus',
+      'Verstuurd naar "' + target + '". Dit staat nu in het werkgeheugen van de Stage: sla het op de Stage zelf op om het te bewaren.',
+      'ok',
+    );
+  } catch (e) {
+    setStatus('sendStatus', (e as Error).message, 'err');
+  }
+}
+
+/** Fills the rig choice; nothing is chosen automatically. */
+export function fillRigSel(): void {
+  const prev = $sel('rigSel').value;
+  $('rigSel').innerHTML =
+    '<option value="">— kies een rig —</option><option value="current">Huidige rig op de Stage</option>' +
+    rigs.map((x) => `<option value="${x.perf}:${x.slot}">${esc(x.name)} (P${x.perf + 1}-${x.slot})</option>`).join('');
+  if ([...$sel('rigSel').options].some((o) => o.value === prev)) $sel('rigSel').value = prev;
+}
+
+function renderRigs(): void {
+  $('rigCount').textContent = rigs.length ? rigs.length + ' rigs opgeslagen' : 'Nog niet gescand.';
+  $('rigList').innerHTML = rigs
+    .map(
+      (x) =>
+        `<div class="rigrow"><span style="width:54px">P${x.perf + 1}-${x.slot}</span><span style="flex:1">${esc(x.name)}</span><button class="alt" data-p="${x.perf}:${x.slot}">Kies</button></div>`,
+    )
+    .join('');
+  $('rigList')
+    .querySelectorAll<HTMLButtonElement>('[data-p]')
+    .forEach((b) => {
+      b.onclick = () => {
+        $sel('rigSel').value = b.dataset.p as string;
+        armed = false;
+        setStatus(
+          'scanSt',
+          'Gekozen om te bewerken: ' + (b.parentNode as HTMLElement).children[1].textContent + '. Klik op "Laad gekozen rig".',
+        );
+      };
+    });
+  fillRigSel();
+}
+
+async function scan(): Promise<void> {
+  if (scanning) {
+    scanning = false;
+    return;
+  }
+  const st = 'scanSt';
+  if (!access || !access.inputs.size) {
+    setStatus(
+      st,
+      'Verbind eerst MIDI. Er is nog geen MIDI-ingang zichtbaar, dus de Kemper kan niet antwoorden. Gebruik "Diagnose" bij Verbinding.',
+      'err',
+    );
+    return;
+  }
+  const from = Math.max(0, +$in('pFrom').value - 1);
+  const to = Math.max(from, +$in('pTo').value - 1);
+  if (nameMethod.key === 'pos') {
+    rigs = [];
+    for (let pf = from; pf <= to; pf++) for (let sl = 1; sl <= 5; sl++) rigs.push({ perf: pf, slot: sl, name: posLabel(pf, sl) });
+    store.set('rigs', rigs);
+    renderRigs();
+    setStatus(st, 'Je Stage geeft geen rignamen terug, dus de rigs staan op nummer in de lijst (er is niet gewisseld).', 'ok');
+    return;
+  }
+  armed = false;
+  scanning = true;
+  rigs = [];
+  $(st).className = 'status';
+  $('scanBtn').textContent = 'Stop scan';
+  try {
+    for (let pf = from; pf <= to && scanning; pf++) {
+      for (let sl = 1; sl <= 5 && scanning; sl++) {
+        const c = 0xb0 | chn();
+        out([c, 47, pf]);
+        await sleep(80);
+        out([c, 49 + sl, 1]);
+        await sleep(450);
+        let n = await getRigName();
+        if (n != null && rigs.length && n === rigs[rigs.length - 1].name) {
+          await sleep(400);
+          n = await getRigName();
+        }
+        if (n == null) throw new Error('Geen antwoord van de Kemper. Controleer de ingang, SysEx en Performance mode.');
+        rigs.push({ perf: pf, slot: sl, name: n });
+        $(st).textContent = `Performance ${pf + 1}, slot ${sl}: ${n}`;
+      }
+    }
+    $(st).className = 'status ok';
+  } catch (e) {
+    setStatus(st, (e as Error).message, 'err');
+  }
+  scanning = false;
+  $('scanBtn').textContent = 'Scan rigs';
+  store.set('rigs', rigs);
+  renderRigs();
+}
+
+// ---------- Diagnosis: walks through every possible cause and says what is wrong ----------
+
+async function diagnose(): Promise<void> {
+  const st = 'midiStatus';
+  const L: string[] = [];
+  const add = (ok: boolean | null, t: string) => {
+    L.push((ok === true ? '✔ ' : ok === false ? '✖ ' : '• ') + t);
+    $('diag').textContent = L.join('\n');
+  };
+  ($('diagBox') as HTMLDetailsElement).open = true;
+  $btn('testBtn').disabled = true;
+  setStatus(st, 'Diagnose loopt…');
+  try {
+    if (!window.isSecureContext) {
+      add(false, 'Pagina draait niet in een veilige context. Open het bestand direct in Chrome/Edge (dubbelklik of sleep het in Chrome), of via https/localhost.');
+    }
+    if (window.top !== window) {
+      add(null, 'De pagina draait in een ingesloten venster (iframe, bijvoorbeeld een voorbeeldweergave). Daar blokkeert de browser vaak MIDI. Open het HTML-bestand los in Chrome.');
+    }
+    if (!navigator.requestMIDIAccess) {
+      add(false, NOMIDI);
+      return;
+    }
+    try {
+      const p = await navigator.permissions.query({ name: 'midi', sysex: true } as PermissionDescriptor);
+      add(
+        p.state === 'granted' ? true : p.state === 'denied' ? false : null,
+        `SysEx-toestemming: ${p.state}${p.state === 'denied' ? ' (klik op het slotje links van de adresbalk > MIDI-apparaten > Toestaan, en herlaad)' : ''}`,
+      );
+    } catch {
+      /* permission query not supported */
+    }
+    if (!access) {
+      try {
+        access = await navigator.requestMIDIAccess({ sysex: true });
+        access.onstatechange = fillPorts;
+        fillPorts();
+      } catch (e) {
+        add(false, 'MIDI-toegang geweigerd: ' + (e as Error).message);
+        return;
+      }
+    }
+    const a = access;
+    const o = [...a.outputs.values()];
+    const i = [...a.inputs.values()];
+    add(o.length > 0, 'Uitgangen: ' + (o.map((p) => p.name).join(', ') || 'geen'));
+    add(i.length > 0, 'Ingangen: ' + (i.map((p) => p.name).join(', ') || 'geen'));
+    if (!o.length || !i.length) {
+      add(false, 'Geen Kemper-poort zichtbaar. Zie de checklist hieronder (OS-versie, USB-B-poort, Rig Manager sluiten).');
+      return;
+    }
+    if (!o.some((p) => /kemper|profiler/i.test(p.name ?? ''))) {
+      add(null, 'Geen poort met "Kemper" of "Profiler" in de naam. Via USB verschijnt de Stage pas als MIDI-apparaat vanaf Profiler OS 10.2.');
+    }
+    add(
+      null,
+      'Systeem: ' +
+        (navigator.userAgentData?.platform || navigator.platform) +
+        ', ' +
+        (navigator.userAgentData?.brands
+          ?.map((b) => b.brand + ' ' + b.version)
+          .filter((x) => !/Not/.test(x))
+          .join(', ') || navigator.userAgent.slice(0, 60)),
+    );
+    for (const port of [...o, ...i] as MIDIPort[]) {
+      const kind = port.type === 'output' ? 'uitgang' : 'ingang';
+      try {
+        await port.open();
+        add(port.connection === 'open', `Poort "${port.name}" (${kind}) openen: ${port.connection}, apparaat ${port.state}`);
+      } catch (e) {
+        const err = e as Error;
+        add(false, `Poort "${port.name}" (${kind}) kan NIET geopend worden: ${err.name} ${err.message}. Meestal houdt een ander programma (Rig Manager, DAW) de poort vast.`);
+      }
+    }
+    listen();
+    lastSendErr = '';
+    add(a.sysexEnabled !== false, 'SysEx in deze verbinding: ' + (a.sysexEnabled ? 'aan' : 'UIT (klik op het slotje in de adresbalk en sta MIDI/SysEx toe)'));
+    seen = {};
+    let hit: { key: string; h: number; n: string } | null = null;
+    rawLog = [];
+    outer: for (const key of Object.keys(NAMEQ)) {
+      for (const h of [0, 1]) {
+        const r = await askString(buildReq(key, h), 1000);
+        add(r != null, `${NAMEQ[key].t}, header ${hex2(HDR[h])}: ${r ? 'antwoord "' + r.text + '" op "' + r.port.name + '"' : 'geen antwoord'}`);
+        if (r) {
+          hit = { key, h, n: r.text };
+          break outer;
+        }
+      }
+    }
+    const raw = rawLog;
+    rawLog = null;
+    add(null, 'SysEx ontvangen tijdens de test: ' + (raw.length ? '\n    ' + raw.slice(0, 12).join('\n    ') : 'geen'));
+    if (lastSendErr) add(false, 'Versturen gaf een fout: ' + lastSendErr);
+    const other = Object.entries(seen)
+      .map(([id, c]) => `${a.inputs.get(id)?.name || id}: ${c}`)
+      .join(', ');
+    add(null, 'Ontvangen berichten tijdens de test (zonder clock/active sensing): ' + (other || 'geen enkel bericht'));
+    if (hit) {
+      nameMethod = { key: hit.key, h: hit.h };
+      store.set('nameMethod', nameMethod);
+      setStatus(st, `Verbinding in twee richtingen werkt. Actieve rig: "${hit.n}" (via ${NAMEQ[hit.key].t}).`, 'ok');
+      return;
+    }
+    if (i.length) {
+      nameMethod = { key: 'pos' };
+      store.set('nameMethod', nameMethod);
+      add(true, 'TERUGVAL INGESTELD: je Stage stuurt wel MIDI terug maar geen rignaam. De app herkent de actieve rig nu aan performance en slot. Zet op de Stage UI to MIDI aan, dan ziet de app ook als je zelf van rig wisselt. Klik bij Rig kiezen op Scan rigs voor de lijst op nummer.');
+      setStatus(st, 'Verbinding werkt in twee richtingen. Rignamen zijn niet uit te lezen, dus de app werkt met performance en slot.', 'ok');
+      return;
+    }
+    setStatus(
+      st,
+      other
+        ? 'Er komt wel MIDI binnen, maar geen antwoord op de SysEx-vraag. Zie de checklist in de diagnose.'
+        : 'Er komt helemaal niets terug van de Stage. Zie de checklist in de diagnose.',
+      'err',
+    );
+    add(null, 'RICHTINGTEST: zet de Stage in Performance mode en draai aan een knop of wissel van rig op de Stage zelf, met de MIDI-monitor open. Verschijnt er niets, dan komt er via USB niets van de Stage naar Chrome. Scan daarna rigs van performance 0 tot en met 0: wisselt de Stage van rig, dan werkt de richting Chrome naar Stage wel.');
+    add(null, 'CHECKLIST:\n  1. Profiler OS 10.2 of nieuwer op de Stage (System > OS-versie). Daaronder kan de USB-poort geen MIDI.\n  2. Kabel in de USB-B-poort (vierkante, "computer"-poort), niet in de platte USB-A-poort.\n  3. Rig Manager, DAW en andere MIDI-apps helemaal sluiten (ook in het systeemvak). Op Windows kan maar één programma tegelijk de Kemper-poort gebruiken. Daarna Chrome herstarten.\n  4. Op de Stage bij System > MIDI Settings: Device ID op Omni of 1.\n  5. Werkt het via een MIDI-interface (DIN)? Dan moeten zowel MIDI IN als MIDI OUT van de Stage aangesloten zijn.');
+  } catch (e) {
+    setStatus(st, (e as Error).message, 'err');
+  } finally {
+    $btn('testBtn').disabled = false;
+  }
+}
+
+export const kemper: Device = {
+  id: 'kemper',
+  name: 'Kemper Profiler Stage',
+  short: 'Stage',
+  sendTo: 'Kemper',
+  pill: 'MIDI',
+  sendLabel: 'Stuur naar rig',
+  statusId: 'midiStatus',
+  audioMatch: /kemper|profiler/i,
+  audioHint: 'Dit lijkt niet de Kemper: kies de Kemper/Profiler in de lijst (zichtbaar vanaf OS 9, USB-B-kabel).',
+  canSend: () => !!navigator.requestMIDIAccess,
+  noSendText: () => NOMIDI,
+  noteText: () =>
+    'Let op: amp-, cab- en effecttype kies je zelf op de Stage (of via de rig). De app stuurt de parameters en aan/uit van die effecten; de tips per blok zeggen welk type of welke range past.',
+  groups: () => G,
+  recText: (_g, t) => t,
+  send: sendAll,
+  liveKnob: (g, k) => {
+    if (!armed) return;
+    try {
+      setParam(pageOf(g), G[g].p[k][0], vals[k]);
+    } catch {
+      /* no output chosen: live changes are best effort */
+    }
+  },
+  liveSwitch: (g, isOn) => {
+    if (!armed) return;
+    try {
+      setSwitch(pageOf(g), G[g].sw || 3, isOn ? 1 : 0);
+    } catch {
+      /* no output chosen */
+    }
+  },
+  onLiveToggle: () => {
+    if ($in('live').checked && !armed) {
+      setStatus('scanSt', 'Live sturen werkt pas nadat je "Laad gekozen rig" of "Stuur naar gekozen rig" hebt gebruikt.', 'err');
+    }
+  },
+  targetLabel: () => {
+    const o = $sel('rigSel').selectedOptions[0];
+    return o && o.value ? (o.textContent ?? '') : 'Geen rig gekozen';
+  },
+  targetReady: () => armed,
+  errorLed: () => !!access,
+  buttons: (ok) => {
+    for (const id of ['midiBtn', 'testBtn', 'scanBtn', 'selBtn']) $btn(id).disabled = !ok;
+  },
+  release: async () => {},
+};
+
+export function initKemper(): void {
+  $('midiBtn').onclick = async () => {
+    try {
+      access = await navigator.requestMIDIAccess({ sysex: true });
+      access.onstatechange = fillPorts;
+      fillPorts();
+      setStatus('midiStatus', 'Verbonden. Kies de Kemper-uitgang.', 'ok');
+    } catch (e) {
+      setStatus('midiStatus', 'MIDI geweigerd of niet beschikbaar: ' + (e as Error).message, 'err');
+    }
+  };
+  $('selBtn').onclick = async () => {
+    try {
+      const n = await prepareTarget();
+      setStatus('scanSt', 'Rig geladen en gecontroleerd: "' + n + '". Er is nog niets overschreven.', 'ok');
+    } catch (e) {
+      setStatus('scanSt', (e as Error).message, 'err');
+    }
+  };
+  $in('ch').value = String(store.get('ch', 1));
+  $sel('proto').value = store.get('proto', 'nrpn');
+  $('ch').onchange = () => store.set('ch', +$in('ch').value);
+  $('proto').onchange = () => store.set('proto', $sel('proto').value);
+  $('scanBtn').onclick = scan;
+  $('rigSel').onchange = () => {
+    armed = false;
+  };
+  renderRigs();
+  $('testBtn').onclick = diagnose;
+}

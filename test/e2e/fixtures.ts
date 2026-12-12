@@ -1,0 +1,51 @@
+// Opens ToneMatch on a fake https origin (a secure context, like the real site) with the network mocked:
+// Spotify oEmbed, iTunes Search (JSONP), MusicBrainz and Google Fonts. Collects page errors.
+import { expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const HTML = readFileSync(process.env.TONEMATCH_HTML || 'dist/ToneMatch.html', 'utf8');
+const mock = (name: string) => readFileSync(`test/mocks/${name}.js`, 'utf8');
+const TRACKS = [
+  { trackName: 'Sultans of Swing', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
+  { trackName: 'Sultans of Swing (Live)', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
+];
+
+export interface Options {
+  fx100?: Record<string, unknown> | false;
+  kemper?: boolean;
+  /** Remove Web Serial (Playwright's Chromium has it). */
+  noSerial?: boolean;
+  storage?: Record<string, unknown>;
+}
+
+export async function open(page: Page, o: Options = {}): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  if (o.storage) await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)) }, o.storage);
+  if (o.fx100 !== undefined && o.fx100 !== false) {
+    await page.addInitScript((cfg) => { (window as unknown as { __fxcfg: unknown }).__fxcfg = cfg }, o.fx100);
+    await page.addInitScript(mock('fx100'));
+  }
+  if (o.kemper) await page.addInitScript(mock('kemper'));
+  if (o.noSerial) await page.addInitScript(() => { delete (Navigator.prototype as { serial?: unknown }).serial });
+  await page.route('https://tonematch.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
+  await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: '' }));
+  await page.route('https://open.spotify.com/oembed**', (r) => r.fulfill({ json: { title: 'Sultans of Swing' } }));
+  await page.route('https://itunes.apple.com/search**', (r) => {
+    const cb = new URL(r.request().url()).searchParams.get('callback');
+    return r.fulfill({ contentType: 'text/javascript', body: `${cb}(${JSON.stringify({ results: TRACKS })})` });
+  });
+  await page.route('https://musicbrainz.org/ws/2/artist/**', (r) => r.fulfill({ json: { artists: [{ tags: [{ name: 'rock', count: 9 }] }] } }));
+  await page.goto('https://tonematch.test/');
+  return errors;
+}
+
+/** Searches "Sultans of Swing Dire Straits" and picks the first candidate (Dire Straits: tone type clean, gain 2). */
+export async function search(page: Page): Promise<void> {
+  await page.fill('#term', 'Sultans of Swing Dire Straits');
+  await page.click('#goBtn');
+  await page.locator('#cands button').first().click();
+  await expect(page.locator('#result')).toBeVisible();
+}
+
+export const text = (page: Page, id: string) => page.locator('#' + id);

@@ -1,0 +1,131 @@
+// The knob modules: rotary knobs per group (drag up/down, scroll, arrow keys; double-click = back to the suggestion;
+// Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
+
+import { $, $in } from '../lib/dom.ts';
+import { dev } from '../devices/index.ts';
+import { setSlot, slotOf } from '../devices/kemper.ts';
+import { on, vals } from '../state.ts';
+import { REC, type Category } from '../tone/data.ts';
+import type { SlotName } from '../tone/params.ts';
+
+/** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
+const dflt: Record<string, number> = {};
+
+export function buildKnobs(): void {
+  const tips = REC[$in('cat').value as Category]?.tips || {};
+  const groups = dev().groups();
+  $('groups').innerHTML = Object.entries(groups)
+    .map(([g, d]) => {
+      const slotSel = d.slot
+        ? `<label class="slotl">slot<select data-s="${g}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
+        : '';
+      const sw = d.fx ? `<label class="pwr" title="Blok aan/uit"><input type="checkbox" data-g="${g}"${on[g] ? ' checked' : ''}></label>` : '';
+      const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
+      return (
+        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
+        Object.entries(d.p)
+          .map(
+            ([k, p]) =>
+              `<div class="knob"><div class="dial" data-k="${k}" tabindex="0" role="slider" aria-label="${p[1]}" aria-valuemin="0" aria-valuemax="10"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" tabindex="-1" id="k_${k}" min="0" max="10" step="0.1" value="${vals[k]}"><output id="o_${k}">${(+vals[k]).toFixed(1)}</output><span class="kl">${p[1]}</span></div>`,
+          )
+          .join('') +
+        '</div></div>'
+      );
+    })
+    .join('');
+  for (const g in groups) {
+    for (const k in groups[g].p) {
+      $in('k_' + k).oninput = (e) => {
+        vals[k] = +(e.target as HTMLInputElement).value;
+        $('o_' + k).textContent = vals[k].toFixed(1);
+        paintKnob(k);
+        if ($in('live').checked) dev().liveKnob(g, k);
+      };
+      dflt[k] = vals[k];
+      paintKnob(k);
+    }
+  }
+  $('groups').querySelectorAll<HTMLElement>('.dial').forEach(wireDial);
+  $('groups')
+    .querySelectorAll<HTMLInputElement>('[data-g]')
+    .forEach((c) => {
+      c.onchange = () => {
+        const g = c.dataset.g as string;
+        on[g] = c.checked;
+        $('grp_' + g).classList.toggle('live', c.checked);
+        if ($in('live').checked) dev().liveSwitch(g, c.checked);
+      };
+    });
+  $('groups')
+    .querySelectorAll<HTMLSelectElement>('[data-s]')
+    .forEach((c) => {
+      c.onchange = () => setSlot(c.dataset.s as string, c.value as SlotName);
+    });
+}
+
+/** SVG arc of a knob at value v (0-10, 270 degrees). */
+function arcD(v: number): string {
+  const a0 = (-135 * Math.PI) / 180;
+  const a1 = ((-135 + 27 * v) * Math.PI) / 180;
+  const R = 27;
+  const p = (a: number) => [32 + R * Math.sin(a), 32 - R * Math.cos(a)];
+  if (v <= 0.01) return '';
+  const [x0, y0] = p(a0);
+  const [x1, y1] = p(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${27 * v > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+function paintKnob(k: string): void {
+  const d = document.querySelector(`.dial[data-k="${k}"]`);
+  if (!d) return;
+  const v = vals[k];
+  d.querySelector('.arc')?.setAttribute('d', arcD(v));
+  d.querySelector('.ptr')?.setAttribute('transform', `rotate(${-135 + 27 * v} 32 32)`);
+  d.setAttribute('aria-valuenow', v.toFixed(1));
+  d.classList.toggle('chg', Math.abs(v - (dflt[k] ?? v)) > 0.05);
+}
+
+function setKnob(k: string, v: number): void {
+  const i = $in('k_' + k);
+  i.value = String(Math.round(Math.min(10, Math.max(0, v)) * 10) / 10);
+  i.dispatchEvent(new Event('input'));
+}
+
+function wireDial(d: HTMLElement): void {
+  const k = d.dataset.k as string;
+  let y0 = 0;
+  let v0 = 0;
+  let drag = false;
+  d.onpointerdown = (e) => {
+    e.preventDefault();
+    drag = true;
+    try {
+      d.setPointerCapture(e.pointerId);
+    } catch {
+      /* pointer already gone */
+    }
+    y0 = e.clientY;
+    v0 = vals[k];
+    d.focus();
+  };
+  d.onpointermove = (e) => {
+    if (drag) setKnob(k, v0 + (y0 - e.clientY) * (e.shiftKey ? 0.01 : 0.05));
+  };
+  d.onpointerup = d.onpointercancel = () => {
+    drag = false;
+  };
+  d.ondblclick = () => setKnob(k, dflt[k]);
+  d.onwheel = (e) => {
+    e.preventDefault();
+    setKnob(k, vals[k] + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.1 : 0.5));
+  };
+  d.onkeydown = (e) => {
+    const s = e.shiftKey ? 0.5 : 0.1;
+    const m = ({ ArrowUp: s, ArrowRight: s, ArrowDown: -s, ArrowLeft: -s, PageUp: 1, PageDown: -1 } as Record<string, number>)[e.key];
+    if (m != null) {
+      e.preventDefault();
+      setKnob(k, vals[k] + m);
+    } else if (e.key === 'Home') setKnob(k, 0);
+    else if (e.key === 'End') setKnob(k, 10);
+  };
+}
