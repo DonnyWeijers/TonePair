@@ -20,3 +20,51 @@ jobs:
         with:
           name: ToneMatch
           path: dist/ToneMatch.html
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+      packages: write
+    concurrency: tonematch-release
+    steps:
+      - name: Publish the tested HTML and GHCR image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ $(gh api "repos/$GH_REPO/commits/main" --jq .sha) == "$GITHUB_SHA" ]] || exit 0
+          version=$(gh api "repos/$GH_REPO/contents/package.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -er .version)
+          tag=v$version
+          [[ $tag =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          [[ $latest != "$tag" ]] || exit 0
+          [[ $(printf '%s\n' "$latest" "$tag" | sort -V | tail -1) == "$tag" ]] || exit 1
+          gh run download "$GITHUB_RUN_ID" -n ToneMatch -D dist
+          grep -Fq "<meta name=\"version\" content=\"$version\"" dist/ToneMatch.html
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag")
+          jq -e --arg ref "refs/tags/$tag" 'all(.[]; .ref != $ref)' <<< "$refs"
+          image=ghcr.io/donnyweijers/tonematch
+          mkdir image
+          cp dist/ToneMatch.html image/index.html
+          cat > image/Dockerfile <<'DOCKER'
+          FROM caddy:2-alpine
+          COPY index.html /srv/index.html
+          USER 10001:10001
+          EXPOSE 8080
+          CMD ["caddy","file-server","--root","/srv","--listen",":8080"]
+          DOCKER
+          docker build --pull --label "org.opencontainers.image.source=https://github.com/$GH_REPO" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" --label "org.opencontainers.image.version=$version" \
+            -t "$image:$tag" -t "$image:latest" image
+          cid=$(docker run -d --read-only -p 127.0.0.1:18080:8080 "$image:$tag")
+          trap 'docker rm -f "$cid" >/dev/null' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:18080/ | cmp - dist/ToneMatch.html
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image:$tag"
+          docker push "$image:latest"
+          gh release create "$tag" dist/ToneMatch.html --target "$GITHUB_SHA" --title "ToneMatch $tag" --generate-notes
