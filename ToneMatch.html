@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="version" content="13.1.1"><!-- semantic version of this release, same as the git tag v13.1.1 -->
+<meta name="version" content="13.1.2"><!-- semantic version of this release, same as the git tag v13.1.2 -->
 <title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -931,7 +931,8 @@ class Amplifi{
   const tr=await this.call(lib,AF.GET_SYM,undefined,60000);if(!tr)throw new Error('Het ophalen van de symbolentabel duurde te lang.');
   const raw=tr.data.length===want+4?tr.data.slice(4):tr.data;
   if(!afSymValid(raw))throw new Error(`Ongeldige symbolentabel ontvangen (${tr.data.length} bytes, verwacht ${want}).`);
-  this.names=afSymNames(raw);this.ids=new Map(this.names.map((n,i)=>[n,i]));
+  this.names=afSymNames(raw);this.ids=new Map(this.names.map((n,i)=>[n,i]));this.loggedAmp=undefined;
+  fxLog('Parameters met drive/gain in de naam: '+(this.names.filter(n=>/drive|gain/i.test(n)&&/State$/.test(n)).map(n=>n.replace(/State$/,'')).join(', ')||'geen'));
   if(!this.ids.has('Amp')||!this.ids.has('GuitarProc'))throw new Error('Dit lijkt geen AMPLIFi: de symbolentabel kent geen Amp en GuitarProc.');
   const crc=afU32(afCrc32(raw));
   const lh=await this.call(lib,AF.HANDSHAKE,crc);if(!lh||afLe32(lh.data)!==0)throw new Error('De FX100 weigerde de handshake'+(lh?' ('+afLe32(lh.data)+')':'')+'.');
@@ -947,7 +948,11 @@ class Amplifi{
   const r=await this.call(this.lib,AF.LIB_GET_PRESET,afU32(-1),10000); // -1 = de live toon
   if(!r||afLe32(r.data)!==0||r.data.length<=4)throw new Error('De live toon van de FX100 kon niet gelezen worden.');
   this.tone=afPreset(r.data.slice(4),this.names);
-  fxLog('Live toon "'+this.tone.name+'": '+this.tone.blocks.map(b=>b.symbol+(b.flow?' '+b.flow:'')).join(', '));fxUi();return this.tone}
+  fxLog('Live toon "'+this.tone.name+'": '+this.tone.blocks.map(b=>b.symbol+(b.flow?' '+b.flow:'')).join(', '));
+  const amp=this.tone.blocks.find(b=>b.symbol==='Amp'),fmt=p=>p.type===3?(+p.f).toFixed(2):p.type===1?(p.i?'aan':'uit'):String(p.i);
+  if(amp&&amp.flow!==this.loggedAmp){this.loggedAmp=amp.flow;
+   fxLog('Amp-parameters ('+(amp.flow||'?')+'): '+(Object.entries(amp.params).map(([k,p])=>k.replace(/State$/,'')+' '+fmt(p)).join(', ')||'geen'))}
+  fxUi();return this.tone}
  async setParam(block,param,kind,v){ // SetDspModelParam {blok, parameter, type, waarde}: type 3 = aan/uit, 4 = getal
   const s=this.ids.get(block),p=this.ids.get(param);if(s==null||p==null){fxLog('Onbekend op deze FX100: '+block+'.'+param);return false}
   this.lastSet=Date.now(); // de echo van onze eigen wijziging niet als "op de FX100 veranderd" melden
@@ -981,7 +986,7 @@ function fxUi(){
 // Alleen parameters die de live toon echt heeft, met een getal tussen 0 en 1, worden gestuurd; de rest wordt gemeld.
 function fxParam(t,block,name){const b=t?.blocks.find(x=>x.symbol===block);return b&&(b.params[name+'State']||b.params[name])}
 function fxPlan(t,only){const plan=[],skip=[];
- const amp=(key,cands,label)=>{if(only&&only!==key)return;const n=cands.find(c=>fxParam(t,'Amp',c));if(!n){skip.push(label);return}
+ const amp=(key,cands,label)=>{if(only&&only!==key)return;const n=cands.find(c=>fxParam(t,'Amp',c));if(!n){skip.push(label+' (niet in dit versterkermodel)');return}
   const p=fxParam(t,'Amp',n);if(p.type!==3||!(p.f>=0&&p.f<=1)){skip.push(label+' (onverwacht bereik)');return}
   plan.push({block:'Amp',param:n,kind:'f',v:Math.round(vals[key]*100)/1000,label})};
  amp('gain',['Drive'],'Drive');amp('bass',['Bass'],'Bass');amp('mid',['Mid','Middle'],'Mid');amp('treble',['Treble'],'Treble');amp('presence',['Presence'],'Presence');
