@@ -15,6 +15,7 @@ export interface SessionHooks {
   status(text: string, kind?: '' | 'ok' | 'err'): void;
   statusIsError(): boolean;
   ui(): void;
+  event(block: string, param: string, value: number | boolean): void;
   /** Explanation shown when the browser has no Web Serial. */
   noSerialText(): string;
   /** Extra lines for the log about the browser (Firefox, ...). */
@@ -57,8 +58,7 @@ export class Amplifi {
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   private pending = new Map<string, SetItem>();
   private draining = false;
-  /** Time of our last parameter write: its echo from the amp is not reported as a change on the FX100. */
-  private lastSet = 0;
+  get changing(): boolean { return this.draining || this.pending.size > 0; }
   private dec = new RsmcDecoder();
   private txSeq = 0;
   private rxSeq = 0;
@@ -259,14 +259,15 @@ export class Amplifi {
       }
       return;
     }
-    if ((rec.type === 2 || rec.type === 4) && rec.data.length >= 16 && Date.now() - this.lastSet > 1500) {
+    if (svc === this.ed && (rec.type === 2 || rec.type === 4) && rec.data.length >= 16) {
       const d = view(rec.data);
-      this.hooks.log('Op de FX100 veranderd: ' + this.sym(d.getInt32(0, true)) + '.' + this.sym(d.getInt32(4, true)));
+      const block = this.names[d.getInt32(0, true)];
+      const param = this.names[d.getInt32(4, true)];
+      const type = d.getInt32(8, true);
+      if (!block || !param || (type !== 3 && type !== 4)) return;
+      const value = type === 3 ? !!d.getInt32(12, true) : d.getFloat32(12, true);
+      this.hooks.event(block, param, value);
     }
-  }
-
-  private sym(i: number): string {
-    return this.names[i] ?? 'sym#' + i;
   }
 
   private enqueue(p: Uint8Array): void {
@@ -410,11 +411,15 @@ export class Amplifi {
   }
 
   /** Reads the live tone (preset -1). */
-  async readLive(): Promise<Tone> {
+  async snapshot(): Promise<Tone> {
     if (!this.ready) throw new Error('Niet verbonden met de FX100.');
     const r = await this.call(this.lib, AF.LIB_GET_PRESET, u32(-1), 10000);
     if (!r || le32(r.data) !== 0 || r.data.length <= 4) throw new Error('De live toon van de FX100 kon niet gelezen worden.');
-    const tone = decodePreset(r.data.slice(4), this.names);
+    return decodePreset(r.data.slice(4), this.names);
+  }
+
+  async readLive(): Promise<Tone> {
+    const tone = await this.snapshot();
     this.tone = tone;
     this.hooks.log(
       'Live toon "' + tone.name + '": ' + tone.blocks.map((b) => b.symbol + (b.flow ? ' ' + b.flow : '')).join(', '),
@@ -468,7 +473,6 @@ export class Amplifi {
       this.hooks.log('Onbekend op deze FX100: ' + block + '.' + param);
       return false;
     }
-    this.lastSet = Date.now();
     const a = new Uint8Array(16);
     const d = view(a);
     d.setInt32(0, s, true);

@@ -51,7 +51,13 @@ Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeij
 
 1. Connect the Stage over USB and press **Verbind MIDI**. Allow MIDI devices (SysEx) when the browser asks.
 2. Pick the rig to edit (**Scan rigs** reads the rig names; Performance mode, not during a gig).
-3. Search for a song, adjust the tone and press **Stuur naar rig**. Save on the Stage to keep it.
+3. Search for a song, adjust the tone and press **Stuur naar rig**. Keep the rig and knobs unchanged until the check finishes.
+4. Open **Controle per instelling** to compare raw MIDI values for each knob and switch. Both NRPN and SysEx
+   writes are checked with SysEx reads. **Onbevestigd** means there was no usable answer. A stable mismatch gets
+   one retry after reconfirming the rig or slot name. A timeout never triggers a rewrite. For a position-only
+   or performance-only target there are no retries. Hardware support may vary by firmware and loaded effect.
+5. The report covers the last full send. Editing the settings clears it. An unsolicited changed parameter
+   message from the selected Stage can disable live sending. Save on the Stage to keep the tone.
 
 **Line 6 AMPLIFi FX100**
 
@@ -63,7 +69,12 @@ Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeij
    previews an available model for the tone type. Turn the volume down first. Choose cab and effects on the FX100.
    ToneMatch sets Drive, Bass, Mid, Treble and Presence,
    and mix and on/off of the delay (a delay or echo model in FX1–FX3) and the reverb (FX4).
-4. Press **Stuur naar FX100**. Settings the live tone doesn't have are skipped and listed. Save on the FX100 to keep it.
+4. Press **Stuur naar FX100** and open **Controle per instelling**. The report lists sent and returned values,
+   skipped controls, and commands without confirmation. A stable mismatch gets one retry on the same live tone.
+   Model loads, rejected commands and missing values are never retried. Save on the FX100 to keep the result.
+5. While the report is current, ToneMatch checks FX100 parameter events and rereads the live tone every eight
+   seconds. A change to a checked control, tone or model invalidates the report and pauses live edits.
+   Use **Lees toon** to refresh before resuming. Local edits and disconnects end the check.
 
 If the FX100 doesn't connect or a setting isn't confirmed, open an issue with the text from **Bluetooth-log**.
 

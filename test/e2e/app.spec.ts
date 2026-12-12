@@ -51,6 +51,7 @@ test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page
   const before = (await sent(page)).length;
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('Verstuurd naar "Rig P1-3"');
+  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
   const out = (await sent(page)).slice(before).filter((m) => m[0] === 0xb0);
   expect(out.slice(0, 2)).toEqual([[0xb0, 47, 0], [0xb0, 52, 1]]); // selects the chosen rig again first
   expect(out).toHaveLength(2 + 34 * 4 + 5 * 4); // then 34 knobs + 5 effect switches, 4 CCs each
@@ -61,3 +62,34 @@ test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page
   await expect.poll(async () => JSON.stringify((await sent(page)).slice(-4))).toBe(JSON.stringify(nrpn(10, 4, 1.5)));
   expect(errors).toEqual([]);
 });
+
+for (const [mode, summary, count] of [
+  ['retry', '39/39 bevestigd. Eenmaal opnieuw gestuurd: 1', 40],
+  ['wrong', '38/39 bevestigd. Afwijkend: 1', 40],
+  ['timeout', '38/39 bevestigd. Onbevestigd: 1', 39],
+  ['rig', 'actieve rig is gewijzigd', 39],
+  ['disconnect', 'MIDI-verbinding gewijzigd', 39],
+] as const) {
+  test('Kemper read-back: ' + mode, async ({ page }) => {
+    const errors = await open(page, { kemper: true });
+    await page.click('#midiBtn');
+    await search(page);
+    await page.selectOption('#rigSel', 'current');
+    await page.selectOption('#proto', 'sysex');
+    await page.evaluate(m => { (window as any).__kemper.mode = m; }, mode);
+    await page.click('#sendBtn');
+    await expect(text(page, 'sendStatus')).toContainText(summary, { timeout: 10_000 });
+    expect((await sent(page)).filter(m => m[0] === 240 && m[6] === 1)).toHaveLength(count);
+    if (mode === 'rig' || mode === 'disconnect') {
+      await expect(page.locator('#verificationReport')).toBeHidden();
+    } else {
+      await expect(page.locator('#checkRows tr')).toHaveCount(39);
+      if (mode === 'retry') {
+        await page.evaluate(() => (window as any).__kemper.turn());
+        await expect(text(page, 'sendStatus')).toContainText('op de Stage is gewijzigd');
+        await expect(page.locator('#verificationReport')).toBeHidden();
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}

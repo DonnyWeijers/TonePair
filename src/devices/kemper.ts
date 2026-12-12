@@ -2,6 +2,8 @@
 // ToneMatch only writes to the rig you chose, after checking by its name that it is the active rig.
 
 import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store } from '../lib/dom.ts';
+import { parameter, query, settings, to14, verify, type Result, type Setting } from './kemper-check.ts';
+import { clearReport, hasReport, showReport } from '../ui/verification.ts';
 import { IOS } from '../lib/env.ts';
 import { on, vals } from '../state.ts';
 import { G, SLOT, type SlotName } from '../tone/params.ts';
@@ -57,6 +59,8 @@ function fillPorts(): void {
   if (pi && i.some((p) => p.id === pi)) $sel('inSel').value = pi;
   else if (ki) $sel('inSel').value = ki.id;
   else if (i.length === 1) $sel('inSel').value = i[0].id;
+  if (armed && (pi !== $sel('inSel').value || po !== $sel('outSel').value ||
+      access.inputs.get(pi)?.state !== 'connected' || access.outputs.get(po)?.state !== 'connected')) warnChanged('MIDI-poort gewijzigd.');
   listen();
 }
 
@@ -73,12 +77,25 @@ function onMsg(p: MIDIInput, m: MIDIMessageEvent): void {
   if (!d) return;
   if (d[0] === 0xfe || d[0] === 0xf8) return; // ignore active sensing and MIDI clock
   seen[p.id] = (seen[p.id] || 0) + 1;
-  trackPos(d);
-  if (rawLog && d[0] === 0xf0) rawLog.push(hex2(d));
-  if (d[0] === 0xf0 && sysHook) sysHook(d, p);
   const sel = p.id === $sel('inSel').value;
-  if (sel && armed && (d[0] & 0xf0) === 0xb0 && (d[1] === 47 || (d[1] >= 50 && d[1] <= 54)) && Date.now() - lastSel > 2500) {
-    armed = false;
+  if (sel) trackPos(d);
+  if (rawLog && d[0] === 0xf0) rawLog.push(hex2(d));
+  if (d[0] === 0xf0 && sysHook && (!pinned || p === pinned)) sysHook(d, p);
+  if (sel && armed && (!pinned || p === pinned)) {
+    const reply = parameter(d);
+    if (reply) {
+      const key = address(reply.page, reply.num);
+      if (waiting && waiting.item.page === reply.page && waiting.item.num === reply.num) {
+        observed.set(key, reply.value);
+        waiting.finish(reply.value);
+      } else if (observed.has(key) && observed.get(key) !== reply.value) {
+        warnChanged('Een instelling op de Stage is gewijzigd.');
+      }
+    }
+  }
+  const rigCC = (d[0] & 0xf0) === 0xb0 && (d[1] === 47 || (d[1] >= 50 && d[1] <= 54 && d[2] > 0));
+  if (sel && armed && ((d[0] & 0xf0) === 0xc0 || (rigCC && (sending || hasReport() || Date.now() - lastSel > 2500)))) {
+    warnChanged('De rig op de Stage is gewijzigd.');
     setStatus('scanSt', 'De rig op de Stage is gewisseld. Live sturen staat uit tot je opnieuw "Laad gekozen rig" gebruikt.', 'err');
   }
   $('mon').textContent = ('[' + p.name + '] ' + hex2(d) + '\n' + $('mon').textContent)
@@ -90,14 +107,14 @@ function onMsg(p: MIDIInput, m: MIDIMessageEvent): void {
 function out(data: number[]): void {
   const p = access && access.outputs.get($sel('outSel').value);
   if (!p) throw new Error('Geen MIDI-uitgang gekozen');
+  if (sending && (p !== pinnedOut || p.state !== 'connected' || pinned?.state !== 'connected')) {
+    throw new Error('MIDI-verbinding gewijzigd.');
+  }
   p.send(data);
 }
 
 const chn = (): number => Math.min(15, Math.max(0, (+$in('ch').value || 1) - 1));
-const to14 = (v: number): number => Math.round((Math.min(10, Math.max(0, v)) / 10) * 16383);
-
-function setParam(page: number, num: number, v: number): void {
-  const x = to14(v);
+function write(page: number, num: number, x: number): void {
   const hi = x >> 7;
   const lo = x & 127;
   if ($sel('proto').value === 'sysex') out([0xf0, 0x00, 0x20, 0x33, 0x02, 0x7f, 0x01, 0x00, page, num, hi, lo, 0xf7]);
@@ -107,17 +124,6 @@ function setParam(page: number, num: number, v: number): void {
     out([c, 98, num]);
     out([c, 6, hi]);
     out([c, 38, lo]);
-  }
-}
-
-function setSwitch(page: number, num: number, v: number): void {
-  if ($sel('proto').value === 'sysex') out([0xf0, 0x00, 0x20, 0x33, 0x02, 0x7f, 0x01, 0x00, page, num, 0, v, 0xf7]);
-  else {
-    const c = 0xb0 | chn();
-    out([c, 99, page]);
-    out([c, 98, num]);
-    out([c, 6, 0]);
-    out([c, 38, v]);
   }
 }
 
@@ -238,37 +244,147 @@ async function prepareTarget(): Promise<string> {
   return n;
 }
 
+let busy = false;
+let sending = false;
+let pinned: MIDIInput | undefined;
+let pinnedOut: MIDIOutput | undefined;
+let waiting: { item: Setting; finish: (value: number) => void } | undefined;
+const observed = new Map<number, number>();
+const address = (page: number, num: number) => page * 128 + num;
+
+function invalidateCheck(): void {
+  if (sending) armed = false;
+  if (hasReport()) clearCheck();
+}
+
+function clearCheck(): void {
+  observed.clear();
+  clearReport();
+  if (!sending) setStatus('sendStatus', '');
+}
+
+function warnChanged(message: string): void {
+  armed = false;
+  $in('live').checked = false;
+  clearCheck();
+  setStatus('sendStatus', message + ' Controleer de rig opnieuw.', 'err');
+  notifyTop();
+}
+
+function readValue(item: Setting): Promise<number | null> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      waiting = undefined;
+      resolve(null);
+    }, 350);
+    waiting = { item, finish(value) {
+      clearTimeout(timer);
+      waiting = undefined;
+      resolve(value);
+    }};
+    try {
+      out(query(item));
+    } catch (e) {
+      clearTimeout(timer);
+      waiting = undefined;
+      reject(e);
+    }
+  });
+}
+
+function showResults(results: Result[], target: string): void {
+  const ok = results.filter(r => r.actual === r.expected).length;
+  const unknown = results.filter(r => r.actual === null).length;
+  const wrong = results.length - ok - unknown;
+  const retries = results.filter(r => r.retried).length;
+  showReport(results.map(r => ({
+    label: r.label, expected: String(r.expected), actual: r.actual === null ? null : String(r.actual),
+    matches: r.actual === r.expected, retried: r.retried,
+  })), 'Ruwe MIDI-waarden (0–16383), schakelaars 0 of 1. Een streepje betekent dat er geen antwoord kwam.');
+  setStatus('sendStatus', 'Verstuurd naar "' + target + '". ' + ok + '/' + results.length + ' bevestigd.' +
+    (wrong ? ' Afwijkend: ' + wrong + '.' : '') + (unknown ? ' Onbevestigd: ' + unknown + '.' : '') +
+    (retries ? ' Eenmaal opnieuw gestuurd: ' + retries + '.' : '') + ' Opslaan doe je op de Stage.',
+    wrong ? 'err' : unknown ? '' : 'ok');
+}
+
 async function sendAll(): Promise<void> {
+  if (busy) return;
+  busy = sending = true;
+  armed = false;
+  clearCheck();
+  const controls = ['devSel', 'rigSel', 'inSel', 'outSel', 'proto', 'ch', 'sendBtn', 'midiBtn', 'testBtn', 'scanBtn', 'selBtn', 'cat', 'gtr', 'live', 'saveBtn'];
+  const restore = controls.map(id => {
+    const input = $in(id);
+    const was = input.disabled;
+    input.disabled = true;
+    return () => { input.disabled = was; };
+  });
+  const locked = [$('groups'), $('catChips'), $('gtrChips'), $('goBtn').closest('section')!, $('rigList')];
+  for (const element of locked) element.inert = true;
   try {
+    const plan = settings(pageOf, vals, on);
+    const route = () => ['devSel', 'rigSel', 'outSel', 'proto', 'ch'].map(id => $in(id).value).join('|');
+    const original = route();
+    const output = access?.outputs.get($sel('outSel').value);
+    pinnedOut = output;
+    pinned = access?.inputs.get($sel('inSel').value);
+    if (!output || !pinned) throw new Error('Kies de MIDI-ingang en -uitgang van de Stage.');
+    const input = pinned;
+    const guard = () => {
+      if (!armed || original !== route() || access?.inputs.get($sel('inSel').value) !== input ||
+          access?.outputs.get($sel('outSel').value) !== output || input.state !== 'connected' || output.state !== 'connected') {
+        throw new Error('Rig of MIDI-verbinding gewijzigd. Sturen gestopt.');
+      }
+    };
+    if (input.state !== 'connected' || output.state !== 'connected') throw new Error('Geen MIDI-verbinding.');
+    setStatus('sendStatus', 'Rig controleren…');
     const target = await prepareTarget();
-    for (const g in G) {
-      const d = G[g];
-      const pg = pageOf(g);
-      for (const k in d.p) {
-        setParam(pg, d.p[k][0], vals[k]);
-        await sleep(15);
-      }
-      if (d.fx) {
-        setSwitch(pg, d.sw || 3, on[g] ? 1 : 0);
-        await sleep(15);
-      }
+    if (!target.trim()) throw new Error('De Stage gaf een lege rignaam terug.');
+    const checkRig = async () => {
+      guard();
+      const name = await getRigName();
+      guard();
+      if (name !== target) throw new Error('De actieve rig is gewijzigd of niet meer te controleren.');
+    };
+    for (const item of plan) {
+      guard();
+      observed.set(address(item.page, item.num), item.expected);
+      write(item.page, item.num, item.expected);
+      await sleep(15);
     }
-    const n2 = await getRigName();
-    if (n2 !== target) {
-      setStatus(
-        'sendStatus',
-        'Let op: de actieve rig is tijdens het versturen veranderd naar "' + n2 + '". Controleer "' + target + '" op de Stage.',
-        'err',
-      );
-      return;
+    await checkRig();
+    const results: Result[] = [];
+    const read = async (item: Setting) => {
+      guard();
+      if (!access?.sysexEnabled) return null;
+      const value = await readValue(item);
+      guard();
+      return value;
+    };
+    const retry = async (item: Setting) => {
+      await checkRig();
+      guard();
+      observed.set(address(item.page, item.num), item.expected);
+      write(item.page, item.num, item.expected);
+      await sleep(50);
+    };
+    for (const item of plan) {
+      setStatus('sendStatus', 'Teruglezen ' + (results.length + 1) + '/' + plan.length + ' · ' + item.label);
+      const r = await verify(item, { read, retry, canRetry: nameMethod.key === 'rig43' || nameMethod.key === 'slot47' });
+      if (r.actual === null) observed.delete(address(r.page, r.num));
+      else observed.set(address(r.page, r.num), r.actual);
+      results.push(r);
     }
-    setStatus(
-      'sendStatus',
-      'Verstuurd naar "' + target + '". Dit staat nu in het werkgeheugen van de Stage: sla het op de Stage zelf op om het te bewaren.',
-      'ok',
-    );
+    await checkRig();
+    showResults(results, target);
   } catch (e) {
-    setStatus('sendStatus', (e as Error).message, 'err');
+    warnChanged((e as Error).message);
+  } finally {
+    pinned = undefined;
+    pinnedOut = undefined;
+    sending = busy = false;
+    for (const element of locked) element.inert = false;
+    for (const reset of restore) reset();
   }
 }
 
@@ -295,6 +411,7 @@ function renderRigs(): void {
       b.onclick = () => {
         $sel('rigSel').value = b.dataset.p as string;
         armed = false;
+        invalidateCheck();
         setStatus(
           'scanSt',
           'Gekozen om te bewerken: ' + (b.parentNode as HTMLElement).children[1].textContent + '. Klik op "Laad gekozen rig".',
@@ -446,6 +563,7 @@ async function diagnose(): Promise<void> {
         const r = await askString(buildReq(key, h), 1000);
         add(r != null, `${NAMEQ[key].t}, header ${hex2(HDR[h])}: ${r ? 'antwoord "' + r.text + '" op "' + r.port.name + '"' : 'geen antwoord'}`);
         if (r) {
+          $sel('inSel').value = r.port.id;
           hit = { key, h, n: r.text };
           break outer;
         }
@@ -505,18 +623,19 @@ export const kemper: Device = {
   groups: () => G,
   recText: (_g, t) => t,
   send: sendAll,
+  invalidateCheck,
   liveKnob: (g, k) => {
-    if (!armed) return;
+    if (!armed || busy) return;
     try {
-      setParam(pageOf(g), G[g].p[k][0], vals[k]);
+      write(pageOf(g), G[g].p[k][0], to14(vals[k]));
     } catch {
       /* no output chosen: live changes are best effort */
     }
   },
   liveSwitch: (g, isOn) => {
-    if (!armed) return;
+    if (!armed || busy) return;
     try {
-      setSwitch(pageOf(g), G[g].sw || 3, isOn ? 1 : 0);
+      write(pageOf(g), G[g].sw || 3, isOn ? 1 : 0);
     } catch {
       /* no output chosen */
     }
@@ -535,11 +654,36 @@ export const kemper: Device = {
   buttons: (ok) => {
     for (const id of ['midiBtn', 'testBtn', 'scanBtn', 'selBtn']) $btn(id).disabled = !ok;
   },
-  release: async () => {},
+  release: async () => { armed = false; invalidateCheck(); },
 };
 
+// Diagnosis, scan, rig selection and read-back share one SysEx reply handler.
+function exclusive(action: () => Promise<void>): () => Promise<void> {
+  return async () => {
+    if (busy) {
+      if (action === scan && scanning) scanning = false;
+      return;
+    }
+    busy = true;
+    armed = false;
+    invalidateCheck();
+    $btn('sendBtn').disabled = true;
+    $sel('devSel').disabled = true;
+    try {
+      await action();
+    } finally {
+      busy = false;
+      $btn('sendBtn').disabled = !kemper.canSend();
+      $sel('devSel').disabled = false;
+    }
+  };
+}
+
 export function initKemper(): void {
-  $('midiBtn').onclick = async () => {
+  for (const id of ['rigSel', 'inSel', 'outSel', 'ch', 'proto']) {
+    $(id).addEventListener('change', () => { armed = false; invalidateCheck(); });
+  }
+  $('midiBtn').onclick = exclusive(async () => {
     try {
       access = await navigator.requestMIDIAccess({ sysex: true });
       access.onstatechange = fillPorts;
@@ -548,23 +692,20 @@ export function initKemper(): void {
     } catch (e) {
       setStatus('midiStatus', 'MIDI geweigerd of niet beschikbaar: ' + (e as Error).message, 'err');
     }
-  };
-  $('selBtn').onclick = async () => {
+  });
+  $('selBtn').onclick = exclusive(async () => {
     try {
       const n = await prepareTarget();
       setStatus('scanSt', 'Rig geladen en gecontroleerd: "' + n + '". Er is nog niets overschreven.', 'ok');
     } catch (e) {
       setStatus('scanSt', (e as Error).message, 'err');
     }
-  };
+  });
   $in('ch').value = String(store.get('ch', 1));
   $sel('proto').value = store.get('proto', 'nrpn');
   $('ch').onchange = () => store.set('ch', +$in('ch').value);
   $('proto').onchange = () => store.set('proto', $sel('proto').value);
-  $('scanBtn').onclick = scan;
-  $('rigSel').onchange = () => {
-    armed = false;
-  };
+  $('scanBtn').onclick = exclusive(scan);
   renderRigs();
-  $('testBtn').onclick = diagnose;
+  $('testBtn').onclick = exclusive(diagnose);
 }

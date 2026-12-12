@@ -36,6 +36,8 @@ export interface Device {
 
   /** Sends all knobs ("Stuur naar ..."). */
   send(): Promise<void>;
+  /** Discard verification after a local edit or new suggestion. */
+  invalidateCheck(): void;
   /** A knob changed while "Live bijsturen" is on. */
   liveKnob(group: string, key: string): void;
   /** An effect block was switched while "Live bijsturen" is on. */
