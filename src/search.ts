@@ -5,6 +5,7 @@ export interface Track {
   trackName: string;
   artistName: string;
   primaryGenreName: string;
+  artworkUrl100?: string;
 }
 
 /** Accepts open.spotify.com (also /intl-nl/), spotify:track:ID, embed links and spotify.link; '' when not a track. */

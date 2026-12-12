@@ -27,7 +27,7 @@ export function buildKnobs(): void {
         Object.entries(d.p)
           .map(
             ([k, p]) =>
-              `<div class="knob"><div class="dial" data-k="${k}" tabindex="0" role="slider" aria-label="${p[1]}" aria-valuemin="0" aria-valuemax="10"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" tabindex="-1" id="k_${k}" min="0" max="10" step="0.1" value="${vals[k]}"><output id="o_${k}">${(+vals[k]).toFixed(1)}</output><span class="kl">${p[1]}</span></div>`,
+              `<div class="knob"><div class="dial" data-k="${k}" tabindex="0" role="slider" aria-label="${p[1]}" aria-valuemin="0" aria-valuemax="10"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" tabindex="-1" id="k_${k}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" aria-label="${p[1]} instellen" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl">${p[1]}</span></div>`,
           )
           .join('') +
         '</div></div>'
@@ -42,6 +42,28 @@ export function buildKnobs(): void {
         $('o_' + k).textContent = vals[k].toFixed(1);
         paintKnob(k);
         if ($in('live').checked) dev().liveKnob(g, k);
+      };
+      $('o_' + k).onclick = () => {
+        const dialog = $<HTMLDialogElement>('editValue');
+        const input = $in('exact');
+        $('editLabel').textContent = groups[g].p[k][1] + ' (0–10)';
+        input.value = vals[k].toFixed(1);
+        input.setCustomValidity('');
+        input.oninput = () => input.setCustomValidity('');
+        $('cancelValue').onclick = () => dialog.close();
+        $('editForm').onsubmit = (event) => {
+          event.preventDefault();
+          const raw = input.value.trim().replace(',', '.');
+          if (!/^\d+(?:\.\d)?$/.test(raw) || Number(raw) > 10) {
+            input.setCustomValidity('Kies een getal van 0 tot 10 met maximaal één decimaal.');
+            input.reportValidity();
+            return;
+          }
+          dialog.close();
+          setKnob(k, Number(raw));
+        };
+        dialog.showModal();
+        input.select();
       };
       dflt[k] = vals[k];
       paintKnob(k);
@@ -99,9 +121,15 @@ function wireDial(d: HTMLElement): void {
   let y0 = 0;
   let v0 = 0;
   let drag = false;
+  let tap = -Infinity;
+  let moved = false;
+  let x0 = 0;
   d.onpointerdown = (e) => {
     e.preventDefault();
+    if (!e.isPrimary) return;
     drag = true;
+    moved = false;
+    x0 = e.clientX;
     try {
       d.setPointerCapture(e.pointerId);
     } catch {
@@ -112,12 +140,20 @@ function wireDial(d: HTMLElement): void {
     d.focus();
   };
   d.onpointermove = (e) => {
-    if (drag) setKnob(k, v0 + (y0 - e.clientY) * (e.shiftKey ? 0.01 : 0.05));
+    if (!drag || !e.isPrimary) return;
+    if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
+    moved = true;
+    setKnob(k, v0 + (y0 - e.clientY) * (e.shiftKey ? 0.01 : 0.05));
   };
-  d.onpointerup = d.onpointercancel = () => {
+  d.onpointerup = d.onpointercancel = (e) => {
+    if (!e.isPrimary) return;
+    const valid = drag && !moved && e.type === 'pointerup';
     drag = false;
+    if (valid && e.timeStamp - tap < 350) {
+      tap = -Infinity;
+      setKnob(k, dflt[k]);
+    } else tap = valid ? e.timeStamp : -Infinity;
   };
-  d.ondblclick = () => setKnob(k, dflt[k]);
   d.onwheel = (e) => {
     e.preventDefault();
     setKnob(k, vals[k] + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.1 : 0.5));
