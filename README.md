@@ -27,11 +27,11 @@ and artist, and ToneMatch suggests a tone for your guitar and sends it to your d
 | Device | Status | Connection |
 |---|---|---|
 | Kemper Profiler Stage (MK1) | Works | USB MIDI (NRPN or SysEx) via Web MIDI |
-| Line 6 AMPLIFi FX100 | New in v13; tested against a simulated FX100, not yet on the device | Bluetooth (SPP) via Web Serial |
+| Line 6 AMPLIFi FX100 | New in v13.0.0; tested against a simulated FX100, not yet on the device | Bluetooth (SPP) via Web Serial |
 
 ## Use
 
-Open `ToneMatch-v13.html` in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
+Open `ToneMatch.html` in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
 `localhost`) and pick the device under **Apparaat**.
 
 **Kemper Profiler Stage**
@@ -71,6 +71,14 @@ parameters through the symbol table the amp sends on connect. ToneMatch's code i
 [Amplifree](https://github.com/zz9pa/Amplifree) (Apache-2.0, tested on an AMPLIFi 150), reduced to connecting,
 reading the live tone and setting live parameters. Only read commands and *set parameter* are sent, through a
 whitelist: no preset saves, preset loads, model changes or firmware commands.
+
+## Releases
+
+Versions follow [semantic versioning](https://semver.org/): git tags `vX.Y.Z`, with notes on the
+[Releases](https://github.com/DonnyWeijers/tonematch/releases) page. Major: a device or a stored setting (such as
+remembered artist tones) stops working as before. Minor: a new feature or device. Patch: fixes. The version is set
+once, in `<meta name="version">` in `ToneMatch.html`, and shown at the bottom of the page. v13.0.0 continues the
+numbering of the earlier `ToneMatch-vNN.html` files.
 
 ## Adding a device
 

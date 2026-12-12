@@ -1,6 +1,6 @@
 # Notice
 
-ToneMatch's Line 6 AMPLIFi code (the "Line 6 AMPLIFi FX100: protocol" section of `ToneMatch-v13.html`) is a
+ToneMatch's Line 6 AMPLIFi code (the "Line 6 AMPLIFi FX100: protocol" section of `ToneMatch.html`) is a
 JavaScript port of the AMPLIFi protocol code in Amplifree:
 
 > Amplifree
