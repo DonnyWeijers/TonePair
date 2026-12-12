@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="version" content="13.1.2"><!-- semantic version of this release, same as the git tag v13.1.2 -->
+<meta name="version" content="13.1.3"><!-- semantic version of this release, same as the git tag v13.1.3 -->
 <title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -977,6 +977,9 @@ class Amplifi{
 }
 const FX=new Amplifi();
 const fxBlock=(t,s)=>t?.blocks.find(b=>b.symbol===s)?.flow||'–';
+// Modelnamen per woord vergelijken: "L6SineChorus" bevat de letters "echo", maar is geen delay
+const fxWords=s=>String(s).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/);
+const fxIsDelay=s=>fxWords(s).some(w=>w==='delay'||w==='echo');
 function fxUi(){
  $('fxBtn').textContent=FX.port?'Verbreek':'Verbind via Bluetooth';$('fxReadBtn').disabled=!FX.ready;const t=FX.tone;
  $('fxInfo').textContent=FX.ready?`Firmware ${fmtVer(FX.fw)}`+(t?` · live toon "${t.name||'naamloos'}" · Amp ${fxBlock(t,'Amp')} · FX1-4: ${['FX1','FX2','FX3','FX4'].map(s=>fxBlock(t,s)).join(', ')}`:''):'';
@@ -994,7 +997,7 @@ function fxPlan(t,only){const plan=[],skip=[];
   const n=slot.slice(2),en=fxParam(t,'GuitarProc','FX'+n+'Enable'),mix=fxParam(t,'GuitarProc','FX'+n+'Mix');
   if(en&&en.type===1)plan.push({block:'GuitarProc',param:'FX'+n+'Enable',kind:'b',v:!!on[g],label:label+' aan/uit'});
   if(mix&&mix.type===3&&mix.f>=0&&mix.f<=1)plan.push({block:'GuitarProc',param:'FX'+n+'Mix',kind:'f',v:Math.round(vals[key]*100)/1000,label:label+' mix'});else skip.push(label+' mix')};
- fxSlot(['FX1','FX2','FX3'].find(s=>/delay|echo/i.test(fxBlock(t,s))),'dly_mix','dly','Delay');
+ fxSlot(['FX1','FX2','FX3'].find(s=>fxIsDelay(fxBlock(t,s))),'dly_mix','dly','Delay');
  fxSlot(fxBlock(t,'FX4')!=='–'?'FX4':null,'rev_mix','rev','Reverb');
  return{plan,skip}}
 const fxSame=(t,it)=>{const p=fxParam(t,it.block,it.param);return!!p&&(it.kind==='b'?!!p.i===it.v:Math.abs(p.f-it.v)<0.006)};
