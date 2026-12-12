@@ -64,11 +64,48 @@ const analyse = (): Suggestion => {
   return suggest(cur, savedTones()[savedKey(cur.artist, $sel('gtr').value)]);
 };
 
-async function pick(t: Track): Promise<void> {
+type Recent = { track: Track; tags: string };
+const saved = store.get<Recent[]>('recentTracks', JSON.parse($('offlineTracks').textContent || '[]') as Recent[]);
+let recent = Array.isArray(saved) ? saved.filter(r => r?.track?.trackName && r.track.artistName).slice(0, 6) : [];
+
+function artwork(container: HTMLElement, track: Track): void {
+  const url = track.artworkUrl100;
+  if (!url || !/^https:\/\/is[0-9]+(?:-ssl)?\.mzstatic\.com\//i.test(url) || !navigator.onLine) return;
+  const img = new Image();
+  img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  img.onerror = () => img.remove();
+  img.src = url;
+  container.prepend(img);
+}
+
+function renderRecent(): void {
+  $('history').hidden = !recent.length;
+  $('recent').replaceChildren();
+  for (const { track, tags } of recent) {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = track.trackName + ' – ' + track.artistName;
+    b.onclick = () => {
+      if ($btn('goBtn').disabled) return;
+      $in('term').value = b.textContent || '';
+      void pick(track, tags);
+    };
+    $('recent').append(b);
+  }
+}
+
+async function pick(t: Track, cachedTags?: string): Promise<void> {
   $('cands').innerHTML = '';
   $btn('goBtn').disabled = true;
   $('aiStatus').textContent = 'Genre ophalen…';
-  const tags = await artistTags(t.artistName);
+  const tags = cachedTags ?? await artistTags(t.artistName);
+  const track = { trackName: t.trackName, artistName: t.artistName, primaryGenreName: t.primaryGenreName, artworkUrl100: t.artworkUrl100 };
+  recent = [{ track, tags }, ...recent.filter(r => r.track.trackName !== t.trackName || r.track.artistName !== t.artistName)].slice(0, 6);
+  store.set('recentTracks', recent);
+  renderRecent();
+  $('art').replaceChildren();
+  artwork($('art'), t);
   app.cur = { song: t.trackName, artist: t.artistName, genre: [t.primaryGenreName, tags].filter(Boolean).join(', ') };
   show(analyse());
   setStatus('aiStatus', readyText(), 'ok');
@@ -87,6 +124,10 @@ async function search(): Promise<void> {
   }
   if (!url && /^(?:https?:\/\/|spotify:|(?:open\.spotify\.com|spotify\.link)\/)/i.test(query)) {
     setStatus(st, 'Gebruik een Spotify-link naar één nummer of zoek op titel en artiest.', 'err');
+    return;
+  }
+  if (!navigator.onLine) {
+    setStatus(st, 'Je bent offline. Kies een nummer bij Recent gekozen.', 'err');
     return;
   }
   $in('term').blur();
@@ -108,6 +149,7 @@ async function search(): Promise<void> {
       const b = document.createElement('button');
       b.className = 'alt';
       b.textContent = `${t.trackName} – ${t.artistName} (${t.primaryGenreName})`;
+      artwork(b, t);
       b.onclick = () => pick(t);
       $('cands').appendChild(b);
     }
@@ -118,6 +160,12 @@ async function search(): Promise<void> {
 }
 
 export function initResult(): void {
+  renderRecent();
+  $('clearHistory').onclick = () => {
+    recent = [];
+    store.set('recentTracks', []);
+    renderRecent();
+  };
   $('gtr').innerHTML = Object.entries(GTR)
     .map(([k, v]) => `<option value="${k}">${v.name}</option>`)
     .join('');

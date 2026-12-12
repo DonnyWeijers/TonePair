@@ -1,3 +1,4 @@
+import { initOffline } from './offline.ts';
 // ToneMatch entry point: wires up the page in the same order the original single script did.
 
 import { initAudio } from './audio.ts';
@@ -6,6 +7,7 @@ import { initKemper } from './devices/kemper.ts';
 import { initResult } from './ui/result.ts';
 import { initShell } from './ui/shell.ts';
 
+initOffline();
 initResult();
 initKemper();
 initAudio();

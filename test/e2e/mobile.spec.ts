@@ -72,3 +72,23 @@ test('a wide verification report scrolls inside the card', async ({ page }) => {
   await expect(page.locator('#checkRows td')).toHaveCount(4);
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
+
+test('numeric edits, reset and offline recent tracks', async ({ page }) => {
+  await open(page);
+  await search(page);
+  const gain = page.locator('#o_gain');
+  const initial = await gain.innerText();
+  await gain.click();
+  await page.fill('#exact', '6,7');
+  await page.locator('#editForm button:last-child').click();
+  await expect(gain).toHaveText('6.7');
+  await page.locator('.dial[data-k="gain"]').dblclick({ delay: 30 });
+  await expect(gain).toHaveText(initial);
+  await page.reload();
+  await page.context().setOffline(true);
+  await page.locator('#history summary').click();
+  await page.locator('#recent button').first().click();
+  await expect(page.locator('#song')).toContainText('Dire Straits');
+  await page.locator('#clearHistory').click();
+  await expect(page.locator('#history')).toBeHidden();
+});

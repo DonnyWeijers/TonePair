@@ -7,6 +7,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="version" content="@VERSION@"><!-- semantic version of this release, same as the git tag v@VERSION@ -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ToneMatch">
+<meta name="theme-color" content="#0b0c0e">
 <title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -15,8 +19,15 @@
 </style>
 </head>
 <body>
+<script type="application/json" id="offlineTracks">[]</script>
 <svg width="0" height="0" style="position:absolute"><defs><radialGradient id="capG" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#4a4e56"/><stop offset=".6" stop-color="#23262b"/><stop offset="1" stop-color="#141518"/></radialGradient></defs></svg>
 
+<dialog id="editValue" aria-labelledby="editLabel">
+ <form id="editForm">
+  <label><span id="editLabel"></span><input id="exact" type="text" inputmode="decimal" autocomplete="off" required autofocus></label>
+  <div class="row"><button id="cancelValue" type="button" class="alt">Annuleren</button><button>Toepassen</button></div>
+ </form>
+</dialog>
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -39,6 +50,15 @@
  </form>
  <div class="status" id="aiStatus" role="status"></div>
  <div id="cands"></div>
+ <details id="history" hidden><summary>Recent gekozen</summary>
+  <div id="recent" class="chips"></div>
+  <button class="alt" id="clearHistory">Geschiedenis wissen</button>
+ </details>
+ <details><summary>Op beginscherm en offline</summary>
+  <p class="note">Op iPhone of iPad: open in Safari, tik op Deel en kies ‘Zet op beginscherm’. Open de app één keer online vanuit het beginscherm.</p>
+  <p class="note" id="offlineInfo">Bewaar de HTML voor offline gebruik. Nieuwe nummers zoeken vereist internet.</p>
+  <a href="./" id="download" download="ToneMatch.html">Bewaar offline kopie met recente nummers</a>
+ </details>
 </section>
 
 <div class="empty" id="emptyState">
@@ -48,7 +68,7 @@
 
 <section class="card" id="result" hidden>
  <div class="songhead">
-  <div class="cover" aria-hidden="true"></div>
+  <div class="cover" id="art" aria-hidden="true"></div>
   <div style="min-width:0">
    <p class="eyebrow">Voorgestelde toon</p>
    <p class="song" id="song"></p>
@@ -69,6 +89,7 @@
   <select id="gtr" class="sr" aria-label="Gitaar"></select>
  </div>
  <p class="tip" id="gtrNote"></p>
+ <p class="note">Tik op een waarde om die in te voeren. Tik tweemaal op een knop om de beginwaarde te herstellen.</p>
  <div id="groups"></div>
  <p class="fxnote" id="fx"></p>
  <div class="fx-only">
@@ -98,8 +119,14 @@
   <button class="alt" id="snapBtn" disabled>● Momentopname (3 s)</button>
  </div>
  <div class="status" id="audSt"></div>
- <canvas id="spec" width="1100" height="190"></canvas>
- <table><thead><tr><th>Band</th><th>Nu</th><th>A</th><th>B</th><th>B − A</th><th>Knop</th></tr></thead><tbody id="bandT"></tbody></table>
+ <div id="plot" hidden>
+  <div class="row"><span class="trace">● Live</span><span id="legend"></span>
+   <button id="freeze" class="alt" aria-pressed="false">Beeld pauzeren</button></div>
+  <canvas id="spec" width="1100" height="190" role="img" aria-label="Gemeten frequentiespectrum in dB. Bandwaarden staan in de tabel."></canvas>
+  <p class="note">Frequentie in Hz · niveau in dB. De grafiek toont het gemeten volume, de tabel de relatieve verdeling.</p>
+ </div>
+ <div class="bands">
+ <table><thead><tr><th>Band</th><th>Nu</th><th>A</th><th>B</th><th>B − A</th><th>Knop</th></tr></thead><tbody id="bandT"></tbody></table></div>
  <p class="note" id="snapNote"></p>
 </section>
 

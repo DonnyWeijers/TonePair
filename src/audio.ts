@@ -17,8 +17,26 @@ let src: MediaStreamAudioSourceNode | null = null;
 let stream: MediaStream | null = null;
 let snapA: number[] | null = null;
 let snapB: number[] | null = null;
-let collecting: { s: number[]; n: number } | null = null;
+let collecting: { s: number[]; spectrum: number[]; n: number } | null = null;
 let tick = 0;
+let traceA: number[] | null = null;
+let traceB: number[] | null = null;
+let frozen = false;
+let lastDraw = -Infinity;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const points = 160;
+const freq = (i: number) => 40 * 400 ** (i / points);
+
+// Keep a peak per logarithmic interval, then average the captured power across frames.
+function spectrum(hz: number): number[] {
+  return Array.from({ length: points }, (_, i) => {
+    const start = Math.round(freq(i) / hz);
+    const end = Math.max(start + 1, Math.round(freq(i + 1) / hz));
+    let peak = -Infinity;
+    for (let k = start; k < end && k < fbuf.length; k++) peak = Math.max(peak, fbuf[k]);
+    return 10 ** (peak / 10);
+  });
+}
 let lastRel: number[] | null = null;
 
 async function openAudio(id: string): Promise<void> {
@@ -46,6 +64,7 @@ async function openAudio(id: string): Promise<void> {
       fbuf = new Float32Array(an.frequencyBinCount);
       requestAnimationFrame(frame);
     }
+    $('plot').hidden = false;
     src.connect(an); // deliberately not to the speakers: no feedback
     const label = devs.find((d) => d.deviceId === curId)?.label || '';
     const match = dev().audioMatch.test(label);
@@ -66,7 +85,7 @@ function frame(): void {
   const hz = actx.sampleRate / an.fftSize;
   const pw = BANDS.map(([, a, b]) => {
     let s = 0;
-    for (let k = Math.ceil(a / hz); k <= Math.floor(b / hz); k++) s += 10 ** (fbuf[k] / 10);
+    for (let k = Math.ceil(a / hz); k <= Math.floor(b / hz) && k < fbuf.length; k++) s += 10 ** (fbuf[k] / 10);
     return s;
   });
   const tot = pw.reduce((x, y) => x + y, 0);
@@ -75,43 +94,66 @@ function frame(): void {
   if (collecting && lvl > -70) {
     const c = collecting;
     c.n++;
+    spectrum(hz).forEach((v, j) => (c.spectrum[j] += v));
     pw.forEach((p, j) => (c.s[j] += p / tot));
   }
   if (++tick % 6 === 0) {
     lastRel = lvl > -70 ? rel : null;
     renderBands();
   }
-  draw(hz);
+  const now = performance.now();
+  if (!frozen && now - lastDraw >= (reduced.matches ? 500 : 33)) {
+    draw(lvl > -70 ? spectrum(hz) : null);
+    lastDraw = now;
+  }
   requestAnimationFrame(frame);
 }
 
-function draw(hz: number): void {
+function draw(live: number[] | null): void {
   const c = $<HTMLCanvasElement>('spec');
   const x = c.getContext('2d');
-  if (!x) return;
-  const W = c.width;
-  const H = c.height;
-  const cs = getComputedStyle(document.documentElement);
-  x.clearRect(0, 0, W, H);
-  const fx = (f: number) => (Math.log(f / 40) / Math.log(16000 / 40)) * W;
-  const fy = (d: number) => H - ((Math.min(-20, Math.max(-110, d)) + 110) / 90) * H;
-  x.fillStyle = cs.getPropertyValue('--mute');
-  x.font = '11px system-ui';
-  for (const f of [100, 250, 500, 1000, 2000, 5000, 10000]) {
-    x.fillRect(fx(f), 0, 1, H);
-    x.fillText(f >= 1000 ? f / 1000 + 'k' : String(f), fx(f) + 3, 12);
+  if (!x || !c.clientWidth) return;
+  const w = c.clientWidth;
+  const h = c.clientHeight;
+  const scale = Math.min(2, window.devicePixelRatio || 1);
+  if (c.width !== Math.round(w * scale) || c.height !== Math.round(h * scale)) {
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
   }
-  x.strokeStyle = cs.getPropertyValue('--accent');
-  x.lineWidth = 1.5;
+  x.setTransform(scale, 0, 0, scale, 0, 0);
+  x.clearRect(0, 0, w, h);
+  const px = (f: number) => 30 + Math.log(f / 40) / Math.log(400) * (w - 44);
+  const py = (db: number) => 10 + Math.min(1, Math.max(0, -db / 100)) * (h - 34);
+  x.font = '11px system-ui';
+  x.fillStyle = '#9da5b2';
+  x.strokeStyle = '#2c323b';
+  x.lineWidth = 1;
   x.beginPath();
-  const k0 = Math.ceil(40 / hz);
-  for (let k = k0; k * hz < 16000 && k < fbuf.length; k++) {
-    const X = fx(k * hz);
-    const Y = fy(fbuf[k]);
-    if (k === k0) x.moveTo(X, Y);
-    else x.lineTo(X, Y);
+  for (const db of [-20, -40, -60, -80]) {
+    x.fillText(String(db), 2, py(db) + 4);
+    x.moveTo(30, py(db));
+    x.lineTo(w - 12, py(db));
+  }
+  x.textAlign = 'center';
+  for (const f of w < 500 ? [100, 500, 2000, 10000] : [100, 250, 500, 1000, 2000, 5000, 10000]) {
+    x.fillText(f >= 1000 ? f / 1000 + 'k' : String(f), px(f), h - 6);
+    x.moveTo(px(f), 10);
+    x.lineTo(px(f), h - 24);
   }
   x.stroke();
+  x.textAlign = 'start';
+  function line(ctx: CanvasRenderingContext2D, data: number[], colour: string, dashed = false): void {
+    ctx.beginPath();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 2;
+    ctx.setLineDash(dashed ? [5, 4] : []);
+    data.forEach((v, i) => ctx.lineTo(px(freq(i)), py(10 * Math.log10(v + 1e-12))));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (traceA) line(x, traceA, '#f4f6fb', true);
+  if (traceB) line(x, traceB, '#65baff');
+  if (live) line(x, live, '#ffb444');
 }
 
 const f1 = (v: number | null | undefined): string => (v == null ? '–' : v.toFixed(1));
@@ -127,10 +169,10 @@ function renderBands(): void {
 function snapshot(): void {
   const st = 'audSt';
   $btn('snapBtn').disabled = true;
-  collecting = { s: BANDS.map(() => 0), n: 0 };
+  collecting = { s: BANDS.map(() => 0), spectrum: Array(points).fill(0), n: 0 };
   setStatus(st, 'Opnemen… speel nu 3 seconden.');
   setTimeout(() => {
-    const c = collecting as { s: number[]; n: number };
+    const c = collecting as { s: number[]; spectrum: number[]; n: number };
     collecting = null;
     $btn('snapBtn').disabled = false;
     if (c.n < 20) {
@@ -138,6 +180,14 @@ function snapshot(): void {
       return;
     }
     const avg = c.s.map((v) => 10 * Math.log10(v / c.n + 1e-12));
+    const curve = c.spectrum.map(v => v / c.n);
+    if (!traceA) traceA = curve;
+    else {
+      if (traceB) traceA = traceB;
+      traceB = curve;
+    }
+    $('legend').textContent = traceB ? '┄ A  ·  blauw B' : '┄ A';
+    if (frozen) draw(null);
     if (!snapA) snapA = avg;
     else if (!snapB) snapB = avg;
     else {
@@ -154,6 +204,11 @@ function snapshot(): void {
 
 export function initAudio(): void {
   renderBands();
+  $('freeze').onclick = () => {
+    frozen = !frozen;
+    $('freeze').setAttribute('aria-pressed', String(frozen));
+    $('freeze').textContent = frozen ? 'Hervatten' : 'Beeld pauzeren';
+  };
   $('audBtn').onclick = () => openAudio($sel('audSel').value);
   $('audSel').onchange = () => openAudio($sel('audSel').value);
   $('snapBtn').onclick = snapshot;
