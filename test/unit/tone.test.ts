@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { normUrl } from '../../src/search.ts';
+import { GTR } from '../../src/tone/data.ts';
+import { knobValues, suggest } from '../../src/tone/suggest.ts';
+
+const song = (artist: string, genre: string) => ({ song: 'x', artist, genre });
+
+test('tone type: artist exceptions first, then the first matching genre rule, else crunch', () => {
+  assert.deepEqual([suggest(song('Dire Straits', 'Rock')).category, suggest(song('Dire Straits', 'Rock')).params.gain], ['clean', 2]);
+  assert.equal(suggest(song('X', 'thrash metal, rock')).category, 'high_gain');
+  assert.equal(suggest(song('X', 'indie rock')).category, 'crunch');
+  assert.equal(suggest(song('X', 'blues')).category, 'edge');
+  assert.equal(suggest(song('X', '')).category, 'crunch');
+  assert.equal(suggest(song('X', 'pop'), { category: 'lead', params: { gain: 9 } }).saved, true);
+});
+
+test('knob values: guitar offsets, defaults, clamped to 0-10', () => {
+  const v = knobValues({ gain: 9.8, bass: 0.2 }, GTR.st.offsets);
+  assert.equal(v.gain, 10);
+  assert.equal(v.bass, 0.5);
+  assert.equal(v.gate, 3); // default 2 + 1
+  assert.equal(Object.keys(v).length, 34);
+});
+
+test('Spotify links', () => {
+  const id = '4u7EnebtmKWzUH433cf5Qv';
+  for (const u of [`https://open.spotify.com/track/${id}?si=1`, `https://open.spotify.com/intl-nl/track/${id}`, `spotify:track:${id}`, `https://open.spotify.com/embed/track/${id}`]) {
+    assert.equal(normUrl(u), 'https://open.spotify.com/track/' + id, u);
+  }
+  assert.equal(normUrl('https://spotify.link/abc'), 'https://spotify.link/abc');
+  assert.equal(normUrl('https://open.spotify.com/album/' + id), '');
+});

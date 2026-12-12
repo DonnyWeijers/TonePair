@@ -1,0 +1,42 @@
+// Browser APIs that TypeScript's DOM library does not (yet) describe. Only what ToneMatch uses.
+
+// Web Serial (Chrome/Edge 117+ on desktop with Bluetooth RFCOMM, Chrome 138+ on Android)
+interface SerialPortInfo {
+  usbVendorId?: number;
+  usbProductId?: number;
+  bluetoothServiceClassId?: number | string;
+}
+interface SerialPortFilter {
+  usbVendorId?: number;
+  usbProductId?: number;
+  bluetoothServiceClassId?: number | string;
+}
+interface SerialPortRequestOptions {
+  filters?: SerialPortFilter[];
+  allowedBluetoothServiceClassIds?: (number | string)[];
+}
+interface SerialOptions {
+  baudRate: number;
+}
+interface SerialPort extends EventTarget {
+  readonly readable: ReadableStream<Uint8Array> | null;
+  readonly writable: WritableStream<Uint8Array> | null;
+  open(options: SerialOptions): Promise<void>;
+  close(): Promise<void>;
+  getInfo?(): SerialPortInfo;
+}
+interface Serial extends EventTarget {
+  requestPort(options?: SerialPortRequestOptions): Promise<SerialPort>;
+  getPorts(): Promise<SerialPort[]>;
+}
+
+// User-Agent Client Hints (Chromium only)
+interface NavigatorUAData {
+  readonly platform: string;
+  readonly brands: { brand: string; version: string }[];
+}
+
+interface Navigator {
+  readonly serial?: Serial;
+  readonly userAgentData?: NavigatorUAData;
+}

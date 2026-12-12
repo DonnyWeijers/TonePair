@@ -1,0 +1,18 @@
+// State shared by the UI and the devices.
+
+import type { Settings } from './tone/data.ts';
+
+/** A song as found by the search. */
+export interface Song {
+  song: string;
+  artist: string;
+  genre: string;
+}
+
+/** Current knob values, ToneMatch scale 0-10, keyed by parameter (gain, bass, dly_mix, ...). */
+export const vals: Settings = {};
+
+/** Which effect blocks are switched on, keyed by group (drive, cmp, mod, dly, rev). */
+export const on: Record<string, boolean> = {};
+
+export const app: { cur: Song | null } = { cur: null };

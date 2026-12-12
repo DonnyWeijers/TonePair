@@ -40,11 +40,11 @@ pickup, tone and volume knobs.
 | Fender Stratocaster Reissue '76 | Single coils (Fat 50s) | Gain +0.7, Bass and Mid +0.3, Compressor +0.5, Clean/Distortion sense +0.5, Noise gate +1 |
 | Squier Telecaster (2019, Indonesia) | Single coils | Gain +0.6, Bass +0.4, Mid +0.2, Treble −0.4, Presence −0.3, Compressor +0.5, Clean/Distortion sense +0.5, Noise gate +1 |
 
-Another guitar is one entry in `GTR` in `ToneMatch.html`: a name, the adjustments, a pickup tip per tone type and a note.
+Another guitar is one entry in `GTR` in `src/tone/data.ts`: a name, the adjustments, a pickup tip per tone type and a note.
 
 ## Use
 
-Open `ToneMatch.html` in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
+Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeijers/tonematch/releases/latest) and open it in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
 `localhost`) and pick the device under **Apparaat**.
 
 **Kemper Profiler Stage**
@@ -92,7 +92,7 @@ whitelist: no preset saves, preset loads, model changes or firmware commands.
 Versions follow [semantic versioning](https://semver.org/): git tags `vX.Y.Z`, with notes on the
 [Releases](https://github.com/DonnyWeijers/tonematch/releases) page. Major: a device or a stored setting (such as
 remembered artist tones) stops working as before. Minor: a new feature or device. Patch: fixes. The version is set
-once, in `<meta name="version">` in `ToneMatch.html`, and shown at the bottom of the page. v13.0.0 continues the
+once, in `package.json`; the build puts it in `ToneMatch.html`, which shows it at the bottom of the page. v13.0.0 continues the
 numbering of the earlier `ToneMatch-vNN.html` files.
 
 ## Adding a device
@@ -100,6 +100,13 @@ numbering of the earlier `ToneMatch-vNN.html` files.
 The tone logic is device-neutral; only sending is device-specific. A new device needs a way in from the browser
 (Web MIDI, Web Serial or WebUSB), a safe target (the active preset, checked before writing, or the live tone), a map
 from ToneMatch's 0–10 settings to its parameters (hide what it lacks), and read-only plus live-edit commands only.
+In code: implement the `Device` interface in `src/devices/` and add it to `DEVICES` in `src/devices/index.ts`.
+
+## Development
+
+TypeScript in `src/`, built by esbuild into one file, `dist/ToneMatch.html`. `npm ci`, then `npm run build`, or
+`npm test` for the type check, unit tests, build and browser tests (Playwright, with a simulated Kemper and FX100).
+CI runs the same on every pull request. Notes for coding agents: [AGENTS.md](AGENTS.md).
 
 ## Privacy
 

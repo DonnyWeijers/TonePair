@@ -1,0 +1,31 @@
+# ToneMatch: notes for agents
+
+A static web app that suggests a guitar tone for a song and sends it to a Kemper Profiler Stage (Web MIDI) or a
+Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-contained HTML file; there is no backend.
+
+## Rules
+- **UI text is Dutch, code and comments are English.** Keep new user-facing strings Dutch.
+- Keep it simple: no UI framework, no runtime dependencies, no backend. The output stays one HTML file.
+- FX100 safety: the app only sends the commands in `COMMANDS_ALLOWED` (`src/devices/amplifi/constants.ts`): read,
+  and set a parameter of the live tone. Never add saving, preset loading or firmware commands without the owner's OK.
+- Kemper safety: only write after `prepareTarget()` has checked the active rig by name.
+- No personal data in this public repo (names, hostnames, serial numbers).
+
+## Layout
+- `src/tone/` tone data (`data.ts`: presets, genre rules, artists, tips, guitars), knob map (`params.ts`), `suggest.ts`
+- `src/devices/` the `Device` interface (`device.ts`), `kemper.ts`, `amplifi/` (FX100 protocol: bytes, frames,
+  stream, records, session; `plan.ts` maps knobs to FX100 parameters; `fx100.ts` is the page side), `index.ts`
+- `src/ui/` result card, knobs, top bar; `src/audio.ts` tone analysis; `src/search.ts` song search
+- `src/index.html` + `src/style.css` page template; `scripts/build.mjs` writes `dist/ToneMatch.html`
+- `test/unit/` pure logic (`node --test`), `test/e2e/` Playwright with simulated devices in `test/mocks/`
+
+## Commands
+`npm ci`, then `npm test` (typecheck, unit tests, build, browser tests) or `npm run build`. Without Node or browsers
+locally, run them in `mcr.microsoft.com/playwright:v1.66.0-noble` (the version must match `@playwright/test`).
+
+## Changes
+- A new device implements `Device` and is added to `DEVICES` in `src/devices/index.ts`; no device checks in the UI.
+- Add a test when you change pure logic (tone rules, FX100 plan or protocol). Don't add tests for their own sake.
+- When a real device shows something the simulator does not, add it to the simulator (see `real` in
+  `test/mocks/fx100.js`), so the fix stays covered.
+- Releases: set the version in `package.json` (semver, see README), tag `vX.Y.Z`, attach `dist/ToneMatch.html`.
