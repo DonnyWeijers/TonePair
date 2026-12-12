@@ -16,7 +16,7 @@ The interface is in Dutch.
 
 ## Use (Kemper Profiler Stage)
 
-Open `ToneMatch-v11.html` in **Chrome or Edge** on Windows or macOS (double-click it, or serve it over HTTPS or
+Open `ToneMatch-v12.html` in **Chrome or Edge** on Windows or macOS (double-click it, or serve it over HTTPS or
 `localhost`), then:
 
 1. Connect the Stage over USB and press **Verbind MIDI**. Allow MIDI devices (SysEx) when the browser asks.
@@ -25,6 +25,22 @@ Open `ToneMatch-v11.html` in **Chrome or Edge** on Windows or macOS (double-clic
 
 Requirements: a browser with Web MIDI and SysEx (Chrome/Edge; Firefox and Safari won't work), a secure context
 (`file://`, `https://` or `localhost`), and Profiler OS 9 or newer for the tone analysis.
+
+## iPhone and iPad
+
+The page works on iPhone and iPad (Safari or any other browser), but it **can't send** a tone there:
+
+- **Works:** searching a song, the suggested tone and its knobs (drag with a finger), *Onthoud voor artiest*, and the
+  tone analysis (USB audio from the Stage into an iPad, or the microphone). Set the suggested values by hand on the
+  device.
+- **Doesn't work:** sending to the Kemper. Safari has no Web MIDI, and every browser on iOS uses Safari's engine, so
+  the MIDI panel only explains this and the send button is hidden. A third-party iOS browser that adds Web MIDI
+  (such as *Web MIDI Browser*) might work, but is untested.
+- **AMPLIFi FX100:** not from a web page on iOS either: iOS browsers can't open Bluetooth serial devices, and on iOS
+  only native apps can talk to such accessories.
+
+Checked in WebKit (the engine of Safari) with iPhone and iPad emulation: no horizontal scrolling, no zoom-in on the
+input fields, touch-draggable knobs, and the MIDI panel moves below the tone on narrow screens.
 
 ## Adding a multi-effects processor
 

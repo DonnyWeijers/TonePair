@@ -19,7 +19,7 @@ body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.5 Inter,"Segoe UI",s
  background:radial-gradient(1200px 600px at 75% -10%,rgba(242,169,59,.09),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(67,214,138,.05),transparent 60%),var(--bg)}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* ---------- top bar ---------- */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:14px 28px;background:rgba(11,12,14,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:14px 28px;background:rgba(11,12,14,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
 .brand svg{width:34px;height:34px}
 .brand b{font:700 20px/1 var(--disp);letter-spacing:-.02em}
@@ -129,6 +129,15 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 .rigrow span:first-child{font-family:var(--mono);color:var(--accent)}
 .rigrow button{padding:5px 10px;font-size:11.5px}
 .foot{text-align:center;color:#555a62;font-size:11px;padding:20px}
+/* ---------- iPhone / iPad ---------- */
+@media (pointer:coarse){input:not([type=checkbox]):not([type=range]),select{font-size:16px!important}} /* iOS zoomt in op velden onder 16px */
+@media (max-width:600px){.top{flex-wrap:wrap;gap:8px 10px;padding:10px 16px}.pill{font-size:11px;padding:5px 10px}.shell{padding:16px 14px 110px}.hero{padding:20px}
+ .bar{flex-wrap:wrap}.bar .status{min-width:0;flex:1 1 100%;margin:0}}
+.bar{-webkit-backdrop-filter:blur(12px)}
+/* Geen Web MIDI (iPhone/iPad): alleen de uitleg tonen, de rest van de MIDI-kaarten verbergen */
+.bar .status:empty{display:none}
+.nomidi #sendBtn,.nomidi #pillMidi,.nomidi #rigPill,.nomidi .side>.card:nth-child(2),.nomidi .side>.card:first-child>:not(.eyebrow):not(h2):not(#midiStatus){display:none}
+@media (max-width:1050px){.nomidi .side{order:1}}
 </style>
 </head>
 <body>
@@ -139,7 +148,7 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div><b>ToneMatch</b><small>voor Kemper Profiler Stage</small></div>
  </div>
- <span class="pill"><i class="led" id="ledMidi"></i>MIDI</span>
+ <span class="pill" id="pillMidi"><i class="led" id="ledMidi"></i>MIDI</span>
  <span class="pill"><i class="led" id="ledAudio"></i>Audio</span>
  <span class="pill" id="rigPill"><i class="led" id="ledRig"></i><span id="rigPillT">Geen rig gekozen</span></span>
 </header>
@@ -344,6 +353,17 @@ $('midiBtn').onclick=async()=>{
   $('midiStatus').textContent='Verbonden. Kies de Kemper-uitgang.';$('midiStatus').className='status ok';
  }catch(e){$('midiStatus').textContent='MIDI geweigerd of niet beschikbaar: '+e.message;$('midiStatus').className='status err'}
 };
+// Geen Web MIDI: iPhone/iPad (Safari heeft het niet, en elke browser op iOS gebruikt Safari), Firefox zonder toestemming.
+// Zoeken, de voorgestelde toon, "Onthoud voor artiest" en de toonanalyse werken dan wel; alleen sturen niet.
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const NOMIDI=IOS?'Op iPhone en iPad kan geen enkele browser MIDI sturen: Safari heeft geen Web MIDI, en elke browser op iOS gebruikt Safari. Zoeken, de voorgestelde toon en de toonanalyse werken wel. Stel de knoppen met de hand in op de Stage, of stuur de toon vanaf een computer met Chrome of Edge.'
+ :'Deze browser heeft geen Web MIDI. Stuur de toon vanaf Chrome of Edge op een computer; zoeken en de voorgestelde toon werken hier wel.';
+if(!navigator.requestMIDIAccess){
+ document.body.classList.add('nomidi');
+ $('midiStatus').textContent=NOMIDI;
+ for(const id of ['midiBtn','testBtn','scanBtn','selBtn','sendBtn','live'])$(id).disabled=true;
+ // de uitleg staat al in de zoekstatus en de Verbinding-kaart: de vastgezette balk blijft zo één regel (telefoon)
+}
 function fillPorts(){
  const po=$('outSel').value,pi=$('inSel').value; // eerdere keuze bewaren (statechange vuurt ook bij het openen van een poort)
  const o=[...access.outputs.values()],i=[...access.inputs.values()];
@@ -489,7 +509,7 @@ async function pick(t){
   tags=((a&&a.tags)||[]).sort((x,y)=>y.count-x.count).slice(0,5).map(x=>x.name).join(', ');
  }catch{}
  cur={song:t.trackName,artist:t.artistName,genre:[t.primaryGenreName,tags].filter(Boolean).join(', ')};
- show(analyse(cur));st.textContent='Klaar. Pas aan waar nodig en stuur naar de Kemper.';st.className='status ok';$('goBtn').disabled=false;
+ show(analyse(cur));st.textContent=navigator.requestMIDIAccess?'Klaar. Pas aan waar nodig en stuur naar de Kemper.':'Klaar. Pas aan waar nodig en stel deze waarden met de hand in op de Stage.';st.className='status ok';$('goBtn').disabled=false;
 }
 function analyse(c){
  const saved=store.get('artists',{})[c.artist.toLowerCase()+'|'+$('gtr').value];
@@ -582,7 +602,7 @@ $('testBtn').onclick=async()=>{
  try{
   if(!window.isSecureContext)add(false,'Pagina draait niet in een veilige context. Open het bestand direct in Chrome/Edge (dubbelklik of sleep het in Chrome), of via https/localhost.');
   if(window.top!==window)add(null,'De pagina draait in een ingesloten venster (iframe, bijvoorbeeld een voorbeeldweergave). Daar blokkeert de browser vaak MIDI. Open het HTML-bestand los in Chrome.');
-  if(!navigator.requestMIDIAccess){add(false,'Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge op Windows/macOS.');return}
+  if(!navigator.requestMIDIAccess){add(false,NOMIDI);return}
   try{const p=await navigator.permissions.query({name:'midi',sysex:true});add(p.state==='granted'?true:p.state==='denied'?false:null,`SysEx-toestemming: ${p.state}${p.state==='denied'?' (klik op het slotje links van de adresbalk > MIDI-apparaten > Toestaan, en herlaad)':''}`)}catch{}
   if(!access){try{access=await navigator.requestMIDIAccess({sysex:true});access.onstatechange=fillPorts;fillPorts()}catch(e){add(false,'MIDI-toegang geweigerd: '+e.message);return}}
   const o=[...access.outputs.values()],i=[...access.inputs.values()];
@@ -623,6 +643,7 @@ let actx=null,an=null,fbuf=null,src=null,stream=null,snapA=null,snapB=null,colle
 async function openAudio(id){
  const st=$('audSt');
  try{
+  actx=actx||new AudioContext();actx.resume().catch(()=>{}); // nog binnen de klik: iOS start audio alleen na een gebaar
   if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
