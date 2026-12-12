@@ -23,8 +23,10 @@ Open `ToneMatch-v12.html` in **Chrome or Edge** on Windows or macOS (double-clic
 2. Pick the rig to edit (**Scan rigs** reads the rig names; put the Stage in Performance mode, not during a gig).
 3. Search for a song, adjust the suggested tone and press **Stuur naar rig**.
 
-Requirements: a browser with Web MIDI and SysEx (Chrome/Edge; Firefox and Safari won't work), a secure context
-(`file://`, `https://` or `localhost`), and Profiler OS 9 or newer for the tone analysis.
+Requirements: a browser with Web MIDI and SysEx, a secure context (`file://`, `https://` or `localhost`), and
+Profiler OS 9 or newer for the tone analysis. Chrome and Edge work. Firefox (desktop) has Web MIDI too, but asks to
+install a site-permission add-on it generates itself and then asks again for SysEx; it needs the page over `https`
+and is untested with a Stage. Safari has no Web MIDI.
 
 ## iPhone and iPad
 
@@ -77,7 +79,8 @@ Not supported yet. What it takes, as far as public information goes (December 20
   (`0x200003`) and symbol table.
 - **Reachable from the browser.** Chrome and Edge 117+ on desktop can open a paired Bluetooth SPP device with Web
   Serial (`navigator.serial.requestPort` with `allowedBluetoothServiceClassIds`). Pair the FX100 in the operating
-  system's Bluetooth settings first. Firefox, Safari and iOS can't do this.
+  system's Bluetooth settings first. Firefox has had Web Serial since version 151 (May 2026), but whether it opens
+  Bluetooth serial ports is unknown. Safari and iOS can't do this.
 - **Existing work to build on.**
   [Amplifree](https://github.com/zz9pa/Amplifree) (Android, Apache-2.0) implements the protocol, including live
   parameter edits and preset saves, and is tested on an AMPLIFi 150.
