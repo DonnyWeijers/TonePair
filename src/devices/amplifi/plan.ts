@@ -57,7 +57,7 @@ export function fxPlan(
     }
     plan.push({ block: 'Amp', param: n, kind: 'f', v: Math.round(vals[key] * 100) / 1000, label });
   };
-  amp('gain', ['Drive'], 'Drive');
+  amp('gain', ['Drive', 'Gain'], 'Drive'); // clean models such as Line6SuperClean call it Gain
   amp('bass', ['Bass'], 'Bass');
   amp('mid', ['Mid', 'Middle'], 'Mid');
   amp('treble', ['Treble'], 'Treble');

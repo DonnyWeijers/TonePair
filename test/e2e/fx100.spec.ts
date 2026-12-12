@@ -51,16 +51,16 @@ test('connect, send, live changes, keep-alive, disconnect and reconnect', async 
   expect(errors).toEqual([]);
 });
 
-test('real FX100 tone "Acoustic beauty": delay in FX3, chorus in FX2 untouched, no Drive', async ({ page }) => {
+test('real FX100 tone "Acoustic beauty": delay in FX3, chorus in FX2 untouched, Drive as Gain', async ({ page }) => {
   const errors = await open(page, { fx100: { real: true } });
   await connect(page);
   await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
-  await expect(text(page, 'fxLog')).toContainText('Amp-parameters (Line6SuperClean): Bass 0.50');
+  await expect(text(page, 'fxLog')).toContainText('Amp-parameters (Line6SuperClean): Bass 0.59, Mid 0.47, Treble 0.46, Gain 0.06');
   await search(page);
   await page.click('#sendBtn');
-  await expect(text(page, 'sendStatus')).toContainText('8 van 8 instellingen staan op de FX100 (teruggelezen). Overgeslagen: Drive (niet in dit versterkermodel).', { timeout: 30_000 });
+  await expect(text(page, 'sendStatus')).toContainText('9 van 9 instellingen staan op de FX100 (teruggelezen). Alleen de live toon', { timeout: 30_000 });
   const pars = (await fx(page)).sets.map((s) => s.par);
-  expect(pars).toEqual(expect.arrayContaining(['FX3Enable', 'FX3Mix', 'FX4Enable', 'FX4Mix']));
+  expect(pars).toEqual(expect.arrayContaining(['Gain', 'FX3Enable', 'FX3Mix', 'FX4Enable', 'FX4Mix']));
   expect(pars.filter((p) => p.startsWith('FX2'))).toEqual([]);
   expect(errors).toEqual([]);
 });
