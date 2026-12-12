@@ -1,0 +1,36 @@
+name: iOS
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    # Unsigned build: checks that the app compiles, and gives an .ipa to sign yourself (Xcode, SideStore).
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: MIDI parser tests
+        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/ToneMatch/Sources/MIDIBridge.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
+      - run: brew install xcodegen
+      - run: ios/setup.sh
+      - name: Bundle id from setup.sh reached the project
+        run: grep -q 'PRODUCT_BUNDLE_IDENTIFIER = io.github.tonematch.app;' ios/ToneMatch.xcodeproj/project.pbxproj
+      - run: >
+          xcodebuild -project ios/ToneMatch.xcodeproj -scheme ToneMatch -configuration Release
+          -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package unsigned .ipa
+        run: |
+          mkdir -p ios/out/Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/ToneMatch.app ios/out/Payload/
+          cd ios/out && zip -qr ToneMatch-unsigned.ipa Payload
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ToneMatch-ios-unsigned
+          path: ios/out/ToneMatch-unsigned.ipa

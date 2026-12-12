@@ -1,0 +1,66 @@
+# ToneMatch for iPhone and iPad
+
+Browsers on iOS can't reach either device: there is no Web Serial (FX100) and no Web MIDI (Kemper). This app wraps
+the normal ToneMatch page in a web view and adds both:
+
+| Page API | App side | Device |
+|---|---|---|
+| `navigator.serial` (`Resources/serial-shim.js`) | ExternalAccessory session (`Sources/AccessoryLink.swift`) | Line 6 AMPLIFi FX100 over Bluetooth |
+| `navigator.requestMIDIAccess` (`Resources/midi-shim.js`) | CoreMIDI (`Sources/MIDIBridge.swift`) | Kemper Profiler Stage over USB |
+
+The app only passes bytes and MIDI messages; the protocols and their safety rules stay in the page. The page sees
+`window.ToneMatchApp` (`src/lib/env.ts` `APP`) and shows connection tips for iPhone/iPad instead of for a computer.
+
+**Status**
+- **FX100: works** (connect, read the live tone, send). Its accessory protocol is `com.line6.bt` (from the AMPLIFi
+  Remote app's `Info.plist`); it connects to iOS as an iAP1 accessory over classic Bluetooth, and the byte stream is
+  the same as over Bluetooth serial.
+- **Kemper: to test.** The Stage is a standard USB MIDI device (Profiler OS 10.2+), which iOS supports.
+
+## Build and install (free Apple ID)
+
+Needs a Mac with Xcode and `brew install xcodegen`.
+
+1. Create `ios/local.env` (not in git) with a bundle identifier of your own:
+   `printf 'TONEMATCH_BUNDLE_ID=nl.yourname.tonematch\n' > ios/local.env`
+2. `ios/setup.sh`. It takes the page from `dist/` if you ran `npm run build` (Node 22.18+), else from the latest
+   GitHub release.
+3. Open `ios/ToneMatch.xcodeproj`. In *Signing & Capabilities*: *Automatically manage signing* on, *Team* = your
+   Personal Team. Connect the iPhone and pick it as the run destination, so Xcode can register it.
+4. Keep the team for later `setup.sh` runs: `grep -m1 DEVELOPMENT_TEAM ios/ToneMatch.xcodeproj/project.pbxproj`
+   gives the ID; add `TONEMATCH_TEAM=<id>` to `ios/local.env`.
+5. Turn on Developer Mode (iOS: Settings > Privacy & Security), trust your Apple ID (Settings > General > VPN & Device
+   Management), and Run.
+
+With a free Apple ID the app runs for 7 days, then it needs a new Run from Xcode. CI (`.github/workflows/ios.yml`)
+builds an unsigned `ToneMatch-unsigned.ipa` as an artifact, which SideStore or AltStore can sign with your own Apple ID.
+
+## FX100
+
+1. Pair the FX100 in iOS Settings > Bluetooth. Close the AMPLIFi Remote app completely (the FX100 takes one controller).
+2. Tab **FX100-test** lists what iOS shows the app (name, firmware, protocols). **Luistertest** opens the connection
+   for 3 s without sending anything and logs what arrives.
+3. Tab **ToneMatch**: *Verbind via Bluetooth*. The Bluetooth log in the page shows the sync.
+
+## Kemper
+
+1. Connect the Stage's USB-B port to the iPhone or iPad: a USB-B to USB-C cable, or for Lightning the Lightning to
+   USB 3 Camera Adapter. Close other MIDI apps.
+2. Tab **ToneMatch**: choose the Kemper, *Verbind MIDI*, then *Diagnose*. The log on the **FX100-test** tab also lists
+   the MIDI ports the app sees.
+
+## Find an accessory's protocol name
+
+iOS only shows an accessory to apps that declare its protocol in `UISupportedExternalAccessoryProtocols`
+(`project.yml`). The name is in the maker's app's `Info.plist`. With Apple Configurator (Mac App Store): connect the
+iPhone, *Actions > Add > Apps*, pick the app, and leave the "already exists" question open. The download is then a file
+named after the App Store id (no extension) in
+`~/Library/Group Containers/K36BKF7T3D.group.com.apple.configurator/Library/Caches/Assets/TemporaryItems/MobileApps/*/`.
+Copy it in Finder (Terminal may not be allowed in), then:
+
+```sh
+unzip -p <copy> 'Payload/*.app/Info.plist' > /tmp/app.plist
+plutil -extract UISupportedExternalAccessoryProtocols json -o - /tmp/app.plist
+```
+
+The page can be inspected from Safari on a Mac (*Develop* menu) while the app runs.

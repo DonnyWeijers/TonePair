@@ -1,0 +1,159 @@
+// The ToneMatch page (bundled ToneMatch.html) in a web view, with navigator.serial bridged to the FX100
+// (ExternalAccessory) and navigator.requestMIDIAccess bridged to the Kemper (CoreMIDI).
+
+import SwiftUI
+import WebKit
+
+struct PageView: UIViewRepresentable {
+  let link: AccessoryLink
+
+  func makeCoordinator() -> PageBridge { PageBridge(link: link) }
+
+  func makeUIView(context: Context) -> WKWebView {
+    let cfg = WKWebViewConfiguration()
+    cfg.allowsInlineMediaPlayback = true
+    let uc = cfg.userContentController
+    // Tells the page it runs in the app (src/lib/env.ts APP), before any page script.
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    uc.addUserScript(
+      WKUserScript(
+        source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)' });",
+        injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    for name in ["serial-shim", "midi-shim"] {
+      if let url = Bundle.main.url(forResource: name, withExtension: "js"),
+        let js = try? String(contentsOf: url, encoding: .utf8)
+      {
+        uc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+      }
+    }
+    uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmSerial")
+    uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmMidi")
+
+    let wv = WKWebView(frame: .zero, configuration: cfg)
+    wv.uiDelegate = context.coordinator
+    if #available(iOS 16.4, *) { wv.isInspectable = true }  // Safari > Develop on a Mac
+    context.coordinator.webView = wv
+
+    if let page = Bundle.main.url(forResource: "ToneMatch", withExtension: "html") {
+      wv.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+    } else {
+      wv.loadHTMLString(
+        "<p style='font:17px -apple-system;padding:2em'>ToneMatch.html ontbreekt in deze build. Draai ios/setup.sh en bouw opnieuw.</p>",
+        baseURL: nil)
+    }
+    return wv
+  }
+
+  func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate {
+  let link: AccessoryLink
+  let midi: MIDIBridge
+  weak var webView: WKWebView?
+
+  init(link: AccessoryLink) {
+    self.link = link
+    self.midi = MIDIBridge(log: { [weak link] in link?.log($0) })
+    super.init()
+    link.onData = { [weak self] d in
+      self?.run("window.__tmSerialRx && window.__tmSerialRx('\(d.base64EncodedString())')")
+    }
+    link.onClosed = { [weak self] in self?.run("window.__tmSerialClosed && window.__tmSerialClosed()") }
+    midi.onMessage = { [weak self] id, d in
+      self?.run("window.__tmMidiIn && window.__tmMidiIn(\(Self.js(id)), '\(d.base64EncodedString())')")
+    }
+    midi.onChange = { [weak self] in
+      guard let self else { return }
+      self.run("window.__tmMidiPorts && window.__tmMidiPorts(\(Self.js(self.midiPorts())))")
+    }
+  }
+
+  private func run(_ js: String) { webView?.evaluateJavaScript(js, completionHandler: nil) }
+
+  private func midiPorts() -> [String: [[String: String]]] {
+    let p = midi.ports()
+    return ["inputs": p.inputs.map(\.dict), "outputs": p.outputs.map(\.dict)]
+  }
+
+  /// A value as a JavaScript literal (JSON), so names with quotes can't break the script.
+  private static func js(_ value: Any) -> String {
+    guard let d = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]),
+      let s = String(data: d, encoding: .utf8)
+    else { return "null" }
+    return s
+  }
+
+  func userContentController(
+    _ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+    replyHandler: @escaping (Any?, String?) -> Void
+  ) {
+    guard let body = message.body as? [String: Any], let op = body["op"] as? String else {
+      replyHandler(nil, "TypeError: onbekend bericht")
+      return
+    }
+    if message.name == "tmMidi" {
+      midiMessage(op, body, replyHandler)
+      return
+    }
+    switch op {
+    case "request":
+      // No chooser: the app talks to one kind of accessory. Check it is there now, open it on "open".
+      if link.target() != nil {
+        replyHandler(true, nil)
+      } else {
+        link.refresh()
+        replyHandler(nil, LinkError.notFound.localizedDescription)
+      }
+    case "open":
+      do {
+        try link.open()
+        replyHandler(true, nil)
+      } catch {
+        replyHandler(nil, error.localizedDescription)
+      }
+    case "write":
+      if let s = body["data"] as? String, let d = Data(base64Encoded: s) { link.write(d) }
+      replyHandler(true, nil)
+    case "close":
+      link.close()
+      replyHandler(true, nil)
+    default:
+      replyHandler(nil, "TypeError: onbekende opdracht \(op)")
+    }
+  }
+
+  private func midiMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
+    switch op {
+    case "start":
+      do {
+        try midi.start()
+        reply(midiPorts(), nil)
+      } catch {
+        reply(nil, error.localizedDescription)
+      }
+    case "send":
+      guard let id = body["id"] as? String, let nums = body["data"] as? [NSNumber] else {
+        reply(nil, "TypeError: ongeldig MIDI-bericht")
+        return
+      }
+      do {
+        try midi.send(to: id, nums.map { $0.uint8Value })
+        reply(true, nil)
+      } catch {
+        reply(nil, error.localizedDescription)
+      }
+    default:
+      reply(nil, "TypeError: onbekende MIDI-opdracht \(op)")
+    }
+  }
+
+  // Microphone for the tone analysis: let iOS ask the user.
+  func webView(
+    _ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+    initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+    decisionHandler: @escaping (WKPermissionDecision) -> Void
+  ) {
+    decisionHandler(.prompt)
+  }
+}

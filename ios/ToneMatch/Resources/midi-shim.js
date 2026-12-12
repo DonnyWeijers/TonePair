@@ -1,0 +1,110 @@
+// Web MIDI for the ToneMatch page inside the iOS app: navigator.requestMIDIAccess backed by the app's CoreMIDI
+// bridge (MIDIBridge.swift). Only what ToneMatch uses: port maps, statechange, onmidimessage, send. SysEx is always on.
+(() => {
+  const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tmMidi;
+  if (!handler || navigator.requestMIDIAccess) return;
+
+  const inputs = new Map();
+  const outputs = new Map();
+  let access = null;
+
+  class Port extends EventTarget {
+    constructor(type, info) {
+      super();
+      this.type = type;
+      this.id = info.id;
+      this.name = info.name;
+      this.manufacturer = info.manufacturer || '';
+      this.version = '';
+      this.state = 'connected';
+      this.connection = 'closed';
+      this.onstatechange = null;
+    }
+    async open() {
+      this.connection = 'open';
+      return this;
+    }
+    async close() {
+      this.connection = 'closed';
+      return this;
+    }
+  }
+  class Input extends Port {
+    constructor(info) {
+      super('input', info);
+      this.onmidimessage = null;
+    }
+  }
+  class Output extends Port {
+    constructor(info) {
+      super('output', info);
+    }
+    send(data) {
+      if (this.state !== 'connected') throw new DOMException('MIDI-uitgang is niet verbonden', 'InvalidStateError');
+      this.connection = 'open';
+      handler.postMessage({ op: 'send', id: this.id, data: Array.from(data) }).catch((e) => console.warn('MIDI send:', e));
+    }
+    clear() {}
+  }
+
+  const fire = (port) => {
+    const ev = new Event('statechange');
+    Object.defineProperty(ev, 'port', { value: port });
+    if (port.onstatechange) port.onstatechange(ev);
+    port.dispatchEvent(ev);
+    if (access) {
+      if (access.onstatechange) access.onstatechange(ev);
+      access.dispatchEvent(ev);
+    }
+  };
+  // Keep the same port object per id: the page compares ports by identity.
+  const update = (map, list, Cls) => {
+    const now = new Set(list.map((i) => i.id));
+    for (const info of list) {
+      if (!map.has(info.id)) {
+        const p = new Cls(info);
+        map.set(info.id, p);
+        fire(p);
+      }
+    }
+    for (const [id, p] of map) {
+      if (!now.has(id)) {
+        map.delete(id);
+        p.state = 'disconnected';
+        fire(p);
+      }
+    }
+  };
+
+  window.__tmMidiPorts = (ports) => {
+    update(inputs, ports.inputs || [], Input);
+    update(outputs, ports.outputs || [], Output);
+  };
+  window.__tmMidiIn = (id, b64) => {
+    const p = inputs.get(id);
+    if (!p) return;
+    const ev = new Event('midimessage');
+    Object.defineProperty(ev, 'data', { value: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) });
+    if (p.onmidimessage) p.onmidimessage(ev);
+    p.dispatchEvent(ev);
+  };
+
+  const requestMIDIAccess = async () => {
+    let ports;
+    try {
+      ports = await handler.postMessage({ op: 'start' });
+    } catch (e) {
+      throw new DOMException(String((e && e.message) || e), 'NotSupportedError');
+    }
+    if (!access) {
+      access = new EventTarget();
+      access.inputs = inputs;
+      access.outputs = outputs;
+      access.sysexEnabled = true;
+      access.onstatechange = null;
+    }
+    window.__tmMidiPorts(ports);
+    return access;
+  };
+  Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { value: requestMIDIAccess, configurable: true });
+})();

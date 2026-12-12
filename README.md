@@ -101,6 +101,9 @@ reading the live tone and editing it. With explicit opt-in, ToneMatch loads a li
 it before setting knobs. The command whitelist excludes preset saves, preset loads, changes to other models
 and firmware commands.
 
+On iPhone and iPad no browser can open that connection. A test app in [`ios/`](ios/README.md) wraps the page and
+bridges it to the FX100 through Apple's ExternalAccessory framework.
+
 ## Releases
 
 Versions follow [semantic versioning](https://semver.org/): git tags `vX.Y.Z`, with notes on the
