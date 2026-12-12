@@ -1,0 +1,43 @@
+name: Owner approval
+on:
+  workflow_run:
+    workflows: [CI, Review event]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  pull-requests: read
+  statuses: write
+concurrency: tonematch-owner-check
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Recheck open PRs using only GitHub metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO"
+          owner=donnyweijers
+          prs=$(gh api --paginate "$api/pulls?base=main&state=open&per_page=100" --jq '.[] | [.number,.head.sha,(.user.login|ascii_downcase)] | @tsv')
+          [[ -n $prs ]] || exit 0
+          while read -r number sha author; do
+            state=pending
+            reason="Waiting for DonnyWeijers to approve this revision"
+            if [[ $author == "$owner" ]]; then
+              state=success
+              reason="Owner authored this PR"
+            else
+              reviews=$(gh api --paginate --slurp "$api/pulls/$number/reviews?per_page=100")
+              if jq -e --arg owner "$owner" --arg sha "$sha" '
+                [ .[][] | select((.user.login | ascii_downcase) == $owner)
+                  | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED") ]
+                | last | .state == "APPROVED" and .commit_id == $sha' <<< "$reviews" >/dev/null; then
+                state=success
+                reason="DonnyWeijers approved this revision"
+              fi
+            fi
+            gh api "$api/statuses/$sha" -f context=tonematch-owner -f state="$state" -f description="$reason" --silent
+          done <<< "$prs"
