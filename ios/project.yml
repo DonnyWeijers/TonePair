@@ -1,0 +1,48 @@
+# XcodeGen spec for the iOS app. Generate the project with ./setup.sh (it also puts ToneMatch.html in the app).
+name: ToneMatch
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Must be unique per Apple account: change it in Xcode (Signing & Capabilities) if Xcode says it is taken.
+    PRODUCT_BUNDLE_IDENTIFIER: io.github.tonematch.app
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  ToneMatch:
+    type: application
+    platform: iOS
+    sources:
+      - path: ToneMatch
+    scheme: {}
+    info:
+      path: ToneMatch/Info.plist
+      properties:
+        CFBundleDisplayName: ToneMatch
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSMicrophoneUsageDescription: ToneMatch luistert naar je gitaar voor de toonanalyse.
+        # The FX100's accessory protocol. iOS only shows and opens accessories that speak one of these.
+        # NOT CONFIRMED: these are guesses until the real name is read from the AMPLIFi Remote app (see README.md).
+        UISupportedExternalAccessoryProtocols:
+          - com.line6.amplifi
+          - com.line6.AMPLIFi
+          - com.line6.amplifi.remote
+          - com.line6.remote
+          - com.line6.l6link
+          - com.line6.protocol
