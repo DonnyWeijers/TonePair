@@ -5,12 +5,13 @@ ExternalAccessory framework. This app wraps the normal ToneMatch page in a web v
 backed by an ExternalAccessory session (`Resources/serial-shim.js` ↔ `Sources/AccessoryLink.swift`). The app only
 passes bytes; the protocol and its safety rules stay in the page.
 
-**Status: test.** Two things are unknown and this build is meant to find them out:
+**Status: test.**
 
-1. **The FX100's protocol name.** iOS only shows an accessory to apps that declare its protocol in
-   `UISupportedExternalAccessoryProtocols` (`project.yml`). The names there are guesses.
-2. **Whether the byte stream is the same** as over Bluetooth serial (Android, Chrome on a computer), where the session
-   starts with `IAP x` text. Over ExternalAccessory, iOS may handle that layer itself.
+1. **The FX100's protocol name** is `com.line6.bt` (from the AMPLIFi Remote app's `Info.plist`). iOS only shows an
+   accessory to apps that declare its protocol in `UISupportedExternalAccessoryProtocols` (`project.yml`). The FX100
+   connects to iOS as an iAP1 accessory over classic Bluetooth.
+2. **Unknown: whether the byte stream is the same** as over Bluetooth serial (Android, Chrome on a computer), where
+   the session starts with `IAP x` text. Over ExternalAccessory, iOS handles the iAP layer itself.
 
 Kemper (MIDI) is not in the app yet.
 
