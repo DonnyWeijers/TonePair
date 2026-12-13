@@ -130,7 +130,7 @@ CI runs the same on every pull request. Notes for coding agents: [AGENTS.md](AGE
 ## Privacy
 
 Everything runs in the browser. Song and artist lookups go to the Spotify oEmbed endpoint, MusicBrainz and the
-iTunes Search API, and the fonts come from Google Fonts. Settings stay in the browser's `localStorage`.
+iTunes Search API. The fonts are part of the page. Settings stay in the browser's `localStorage`.
 
 ## License
 

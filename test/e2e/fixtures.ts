@@ -1,5 +1,5 @@
 // Opens ToneMatch on a fake https origin (a secure context, like the real site) with the network mocked:
-// Spotify oEmbed, iTunes Search (JSONP), MusicBrainz and Google Fonts. Collects page errors.
+// Spotify oEmbed, iTunes Search (JSONP) and MusicBrainz. Collects page errors.
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -29,7 +29,6 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
   if (o.kemper) await page.addInitScript(mock('kemper'));
   if (o.noSerial) await page.addInitScript(() => { delete (Navigator.prototype as { serial?: unknown }).serial });
   await page.route('https://tonematch.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
-  await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: '' }));
   await page.route('https://open.spotify.com/oembed**', (r) => r.fulfill({ json: { title: 'Sultans of Swing' } }));
   await page.route('https://itunes.apple.com/search**', (r) => {
     const cb = new URL(r.request().url()).searchParams.get('callback');
