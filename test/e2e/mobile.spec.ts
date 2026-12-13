@@ -27,6 +27,33 @@ for (const name of ['iPhone 15', 'iPad (gen 7) landscape']) {
   });
 }
 
+test('MusicBrainz: requests stay a second apart, and a 503 is tried once more', async ({ page }) => {
+  await open(page);
+  const seen: { path: string; at: number; preflight: boolean }[] = [];
+  let shed = true;
+  await page.route('https://itunes.apple.com/search**', (r) => r.abort());
+  await page.route('https://musicbrainz.org/ws/2/**', (r) => {
+    const path = new URL(r.request().url()).pathname;
+    seen.push({ path, at: Date.now(), preflight: r.request().method() === 'OPTIONS' });
+    if (path.includes('recording') && shed) {
+      shed = false;
+      return r.fulfill({ status: 503, json: { error: 'Your requests are exceeding the allowable rate limit.' } });
+    }
+    return r.fulfill({
+      json: path.includes('recording')
+        ? { recordings: [{ title: 'Sultans of Swing', 'artist-credit': [{ name: 'Dire Straits' }] }] }
+        : { artists: [{ tags: [{ name: 'rock', count: 9 }] }] },
+    });
+  });
+  await page.getByRole('searchbox').fill('Sultans of Swing Dire Straits');
+  await page.getByRole('searchbox').press('Enter');
+  await expect(text(page, 'song')).toContainText('Sultans of Swing');
+  expect(seen.map((x) => x.path)).toEqual(['/ws/2/recording/', '/ws/2/recording/', '/ws/2/artist/']);
+  expect(seen.some((x) => x.preflight)).toBe(false);
+  expect(seen[1].at - seen[0].at).toBeGreaterThanOrEqual(1000);
+  expect(seen[2].at - seen[1].at).toBeGreaterThanOrEqual(1000);
+});
+
 test('one search field resolves Spotify links and URIs on Enter', async ({ page }) => {
   await open(page);
   const input = page.getByRole('searchbox');
