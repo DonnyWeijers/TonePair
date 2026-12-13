@@ -33,6 +33,42 @@ test('search, suggestion, guitars, remembered tone and version', async ({ page }
   expect(errors).toEqual([]);
 });
 
+test('knobs: a turn follows the pointer on either side, a drag through the centre goes up and down', async ({ page }) => {
+  const errors = await open(page);
+  await search(page);
+  const dial = page.locator('.dial[data-k="gain"]');
+  const gain = text(page, 'o_gain');
+  await expect(gain).toHaveText('1.4');
+  await dial.scrollIntoViewIfNeeded();
+  const box = (await dial.boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const r = box.width * 0.4;
+  // Moves the pointer around the knob: degrees clockwise from the 3 o'clock position.
+  const arc = async (from: number, to: number) => {
+    const at = (deg: number) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)] as const;
+    await page.mouse.move(...at(from));
+    await page.mouse.down();
+    const steps = Math.abs(to - from) / 6;
+    for (let i = 1; i <= steps; i++) await page.mouse.move(...at(from + ((to - from) * i) / steps));
+    await page.mouse.up();
+  };
+  await arc(0, 54); // right side, moving down: clockwise, so more (this used to turn the knob down)
+  await expect(gain).toHaveText('3.4');
+  await arc(180, 234); // left side, moving up: clockwise as well
+  await expect(gain).toHaveText('5.4');
+  await arc(-90, -144); // over the top to the left: anticlockwise, so less
+  await expect(gain).toHaveText('3.4');
+  await arc(0, -270); // far past the lower end stop...
+  await expect(gain).toHaveText('0.0');
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx, cy - 20, { steps: 4 }); // from the centre straight up: the up/down drag, 0.05 per pixel
+  await page.mouse.up();
+  await expect(gain).toHaveText('1.0');
+  expect(errors).toEqual([]);
+});
+
 test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page }) => {
   const errors = await open(page, { kemper: true });
   await page.click('#midiBtn');

@@ -1,5 +1,5 @@
-// The knob modules: rotary knobs per group (drag up/down, scroll, arrow keys; double-click = back to the suggestion;
-// Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
+// The knob modules: rotary knobs per group (turn them or drag up/down, scroll, arrow keys; double-click = back to the
+// suggestion; Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
 
 import { $, $in } from '../lib/dom.ts';
 import { dev } from '../devices/index.ts';
@@ -7,6 +7,7 @@ import { setSlot, slotOf } from '../devices/kemper.ts';
 import { on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
 import type { SlotName } from '../tone/params.ts';
+import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
 const dflt: Record<string, number> = {};
@@ -124,6 +125,15 @@ function wireDial(d: HTMLElement): void {
   let tap = -Infinity;
   let moved = false;
   let x0 = 0;
+  // A drag along the rim turns the knob with the pointer (clockwise is more, wherever you hold it); a drag through
+  // the centre or straight towards or away from it is the up/down slide. See dial.ts.
+  let mode: DragMode = 'slide';
+  let cx = 0;
+  let cy = 0;
+  let radius = 0;
+  let px = 0;
+  let py = 0;
+  let angle = 0;
   d.onpointerdown = (e) => {
     e.preventDefault();
     if (!e.isPrimary) return;
@@ -137,13 +147,35 @@ function wireDial(d: HTMLElement): void {
     }
     y0 = e.clientY;
     v0 = vals[k];
+    const box = d.getBoundingClientRect();
+    cx = box.left + box.width / 2;
+    cy = box.top + box.height / 2;
+    radius = box.width / 2;
     d.focus();
   };
   d.onpointermove = (e) => {
     if (!drag || !e.isPrimary) return;
-    if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
-    moved = true;
-    setKnob(k, v0 + (y0 - e.clientY) * (e.shiftKey ? 0.01 : 0.05));
+    if (!moved) {
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
+      moved = true;
+      mode = dragMode(x0 - cx, y0 - cy, e.clientX - x0, e.clientY - y0, radius);
+      px = x0 - cx;
+      py = y0 - cy;
+      angle = 0;
+    }
+    if (mode === 'slide') {
+      setKnob(k, v0 + (y0 - e.clientY) * (e.shiftKey ? 0.01 : 0.05));
+      return;
+    }
+    const nx = e.clientX - cx;
+    const ny = e.clientY - cy;
+    if (Math.hypot(nx, ny) < radius * 0.2) return; // too close to the centre to tell a direction
+    const perUnit = SWEEP / 10;
+    // Kept within the knob's range, so turning back from an end stop responds at once.
+    angle = Math.min((10 - v0) * perUnit, Math.max(-v0 * perUnit, angle + turned(px, py, nx, ny) * (e.shiftKey ? 0.2 : 1)));
+    px = nx;
+    py = ny;
+    setKnob(k, v0 + angle / perUnit);
   };
   d.onpointerup = d.onpointercancel = (e) => {
     if (!e.isPrimary) return;
