@@ -25,6 +25,12 @@ jobs:
           xcodebuild -project ios/ToneMatch.xcodeproj -scheme ToneMatch -configuration Release
           -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Privacy manifest, localized prompts and export key are in the app
+        run: |
+          app=ios/build/Build/Products/Release-iphoneos/ToneMatch.app
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
+          test -f "$app/en.lproj/InfoPlist.strings" && test -f "$app/nl.lproj/InfoPlist.strings"
+          test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$app/Info.plist")" = false
       - name: Package unsigned .ipa
         run: |
           mkdir -p ios/out/Payload
