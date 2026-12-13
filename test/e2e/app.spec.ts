@@ -8,16 +8,6 @@ const nrpn = (page: number, num: number, v: number) => {
 };
 const sent = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__kemper.sent as number[][]);
 
-test('a stored guitar that no longer exists falls back to the default', async ({ page }) => {
-  const errors = await open(page, { storage: { gtr: 'sg' } });
-  await expect(page.locator('#gtr')).toHaveValue('lp');
-  await search(page);
-  await expect(text(page, 'song')).toContainText('Sultans of Swing');
-  await expect(page.locator('#gtrNote')).toContainText('Les Paul');
-  await expect(page.locator('#goBtn')).toBeEnabled();
-  expect(errors).toEqual([]);
-});
-
 test('search, suggestion, guitars, remembered tone and version', async ({ page }) => {
   const errors = await open(page);
   const version = await page.locator('meta[name="version"]').getAttribute('content');
@@ -103,3 +93,13 @@ for (const [mode, summary, count] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('a stored guitar that no longer exists falls back to the default', async ({ page }) => {
+  const errors = await open(page, { storage: { gtr: 'sg' } });
+  await expect(page.locator('#gtr')).toHaveValue('lp');
+  await search(page);
+  await expect(text(page, 'song')).toContainText('Sultans of Swing');
+  await expect(page.locator('#gtrNote')).toContainText('Les Paul');
+  await expect(page.locator('#goBtn')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
