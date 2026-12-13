@@ -35,6 +35,23 @@ Needs a Mac with Xcode and `brew install xcodegen`.
 With a free Apple ID the app runs for 7 days, then it needs a new Run from Xcode. CI (`.github/workflows/ios.yml`)
 builds an unsigned `ToneMatch-unsigned.ipa` as an artifact, which SideStore or AltStore can sign with your own Apple ID.
 
+## TestFlight from CI
+
+`.github/workflows/ios-testflight.yml` builds the page from the same commit, archives the app with Xcode 26, signs it
+with automatic signing and uploads it to App Store Connect. It only runs when you start it (Actions > iOS TestFlight >
+Run workflow). One-time setup:
+
+1. In App Store Connect: register the bundle identifier, create the app record, and create an API key under
+   Users and Access > Integrations > App Store Connect API. Automatic signing in CI uses a cloud-managed distribution
+   certificate, which needs a key with the Admin role.
+2. In the repository: Settings > Environments > new environment `testflight`, with yourself as required reviewer and
+   limited to the `main` branch. Add these environment secrets:
+   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the whole text of the `.p8` file), `IOS_BUNDLE_ID`, `IOS_TEAM_ID`.
+3. Run the workflow once with *upload* off: it archives and signs without sending anything.
+
+The build number is the workflow's run number, so every upload is new. The app version is `MARKETING_VERSION` in
+`project.yml`; raise it for a new App Store version. The identifiers and the key stay in the secrets: never commit them.
+
 ## FX100
 
 1. Pair the FX100 in iOS Settings > Bluetooth. Close the AMPLIFi Remote app completely (the FX100 takes one controller).
