@@ -89,6 +89,9 @@ Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeij
 5. While the report is current, ToneMatch checks FX100 parameter events and rereads the live tone every eight
    seconds. A change to a checked control, tone or model invalidates the report and pauses live edits.
    Use **Lees toon** to refresh before resuming. Local edits and disconnects end the check.
+6. During **Live bijsturen** after that, ToneMatch reads the live tone again before a write when the last read is
+   more than 1.5 s old, and every 5 s while idle. Another tone, amp or effect model, or a delay in another FX slot
+   pauses live edits before anything is written; so does a parameter event with a value ToneMatch did not send.
 
 If the FX100 doesn't connect or a setting isn't confirmed, open an issue with the text from **Bluetooth-log**.
 

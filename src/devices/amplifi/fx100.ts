@@ -7,7 +7,7 @@ import { G, type Group } from '../../tone/params.ts';
 import type { Device } from '../device.ts';
 import { fmtVer } from './bytes.ts';
 import { clearReport, showReport, type CheckRow } from '../../ui/verification.ts';
-import { sameSettings, verifyTone } from './verify.ts';
+import { sameSettings, sameTarget, verifyTone } from './verify.ts';
 import type { Tone } from './records.ts';
 import { fxBlock, fxPlan, fxSame, fxValue, fxEqual, type PlanItem } from './plan.ts';
 import { suggestedAmp } from './models.ts';
@@ -77,10 +77,104 @@ function changed(message: string): void {
 }
 
 function fxEvent(block: string, param: string, value: number | boolean): void {
-  const item = (monitored?.plan ?? active).find(it => it.block === block && it.param === param.replace(/State$/, ''));
+  const name = param.replace(/State$/, '');
+  const item = (monitored?.plan ?? active).find(it => it.block === block && it.param === name);
+  if (item) {
+    const expected = monitored ? fxValue(monitored.tone, item) : item.v;
+    if (!fxEqual(expected, value)) changed('Op de FX100 gewijzigd: ' + item.label + '.');
+    return;
+  }
+  liveEvent(block, name, value);
+}
+
+// Live editing guard (#39). Outside a full send, live knob changes are planned against a tone that is confirmed by
+// reading it again: before a write when the last confirmation is older than CONFIRM_MS, and every IDLE_MS while
+// nothing happens. Another tone name, block model or FX layout (a delay moved to another slot) stops live editing
+// before anything is written. A parameter event for a setting ToneMatch writes, with a value it did not send, stops
+// it too. While a full send runs, its own checks apply and the guard sends nothing.
+const CONFIRM_MS = 1500;
+const IDLE_MS = 5000;
+let guard: { tone: Tone; at: number } | null = null;
+let confirming = false;
+const heldKeys = new Set<string>();
+/** Values sent live per "block.param", newest last: an event echoing one of them is ToneMatch's own change. */
+const sentLive = new Map<string, { v: number | boolean; at: number }[]>();
+
+const liveOn = (): boolean => $in('live').checked && !sending && !interrupted && FX.ready;
+
+function resetGuard(): void {
+  guard = null;
+  heldKeys.clear();
+  sentLive.clear();
+}
+
+function remember(it: PlanItem): void {
+  const key = it.block + '.' + it.param;
+  const now = Date.now();
+  const list = (sentLive.get(key) ?? []).filter((x) => now - x.at < 3000);
+  list.push({ v: it.v, at: now });
+  sentLive.set(key, list);
+}
+
+function liveEvent(block: string, param: string, value: number | boolean): void {
+  const base = guard?.tone ?? FX.tone;
+  if (!liveOn() || !base) return;
+  const item = fxPlan(base, vals, on).plan.find((it) => it.block === block && it.param === param);
   if (!item) return;
-  const expected = monitored ? fxValue(monitored.tone, item) : item.v;
-  if (!fxEqual(expected, value)) changed('Op de FX100 gewijzigd: ' + item.label + '.');
+  const sent = sentLive.get(block + '.' + param);
+  const known = sent?.length ? sent.map((x) => x.v) : [fxValue(base, item)];
+  if (!known.some((v) => fxEqual(v, value))) changed('Op de FX100 gewijzigd: ' + item.label + '.');
+}
+
+/** Reads the live tone and compares it with the one the knobs were planned against. */
+async function confirmTone(): Promise<boolean> {
+  const base = guard?.tone ?? FX.tone;
+  if (!base) return false;
+  confirming = true;
+  try {
+    const now = await FX.snapshot();
+    if (!liveOn()) return false;
+    if (!sameTarget(base, now)) {
+      changed('Andere toon, ander model of andere effectvolgorde op de FX100.');
+      return false;
+    }
+    guard = { tone: now, at: Date.now() };
+    return true;
+  } catch {
+    if (liveOn()) changed('De FX100 kon niet opnieuw worden gelezen.');
+    return false;
+  } finally {
+    confirming = false;
+  }
+}
+
+async function flushLive(): Promise<void> {
+  if (confirming) return; // the running confirmation sends the held keys
+  if (!guard || Date.now() - guard.at > CONFIRM_MS) {
+    if (!(await confirmTone())) {
+      heldKeys.clear();
+      return;
+    }
+  }
+  if (!liveOn() || !guard) {
+    heldKeys.clear();
+    return;
+  }
+  for (const key of heldKeys) {
+    for (const it of fxPlan(guard.tone, vals, on, key).plan) {
+      remember(it);
+      FX.queue(it);
+    }
+  }
+  heldKeys.clear();
+}
+
+/** Idle check while live editing is on; nothing while a send, a confirmation or a live write is busy, or while the
+ *  full-send monitor runs (it reads the tone itself). */
+function guardTick(): void {
+  if (!liveOn() || monitored || confirming || FX.changing) return;
+  if (guard && Date.now() - guard.at < IDLE_MS) return;
+  void confirmTone();
 }
 
 // Firmware may omit parameter events. Only poll while the last full-send report is current.
@@ -137,9 +231,11 @@ function fxUi(): void {
   notifyTop();
 }
 
-/** Sends one knob (live). */
+/** Sends one knob (live), after the guard has confirmed the tone. */
 function fxLive(key: string): void {
-  if (!sending && !interrupted && FX.ready && FX.tone) for (const it of fxPlan(FX.tone, vals, on, key).plan) FX.queue(it);
+  if (!liveOn() || !FX.tone) return;
+  heldKeys.add(key);
+  void flushLive();
 }
 
 async function fxSend(): Promise<void> {
@@ -155,6 +251,7 @@ async function fxSend(): Promise<void> {
   }
   clearReport();
   interrupted = false;
+  resetGuard();
   const locked = [$('groups'), $('catChips'), $('gtrChips'), $('goBtn').closest('section')!];
   for (const element of locked) element.inert = true;
   for (const id of ['cat', 'gtr', 'live', 'saveBtn']) $in(id).disabled = true;
@@ -212,6 +309,7 @@ async function fxSend(): Promise<void> {
     for (const label of skip) rows.push({ label, expected: '—', actual: null, matches: false, note: 'Overgeslagen' });
     showReport(rows, 'FX100-waarden (0–1) en schakelaars. Een streepje betekent dat de waarde niet beschikbaar is.', stopMonitor);
     monitored = { tone: back, plan };
+    guard = { tone: back, at: Date.now() };
     pollTimer = setTimeout(monitor, 8000);
     setStatus(
       st,
@@ -282,6 +380,7 @@ export const fx100: Device = {
       $in('live').checked = false;
       setStatus('sendStatus', 'Klik op “Lees toon” voordat je live bijstuurt.', 'err');
     }
+    if (!$in('live').checked) resetGuard();
   },
   targetLabel: () => (FX.tone ? 'Live: ' + (FX.tone.name || 'naamloos') : 'Geen toon gelezen'),
   targetReady: () => FX.ready,
@@ -302,6 +401,7 @@ export function initFx100(): void {
       'Koppel de FX100 in Instellingen > Bluetooth en sluit de AMPLIFi Remote-app helemaal: de FX100 accepteert één bediening tegelijk. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.';
   }
   $in('fxChangeAmp').onchange = () => previewAmp();
+  setInterval(guardTick, 1000);
   $('fxBtn').onclick = async () => {
     if (FX.port) {
       await FX.disconnect();
@@ -311,6 +411,7 @@ export function initFx100(): void {
     try {
       await FX.connect();
       interrupted = false;
+      resetGuard();
     } catch (e) {
       const msg = (e as Error).message;
       fxLog('Mislukt: ' + msg);
@@ -329,6 +430,7 @@ export function initFx100(): void {
     try {
       await FX.readLive();
       interrupted = false;
+      resetGuard();
       setStatus('sendStatus', 'Live toon opnieuw gelezen.', 'ok');
     } catch (e) {
       changed((e as Error).message);

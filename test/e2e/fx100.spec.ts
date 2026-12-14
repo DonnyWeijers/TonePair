@@ -188,3 +188,33 @@ test('FX100 late reply: a reply delayed by 6 s is not taken as the next command\
   await expect(text(page, 'fxLog')).not.toContainText(/Amp\.Mid = [0-9.]+: ok/);
   expect((await fx(page)).forbidden).toEqual([]);
 });
+
+for (const [what, change, knob] of [
+  ['another tone', 'rename', 'k_gain'],
+  ['the delay moved to another FX slot', 'moveDelay', 'k_dly_mix'],
+] as const) {
+  test('FX100 live editing: ' + what + ' on the device stops live editing before anything is written', async ({ page }) => {
+    test.setTimeout(60_000);
+    await open(page, { fx100: { real: true } });
+    await connect(page);
+    await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+    await search(page);
+    await page.click('#sendBtn');
+    await expect(text(page, 'sendStatus')).toContainText('9 van 9', { timeout: 10_000 });
+    await page.check('#live');
+    await page.focus('#k_gain');
+    await page.keyboard.press('ArrowUp'); // a local change ends the full-send check: from here the live guard watches
+    await expect.poll(async () => (await fx(page)).sets.length).toBe(10);
+    await page.evaluate((c) => (c === 'rename' ? (window as any).__fx.rename('Other Tone') : (window as any).__fx.moveDelay()), change);
+    await page.waitForTimeout(2000); // past the confirmation interval
+    await page.focus('#' + knob);
+    await page.keyboard.press('ArrowUp');
+    await expect(text(page, 'sendStatus')).toContainText('Live bijsturen staat uit', { timeout: 8000 });
+    await expect(page.locator('#live')).not.toBeChecked();
+    await page.waitForTimeout(500);
+    const m = await fx(page);
+    expect(m.sets).toHaveLength(10);
+    expect(m.sets.filter((it) => /^FX[23]/.test(it.par)).length).toBe(2); // only the full send's FX3 on/off and mix
+    expect(m.forbidden).toEqual([]);
+  });
+}

@@ -47,7 +47,7 @@
   }
   const rec = (key, type, v) => type === 0 ? cat(u32(key), u16(type)) : type === 4 ? cat(u32(key), u16(4), u32(v.length), v) : cat(u32(key), u16(type), type === 3 ? f32(v) : u32(v));
   function presetBody() {
-    const parts = [rec(0x80000000, 2, 2), rec(id('PresetName'), 4, new TextEncoder().encode('Mock Tone\0')), rec(0x80000000, 2, 1)];
+    const parts = [rec(0x80000000, 2, 2), rec(id('PresetName'), 4, new TextEncoder().encode((M.name || 'Mock Tone') + '\0')), rec(0x80000000, 2, 1)];
     for (const [b, x] of Object.entries(P)) {
       parts.push(rec(0x80000003, 2, id(b))); if (x.flow) parts.push(rec(0x80000005, 2, id(x.flow)));
       parts.push(rec(0x80000006, 2, Object.keys(x.p).length));
@@ -79,6 +79,9 @@
     if (s.held) { s.held.push(data); return }
     s.out = cat(s.out, u32(1), u32(data.length), data); pump(s);
   };
+  // Changes made on the amp itself, without any message to the host: another tone, or the delay moved to FX2.
+  M.rename = (name) => { M.name = name };
+  M.moveDelay = () => { const f2 = P.FX2.flow; P.FX2.flow = P.FX3.flow; P.FX3.flow = f2 };
   M.turnBass = (notify = true) => {
     P.Amp.p.BassState[1] = 0.991;
     if (!notify) return;
