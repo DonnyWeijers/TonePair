@@ -127,6 +127,16 @@ test('numeric edits, reset and offline recent tracks', async ({ page }) => {
   await expect(page.locator('#history')).toBeHidden();
 });
 
+test('the privacy policy is part of the page and names every host the page asks', async ({ page }) => {
+  await open(page);
+  const text = page.locator('#privacyText');
+  await expect(text).toBeHidden();
+  await page.locator('#privacy summary').click();
+  await expect(text).toBeVisible();
+  for (const line of ['Privacy policy', 'Privacyverklaring', 'itunes.apple.com', 'mzstatic.com', 'musicbrainz.org', 'open.spotify.com'])
+    await expect(text).toContainText(line);
+});
+
 test('licenses and notices are part of the page', async ({ page }) => {
   await open(page);
   const notices = page.locator('#notices');

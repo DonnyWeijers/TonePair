@@ -9,6 +9,8 @@ const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 const notices = escape(
   [await readFile('NOTICE.md', 'utf8'), await readFile('LICENSE', 'utf8')].map((t) => t.replace(/^\n+|\s+$/g, '')).join('\n\n\n'),
 );
+// The privacy policy too: App Review wants it reachable in the app (guideline 5.1.1(i)), also offline.
+const privacy = escape((await readFile('PRIVACY.md', 'utf8')).trim());
 const result = await build({
   entryPoints: ['src/main.ts'],
   bundle: true,
@@ -37,6 +39,7 @@ const css = fonts + (await readFile('src/style.css', 'utf8'));
 const html = (await readFile('src/index.html', 'utf8'))
   .replaceAll('@VERSION@', () => version)
   .replace('<!-- @notices -->', () => notices)
+  .replace('<!-- @privacy -->', () => privacy)
   .replace('<!-- @style -->\n', () => css)
   .replace('<!-- @script -->', () => js.trimEnd());
 await mkdir('dist', { recursive: true });
