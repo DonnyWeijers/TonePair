@@ -41,8 +41,12 @@ export function setDemo(on: boolean): boolean {
   }
 }
 
+/** Whether this page started in the demo. Storage follows that until the page is gone: switching the demo off
+ *  reloads, and a scan that ends before the reload must not write the simulated rigs into the real settings. */
+const demoPage = demoActive();
+
 const place = (key: string): [Storage, string] =>
-  DEVICE_KEYS.has(key) && demoActive() ? [sessionStorage, 'demo:' + key] : [localStorage, key];
+  DEVICE_KEYS.has(key) && demoPage ? [sessionStorage, 'demo:' + key] : [localStorage, key];
 
 /** localStorage with JSON values; never throws (private mode, full storage). Device settings of the demo stay in the tab. */
 export const store = {

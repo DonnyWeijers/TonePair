@@ -154,6 +154,20 @@ test('licenses and notices are part of the page', async ({ page }) => {
   ]) await expect(notices).toContainText(line);
 });
 
+test('demo: a scan that ends after the demo was switched off still stays in the demo', async ({ page }) => {
+  const errors = await open(page, { storage: { device: 'kemper', rigs: [{ perf: 0, slot: 1, name: 'My real rig' }] } });
+  await page.click('#demo');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  // the switch is already off for the next page while this one still runs (the reload is on its way)
+  await page.evaluate(() => sessionStorage.removeItem('tm-demo'));
+  await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 20_000 });
+  expect(await page.evaluate(() => localStorage.getItem('rigs'))).toBe(JSON.stringify([{ perf: 0, slot: 1, name: 'My real rig' }]));
+  expect(errors).toEqual([]);
+});
+
 test.describe('demo device', () => {
   const { defaultBrowserType: _, ...device } = devices['iPhone 15'];
   test.use(device);
