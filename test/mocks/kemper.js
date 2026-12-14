@@ -79,8 +79,10 @@
       K.asked.push(performance.now());
       const otherName = K.otherName;
       if (otherName) setTimeout(() => other.onmidimessage?.({ data: new Uint8Array(answer(otherName)) }), 5);
-      const name = K.rig, asked = Date.now();
-      if (!K.silent) reply(answer(name), K.nameDelay || 5, () => { K.answered.push(performance.now()); log({ k: 'reply', name, asked }) });
+      // the protocol has no request ids; the trace numbers the questions so a test can tell which one an answer is for
+      const name = K.rig, asked = Date.now(), id = (K.asks = (K.asks || 0) + 1);
+      log({ k: 'ask', id });
+      if (!K.silent) reply(answer(name), K.nameDelay || 5, () => { K.answered.push(performance.now()); log({ k: 'reply', name, asked, id }) });
     }
     // K.ignoreSelect: the Stage does not switch. K.echo: UI to MIDI on, the Stage reports the rig it loads.
     if ((d[0] & 0xf0) === 0xb0 && d[1] === 47 && !K.ignoreSelect) K.perf = d[2];

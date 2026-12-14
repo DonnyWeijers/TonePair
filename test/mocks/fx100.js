@@ -84,7 +84,7 @@
     s.out = cat(s.out, u32(1), u32(data.length), data); pump(s);
   };
   // Changes made on the amp itself, without any message to the host: another tone, or the delay moved to FX2.
-  M.rename = (name) => { M.name = name };
+  M.rename = (name) => { M.name = name; trace({ k: 'change' }) };
   // a knob turned on the amp itself: the amp reports it as an event
   M.event = (par, v) => {
     P.Amp.p[par + 'State'][1] = v;
@@ -94,7 +94,7 @@
     pump(ed);
     if (!replyT) replyT = setTimeout(reply, 8);
   };
-  M.moveDelay = () => { const f2 = P.FX2.flow; P.FX2.flow = P.FX3.flow; P.FX3.flow = f2 };
+  M.moveDelay = () => { const f2 = P.FX2.flow; P.FX2.flow = P.FX3.flow; P.FX3.flow = f2; trace({ k: 'change' }) };
   M.tone = () => [M.name || 'Mock Tone', ...Object.entries(P).map(([b, x]) => b + ':' + x.flow)].join('|');
   // the editor answers ms late from the next write of par on (again after an earlier stall)
   M.stall = (par, ms) => { CFG.stall = { par, ms }; S[0x03ED].stalled = false };
