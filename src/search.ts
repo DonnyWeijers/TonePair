@@ -1,5 +1,6 @@
 // Finding a song: Spotify oEmbed for the title, iTunes Search for title and genre, MusicBrainz as fallback and for
 // artist tags. All free and without a key.
+import { musicbrainz } from './musicbrainz.ts';
 
 export interface Track {
   trackName: string;
@@ -61,8 +62,9 @@ export async function findTracks(term: string): Promise<Track[]> {
     );
     return r.results || [];
   } catch {
-    const r = await fetch('https://musicbrainz.org/ws/2/recording/?fmt=json&limit=8&query=' + encodeURIComponent(term));
-    const body = (await r.json()) as { recordings?: { title: string; 'artist-credit'?: { name?: string }[] }[] };
+    const body = await musicbrainz<{ recordings?: { title: string; 'artist-credit'?: { name?: string }[] }[] }>(
+      'recording/?fmt=json&limit=8&query=' + encodeURIComponent(term),
+    );
     return (body.recordings || []).map((x) => ({
       trackName: x.title,
       artistName: (x['artist-credit'] || [{}])[0].name || '?',
@@ -74,10 +76,10 @@ export async function findTracks(term: string): Promise<Track[]> {
 /** The artist's five most used MusicBrainz tags, comma separated ('' when not found or unreachable). */
 export async function artistTags(artist: string): Promise<string> {
   try {
-    const r = await fetch(
-      'https://musicbrainz.org/ws/2/artist/?fmt=json&limit=1&query=' + encodeURIComponent('artist:"' + artist + '"'),
+    const body = await musicbrainz<{ artists?: { tags?: { name: string; count: number }[] }[] }>(
+      'artist/?fmt=json&limit=1&query=' + encodeURIComponent('artist:"' + artist + '"'),
     );
-    const a = ((await r.json()) as { artists?: { tags?: { name: string; count: number }[] }[] }).artists?.[0];
+    const a = body.artists?.[0];
     return ((a && a.tags) || [])
       .sort((x, y) => y.count - x.count)
       .slice(0, 5)

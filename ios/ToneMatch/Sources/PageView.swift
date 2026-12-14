@@ -15,6 +15,10 @@ struct PageView: UIViewRepresentable {
     let uc = cfg.userContentController
     // Tells the page it runs in the app (src/lib/env.ts APP), before any page script.
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    // Names the app in the User-Agent of the page's requests: MusicBrainz asks for application, version and a
+    // contact URL. "Mobile/15E148" is the default value, kept so the header still reads as an iPhone or iPad.
+    cfg.applicationNameForUserAgent =
+      "Mobile/15E148 ToneMatch/\(version) ( https://github.com/DonnyWeijers/tonematch )"
     uc.addUserScript(
       WKUserScript(
         source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)' });",
