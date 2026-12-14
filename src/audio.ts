@@ -219,6 +219,11 @@ function snapshot(): void {
 
 const RIFF_MS = 4000;
 const SUSTAIN_MS = 6000;
+/**
+ * The start of a riff take is left out: for about 0.2 s the analyser still holds the sound from before (its smoothing
+ * and the input's delay), and the player needs a moment to start. Not for the sustained note: its attack is the peak.
+ */
+const SETTLE_MS = 400;
 let skip: (() => void) | null = null;
 /** The last measurement and the conditions it was taken in. */
 let last: { m: Measurement; ctx: Omit<ToneRef, 'at' | 'm'> } | null = null;
@@ -234,9 +239,10 @@ function conditions(): Omit<ToneRef, 'at' | 'm'> {
   };
 }
 
-/** Records for ms (or until skipped) and returns the frames. */
-async function record(ms: number, skippable = false): Promise<FrameStats[] | null> {
+/** Records for ms (or until skipped) and returns the frames, without the first settle ms. */
+async function record(ms: number, skippable = false, settle = 0): Promise<FrameStats[] | null> {
   measuring = [];
+  const from = performance.now() + settle;
   let skipped = false;
   if (skippable) {
     $('measureSkip').hidden = false;
@@ -247,7 +253,7 @@ async function record(ms: number, skippable = false): Promise<FrameStats[] | nul
     skip = null;
     $('measureSkip').hidden = true;
   } else await sleep(ms);
-  const frames = measuring;
+  const frames = measuring.filter((f) => f.t >= from);
   measuring = null;
   return skipped ? null : frames;
 }
@@ -263,12 +269,12 @@ async function measureTone(): Promise<void> {
   $btn('measureBtn').disabled = true;
   try {
     setStatus(st, 'Speel je riff (1 van 2)… 4 seconden.');
-    const a = take((await record(RIFF_MS)) ?? []);
+    const a = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
     if (!a.ok) return setStatus(st, REFUSED[a.reason], 'err');
     setStatus(st, 'Klaar voor de tweede keer…');
     await sleep(1500);
     setStatus(st, 'Speel dezelfde riff nog een keer (2 van 2)… 4 seconden.');
-    const b = take((await record(RIFF_MS)) ?? []);
+    const b = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
     if (!b.ok) return setStatus(st, REFUSED[b.reason], 'err');
     setStatus(st, 'Sla één noot aan, laat hem uitklinken en blijf daarna stil… 6 seconden. Of sla dit over.');
     const tail = await record(SUSTAIN_MS, true);

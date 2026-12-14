@@ -76,6 +76,8 @@ test('tone check: measure, keep as reference, measure a darker tone, see what ch
   await page.evaluate(() => (window as any).__setSig({ cutoff: 900 }));
   await measure();
   await expect(text(page, 'cmpRef')).toContainText('Minder hoog dan je referentie');
+  // the sound from before the take (analyser smoothing, input delay) must not make the two takes differ
+  await expect(text(page, 'cmpRef')).not.toContainText('onzeker');
   await expect(text(page, 'cmpRef')).toContainText('Donkerder dan je referentie');
   await expect(text(page, 'cmpRef').locator('b')).toHaveText(/^Probeer eerst (Treble|Presence) een halve stap hoger/);
 
