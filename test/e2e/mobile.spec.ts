@@ -130,6 +130,7 @@ test('numeric edits, reset and offline recent tracks', async ({ page }) => {
 test('the privacy policy is part of the page and names every host the page asks', async ({ page }) => {
   await open(page);
   const text = page.locator('#privacyText');
+  await expect(page.locator('#appLogRow')).toBeHidden(); // only in the app
   await expect(text).toBeHidden();
   await page.locator('#privacy summary').click();
   await expect(text).toBeVisible();

@@ -1,6 +1,7 @@
 // Device choice, the top bar lamps and the version in the footer.
 
 import { $, $btn, $in, $sel } from '../lib/dom.ts';
+import { APP } from '../lib/env.ts';
 import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/index.ts';
 import { app } from '../state.ts';
 import { buildKnobs } from './knobs.ts';
@@ -69,6 +70,20 @@ export function initShell(): void {
   a.textContent = 'ToneMatch ' + (v ? 'v' + v : '(versie onbekend)');
   a.href = 'https://github.com/DonnyWeijers/tonematch/' + (v ? 'releases/tag/v' + v : 'releases');
   a.title = 'Release-notities op GitHub';
+
+  // In the app: the native log (devices, MIDI ports) to the pasteboard, for a bug report.
+  const native = window.webkit?.messageHandlers?.tmApp;
+  if (APP && native) {
+    $('appLogRow').hidden = false;
+    $('appLogBtn').onclick = async () => {
+      try {
+        const n = await native.postMessage({ op: 'copyLog' });
+        $('appLogStatus').textContent = `Gekopieerd (${n} regels). Plak het in je foutmelding.`;
+      } catch (e) {
+        $('appLogStatus').textContent = 'Kopiëren lukte niet: ' + (e as Error).message;
+      }
+    };
+  }
 
   new MutationObserver(syncTop).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   document.addEventListener('tonematch:top', syncTop);

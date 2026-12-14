@@ -41,10 +41,13 @@ struct PageView: UIViewRepresentable {
       }
     }
     uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmMidi")
+    uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmApp")
 
     let wv = WKWebView(frame: .zero, configuration: cfg)
     wv.uiDelegate = context.coordinator
-    if #available(iOS 16.4, *) { wv.isInspectable = true }  // Safari > Develop on a Mac
+    #if DEBUG
+      if #available(iOS 16.4, *) { wv.isInspectable = true }  // Safari > Develop on a Mac; never in a release build
+    #endif
     context.coordinator.webView = wv
 
     if let page = Bundle.main.url(forResource: "ToneMatch", withExtension: "html") {
@@ -124,6 +127,10 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate 
       midiMessage(op, body, replyHandler)
       return
     }
+    if message.name == "tmApp" {
+      appMessage(op, replyHandler)
+      return
+    }
     #if FX100
       serialMessage(op, body, replyHandler)
     #else
@@ -160,6 +167,20 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate 
       }
     }
   #endif
+
+  /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
+  /// no device name or identifiers.
+  private func appMessage(_ op: String, _ reply: @escaping (Any?, String?) -> Void) {
+    switch op {
+    case "copyLog":
+      let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+      let d = UIDevice.current
+      UIPasteboard.general.string = "ToneMatch \(version), \(d.model), \(d.systemName) \(d.systemVersion)\n" + log.text
+      reply(log.lines.count, nil)
+    default:
+      reply(nil, "TypeError: onbekende opdracht \(op)")
+    }
+  }
 
   private func midiMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
     switch op {

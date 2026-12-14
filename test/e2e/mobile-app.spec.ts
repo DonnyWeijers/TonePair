@@ -14,8 +14,16 @@ function fakeApp(): void {
   const b64 = (d: Uint8Array) => btoa(String.fromCharCode(...d));
   const list = (m: ReadonlyMap<string, MIDIPort>) => [...m.values()].map((p) => ({ id: p.id, name: p.name, manufacturer: '' }));
   w.__appMidi = { sent: 0 };
+  w.__appLog = 0;
   w.webkit = {
     messageHandlers: {
+      tmApp: {
+        async postMessage(msg: { op: string }) {
+          if (msg.op !== 'copyLog') throw new Error('unknown op ' + msg.op);
+          w.__appLog++;
+          return 12;
+        },
+      },
       tmMidi: {
         async postMessage(msg: { op: string; id?: string; data?: number[] }) {
           const a = await sim;
@@ -53,5 +61,8 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
   expect(await page.evaluate(() => (window as any).__appMidi.sent)).toBeGreaterThan(150);
+  await page.click('#appLogBtn');
+  await expect(page.locator('#appLogStatus')).toHaveText('Gekopieerd (12 regels). Plak het in je foutmelding.');
+  expect(await page.evaluate(() => (window as any).__appLog)).toBe(1);
   expect(errors).toEqual([]);
 });
