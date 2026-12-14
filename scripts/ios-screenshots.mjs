@@ -33,8 +33,8 @@ for (const [name, viewport, scale] of DEVICES) {
 
   // The demo Stage connected and checked.
   await page.selectOption('#devSel', 'kemper');
-  await page.check('#demo'); // connects the simulated Stage
-  await page.locator('#outSel option').first().waitFor({ state: 'attached' });
+  await page.click('#demo'); // reloads with the simulated Stage, which then connects
+  await page.locator('#outSel option', { hasText: '(demo)' }).first().waitFor({ state: 'attached' });
   await page.click('#testBtn');
   await page.locator('#midiStatus').filter({ hasText: 'Actieve rig' }).waitFor();
 

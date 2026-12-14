@@ -162,7 +162,9 @@ test.describe('demo device', () => {
     await expect(page.locator('#demo')).toBeHidden(); // "no device" is chosen
     await page.selectOption('#devSel', 'kemper');
     await expect(page.locator('#midiBtn')).toBeHidden();
-    await page.check('#demo');
+    await page.evaluate(() => localStorage.setItem('rigs', JSON.stringify([{ perf: 0, slot: 1, name: 'My real rig' }])));
+    await page.click('#demo'); // reloads into the demo
+    await expect(page.locator('#demo')).toBeChecked();
     await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
     await expect(page.locator('#outSel option')).toHaveText('Kemper Profiler Stage (demo)');
     await page.click('#testBtn');
@@ -179,8 +181,12 @@ test.describe('demo device', () => {
     await expect(text(page, 'sendStatus')).toContainText('Verstuurd naar "Demo Crunch"');
     await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.uncheck('#demo'); // reloads: nothing of the simulation is left
+    await page.click('#demo'); // reloads: nothing of the simulation is left
+    await expect(page.locator('#demo')).not.toBeChecked();
     await expect(page.locator('#result')).toBeHidden();
+    // the scan of the simulated Stage stayed in the demo: the real rig list is the one from before
+    expect(await page.evaluate(() => localStorage.getItem('rigs'))).toBe(JSON.stringify([{ perf: 0, slot: 1, name: 'My real rig' }]));
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
     await expect(page.locator('#devSel')).toHaveValue('kemper');
     await expect(text(page, 'midiStatus')).toContainText('Op iPhone en iPad kan geen enkele browser MIDI sturen');
     expect(errors).toEqual([]);

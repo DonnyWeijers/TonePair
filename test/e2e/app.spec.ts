@@ -84,6 +84,22 @@ test('knobs: a turn follows the pointer on either side, a drag through the centr
   expect(errors).toEqual([]);
 });
 
+test('demo: starting it during a scan of a real Stage leaves nothing of the real connection', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  await expect(page.locator('#scanBtn')).toHaveText('Stop scan');
+  await page.click('#demo'); // a fresh page: the scan and the real MIDI access end with the old one
+  await expect(page.locator('#demo')).toBeChecked();
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await expect(page.locator('#outSel option')).toHaveText(['Kemper Profiler Stage (demo)']);
+  expect(await page.evaluate(() => (window as any).__kemper.sent.length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page }) => {
   const errors = await open(page, { kemper: true });
   await page.click('#midiBtn');

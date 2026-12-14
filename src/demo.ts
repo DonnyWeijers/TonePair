@@ -4,7 +4,7 @@
 // NRPN and SysEx parameter changes, single parameter requests ($41), the rig name request ($43) and rig selection
 // (CC47 performance, CC50-54 slot).
 
-import { $, $in, setStatus } from './lib/dom.ts';
+import { $, $in, demoActive, setDemo, setStatus } from './lib/dom.ts';
 import { applyDevice } from './ui/shell.ts';
 
 const NAME = 'Kemper Profiler Stage (demo)';
@@ -72,23 +72,29 @@ function simulatedStage(later: (run: () => void) => void = (run) => setTimeout(r
 
 export function initDemo(): void {
   const box = $in('demo');
-  box.checked = false;
+  const on = demoActive();
+  box.checked = on;
+  // Both ways start from a fresh page: no real MIDI access, scan or send of before can go on behind the demo,
+  // and nothing of the simulation is left after it.
   box.onchange = () => {
-    if (!box.checked) {
-      // the page still holds the simulated ports: start clean, so nothing can go to the simulation unnoticed
-      location.reload();
-      return;
-    }
-    const stage = simulatedStage();
-    try {
-      Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => stage });
-    } catch {
+    if (!setDemo(box.checked)) {
       box.checked = false;
       setStatus('midiStatus', 'De demo kan hier niet worden gestart.', 'err');
       return;
     }
-    document.body.classList.add('demo');
-    applyDevice();
-    $('midiBtn').click();
+    location.reload();
   };
+  if (!on) return;
+  const stage = simulatedStage();
+  try {
+    Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => stage });
+  } catch {
+    setDemo(false);
+    box.checked = false;
+    setStatus('midiStatus', 'De demo kan hier niet worden gestart.', 'err');
+    return;
+  }
+  document.body.classList.add('demo');
+  applyDevice();
+  $('midiBtn').click();
 }

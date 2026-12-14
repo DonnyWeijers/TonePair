@@ -14,18 +14,50 @@ export function setStatus(id: string, text: string, kind: StatusKind = ''): void
   el.className = 'status' + (kind ? ' ' + kind : '');
 }
 
-/** localStorage with JSON values; never throws (private mode, full storage). */
+/** The demo device is on in this tab (kept for reloads, gone when the tab closes). */
+const DEMO = 'tm-demo';
+/** Settings of one physical device: the demo keeps its own copy, so it never replaces the real ones. */
+const DEVICE_KEYS = new Set(['rigs', 'nameMethod', 'slots', 'ch', 'proto']);
+
+export function demoActive(): boolean {
+  try {
+    return sessionStorage.getItem(DEMO) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Turns the demo on or off for this tab; false when the browser keeps no session storage. Off drops its settings. */
+export function setDemo(on: boolean): boolean {
+  try {
+    if (on) sessionStorage.setItem(DEMO, '1');
+    else {
+      sessionStorage.removeItem(DEMO);
+      for (const key of DEVICE_KEYS) sessionStorage.removeItem('demo:' + key);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const place = (key: string): [Storage, string] =>
+  DEVICE_KEYS.has(key) && demoActive() ? [sessionStorage, 'demo:' + key] : [localStorage, key];
+
+/** localStorage with JSON values; never throws (private mode, full storage). Device settings of the demo stay in the tab. */
 export const store = {
   get<T>(key: string, fallback: T): T {
     try {
-      return (JSON.parse(localStorage.getItem(key) as string) as T | null) ?? fallback;
+      const [area, name] = place(key);
+      return (JSON.parse(area.getItem(name) as string) as T | null) ?? fallback;
     } catch {
       return fallback;
     }
   },
   set(key: string, value: unknown): void {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      const [area, name] = place(key);
+      area.setItem(name, JSON.stringify(value));
     } catch {
       /* storage unavailable: the setting is simply not remembered */
     }
