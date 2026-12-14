@@ -420,7 +420,6 @@ async function sendAll(): Promise<void> {
   busy = sending = true;
   armed = false;
   heldWrites.clear();
-  await liveCheckDone();
   clearCheck();
   const controls = ['devSel', 'rigSel', 'inSel', 'outSel', 'proto', 'ch', 'sendBtn', 'midiBtn', 'testBtn', 'scanBtn', 'selBtn', 'cat', 'gtr', 'live', 'saveBtn'];
   const restore = controls.map(id => {
@@ -432,6 +431,8 @@ async function sendAll(): Promise<void> {
   const locked = [$('groups'), $('catChips'), $('gtrChips'), $('goBtn').closest('section')!, $('rigList')];
   for (const element of locked) element.inert = true;
   try {
+    // with every control locked, so the target and tone are the ones of the click
+    await liveCheckDone();
     const plan = settings(pageOf, vals, on);
     const route = () => ['devSel', 'rigSel', 'outSel', 'proto', 'ch'].map(id => $in(id).value).join('|');
     const original = route();

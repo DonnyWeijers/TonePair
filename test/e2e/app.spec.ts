@@ -217,6 +217,21 @@ test('Kemper live: a refused MIDI message stops live editing', async ({ page }) 
   await expect(page.locator('#live')).not.toBeChecked();
 });
 
+test('Kemper: a send started during a live rig check locks its target at once', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  await page.waitForTimeout(2200);
+  await page.evaluate(() => ((window as any).__kemper.nameDelay = 600));
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await page.click('#sendBtn');
+  // right away, while the live check still waits for its answer
+  const locked = await page.evaluate(() => ['rigSel', 'devSel', 'inSel', 'outSel'].map((id) => (document.getElementById(id) as HTMLSelectElement).disabled));
+  expect(locked).toEqual([true, true, true, true]);
+  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd', { timeout: 15_000 });
+  expect(errors).toEqual([]);
+});
+
 test('Kemper position mode: no live editing, because the app cannot ask the Stage which slot is active', async ({ page }) => {
   await open(page, { kemper: true, storage: { nameMethod: { key: 'pos' } } });
   await page.click('#midiBtn');
