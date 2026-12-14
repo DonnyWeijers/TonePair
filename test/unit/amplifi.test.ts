@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ascii, concat, crc16, crc32, fmtVer, u32 } from '../../src/devices/amplifi/bytes.ts';
 import { bsp, bspParse, RsmcDecoder, rsmc, splitBsp } from '../../src/devices/amplifi/frames.ts';
+import { setParamAllowed } from '../../src/devices/amplifi/constants.ts';
 import { isAmpModel, suggestedAmp } from '../../src/devices/amplifi/models.ts';
 import { fxIsDelay, fxPlan, fxSame } from '../../src/devices/amplifi/plan.ts';
 import { decodePreset, Records, symNames, symValid, type Tone } from '../../src/devices/amplifi/records.ts';
@@ -121,6 +122,18 @@ test('plan never yields a non-finite value: damaged knob values are skipped', ()
   for (const p of plan) if (p.kind === 'f') assert.ok(Number.isFinite(p.v) && (p.v as number) >= 0 && (p.v as number) <= 1, p.param);
   assert.deepEqual(plan.filter((p) => p.kind === 'f').map((p) => p.param), ['FX4Mix']);
   assert.ok(skip.includes('Drive (ongeldige waarde)') && skip.includes('Bass (ongeldige waarde)') && skip.includes('Delay mix'));
+});
+
+test('set-parameter allow-list at the command choke point: amp knobs and FX1-4 mix and on/off only', () => {
+  for (const [b, p] of [['Amp', 'Drive'], ['Amp', 'Gain'], ['Amp', 'Middle'], ['Amp', 'Presence'], ['GuitarProc', 'FX3Mix']] as const) {
+    assert.ok(setParamAllowed(b, p, 'f', 0.5), b + '.' + p);
+  }
+  assert.ok(setParamAllowed('GuitarProc', 'FX4Enable', 'b', true));
+  for (const [b, p, k, v] of [
+    ['Amp', 'Volume', 'f', 0.5], ['Cab', 'Drive', 'f', 0.5], ['FX2', 'Time', 'f', 0.5], ['GuitarProc', 'FX5Mix', 'f', 0.5],
+    ['GuitarProc', 'FX1Enable', 'f', 1], ['GuitarProc', 'FX1Mix', 'b', true], ['Amp', 'Drive', 'f', NaN],
+    ['Amp', 'Drive', 'f', 1.5], ['Amp', 'Drive', 'f', -0.1], ['Amp', 'DriveState', 'f', 0.5],
+  ] as const) assert.ok(!setParamAllowed(b, p, k, v), `${b}.${p} ${k} ${v}`);
 });
 
 test('suggested FX100 amps must be known, present and matched to the category', () => {

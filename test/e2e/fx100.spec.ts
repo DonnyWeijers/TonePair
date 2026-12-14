@@ -172,3 +172,19 @@ for (const event of [true, false]) {
     expect((await fx(page)).sets).toHaveLength(9);
   });
 }
+
+test('FX100 late reply: a reply delayed by 6 s is not taken as the next command\'s', async ({ page }) => {
+  test.setTimeout(60_000);
+  // From the Bass write on, the amp answers 6 s late (in order), and it refuses Mid: a stale "ok" for Bass must not
+  // confirm the refused Mid.
+  await open(page, { fx100: { real: true, stall: { par: 'Bass', ms: 6000 }, refuse: 'Mid' } });
+  await connect(page);
+  await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+  await search(page);
+  await page.click('#sendBtn');
+  await expect(page.locator('#checkRows tr').filter({ hasText: 'Mid' })).toContainText('Schrijfopdracht niet bevestigd', { timeout: 30_000 });
+  await expect(text(page, 'fxLog')).toContainText('Laat antwoord van de FX100 genegeerd');
+  await expect(text(page, 'fxLog')).toContainText(/Amp\.Mid = [0-9.]+: geweigerd \(7\)/);
+  await expect(text(page, 'fxLog')).not.toContainText(/Amp\.Mid = [0-9.]+: ok/);
+  expect((await fx(page)).forbidden).toEqual([]);
+});

@@ -73,7 +73,12 @@
     while (s.out.length) { const credit = s.hostEdge - s.sent; const n = Math.min(s.out.length, 212, credit); if (n <= 0) { M.stalls = (M.stalls || 0) + 1; return }
       SEGQ.push(seg(s, 4, s.out.slice(0, n))); s.sent += n; s.out = s.out.slice(n) }
   }
-  const respond = (s, data) => { s.out = cat(s.out, u32(1), u32(data.length), data); pump(s) };
+  // stall: {par, ms}: from the write of that parameter on, the editor's replies come ms later, still in order (a
+  // slow or busy amp). refuse: a parameter whose writes are refused.
+  const respond = (s, data) => {
+    if (s.held) { s.held.push(data); return }
+    s.out = cat(s.out, u32(1), u32(data.length), data); pump(s);
+  };
   M.turnBass = (notify = true) => {
     P.Amp.p.BassState[1] = 0.991;
     if (!notify) return;
@@ -109,6 +114,11 @@
       if (!x || !x.p[k] || /State$/.test(par)) { M.sets.push({ blk, par, err: 'unknown' }); return respond(s, u32(0xFFFFFFFE)) }
       const v = vt === 4 ? a.getFloat32(12, true) : a.getInt32(12, true);
       if ((vt === 4) !== (x.p[k][0] === 3)) { M.sets.push({ blk, par, err: 'type' }); return respond(s, u32(0xFFFFFFFD)) }
+      if (CFG.stall && par === CFG.stall.par && !s.stalled) {
+        s.stalled = true; s.held = [];
+        setTimeout(() => { const held = s.held; s.held = null; for (const d of held) respond(s, d); if (!replyT) replyT = setTimeout(reply, 8) }, CFG.stall.ms);
+      }
+      if (par === CFG.refuse) { M.sets.push({ blk, par, err: 'refused' }); return respond(s, u32(7)) }
       if (par === 'Bass' && CFG.refuseBass) {
         M.sets.push({ blk, par, err: 'refused' });
         return respond(s, u32(7));

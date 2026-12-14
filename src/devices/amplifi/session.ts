@@ -4,7 +4,7 @@
 import { sleep, waitFor } from '../../lib/dom.ts';
 import { ascii, concat, crc32, fmtVer, hex, le32, pad4, u32, view } from './bytes.ts';
 import { isAmpModel } from './models.ts';
-import { AF, COMMANDS_ALLOWED } from './constants.ts';
+import { AF, COMMANDS_ALLOWED, setParamAllowed } from './constants.ts';
 import { bspParse, RsmcDecoder, rsmc, splitBsp, type RsmcFrame } from './frames.ts';
 import { decodePreset, Records, symNames, symValid, type Param, type Rec, type Tone } from './records.ts';
 import { AfStream, SEG } from './stream.ts';
@@ -28,8 +28,9 @@ interface Service {
   rec: Records;
   lock: Promise<unknown>;
   waiter: ((r: Rec) => void) | null;
-  /** A command timed out: its late reply must not be taken for the next one. */
-  suspect: boolean;
+  /** Replies still due for commands that timed out. Replies come in order and carry no request id, so the next
+   *  `owed` replies belong to those commands and are dropped; a new command waits until they have arrived. */
+  owed: number;
   closed: boolean;
 }
 
@@ -40,6 +41,8 @@ export interface SetItem {
   v: number | boolean;
 }
 
+/** How long a command waits for the late replies of commands that timed out before it gives up on the link. */
+const LATE_MS = 10000;
 const OPEN_FAILED =
   'De Bluetooth-verbinding met de FX100 ging niet open. Meestal komt dat doordat (1) de FX100 nog verbonden is met een telefoon of iPad (de FX100 accepteert één bediening tegelijk): sluit daar de AMPLIFi Remote-app of zet Bluetooth op dat apparaat uit; of (2) de browser geen Bluetooth-toestemming heeft (Mac: Systeeminstellingen > Privacy en beveiliging > Bluetooth > Google Chrome aan). Zet daarna de FX100 uit en aan en probeer het opnieuw.';
 const NO_ANSWER_CHECKS =
@@ -252,6 +255,11 @@ export class Amplifi {
 
   private route(svc: Service, rec: Rec): void {
     if (rec.type === 1) {
+      if (svc.owed > 0) {
+        svc.owed--;
+        this.hooks.log('Laat antwoord van de FX100 genegeerd (hoort bij een eerdere opdracht).');
+        return;
+      }
       if (svc.waiter) {
         const w = svc.waiter;
         svc.waiter = null;
@@ -305,6 +313,20 @@ export class Amplifi {
     return true;
   }
 
+  /** ED_SET_PARAM arguments {block, param, type, value}: only what setParamAllowed() lists. */
+  private setAllowed(svc: Service, args: Uint8Array): boolean {
+    if (svc !== this.ed || args.length !== 16) return false;
+    const d = view(args);
+    const block = this.names[d.getInt32(0, true)] ?? '';
+    const param = this.names[d.getInt32(4, true)] ?? '';
+    const type = d.getInt32(8, true);
+    if (type === 3) {
+      const raw = d.getInt32(12, true);
+      return (raw === 0 || raw === 1) && setParamAllowed(block, param, 'b', raw === 1);
+    }
+    return type === 4 && setParamAllowed(block, param, 'f', d.getFloat32(12, true));
+  }
+
   /** One command at a time per service; replies arrive in order. Resolves null on a timeout. */
   private call(svc: Service | null, cmd: number, args: Uint8Array = new Uint8Array(0), ms = 4000): Promise<Rec | null> {
     if (!svc) return Promise.reject(new Error('Niet verbonden met de FX100.'));
@@ -317,11 +339,18 @@ export class Amplifi {
         le32(args) !== this.ids.get('Amp') || !isAmpModel(this.names[le32(args, 4)] ?? ''))) {
       return Promise.reject(new Error('Alleen een bekend versterkermodel in Amp is toegestaan.'));
     }
+    if (cmd === AF.ED_SET_PARAM && !this.setAllowed(svc, args)) {
+      return Promise.reject(new Error('Deze instelling stuurt ToneMatch niet: alleen Drive, EQ en de mix en aan/uit van FX1-4.'));
+    }
     const run = svc.lock.then(async () => {
       if (svc.closed || !this.running) return null;
-      if (svc.suspect) {
-        await sleep(1000); // a late reply to the previous command must not pass for this one
-        svc.suspect = false;
+      if (svc.owed > 0) {
+        // Wait for the late replies; one that takes this long means the FX100 is stuck: start over.
+        if (!(await waitFor(() => svc.owed === 0 || !this.running, LATE_MS))) {
+          this.fail('De FX100 antwoordt te laat. Verbind opnieuw.');
+          return null;
+        }
+        if (!this.running) return null;
       }
       let w!: (r: Rec) => void;
       const got = new Promise<Rec>((resolve) => {
@@ -335,7 +364,7 @@ export class Amplifi {
       const r = await Promise.race([got, sleep(ms).then(() => null)]);
       if (!r) {
         svc.waiter = null;
-        svc.suspect = true;
+        svc.owed++;
       }
       return r;
     });
@@ -350,7 +379,7 @@ export class Amplifi {
       rec: new Records(),
       lock: Promise.resolve(),
       waiter: null,
-      suspect: false,
+      owed: 0,
       closed: false,
     });
     const ed = (this.ed = mk(AF.ED));
@@ -484,7 +513,13 @@ export class Amplifi {
       d.setInt32(8, 4, true);
       d.setFloat32(12, v as number, true);
     }
-    const r = await this.call(this.ed, AF.ED_SET_PARAM, a, 2500);
+    let r: Rec | null;
+    try {
+      r = await this.call(this.ed, AF.ED_SET_PARAM, a, 2500);
+    } catch (e) {
+      this.hooks.log(`${block}.${param}: ${(e as Error).message}`);
+      return false;
+    }
     const ok = !!r && le32(r.data) === 0;
     this.hooks.log(
       `${block}.${param} = ${kind === 'b' ? (v ? 'aan' : 'uit') : (v as number).toFixed(3)}: ${ok ? 'ok' : r ? 'geweigerd (' + le32(r.data) + ')' : 'geen antwoord'}`,
