@@ -8,12 +8,17 @@ and artist, and ToneMatch suggests a tone for your guitar and sends it to your d
 ## Features
 
 - **A tone from a song.** Artist and genre are looked up, the song gets a tone type (clean, edge of breakup, crunch,
-  rhythm drive, lead or high gain) and settings on a 0–10 scale, adjusted for the guitar you pick.
-- **Knobs** to fine-tune it (drag, scroll or arrow keys; double-click resets), with a tip per block on which amp,
-  cab or effect type fits.
+  rhythm drive, lead or high gain) and settings on a 0–10 scale, adjusted for the guitar you pick. The card says
+  what the suggestion is based on and how sure it is: genre names are weighed against each other (whole words, so
+  "pop punk" is not "pop"), a title that says acoustic or unplugged gives a clean start, recordings from before
+  1980 get a little less gain, and the tone type you choose for a song is the suggestion the next time.
+- **Knobs** to fine-tune it (turn or drag, arrow keys, or the wheel on the knob that has focus; double-click
+  resets), with a tip per block on which amp, cab or effect type fits.
 - **Send** the tone to the device, or turn on **Live bijsturen** to send every knob change as you make it.
 - **Onthoud voor artiest**: keeps your adjusted tone for that artist and guitar.
-- **Device choice**: Kemper Profiler Stage or Line 6 AMPLIFi FX100, remembered in the browser.
+- **Device choice**: Kemper Profiler Stage, Line 6 AMPLIFi FX100, or no device: the values for any amp, to set by
+  hand. Remembered in the browser.
+- **Demo**: a simulated Stage in the connection panel, to try connecting, scanning and sending without hardware.
 - **Safe writes.** On the Kemper only to the rig you picked, after checking by name that it is active. On the
   FX100 only to the live tone, read back afterwards to confirm. Nothing is saved to a stored preset.
 - **Tone analysis**: listens over USB audio (or the microphone) and compares low, mid and high between two

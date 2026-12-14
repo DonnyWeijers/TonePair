@@ -274,3 +274,22 @@ test('my guitars: earlier guitars and their tones carry over; add, rename, trim 
   await expect(page.locator('#gtr option')).toHaveCount(9);
   expect(errors).toEqual([]);
 });
+
+test('the tone type you choose for a song is the suggestion the next time', async ({ page }) => {
+  const errors = await open(page);
+  await search(page);
+  await expect(text(page, 'desc')).toHaveText('Artiest-voorstel (strak en helder). Genre: Rock, rock. Zekerheid: hoog.');
+  await page.click('#catChips .chip:has-text("Crunch")');
+  await expect(text(page, 'desc')).toContainText('Je koos zelf Crunch voor dit nummer');
+  await search(page);
+  await expect(page.locator('#catChips .chip.on')).toHaveText('Crunch');
+  await expect(text(page, 'desc')).toHaveText('Het toontype dat je eerder zelf voor dit nummer koos. Zekerheid: hoog.');
+  await expect(text(page, 'o_gain')).toHaveText('4.9'); // crunch 5.5, humbuckers -0.6
+  // the other candidate is another song: it still gets the artist's suggestion
+  await page.fill('#term', 'Sultans of Swing Dire Straits');
+  await page.click('#goBtn');
+  await page.locator('#cands button').nth(1).click();
+  await expect(text(page, 'song')).toHaveText('Sultans of Swing (Live) – Dire Straits');
+  await expect(page.locator('#catChips .chip.on')).toHaveText('Clean');
+  expect(errors).toEqual([]);
+});

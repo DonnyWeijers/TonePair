@@ -9,7 +9,7 @@ import { app, on, vals } from '../state.ts';
 import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { G } from '../tone/params.ts';
-import { cleanSaved, knobValues, savedKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
+import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs } from './knobs.ts';
 
 /** The user's own guitars (see guitars.ts). */
@@ -68,8 +68,21 @@ function show(j: Suggestion): void {
 
 const analyse = (): Suggestion => {
   const cur = app.cur as NonNullable<typeof app.cur>;
-  return suggest(cur, cleanSaved(savedTones()[savedKey(cur.artist, $sel('gtr').value)]));
+  return suggest(cur, cleanSaved(savedTones()[savedKey(cur.artist, $sel('gtr').value)]), songTypes()[songKey(cur)]);
 };
+
+/** The tone type the user chose per song ("artist|song"), newest last; local only. */
+const songTypes = (): Record<string, string> => {
+  const raw: unknown = store.get('songTypes', {});
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, string>) : {};
+};
+function rememberType(category: string | null): void {
+  if (!app.cur) return;
+  const all = songTypes();
+  delete all[songKey(app.cur)];
+  if (category) all[songKey(app.cur)] = category;
+  store.set('songTypes', Object.fromEntries(Object.entries(all).slice(-300)));
+}
 
 /** `tags` is missing when the lookup failed: the next pick asks MusicBrainz again. */
 type Recent = { track: Track; tags?: string };
@@ -142,14 +155,14 @@ async function pick(t: Track, cachedTags?: string): Promise<void> {
   try {
     const looked = cachedTags ?? (await artistTags(t.artistName));
     const tags = looked ?? '';
-    const track: Track = { trackName: t.trackName, artistName: t.artistName, primaryGenreName: t.primaryGenreName, artworkUrl100: t.artworkUrl100, trackViewUrl: t.trackViewUrl };
+    const track: Track = { trackName: t.trackName, artistName: t.artistName, primaryGenreName: t.primaryGenreName, artworkUrl100: t.artworkUrl100, trackViewUrl: t.trackViewUrl, year: t.year };
     // a failed lookup is not remembered, so the next pick of this song asks again
     recent = [looked === null ? { track } : { track, tags }, ...recent.filter(r => r.track.trackName !== t.trackName || r.track.artistName !== t.artistName)].slice(0, 6);
     store.set('recentTracks', recent);
     renderRecent();
     $('art').replaceChildren();
     artwork($('art'), t);
-    app.cur = { song: t.trackName, artist: t.artistName, genre: [t.primaryGenreName, tags].filter(Boolean).join(', ') };
+    app.cur = { song: t.trackName, artist: t.artistName, genre: [t.primaryGenreName, tags].filter(Boolean).join(', '), year: t.year };
     show(analyse());
     sourceNote(t, looked);
     setStatus('aiStatus', readyText(), 'ok');
@@ -307,12 +320,15 @@ export function initResult(): void {
     const a = savedTones();
     a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...vals } };
     store.set('artists', a);
+    rememberType(null); // the remembered tone carries the tone type now
     setStatus('sendStatus', 'Opgeslagen voor ' + cur.artist + ' met deze gitaar.', 'ok');
   };
   $('cat').addEventListener('change', () => {
     if (!app.cur || $('result').hidden) return;
     const c = $sel('cat').value;
     if (isCategory(c)) {
+      rememberType(c);
+      $('desc').textContent = 'Je koos zelf ' + CATS[c] + ' voor dit nummer: dat is de volgende keer het voorstel.';
       fillVals(PRESET[c]);
       setOn(c);
       buildKnobs();

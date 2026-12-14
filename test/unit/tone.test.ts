@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import { asTrack, normUrl } from '../../src/search.ts';
 import { GTR } from '../../src/tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, LEGACY, migrate, withoutGuitar } from '../../src/tone/guitars.ts';
-import { cleanSaved, knobValues, suggest } from '../../src/tone/suggest.ts';
+import { classify, cleanSaved, knobValues, songKey, suggest } from '../../src/tone/suggest.ts';
 
 const song = (artist: string, genre: string) => ({ song: 'x', artist, genre });
 
-test('tone type: artist exceptions first, then the first matching genre rule, else crunch', () => {
+test('tone type: artist exceptions first, then the genre names, else crunch', () => {
   assert.deepEqual([suggest(song('Dire Straits', 'Rock')).category, suggest(song('Dire Straits', 'Rock')).params.gain], ['clean', 2]);
   assert.equal(suggest(song('X', 'thrash metal, rock')).category, 'high_gain');
   assert.equal(suggest(song('X', 'indie rock')).category, 'crunch');
@@ -110,4 +110,53 @@ test('guitars: own guitars are validated, trimmed by output, added and removed w
   assert.equal(GTR.hb.offsets.gain, -0.6); // the pickup type itself is untouched
   assert.equal(guitarOf('gone', own), GTR.hb);
   assert.deepEqual(withoutGuitar({ 'a|g1': 1, 'a|g2': 2, 'b|g1': 3 }, 'g1'), { 'a|g2': 2 });
+});
+
+test('genre names: whole words and weights, not accidental substrings or the order of a list', () => {
+  const cat = (g: string) => classify(g).category;
+  assert.equal(cat('Pop Punk'), 'crunch'); // not "pop"
+  assert.equal(cat('rockabilly'), 'edge'); // not "rock"
+  assert.equal(cat('Soft Rock'), 'edge');
+  assert.equal(cat('nu metal'), 'high_gain');
+  assert.equal(cat('chip tune, hippie'), null); // "hip" is not a genre
+  assert.equal(cat('Hip-Hop/Rap'), 'clean');
+  assert.equal(cat('R&B/Soul'), 'edge');
+  assert.equal(cat('Singer/Songwriter'), 'edge');
+  assert.equal(cat('World'), 'clean');
+  assert.equal(cat('World, death metal'), 'high_gain'); // a weak name does not decide
+  assert.equal(cat('Soundtrack, hard rock, rock'), 'rhythm_drive');
+  assert.equal(cat('rock, rock, rock, hard rock'), 'rhythm_drive'); // a repeated name counts once
+  assert.equal(cat('metal, grunge'), 'rhythm_drive'); // the heavier weight, whatever the order
+  assert.equal(cat('grunge, metal'), 'rhythm_drive');
+  assert.deepEqual(classify('Rock, indie rock, britpop').basis, ['rock', 'indie rock', 'britpop']);
+  assert.equal(classify('Rock, indie rock, britpop').confidence, 'redelijk');
+  assert.equal(classify('punk, blues').confidence, 'laag'); // two tone types close together
+  assert.deepEqual(classify(''), { category: null, basis: [], confidence: 'laag' });
+});
+
+test('suggestion: says what it is based on; title, year and own choice count', () => {
+  const s = suggest({ song: 'x', artist: 'X', genre: 'Rock, indie rock' });
+  assert.equal(s.description, 'Voorstel op basis van genre: rock, indie rock. Zekerheid: redelijk. Dit is een startpunt, pas het aan op je gehoor.');
+  const none = suggest({ song: 'x', artist: 'X', genre: '' });
+  assert.deepEqual([none.category, none.confidence], ['crunch', 'laag']);
+  assert.match(none.description, /^Geen bruikbaar genre gevonden \(onbekend\)/);
+  assert.equal(suggest({ song: 'x', artist: 'Metallica', genre: 'Metal' }).confidence, 'hoog');
+  // an unplugged recording of a loud band
+  const unplugged = suggest({ song: 'About a Girl (MTV Unplugged)', artist: 'Nirvana', genre: 'Rock, grunge' });
+  assert.deepEqual([unplugged.category, unplugged.params.gain], ['clean', 2.5]);
+  assert.equal(suggest({ song: 'Layla (Acoustic)', artist: 'X', genre: 'hard rock' }).category, 'clean');
+  assert.equal(suggest({ song: 'Acoustical Engineering', artist: 'X', genre: 'hard rock' }).category, 'rhythm_drive');
+  // before 1980: a little less gain, more mids; not for clean and not on top of an artist exception
+  const old = suggest({ song: 'x', artist: 'X', genre: 'hard rock', year: 1972 });
+  const now = suggest({ song: 'x', artist: 'X', genre: 'hard rock', year: 2005 });
+  assert.deepEqual([old.params.gain, old.params.mid], [now.params.gain - 0.5, now.params.mid + 0.5]);
+  assert.match(old.description, /Opname van voor 1980/);
+  assert.equal(suggest({ song: 'x', artist: 'X', genre: 'jazz', year: 1960 }).params.gain, 2.5);
+  assert.equal(suggest({ song: 'x', artist: 'AC/DC', genre: 'hard rock', year: 1976 }).params.gain, 6);
+  // the tone type chosen for this song before wins, also over a remembered artist tone
+  const own = suggest({ song: 'x', artist: 'AC/DC', genre: 'hard rock' }, { category: 'lead', params: { gain: 9 } }, 'clean');
+  assert.deepEqual([own.category, own.params.gain, own.saved, own.confidence], ['clean', 2.5, undefined, 'hoog']);
+  assert.equal(suggest({ song: 'x', artist: 'AC/DC', genre: '' }, undefined, 'crunch').params.gain, 6); // the artist's values when it is their type
+  assert.equal(suggest({ song: 'x', artist: 'X', genre: 'jazz' }, undefined, 'nonsense').category, 'clean');
+  assert.equal(songKey({ song: 'Back In Black', artist: 'AC/DC', genre: '' }), 'ac/dc|back in black');
 });

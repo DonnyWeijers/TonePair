@@ -19,14 +19,48 @@ export const CATS: Record<Category, string> = {
 
 export const isCategory = (c: string): c is Category => Object.hasOwn(CATS, c);
 
-/** Genre pattern to tone type; the first match wins. */
-export const RULES: [pattern: RegExp, category: Category][] = [
-  [/death|black metal|thrash|metalcore|djent|grindcore|nu metal|hardcore|metal/, 'high_gain'],
-  [/grunge|stoner|hard rock|heavy|industrial/, 'rhythm_drive'],
-  [/punk|garage|alternative|indie|britpop|new wave|rock/, 'crunch'],
-  [/blues|soul|country|americana|folk|singer|roots|r&b/, 'edge'],
-  [/jazz|funk|disco|reggae|pop|latin|world|soundtrack|dance|electronic|hip/, 'clean'],
+/** Genre names and the tone type each points to, with a weight: how much the name says about the guitar sound.
+ *  A name is matched on whole words ("pop" is not in "pop punk" once "pop punk" matched, "hip" is no genre, "rock"
+ *  is not "rockabilly"), every name counts once, and the tone type with the highest total wins (suggest.ts).
+ *  Written the way classify() normalises them: lower case, "&" as "and", other punctuation as a space. */
+export type GenreRule = [name: string, category: Category, weight: number];
+export const GENRES: GenreRule[] = [
+  // high gain
+  ['death metal', 'high_gain', 3], ['black metal', 'high_gain', 3], ['thrash metal', 'high_gain', 3], ['thrash', 'high_gain', 3],
+  ['speed metal', 'high_gain', 3], ['groove metal', 'high_gain', 3], ['metalcore', 'high_gain', 3], ['deathcore', 'high_gain', 3],
+  ['djent', 'high_gain', 3], ['grindcore', 'high_gain', 3], ['nu metal', 'high_gain', 3], ['alternative metal', 'high_gain', 2.5],
+  ['progressive metal', 'high_gain', 3], ['industrial metal', 'high_gain', 3], ['sludge metal', 'high_gain', 2.5],
+  ['doom metal', 'high_gain', 2], ['power metal', 'high_gain', 2.5], ['metal', 'high_gain', 2], ['hardcore', 'high_gain', 2],
+  // rhythm drive
+  ['heavy metal', 'rhythm_drive', 1.5], ['hard rock', 'rhythm_drive', 3], ['grunge', 'rhythm_drive', 3], ['post grunge', 'rhythm_drive', 3],
+  ['stoner rock', 'rhythm_drive', 3], ['stoner', 'rhythm_drive', 3], ['desert rock', 'rhythm_drive', 3], ['glam metal', 'rhythm_drive', 3],
+  ['hair metal', 'rhythm_drive', 3], ['rap metal', 'rhythm_drive', 3], ['funk metal', 'rhythm_drive', 2.5], ['rap rock', 'rhythm_drive', 2],
+  ['arena rock', 'rhythm_drive', 2.5], ['noise rock', 'rhythm_drive', 2.5], ['industrial', 'rhythm_drive', 2], ['shoegaze', 'rhythm_drive', 2],
+  // crunch
+  ['punk', 'crunch', 2.5], ['punk rock', 'crunch', 2.5], ['pop punk', 'crunch', 3], ['skate punk', 'crunch', 3], ['garage rock', 'crunch', 3],
+  ['garage', 'crunch', 2], ['alternative', 'crunch', 2], ['alternative rock', 'crunch', 2], ['indie rock', 'crunch', 2.5], ['indie', 'crunch', 1.5],
+  ['britpop', 'crunch', 2.5], ['post punk', 'crunch', 1.5], ['rock', 'crunch', 1.5], ['classic rock', 'crunch', 2], ['blues rock', 'crunch', 2],
+  ['southern rock', 'crunch', 2], ['psychedelic rock', 'crunch', 1.5], ['progressive rock', 'crunch', 1.5], ['glam rock', 'crunch', 2],
+  ['heartland rock', 'crunch', 2], ['emo', 'crunch', 2], ['power pop', 'crunch', 2], ['pop rock', 'crunch', 1],
+  // edge of breakup
+  ['blues', 'edge', 2.5], ['electric blues', 'edge', 3], ['texas blues', 'edge', 3], ['chicago blues', 'edge', 3], ['soul', 'edge', 2],
+  ['rhythm and blues', 'edge', 2], ['r and b', 'edge', 2], ['country', 'edge', 2.5], ['country rock', 'edge', 2.5], ['americana', 'edge', 2.5],
+  ['folk', 'edge', 2], ['folk rock', 'edge', 2.5], ['singer songwriter', 'edge', 2], ['roots', 'edge', 2], ['roots rock', 'edge', 2.5],
+  ['swamp rock', 'edge', 2.5], ['rockabilly', 'edge', 3], ['rock and roll', 'edge', 2.5], ['soft rock', 'edge', 2.5], ['acoustic rock', 'edge', 2],
+  ['funk rock', 'edge', 2], ['beat music', 'edge', 2], ['merseybeat', 'edge', 2.5],
+  // clean
+  ['jazz', 'clean', 2.5], ['smooth jazz', 'clean', 3], ['funk', 'clean', 2.5], ['disco', 'clean', 2.5], ['reggae', 'clean', 2.5],
+  ['reggae rock', 'clean', 2], ['ska', 'clean', 2], ['surf', 'clean', 3], ['surf rock', 'clean', 3], ['pop', 'clean', 1.5],
+  ['jangle pop', 'clean', 3], ['indie pop', 'clean', 2], ['dream pop', 'clean', 2], ['synth pop', 'clean', 2], ['synthpop', 'clean', 2],
+  ['new wave', 'clean', 2], ['latin', 'clean', 2], ['dance', 'clean', 2], ['house', 'clean', 2], ['electronic', 'clean', 1.5],
+  ['hip hop', 'clean', 2], ['rap', 'clean', 1.5], ['gospel', 'clean', 2], ['world', 'clean', 0.5], ['soundtrack', 'clean', 0.5],
+  // lead
+  ['instrumental rock', 'lead', 3], ['guitar virtuoso', 'lead', 3], ['shred', 'lead', 3], ['neoclassical metal', 'lead', 3],
+  ['latin rock', 'lead', 2.5], ['jazz fusion', 'lead', 2], ['jazz rock', 'lead', 1.5], ['space rock', 'lead', 2],
 ];
+
+/** Words in a title that say this recording is the unplugged kind, whatever the artist usually sounds like. */
+export const ACOUSTIC = /\b(acoustic|acoustique|akoestisch|akoestische|unplugged|stripped)\b/i;
 
 /** Base values shared by every preset. */
 export const B: Settings = {
@@ -75,6 +109,16 @@ export const ARTISTS: ArtistRule[] = [
   [/^u2$|the edge/, 'clean', { gain: 3, dly_mix: 6, rev_mix: 3 }, 'gedoteerde achtste delay'],
   [/pink floyd|gilmour/, 'lead', { dly_mix: 3, rev_mix: 4 }, 'ruimtelijke lead'],
   [/dire straits|knopfler/, 'clean', { gain: 2, treble: 6.5 }, 'strak en helder'],
+  // Artists whose genre names point somewhere else than their guitar sound.
+  [/hendrix/, 'edge', { gain: 4.5, mid: 5.5, rev_mix: 2.5 }, 'opengedraaide clean met een rand'],
+  [/stevie ray vaughan/, 'edge', { gain: 4.5, mid: 6, bass: 5.5 }, 'dikke Texas-blues'],
+  [/gary moore/, 'lead', { gain: 8, mid: 7, rev_mix: 3 }, 'zingende blueslead'],
+  [/satriani|steve vai|yngwie/, 'lead', { gain: 8, dly_mix: 3 }, 'instrumentale lead'],
+  [/\bqueen\b(?!s)/, 'crunch', { gain: 6.5, mid: 7, treble: 6 }, 'middenrijke crunch'],
+  [/the police|the smiths|the shadows/, 'clean', { gain: 2.5, mod_mix: 3, rev_mix: 3 }, 'helder met ruimte'],
+  [/red hot chili peppers/, 'clean', { gain: 3, compressor: 5 }, 'strakke funk-clean'],
+  [/black sabbath|iron maiden|judas priest/, 'rhythm_drive', { gain: 7, mid: 6 }, 'klassieke heavy metal'],
+  [/rage against the machine/, 'rhythm_drive', { gain: 7, mid: 6 }, 'droge riff-sound'],
 ];
 
 /** Per tone type: which effect blocks are on, and a tip per block (amp and effect types are chosen on the device). */

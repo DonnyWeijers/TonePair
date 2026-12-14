@@ -1,15 +1,56 @@
 // Tone suggestion: from artist and genre to a tone type and knob values. No DOM, so it can be unit-tested.
 
 import type { Song } from '../state.ts';
-import { ARTISTS, PRESET, RULES, type Category, type Settings } from './data.ts';
+import { ACOUSTIC, ARTISTS, GENRES, isCategory, PRESET, type Category, type Settings } from './data.ts';
 import { G } from './params.ts';
+
+export type Confidence = 'hoog' | 'redelijk' | 'laag';
 
 export interface Suggestion extends Song {
   category: Category | string;
   params: Settings;
+  /** What the suggestion is based on and how sure it is, as a sentence for the card. */
   description: string;
+  confidence: Confidence;
   fx: string;
   saved?: boolean;
+}
+
+/** A genre string as words: lower case, "&" as "and", other punctuation as a space. */
+const words = (s: string): string => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+
+export interface GenreVerdict {
+  category: Category | null;
+  /** The genre names that counted for the winning tone type, in the order they were given. */
+  basis: string[];
+  confidence: Confidence;
+}
+
+/**
+ * Tone type from genre names (comma separated: the song's genre first, then the artist's tags). Every known name
+ * adds its weight to its tone type; inside one genre a longer name replaces the shorter ones it contains, and a name
+ * counts once however often it is given. The highest total wins, the first one given on a tie.
+ */
+export function classify(genre: string): GenreVerdict {
+  const totals = new Map<Category, { score: number; basis: string[] }>();
+  const counted = new Set<string>();
+  for (const part of genre.split(',')) {
+    const padded = ' ' + words(part) + ' ';
+    const hits = GENRES.filter(([name]) => padded.includes(' ' + name + ' '));
+    for (const [name, category, weight] of hits) {
+      if (counted.has(name) || hits.some(([longer]) => longer !== name && (' ' + longer + ' ').includes(' ' + name + ' '))) continue;
+      counted.add(name);
+      const t = totals.get(category) ?? { score: 0, basis: [] };
+      t.score += weight;
+      t.basis.push(name);
+      totals.set(category, t);
+    }
+  }
+  const ranked = [...totals.entries()].sort((a, b) => b[1].score - a[1].score); // stable: first given wins a tie
+  if (!ranked.length) return { category: null, basis: [], confidence: 'laag' };
+  const [category, top] = ranked[0];
+  const next = ranked[1]?.[1].score ?? 0;
+  return { category, basis: top.basis, confidence: top.score >= 2.5 && next <= top.score * 0.6 ? 'redelijk' : 'laag' };
 }
 
 /** A tone the user remembered for an artist with a guitar ("Onthoud voor artiest"). */
@@ -35,28 +76,78 @@ export function cleanSaved(raw: unknown): SavedTone | undefined {
 /** Key of a remembered tone: artist (lower case) and guitar. */
 export const savedKey = (artist: string, guitar: string): string => artist.toLowerCase() + '|' + guitar;
 
-export function suggest(c: Song, saved?: SavedTone): Suggestion {
+/** Key of the tone type the user chose for one song. */
+export const songKey = (c: Song): string => c.artist.toLowerCase() + '|' + c.song.toLowerCase();
+
+/**
+ * The suggestion for a song. In order: the tone type the user chose for this song before (`own`), the tone they
+ * remembered for the artist with this guitar (`saved`), a title that says acoustic or unplugged, the artist
+ * exceptions, and then the genre names. Recordings from before 1980 get a little less gain and more mids, unless an
+ * artist exception already set the sound.
+ */
+export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
+  const artist = c.artist.toLowerCase();
+  const art = ARTISTS.find(([pattern]) => pattern.test(artist));
+  if (own && isCategory(own)) {
+    return {
+      ...c,
+      category: own,
+      params: { ...PRESET[own], ...(art && art[1] === own ? art[2] : {}) },
+      description: 'Het toontype dat je eerder zelf voor dit nummer koos. Zekerheid: hoog.',
+      confidence: 'hoog',
+      fx: '',
+    };
+  }
   if (saved) {
     return {
       ...c,
       category: saved.category,
       params: saved.params,
       description: 'Je opgeslagen instelling voor deze artiest met deze gitaar.',
+      confidence: 'hoog',
       fx: '',
       saved: true,
     };
   }
-  const genre = c.genre.toLowerCase();
-  const artist = c.artist.toLowerCase();
-  const art = ARTISTS.find(([pattern]) => pattern.test(artist));
-  const category: Category = art ? art[1] : (RULES.find(([pattern]) => pattern.test(genre))?.[1] ?? 'crunch');
+  if (ACOUSTIC.test(c.song)) {
+    return {
+      ...c,
+      category: 'clean',
+      params: { ...PRESET.clean },
+      description: 'De titel zegt akoestisch of unplugged: een clean startpunt, wat de artiest verder ook speelt. Zekerheid: redelijk.',
+      confidence: 'redelijk',
+      fx: '',
+    };
+  }
+  if (art) {
+    return {
+      ...c,
+      category: art[1],
+      params: { ...PRESET[art[1]], ...art[2] },
+      description: `Artiest-voorstel (${art[3]}). Genre: ${c.genre || 'onbekend'}. Zekerheid: hoog.`,
+      confidence: 'hoog',
+      fx: '',
+    };
+  }
+  const verdict = classify(c.genre);
+  const category = verdict.category ?? 'crunch';
+  const params = { ...PRESET[category] };
+  const old = typeof c.year === 'number' && c.year > 1900 && c.year < 1980 && category !== 'clean';
+  if (old) {
+    params.gain -= 0.5;
+    params.mid += 0.5;
+  }
   return {
     ...c,
     category,
-    params: { ...PRESET[category], ...(art ? art[2] : {}) },
-    description: art
-      ? `Artiest-voorstel (${art[3]}). Genre: ${c.genre}.`
-      : `Voorstel op basis van genre: ${c.genre || 'onbekend'}. Dit is een startpunt, pas het aan op je gehoor.`,
+    params,
+    description:
+      (verdict.category
+        ? `Voorstel op basis van genre: ${verdict.basis.join(', ')}.`
+        : `Geen bruikbaar genre gevonden (${c.genre || 'onbekend'}): dit is een gemiddeld startpunt.`) +
+      (old ? ' Opname van voor 1980: iets minder gain en meer mid.' : '') +
+      ` Zekerheid: ${verdict.confidence}. Dit is een startpunt, pas het aan op je gehoor.`,
+    confidence: verdict.confidence,
     fx: '',
   };
 }

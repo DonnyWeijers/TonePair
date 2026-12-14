@@ -9,6 +9,8 @@ export interface Track {
   artworkUrl100?: string;
   /** The song's page in Apple Music: Apple asks for a link to the store next to its artwork. */
   trackViewUrl?: string;
+  /** Year the recording was released, from the search. */
+  year?: number;
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -19,12 +21,14 @@ export function asTrack(raw: unknown): Track | null {
   if (!text(r.trackName) || !text(r.artistName)) return null;
   const art = text(r.artworkUrl100);
   const page = text(r.trackViewUrl);
+  const year = typeof r.year === 'number' ? r.year : +text(r.releaseDate).slice(0, 4) || 0;
   return {
     trackName: text(r.trackName),
     artistName: text(r.artistName),
     primaryGenreName: text(r.primaryGenreName),
     ...(/^https:\/\/is[0-9]+(?:-ssl)?\.mzstatic\.com\//i.test(art) ? { artworkUrl100: art } : {}),
     ...(/^https:\/\/(?:music|itunes)\.apple\.com\//i.test(page) ? { trackViewUrl: page } : {}),
+    ...(year > 1900 && year < 2200 ? { year } : {}),
   };
 }
 

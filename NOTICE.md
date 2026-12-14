@@ -42,3 +42,5 @@ with, endorsed by or sponsored by them; the names only identify the hardware and
   (<https://creativecommons.org/licenses/by-nc-sa/3.0/>); ToneMatch uses them unchanged and does not redistribute them.
 - Song titles, genres and cover images come from the iTunes Search API. A cover is shown only for the chosen song,
   as a link to that song in Apple Music.
+- `test/fixtures/reference-songs.json` (test data, not part of the page) contains MusicBrainz artist tags under the
+  same CC BY-NC-SA 3.0 license.
