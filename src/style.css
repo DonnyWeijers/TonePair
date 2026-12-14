@@ -126,7 +126,7 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 .bar{-webkit-backdrop-filter:blur(12px)}
 /* Geen Web MIDI (iPhone/iPad): alleen de uitleg tonen, de rest van de MIDI-kaarten verbergen */
 .bar .status:empty{display:none}
-.nomidi #sendBtn,.nomidi #pillMidi,.nomidi #rigPill,.nomidi .side>.card:nth-child(2),.nomidi .side>.card:first-child>:not(.eyebrow):not(h2):not(.devrow):not(#midiStatus):not(#fxStatus){display:none}
+.nomidi #sendBtn,.nomidi #pillMidi,.nomidi #rigPill,.nomidi .side>.card:nth-child(2),.nomidi .side>.card:first-child>:not(.eyebrow):not(h2):not(.devrow):not(#midiStatus):not(#fxStatus):not(.demorow){display:none}
 /* Apparaat: Kemper (MIDI) of FX100 (Bluetooth) */
 .devrow{display:block;margin:2px 0 14px}
 span.fx-only,span.k-only{display:inline}
@@ -145,6 +145,8 @@ span.fx-only,span.k-only{display:inline}
 .nomidi .controls{grid-template-columns:minmax(0,1fr)}
 .nomidi #result .switch{display:none}
 .dev-manual .k-only{display:none!important}
+.demorow{margin-top:12px}.demorow .note{margin:6px 0 0}
+.demo #pillMidi::after{content:"demo";margin-left:6px;color:var(--accent)}
 @media (max-width:1050px){
  .shell{grid-template-columns:minmax(0,1fr)}
  .side,.controls>*,.grid2>*{min-width:0}
