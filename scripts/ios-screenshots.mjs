@@ -20,14 +20,13 @@ await mkdir(OUT, { recursive: true });
 const browser = await webkit.launch();
 for (const [name, viewport, scale] of DEVICES) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: scale, isMobile: name.startsWith('iphone'), hasTouch: true });
-  await page.addInitScript(() => {
+  await page.addInitScript((songs) => {
     window.ToneMatchApp = Object.freeze({ platform: 'ios', version: 'screenshot' });
-  });
+    // in the app, the app fetches iTunes Search for the page
+    const tmApp = { postMessage: async (m) => (m.op === 'itunes' ? JSON.stringify({ results: songs }) : 0) };
+    window.webkit = { messageHandlers: { tmApp } };
+  }, SONGS);
   await page.route('https://tonematch.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
-  await page.route('https://itunes.apple.com/search**', (r) => {
-    const cb = new URL(r.request().url()).searchParams.get('callback');
-    return r.fulfill({ contentType: 'text/javascript', body: `${cb}(${JSON.stringify({ results: SONGS })})` });
-  });
   await page.route('https://musicbrainz.org/**', (r) => r.fulfill({ json: { artists: [{ tags: [{ name: 'rock', count: 9 }, { name: 'hard rock', count: 5 }] }] } }));
   await page.goto('https://tonematch.test/');
 

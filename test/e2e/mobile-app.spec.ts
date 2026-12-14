@@ -18,7 +18,16 @@ function fakeApp(): void {
   w.webkit = {
     messageHandlers: {
       tmApp: {
-        async postMessage(msg: { op: string }) {
+        async postMessage(msg: { op: string; term?: string }) {
+          if (msg.op === 'itunes') {
+            // like PageBridge: the app fetches iTunes Search and hands over the text
+            w.__appSearch = msg.term;
+            const results = [
+              { trackName: 'Sultans of Swing', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
+              { trackName: 'Sultans of Swing (Live)', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
+            ];
+            return JSON.stringify({ resultCount: 2, results });
+          }
           if (msg.op !== 'copyLog') throw new Error('unknown op ' + msg.op);
           w.__appLog++;
           return 12;
@@ -60,6 +69,8 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
   await page.addInitScript(fakeApp);
   await page.addInitScript(SHIM);
+  const hosts = new Set<string>();
+  page.on('request', (r) => { if (/^https?:/.test(r.url())) hosts.add(new URL(r.url()).host) });
   const errors = await open(page);
 
   await expect(text(page, 'midiStatus')).toContainText('Sluit de Stage met een USB-kabel aan op de iPhone of iPad');
@@ -70,6 +81,9 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   await page.click('#testBtn');
   await expect(text(page, 'midiStatus')).toContainText('Verbinding in twee richtingen werkt. Actieve rig: "Clean Rig"');
   await search(page);
+  // the search went through the app, not as a script from iTunes in the page
+  expect(await page.evaluate(() => (window as any).__appSearch)).toBe('Sultans of Swing Dire Straits');
+  expect(hosts.has('itunes.apple.com')).toBe(false);
   await page.selectOption('#rigSel', 'current');
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');

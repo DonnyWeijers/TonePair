@@ -29,6 +29,8 @@ Reasoning, per data the app sends off the device:
   and says an IP address "sent on a server call and not retained" need not be disclosed.
 - "Third-party partners" are "analytics tools, advertising networks, third-party SDKs, or other external vendors whose
   code you've added to your app". ToneMatch contains no third-party code that sends data; it calls public web APIs.
+  In the app no code from a server runs: the app itself fetches iTunes Search and the page reads the answer as data
+  (on the website the same search is loaded as a script, JSONP, because iTunes sends no CORS headers).
 - No tracking, no advertising, no accounts, no analytics, no crash reporting of its own. Settings, saved tones and
   recent songs stay in `localStorage` on the device. Audio is analysed on the device and not stored or sent.
 - The bundled fonts are inside the page (no font server).

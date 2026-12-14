@@ -79,12 +79,21 @@ export async function spotifyTitle(url: string): Promise<string> {
   }
 }
 
+/** iTunes Search for a term. In the app the app fetches it and hands over the text, which is read as JSON: no script
+ *  from a server runs next to the app's MIDI and serial bridges. On the web it is JSONP (no CORS headers). */
+async function itunes(term: string): Promise<{ results?: unknown }> {
+  const native = window.webkit?.messageHandlers?.tmApp;
+  if (window.ToneMatchApp) {
+    if (!native) throw new Error('niet bereikbaar');
+    return JSON.parse(String(await native.postMessage({ op: 'itunes', term }))) as { results?: unknown };
+  }
+  return jsonp('https://itunes.apple.com/search?entity=song&limit=8&term=' + encodeURIComponent(term));
+}
+
 /** Up to 8 songs for a search term: iTunes first, MusicBrainz when iTunes cannot be reached (no genre per song). */
 export async function findTracks(term: string): Promise<Track[]> {
   try {
-    const r = await jsonp<{ results?: unknown }>(
-      'https://itunes.apple.com/search?entity=song&limit=8&term=' + encodeURIComponent(term),
-    );
+    const r = await itunes(term);
     return (Array.isArray(r?.results) ? r.results : []).map(asTrack).filter((t): t is Track => !!t);
   } catch {
     const body = await musicbrainz<{ recordings?: { title: string; 'artist-credit'?: { name?: string }[] }[] }>(

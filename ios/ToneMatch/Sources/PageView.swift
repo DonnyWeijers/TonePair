@@ -158,7 +158,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
       return
     }
     if message.name == "tmApp" {
-      appMessage(op, replyHandler)
+      appMessage(op, body, replyHandler)
       return
     }
     #if FX100
@@ -200,8 +200,32 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
 
   /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
   /// not the iPhone's name or identifiers; MIDI ports other than the Kemper's are not named (MIDIBridge.logName).
-  private func appMessage(_ op: String, _ reply: @escaping (Any?, String?) -> Void) {
+  private func appMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
     switch op {
+    case "itunes":
+      // iTunes Search for the page, as text it reads as JSON: on the web it is JSONP, a script from Apple's server
+      // that would run next to the MIDI bridge. Only this one endpoint, the URL is built here.
+      guard let term = body["term"] as? String, term.count <= 200,
+        var url = URLComponents(string: "https://itunes.apple.com/search")
+      else {
+        reply(nil, "TypeError: ongeldige zoekterm")
+        return
+      }
+      url.queryItems = [
+        URLQueryItem(name: "entity", value: "song"), URLQueryItem(name: "limit", value: "8"),
+        URLQueryItem(name: "term", value: term),
+      ]
+      guard let u = url.url else {
+        reply(nil, "TypeError: ongeldige zoekterm")
+        return
+      }
+      URLSession.shared.dataTask(with: URLRequest(url: u, timeoutInterval: 10)) { data, response, error in
+        let ok = (response as? HTTPURLResponse)?.statusCode == 200
+        let text = data.flatMap { $0.count <= 1_000_000 ? String(data: $0, encoding: .utf8) : nil }
+        DispatchQueue.main.async {
+          if let text, ok, error == nil { reply(text, nil) } else { reply(nil, "Error: niet bereikbaar") }
+        }
+      }.resume()
     case "copyLog":
       let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
       let d = UIDevice.current
