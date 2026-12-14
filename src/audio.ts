@@ -7,7 +7,7 @@ import { dev, DEVICES } from './devices/index.ts';
 import { app } from './state.ts';
 import { CATS, GTR, isCategory } from './tone/data.ts';
 import {
-  advice, BANDS, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
+  advice, BAND_FLOOR_DB, BANDS, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
   type Capture, type FrameStats, type Measurement, type Metric, type ToneRef,
 } from './tone/measure.ts';
 
@@ -287,7 +287,11 @@ const LABEL: Record<Metric, string> = {
   crest: 'Pieken boven gemiddelde', decay: 'Uitklinken (20 dB)', noise: 'Ruis in de stilte',
 };
 const UNIT: Record<Metric, string> = { low: 'dB', lowmid: 'dB', mid: 'dB', high: 'dB', presence: 'dB', centroid: 'Hz', crest: 'dB', decay: 'ms', noise: 'dBFS' };
-const fmt = (m: Metric, v: number): string => (m === 'centroid' || m === 'decay' ? Math.round(v) : v.toFixed(1)) + ' ' + UNIT[m];
+const BAND_METRICS = new Set<Metric>(['low', 'lowmid', 'mid', 'high', 'presence']);
+const fmt = (m: Metric, v: number): string =>
+  BAND_METRICS.has(m) && v <= BAND_FLOOR_DB
+    ? `≤ ${BAND_FLOOR_DB} dB` // almost nothing in this band: the exact level would be noise
+    : (m === 'centroid' || m === 'decay' ? Math.round(v) : v.toFixed(1)) + ' ' + UNIT[m];
 const guitarName = (id: string): string => (Object.hasOwn(GTR, id) ? GTR[id].name : $sel('gtr').querySelector<HTMLOptionElement>(`option[value="${CSS.escape(id)}"]`)?.textContent || 'een andere gitaar');
 const deviceName = (id: string): string => (Object.hasOwn(DEVICES, id) ? DEVICES[id as keyof typeof DEVICES].short : id);
 const describe = (r: ToneRef): string =>

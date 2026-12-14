@@ -78,6 +78,8 @@ interface Sound {
   drive?: number;
   gain?: number;
   noise?: number;
+  /** Highest harmonic frequency (a dark tone, or a recording with nothing up high). */
+  maxHz?: number;
 }
 
 /** A riff: four notes a quarter second each, plucked (each note dies away), with some variation per take. */
@@ -99,7 +101,7 @@ function riff(o: Sound = {}): Float32Array {
       level = 0.9 + r() * 0.2;
     }
     let v = 0;
-    for (let k = 1; k <= 20 && f0 * k < 12000; k++) v += Math.sin(2 * Math.PI * f0 * k * t) * k ** -(o.rolloff ?? 1.5);
+    for (let k = 1; k <= 20 && f0 * k < (o.maxHz ?? 12000); k++) v += Math.sin(2 * Math.PI * f0 * k * t) * k ** -(o.rolloff ?? 1.5);
     v *= Math.exp(-t * 4) * Math.min(1, t * 400) * level; // a 2.5 ms attack, then it dies away
     if (o.drive) v = Math.tanh(o.drive * v) / Math.tanh(o.drive);
     const d = v - prev;
@@ -148,6 +150,38 @@ test('tone check: from clean to high gain, the tone gets brighter with fewer pea
   assert.ok(row('centroid').clear && row('centroid').diff > 0, JSON.stringify(row('centroid')));
   assert.ok(row('crest').clear && row('crest').diff < 0, JSON.stringify(row('crest')));
   assert.ok(advice(rows).lines.some((l) => l.startsWith('Minder pieken boven het gemiddelde')));
+});
+
+test('tone check: a dark tone with nothing up high is steady, and the same again shows no difference', () => {
+  // almost no signal above 3 kHz: the top bands hold only leakage and a trace of noise
+  const dark = { maxHz: 3000, noise: 0.00001 };
+  const a = measure(dark);
+  const b = measure(dark, [3, 4]);
+  assert.equal(unsteady(a), false, JSON.stringify(a.spread));
+  assert.deepEqual(compare(b, a).filter((r) => r.clear).map((r) => r.metric), []);
+  // and darker still reads as less high
+  const darker = measure({ ...dark, maxHz: 1200 }, [5, 6]);
+  assert.equal(unsteady(darker), false, JSON.stringify(darker.spread));
+  assert.ok(advice(compare(darker, a)).lines.some((l) => l.startsWith('Minder hoog dan je referentie')));
+});
+
+test('tone check: a band that is nearly empty does not make the takes look unsteady', () => {
+  // In Chrome a band with almost nothing in it read -51 dB in one take and -92 dB in the next: noise, not tone.
+  const flat = (presenceDb: number): FrameStats[] => {
+    const binHz = SR / N;
+    const db = Float32Array.from({ length: N / 2 }, (_, k) => (k * binHz >= 5000 ? presenceDb : -30));
+    const time = Float32Array.from({ length: N }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 196 * i) / SR));
+    return Array.from({ length: 60 }, (_, i) => frameStats(i * 40, db, binHz, time));
+  };
+  const take1 = take(flat(-78));
+  const take2 = take(flat(-120));
+  assert.ok(take1.ok && take2.ok);
+  const m = measurement(take1.m, take2.m);
+  assert.equal(unsteady(m), false, JSON.stringify(m.spread));
+  // a band that really has something in it still counts
+  const take3 = take(flat(-45));
+  assert.ok(take3.ok);
+  assert.equal(unsteady(measurement(take1.m, take3.m)), true);
 });
 
 test('tone check: silence and clipping are refused', () => {

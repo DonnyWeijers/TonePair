@@ -17,6 +17,11 @@ const LO = 80;
 const HI = 10000;
 /** Below this a frame is silence (total power in dB, as the analyser reports it). */
 export const SILENT_DB = -70;
+/**
+ * A band's share is held at this floor (dB below the whole): with almost nothing in it, its level in dB is noise
+ * (in Chrome one take read -51 dB and the next -92 dB for the same tone), and a knob there changes nothing audible.
+ */
+export const BAND_FLOOR_DB = -40;
 /** A sample this close to full scale means the input clipped. */
 const CLIP = 0.99;
 
@@ -83,7 +88,7 @@ export function take(frames: FrameStats[]): Take {
   return {
     ok: true,
     m: {
-      bands: share.map((s) => 10 * Math.log10(s + 1e-12)),
+      bands: share.map((s) => Math.max(BAND_FLOOR_DB, 10 * Math.log10(s + 1e-12))),
       centroid: mean(loud.map((f) => f.centroid)),
       crest: median(loud.map((f) => 20 * Math.log10(f.peak / f.rms))),
       level: mean(loud.map((f) => f.level)),
