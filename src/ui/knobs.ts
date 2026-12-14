@@ -127,7 +127,7 @@ function setKnob(k: string, v: number): void {
   i.dispatchEvent(new Event('input'));
 }
 
-/** How long a finger rests on a knob before an up or down slide turns it instead of scrolling the page. */
+/** How long a finger rests on a knob before a move turns it instead of scrolling the page. */
 const HOLD_MS = 300;
 
 function wireDial(d: HTMLElement): void {
@@ -148,14 +148,17 @@ function wireDial(d: HTMLElement): void {
   let px = 0;
   let py = 0;
   let angle = 0;
-  // A finger can also mean to scroll the page past the knobs. With touch, a turn along the rim takes the knob at
-  // once; a slide only after the finger was held still for HOLD_MS. Any other swipe is left to the page, which
-  // scrolls (the dial allows panning and the knob cancels it only for a gesture it takes).
+  // A finger can also mean to scroll the page past the knobs, starting anywhere on them (on a knob's side a scroll
+  // runs along the rim, so its direction cannot tell). With touch the knob takes a gesture only after the finger was
+  // held still for HOLD_MS; a finger that moves before that is left to the page, which scrolls. The knob cancels
+  // touchmove only for a gesture it took: cancelling one before that can stop iOS from scrolling for the whole touch.
+  let held = false;
   let touch = false;
   let downAt = 0;
   let holdTimer: ReturnType<typeof setTimeout> | undefined;
   const release = () => {
     clearTimeout(holdTimer);
+    held = false;
     d.classList.remove('held');
   };
   /** The first movement past a few pixels decides what the gesture is; false: it is not the knob's. */
@@ -167,14 +170,14 @@ function wireDial(d: HTMLElement): void {
     px = x0 - cx;
     py = y0 - cy;
     angle = 0;
-    if (touch && mode === 'slide' && at - downAt < HOLD_MS) drag = false;
+    if (touch && !held && at - downAt < HOLD_MS) drag = false;
     release();
     return drag;
   };
   // the browser waits for this listener before it scrolls, so cancelling it keeps the page still
   d.addEventListener('touchmove', (e) => {
     const t = e.touches[0];
-    if (drag && t && decide(t.clientX, t.clientY, e.timeStamp)) e.preventDefault();
+    if (drag && t && (held || moved) && decide(t.clientX, t.clientY, e.timeStamp)) e.preventDefault();
   }, { passive: false });
   d.onpointerdown = (e) => {
     e.preventDefault();
@@ -184,7 +187,13 @@ function wireDial(d: HTMLElement): void {
     touch = e.pointerType === 'touch';
     downAt = e.timeStamp;
     release();
-    if (touch) holdTimer = setTimeout(() => { if (drag && !moved) d.classList.add('held') }, HOLD_MS);
+    if (touch) {
+      holdTimer = setTimeout(() => {
+        if (!drag || moved) return;
+        held = true;
+        d.classList.add('held');
+      }, HOLD_MS);
+    }
     x0 = e.clientX;
     try {
       d.setPointerCapture(e.pointerId);
