@@ -1,9 +1,9 @@
-// What the page needs from a device. Kemper Profiler Stage (Web MIDI) and Line 6 AMPLIFi FX100 (Web Serial) implement
-// it; the UI asks the current device instead of checking which one it is.
+// What the page needs from a device. Kemper Profiler Stage (Web MIDI), Line 6 AMPLIFi FX100 (Web Serial) and "no
+// device" (set by hand, manual.ts) implement it; the UI asks the current device instead of checking which one it is.
 
 import type { Group } from '../tone/params.ts';
 
-export type DeviceId = 'kemper' | 'fx100';
+export type DeviceId = 'kemper' | 'fx100' | 'manual';
 
 export interface Device {
   readonly id: DeviceId;

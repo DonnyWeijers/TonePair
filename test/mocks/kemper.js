@@ -49,6 +49,7 @@
     if ((d[0] & 0xf0) === 0xb0 && d[1] === 47) K.perf = d[2];
     if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54) K.rig = `Rig P${K.perf + 1}-${d[1] - 49}`;
   };
+  K.other = other;
   const access = { inputs: new Map([['in1', input], ['in2', other]]), outputs: new Map([['out1', output]]), sysexEnabled: true, onstatechange: null };
   Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => access });
 })();

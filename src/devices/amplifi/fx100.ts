@@ -24,6 +24,10 @@ function fxLog(text: string): void {
 const fxSet = (text: string, kind: '' | 'ok' | 'err' = ''): void => setStatus('fxStatus', text, kind);
 
 function noSendText(): string {
+  // The app without the FX100 link (the App Store build): the values are set by hand.
+  if (APP) {
+    return 'Deze versie van de app maakt geen verbinding met de FX100. Neem de waarden zelf over op de FX100 of in de app van de fabrikant: Drive, de EQ en de mix van delay en reverb (ToneMatch 0-10 = de knopstand).';
+  }
   if (IOS) {
     return (
       'Op iPhone en iPad kan geen enkele browser de FX100 bedienen: de browser kan geen Bluetooth-seriële verbinding openen (elke browser op iOS gebruikt de motor van Safari), en de FX100 praat daar alleen met apps. Zoeken, de voorgestelde toon en de toonanalyse werken wel. ' +

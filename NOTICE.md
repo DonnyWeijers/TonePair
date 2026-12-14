@@ -19,5 +19,28 @@ Source: <https://github.com/zz9pa/Amplifree>. Changes: ported from Kotlin to Jav
 Android Bluetooth) and reduced to connecting, reading the live tone and setting live parameters. Preset saves and
 loads, model changes, the tuner and preset scanning were left out.
 
+## Fonts
+
+`ToneMatch.html` contains three fonts, each under the SIL Open Font License, Version 1.1. The license texts are in
+`src/fonts/`:
+
+- Inter. Copyright 2016 The Inter Project Authors (<https://github.com/rsms/inter>). `src/fonts/Inter-OFL.txt`
+- Space Grotesk. Copyright 2020 The Space Grotesk Project Authors
+  (<https://github.com/floriankarsten/space-grotesk>). `src/fonts/SpaceGrotesk-OFL.txt`
+- JetBrains Mono. Copyright 2020 The JetBrains Mono Project Authors
+  (<https://github.com/JetBrains/JetBrainsMono>). `src/fonts/JetBrainsMono-OFL.txt`
+
+## Trademarks
+
 AMPLIFi, Line 6, Yamaha, Kemper and Spotify are trademarks of their respective owners. ToneMatch is not affiliated
 with, endorsed by or sponsored by them; the names only identify the hardware and services it works with.
+
+## Data sources
+
+- Genre tags of artists come from MusicBrainz (<https://musicbrainz.org/>). Tags are supplementary data under the
+  Creative Commons Attribution-NonCommercial-ShareAlike 3.0 license
+  (<https://creativecommons.org/licenses/by-nc-sa/3.0/>); ToneMatch uses them unchanged and does not redistribute them.
+- Song titles, genres and cover images come from the iTunes Search API. A cover is shown only for the chosen song,
+  as a link to that song in Apple Music.
+- `test/fixtures/reference-songs.json` (test data, not part of the page) contains MusicBrainz artist tags under the
+  same CC BY-NC-SA 3.0 license.

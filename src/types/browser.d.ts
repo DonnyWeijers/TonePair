@@ -44,4 +44,6 @@ interface Navigator {
 // Set by the ToneMatch iOS app before the page loads (ios/ToneMatch/Sources/PageView.swift).
 interface Window {
   readonly ToneMatchApp?: { readonly platform: string; readonly version: string };
+  /** The app's message handlers (WKScriptMessageHandlerWithReply): tmApp, tmMidi and, in the sideload app, tmSerial. */
+  readonly webkit?: { readonly messageHandlers?: Record<string, { postMessage(message: unknown): Promise<unknown> } | undefined> };
 }

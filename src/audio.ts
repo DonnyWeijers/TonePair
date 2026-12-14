@@ -52,7 +52,7 @@ async function openAudio(id: string): Promise<void> {
     const curId = stream.getAudioTracks()[0].getSettings().deviceId;
     const k = devs.find((d) => dev().audioMatch.test(d.label));
     if (!id && k && k.deviceId !== curId) return openAudio(k.deviceId); // pick the device's own input automatically
-    $('audSel').innerHTML = devs.map((d) => `<option value="${d.deviceId}">${esc(d.label || 'audio-ingang')}</option>`).join('');
+    $('audSel').innerHTML = devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'audio-ingang')}</option>`).join('');
     $sel('audSel').value = curId ?? '';
     await actx.resume();
     if (src) src.disconnect();

@@ -8,6 +8,21 @@ const nrpn = (page: number, num: number, v: number) => {
 };
 const sent = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__kemper.sent as number[][]);
 
+test('fonts: part of the page, loading it asks no other server', async ({ page }) => {
+  const hosts = new Set<string>();
+  page.on('request', (r) => { if (/^https?:/.test(r.url())) hosts.add(new URL(r.url()).host) });
+  const errors = await open(page);
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const specs = ['400 14px Inter', '700 20px "Space Grotesk"', '500 12px "JetBrains Mono"'];
+    await Promise.all(specs.map((f) => document.fonts.load(f)));
+    return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')).sort();
+  });
+  expect(loaded).toEqual(['Inter', 'JetBrains Mono', 'Space Grotesk']);
+  expect([...hosts]).toEqual(['tonematch.test']);
+  expect(errors).toEqual([]);
+});
+
 test('search, suggestion, guitars, remembered tone and version', async ({ page }) => {
   const errors = await open(page);
   const version = await page.locator('meta[name="version"]').getAttribute('content');
@@ -18,11 +33,11 @@ test('search, suggestion, guitars, remembered tone and version', async ({ page }
   await expect(text(page, 'desc')).toContainText('Artiest-voorstel (strak en helder)');
   await expect(page.locator('#catChips .chip.on')).toHaveText('Clean');
   await expect(page.locator('.dial')).toHaveCount(34);
-  await expect(text(page, 'o_gain')).toHaveText('1.4'); // clean 2.0, Les Paul -0.6
-  await page.click('#gtrChips .chip:has-text("Telecaster")');
+  await expect(text(page, 'o_gain')).toHaveText('1.4'); // clean 2.0, humbuckers -0.6
+  await page.click('#gtrChips .chip:has-text("fel brugelement")');
   await expect(text(page, 'o_gain')).toHaveText('2.6');
-  await expect(text(page, 'gtrNote')).toContainText('Squier Telecaster 2019');
-  expect(await page.evaluate(() => localStorage.getItem('gtr'))).toBe('"tele"');
+  await expect(text(page, 'gtrNote')).toContainText('Single coils, fel brugelement:');
+  expect(await page.evaluate(() => localStorage.getItem('gtr'))).toBe('"sc_bright"');
   await page.click('#catChips .chip:has-text("High gain")');
   await expect(text(page, 'o_gain')).toHaveText('9.1');
   await page.click('#saveBtn');
@@ -30,6 +45,58 @@ test('search, suggestion, guitars, remembered tone and version', async ({ page }
   await search(page);
   await expect(text(page, 'desc')).toHaveText('Je opgeslagen instelling voor deze artiest met deze gitaar.');
   await expect(text(page, 'o_gain')).toHaveText('9.1');
+  expect(errors).toEqual([]);
+});
+
+test('knobs: a turn follows the pointer on either side, a drag through the centre goes up and down', async ({ page }) => {
+  const errors = await open(page);
+  await search(page);
+  const dial = page.locator('.dial[data-k="gain"]');
+  const gain = text(page, 'o_gain');
+  await expect(gain).toHaveText('1.4');
+  await dial.scrollIntoViewIfNeeded();
+  const box = (await dial.boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const r = box.width * 0.4;
+  // Moves the pointer around the knob: degrees clockwise from the 3 o'clock position.
+  const arc = async (from: number, to: number) => {
+    const at = (deg: number) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)] as const;
+    await page.mouse.move(...at(from));
+    await page.mouse.down();
+    const steps = Math.abs(to - from) / 6;
+    for (let i = 1; i <= steps; i++) await page.mouse.move(...at(from + ((to - from) * i) / steps));
+    await page.mouse.up();
+  };
+  await arc(0, 54); // right side, moving down: clockwise, so more (this used to turn the knob down)
+  await expect(gain).toHaveText('3.4');
+  await arc(180, 234); // left side, moving up: clockwise as well
+  await expect(gain).toHaveText('5.4');
+  await arc(-90, -144); // over the top to the left: anticlockwise, so less
+  await expect(gain).toHaveText('3.4');
+  await arc(0, -270); // far past the lower end stop...
+  await expect(gain).toHaveText('0.0');
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx, cy - 20, { steps: 4 }); // from the centre straight up: the up/down drag, 0.05 per pixel
+  await page.mouse.up();
+  await expect(gain).toHaveText('1.0');
+  expect(errors).toEqual([]);
+});
+
+test('demo: starting it during a scan of a real Stage leaves nothing of the real connection', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  await expect(page.locator('#scanBtn')).toHaveText('Stop scan');
+  await page.click('#demo'); // a fresh page: the scan and the real MIDI access end with the old one
+  await expect(page.locator('#demo')).toBeChecked();
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await expect(page.locator('#outSel option')).toHaveText(['Kemper Profiler Stage (demo)']);
+  expect(await page.evaluate(() => (window as any).__kemper.sent.length)).toBe(0);
   expect(errors).toEqual([]);
 });
 
@@ -57,7 +124,7 @@ test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page
   expect(out).toHaveLength(2 + 34 * 4 + 5 * 4); // then 34 knobs + 5 effect switches, 4 CCs each
   expect(JSON.stringify(out)).toContain(JSON.stringify(nrpn(10, 4, 1.4)).slice(1, -1)); // amp gain
   await page.check('#live');
-  await page.focus('.dial[data-k="gain"]');
+  await page.focus('#k_gain');
   await page.keyboard.press('ArrowUp');
   await expect.poll(async () => JSON.stringify((await sent(page)).slice(-4))).toBe(JSON.stringify(nrpn(10, 4, 1.5)));
   expect(errors).toEqual([]);
@@ -93,3 +160,151 @@ for (const [mode, summary, count] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('a stored guitar that no longer exists falls back to the default', async ({ page }) => {
+  const errors = await open(page, { storage: { gtr: 'sg' } });
+  await expect(page.locator('#gtr')).toHaveValue('hb');
+  await search(page);
+  await expect(text(page, 'song')).toContainText('Sultans of Swing');
+  await expect(page.locator('#gtrNote')).toContainText('Humbuckers:');
+  await expect(page.locator('#goBtn')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('a MIDI port name with markup is shown as text', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  const name = '<img src=x onerror="window.__injected=1"> A & B';
+  await page.evaluate((n) => { (window as any).__kemper.other.name = n }, name);
+  await page.click('#midiBtn');
+  await expect(page.locator('#inSel option', { hasText: 'A & B' })).toHaveText(name);
+  await expect(page.locator('#inSel img')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__injected)).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test('sources are credited, and a failed tag lookup is asked again instead of remembered', async ({ page }) => {
+  const errors = await open(page);
+  let fail = true;
+  let asked = 0;
+  await page.route('https://musicbrainz.org/ws/2/artist/**', (r) => {
+    asked++;
+    return fail ? r.fulfill({ status: 503, json: {} }) : r.fulfill({ json: { artists: [{ tags: [{ name: 'rock', count: 9 }] }] } });
+  });
+  await search(page);
+  const note = page.locator('#srcNote');
+  await expect(note).toContainText('Genre-tags waren niet bereikbaar');
+  await expect(note.getByRole('link', { name: 'Bekijk in Apple Music' })).toHaveAttribute('href', /^https:\/\/music\.apple\.com\/search\?term=Sultans/);
+  expect(asked).toBe(2); // one retry
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('recentTracks') || '[]')[0].tags)).toBeUndefined();
+  fail = false;
+  await page.locator('#history summary').click();
+  await page.locator('#recent .chip').first().click();
+  await expect(note).toContainText('Genre-tags: MusicBrainz (CC BY-NC-SA 3.0)');
+  expect(asked).toBe(3);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('recentTracks') || '[]')[0].tags)).toBe('rock');
+  await page.locator('#recent .chip').first().click();
+  await expect(text(page, 'aiStatus')).toContainText('Klaar');
+  expect(asked).toBe(3); // remembered now
+  expect(errors).toEqual([]);
+});
+
+test('the wheel turns only the knob that has focus', async ({ page }) => {
+  await open(page);
+  await search(page);
+  const gain = page.locator('.dial[data-k="gain"]');
+  const value = page.locator('#o_gain');
+  await gain.scrollIntoViewIfNeeded();
+  const start = await value.textContent();
+  await gain.hover();
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(100);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(before); // not focused: the page scrolls
+  await expect(value).toHaveText(start as string); // and the knob stays
+  await page.focus('#k_gain');
+  await gain.hover();
+  await page.mouse.wheel(0, -100);
+  await expect(value).toHaveText((Number(start) + 0.5).toFixed(1));
+  await page.mouse.wheel(0, 40); // small movements add up to steps of 0.1
+  await expect(value).toHaveText((Number(start) + 0.3).toFixed(1));
+});
+
+test('no device: generic knobs to set by hand, and the tone stays when a device is chosen later', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await expect(page.locator('#devSel')).toHaveValue('kemper'); // this browser can send to the Kemper
+  await page.selectOption('#devSel', 'manual');
+  await expect(text(page, 'brandSub')).toHaveText('voor elke versterker');
+  await expect(text(page, 'midiStatus')).toContainText('Geen apparaat gekozen');
+  for (const id of ['midiBtn', 'fxBtn', 'sendBtn', 'rigSel', 'pillMidi']) await expect(page.locator('#' + id)).toBeHidden();
+  await search(page);
+  await expect(page.locator('.dial')).toHaveCount(9);
+  await expect(text(page, 'aiStatus')).toHaveText('Klaar. Pas aan waar nodig en neem de waarden over op je versterker.');
+  await expect(text(page, 'fx')).toContainText('Neem deze waarden met de hand over');
+  await expect(page.locator('#grp_amp .rec')).toHaveText(/^Kies een clean versterker/);
+  expect(await page.locator('#result').innerText()).not.toMatch(/Kemper|Stage|FX100|profiel/); // visible text only
+  await page.focus('#k_gain');
+  await page.keyboard.press('PageUp');
+  await expect(page.locator('#o_gain')).toHaveText('2.4'); // 2.0 for the artist, -0.6 for humbuckers, +1
+  await page.selectOption('#devSel', 'kemper');
+  await expect(page.locator('#o_gain')).toHaveText('2.4'); // 2.0 for the artist, -0.6 for humbuckers, +1
+  await expect(text(page, 'midiStatus')).toHaveText('Nog niet verbonden. Gebruik Chrome of Edge.');
+  await expect(page.locator('#midiBtn')).toBeVisible();
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('my guitars: earlier guitars and their tones carry over; add, rename, trim and delete', async ({ page }) => {
+  const errors = await open(page, {
+    storage: { gtr: 'lp', artists: { 'dire straits|lp': { category: 'lead', params: { gain: 7 } }, 'dire straits|tele': { category: 'clean', params: { gain: 3 } } } },
+  });
+  page.on('dialog', (d) => d.accept());
+  await expect(page.locator('#gtr')).toHaveValue('lp');
+  await expect(page.locator('#gtr option')).toHaveCount(9); // 2 carried over + 7 pickup types
+  await search(page);
+  await expect(page.locator('#gtrNote')).toContainText('Mijn gitaar met humbuckers:');
+  await expect(text(page, 'desc')).toHaveText('Je opgeslagen instelling voor deze artiest met deze gitaar.');
+  await expect(text(page, 'o_gain')).toHaveText('7.0');
+  expect(await page.locator('body').innerText()).not.toMatch(/Gibson|Squier|Les Paul|Stratocaster|Telecaster/);
+  await page.locator('#myGtr summary').click();
+  const rows = page.locator('#gtrList .gtrrow');
+  await expect(rows).toHaveCount(2);
+  await rows.first().locator('input').fill('Goudtop');
+  await rows.first().locator('input').press('Enter');
+  await expect(page.locator('#gtrChips .chip.on')).toHaveText('Goudtop');
+  await expect(text(page, 'o_gain')).toHaveText('7.0'); // the remembered tone follows the renamed guitar
+  await page.click('#gtrAdd');
+  await expect(rows).toHaveCount(3);
+  await expect(page.locator('#gtrChips .chip.on')).toHaveText('Mijn gitaar 3');
+  await expect(text(page, 'o_gain')).toHaveText('1.4'); // no remembered tone: clean 2.0, humbuckers -0.6
+  await rows.last().locator('select').last().selectOption('1');
+  await expect(text(page, 'o_gain')).toHaveText('0.9'); // louder than usual: another 0.5 less
+  await rows.last().locator('select').first().selectOption('sc');
+  await expect(text(page, 'o_gain')).toHaveText('2.4'); // 2.0 + 0.9 - 0.5
+  await rows.first().getByRole('button', { name: 'Verwijder Goudtop' }).click();
+  await expect(rows).toHaveCount(2);
+  const stored = await page.evaluate(() => ({ g: JSON.parse(localStorage.guitars), a: Object.keys(JSON.parse(localStorage.artists)) }));
+  expect(stored.g.map((g: { id: string }) => g.id)).toEqual(['tele', 'g3']);
+  expect(stored.a).toEqual(['dire straits|tele']);
+  expect(await page.evaluate(() => localStorage.gtr)).toBe('"g3"'); // the chosen guitar is kept
+  await expect(page.locator('#gtr option')).toHaveCount(9);
+  expect(errors).toEqual([]);
+});
+
+test('the tone type you choose for a song is the suggestion the next time', async ({ page }) => {
+  const errors = await open(page);
+  await search(page);
+  await expect(text(page, 'desc')).toHaveText('Artiest-voorstel (strak en helder). Genre: Rock, rock. Zekerheid: hoog.');
+  await page.click('#catChips .chip:has-text("Crunch")');
+  await expect(text(page, 'desc')).toContainText('Je koos zelf Crunch voor dit nummer');
+  await search(page);
+  await expect(page.locator('#catChips .chip.on')).toHaveText('Crunch');
+  await expect(text(page, 'desc')).toHaveText('Het toontype dat je eerder zelf voor dit nummer koos. Zekerheid: hoog.');
+  await expect(text(page, 'o_gain')).toHaveText('4.9'); // crunch 5.5, humbuckers -0.6
+  // the other candidate is another song: it still gets the artist's suggestion
+  await page.fill('#term', 'Sultans of Swing Dire Straits');
+  await page.click('#goBtn');
+  await page.locator('#cands button').nth(1).click();
+  await expect(text(page, 'song')).toHaveText('Sultans of Swing (Live) – Dire Straits');
+  await expect(page.locator('#catChips .chip.on')).toHaveText('Clean');
+  expect(errors).toEqual([]);
+});

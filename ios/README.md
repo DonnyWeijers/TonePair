@@ -8,7 +8,20 @@ the normal ToneMatch page in a web view and adds both:
 | `navigator.serial` (`Resources/serial-shim.js`) | ExternalAccessory session (`Sources/AccessoryLink.swift`) | Line 6 AMPLIFi FX100 over Bluetooth |
 | `navigator.requestMIDIAccess` (`Resources/midi-shim.js`) | CoreMIDI (`Sources/MIDIBridge.swift`) | Kemper Profiler Stage over USB |
 
-The app only passes bytes and MIDI messages; the protocols and their safety rules stay in the page. The page sees
+The app only passes bytes and MIDI messages; the protocols and their safety rules stay in the page.
+
+**Two apps from one source** (`project.yml`):
+
+| Scheme | For | FX100 | Diagnostics tab |
+|---|---|---|---|
+| `ToneMatch` | the App Store and TestFlight | no: the page shows the values to set by hand | no |
+| `ToneMatchSideload` | your own iPhone or iPad (Xcode, SideStore) | yes | yes ("FX100-test") |
+
+The FX100's accessory protocol `com.line6.bt` belongs to Line 6's MFi accessory, and Apple leaves it to the accessory
+maker which apps may use it ("The manufacturer of an MFi accessory decides which third-party apps may communicate with
+their accessories", <https://developer.apple.com/documentation/externalaccessory>). So the App Store app leaves out
+`AccessoryLink.swift`, `Diagnostics.swift`, `serial-shim.js` and the protocol key; the sideload app has them, with the
+Swift compilation condition `FX100`. CI builds both and checks this. The page sees
 `window.ToneMatchApp` (`src/lib/env.ts` `APP`) and shows connection tips for iPhone/iPad instead of for a computer.
 
 **Status**
@@ -16,6 +29,17 @@ The app only passes bytes and MIDI messages; the protocols and their safety rule
   Remote app's `Info.plist`); it connects to iOS as an iAP1 accessory over classic Bluetooth, and the byte stream is
   the same as over Bluetooth serial.
 - **Kemper: to test.** The Stage is a standard USB MIDI device (Profiler OS 10.2+), which iOS supports.
+
+**Icon.** `ToneMatch/Assets.xcassets/AppIcon.appiconset` holds one 1024 px icon with dark and tinted variants: the
+page's own amber waveform (`src/offline.ts`), no third-party mark. `node scripts/ios-icon.mjs` draws them again
+(Playwright's Chromium); the default icon is written without an alpha channel, which App Store Connect requires.
+
+**Store listing.** Texts, review notes and the other App Store Connect answers: `store/` (screenshots:
+`node scripts/ios-screenshots.mjs` after `npm run build`).
+
+**Privacy files.** `Resources/PrivacyInfo.xcprivacy` is the app's privacy manifest: no tracking, no collected data,
+no "required reason" API. Keep it true: a change that adds `UserDefaults`, file timestamps, disk space, boot time or
+a third-party SDK must update it. The permission prompts are in `Resources/<language>.lproj/InfoPlist.strings`.
 
 ## Build and install (free Apple ID)
 
@@ -25,7 +49,8 @@ Needs a Mac with Xcode and `brew install xcodegen`.
    `printf 'TONEMATCH_BUNDLE_ID=nl.yourname.tonematch\n' > ios/local.env`
 2. `ios/setup.sh`. It takes the page from `dist/` if you ran `npm run build` (Node 22.18+), else from the latest
    GitHub release.
-3. Open `ios/ToneMatch.xcodeproj`. In *Signing & Capabilities*: *Automatically manage signing* on, *Team* = your
+3. Open `ios/ToneMatch.xcodeproj` and pick the scheme: `ToneMatchSideload` for the FX100, `ToneMatch` for the
+   App Store app. In *Signing & Capabilities*: *Automatically manage signing* on, *Team* = your
    Personal Team. Connect the iPhone and pick it as the run destination, so Xcode can register it.
 4. Keep the team for later `setup.sh` runs: `grep -m1 DEVELOPMENT_TEAM ios/ToneMatch.xcodeproj/project.pbxproj`
    gives the ID; add `TONEMATCH_TEAM=<id>` to `ios/local.env`.
@@ -33,9 +58,27 @@ Needs a Mac with Xcode and `brew install xcodegen`.
    Management), and Run.
 
 With a free Apple ID the app runs for 7 days, then it needs a new Run from Xcode. CI (`.github/workflows/ios.yml`)
-builds an unsigned `ToneMatch-unsigned.ipa` as an artifact, which SideStore or AltStore can sign with your own Apple ID.
+builds both apps and keeps the sideload app as an unsigned `ToneMatch-sideload-unsigned.ipa` artifact, which SideStore or AltStore can sign with your own Apple ID.
 
-## FX100
+## TestFlight from CI
+
+`.github/workflows/ios-testflight.yml` builds the page from the same commit, archives the App Store app (scheme
+`ToneMatch`, no FX100) with Xcode 26, signs it
+with automatic signing and uploads it to App Store Connect. It only runs when you start it (Actions > iOS TestFlight >
+Run workflow). One-time setup:
+
+1. In App Store Connect: register the bundle identifier, create the app record, and create an API key under
+   Users and Access > Integrations > App Store Connect API. Automatic signing in CI uses a cloud-managed distribution
+   certificate, which needs a key with the Admin role.
+2. In the repository: Settings > Environments > new environment `testflight`, with yourself as required reviewer and
+   limited to the `main` branch. Add these environment secrets:
+   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the whole text of the `.p8` file), `IOS_BUNDLE_ID`, `IOS_TEAM_ID`.
+3. Run the workflow once with *upload* off: it archives and signs without sending anything.
+
+The build number is the workflow's run number, so every upload is new. The app version is `MARKETING_VERSION` in
+`project.yml`; raise it for a new App Store version. The identifiers and the key stay in the secrets: never commit them.
+
+## FX100 (sideload app only)
 
 1. Pair the FX100 in iOS Settings > Bluetooth. Close the AMPLIFi Remote app completely (the FX100 takes one controller).
 2. Tab **FX100-test** lists what iOS shows the app (name, firmware, protocols). **Luistertest** opens the connection
@@ -46,13 +89,27 @@ builds an unsigned `ToneMatch-unsigned.ipa` as an artifact, which SideStore or A
 
 1. Connect the Stage's USB-B port to the iPhone or iPad: a USB-B to USB-C cable, or for Lightning the Lightning to
    USB 3 Camera Adapter. Close other MIDI apps.
-2. Tab **ToneMatch**: choose the Kemper, *Verbind MIDI*, then *Diagnose*. The log on the **FX100-test** tab also lists
-   the MIDI ports the app sees.
+2. Tab **ToneMatch**: choose the Kemper, *Verbind MIDI*, then *Diagnose*. The app log (the **FX100-test** tab in the
+   sideload app) also lists the MIDI ports the app sees.
+
+### Kemper hardware checklist (#35, not run yet)
+
+Run on a Profiler Stage (OS 10.2 or newer) with an iPhone (USB-C) and an iPad, then record the date, devices and
+OS versions here.
+
+- [ ] Connect: *Verbind MIDI* lists the Stage; *Diagnose* reads the active rig name.
+- [ ] Scan rigs: the names match the Stage.
+- [ ] Send with read-back, protocol NRPN, then SysEx: every value confirmed.
+- [ ] Unplug the cable during a send: the send stops with an error, nothing is reported as sent.
+- [ ] Change the rig on the Stage during live edit: live edit stops (the page's rig check).
+- [ ] App to the background and back: the MIDI connection still works, or the page says it must reconnect.
+- [ ] Plug in a second MIDI device during a rig-name read: the read still completes.
+- [ ] Delete one of your own guitars: the app asks first; *Annuleer* keeps it, *OK* deletes it.
 
 ## Find an accessory's protocol name
 
 iOS only shows an accessory to apps that declare its protocol in `UISupportedExternalAccessoryProtocols`
-(`project.yml`). The name is in the maker's app's `Info.plist`. With Apple Configurator (Mac App Store): connect the
+(`project.yml`, target `ToneMatchSideload`). The name is in the maker's app's `Info.plist`. With Apple Configurator (Mac App Store): connect the
 iPhone, *Actions > Add > Apps*, pick the app, and leave the "already exists" question open. The download is then a file
 named after the App Store id (no extension) in
 `~/Library/Group Containers/K36BKF7T3D.group.com.apple.configurator/Library/Caches/Assets/TemporaryItems/MobileApps/*/`.

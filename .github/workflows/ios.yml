@@ -9,28 +9,57 @@ permissions:
   contents: read
 jobs:
   build:
-    # Unsigned build: checks that the app compiles, and gives an .ipa to sign yourself (Xcode, SideStore).
+    # Unsigned builds: checks that both apps compile, and gives the sideload app as an .ipa to sign yourself (SideStore).
     runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: MIDI parser tests
-        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/ToneMatch/Sources/MIDIBridge.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
+        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/ToneMatch/Sources/MIDIParsing.swift ios/ToneMatch/Sources/AppText.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
       - run: brew install xcodegen
       - run: ios/setup.sh
       - name: Bundle id from setup.sh reached the project
         run: grep -q 'PRODUCT_BUNDLE_IDENTIFIER = io.github.tonematch.app;' ios/ToneMatch.xcodeproj/project.pbxproj
-      - run: >
-          xcodebuild -project ios/ToneMatch.xcodeproj -scheme ToneMatch -configuration Release
-          -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build
-          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-      - name: Package unsigned .ipa
+      # Two apps (project.yml): ToneMatch for the App Store, ToneMatchSideload with the FX100 link.
+      - name: Build the App Store app and the sideload app
+        run: |
+          for scheme in ToneMatch ToneMatchSideload; do
+            xcodebuild -project ios/ToneMatch.xcodeproj -scheme "$scheme" -configuration Release \
+              -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "ios/build/$scheme" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          done
+      - name: Privacy manifest, localized prompts, export key and icon are in both apps
+        run: |
+          for scheme in ToneMatch ToneMatchSideload; do
+            app="ios/build/$scheme/Build/Products/Release-iphoneos/ToneMatch.app"
+            plutil -lint "$app/PrivacyInfo.xcprivacy"
+            test -f "$app/en.lproj/InfoPlist.strings" && test -f "$app/nl.lproj/InfoPlist.strings"
+            test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$app/Info.plist")" = false
+            # The compiled icon: Assets.car exists and Info.plist names the icon set.
+            test -f "$app/Assets.car"
+            test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$app/Info.plist")" = AppIcon
+          done
+      - name: The App Store app has no FX100 link, the sideload app has it
+        run: |
+          store=ios/build/ToneMatch/Build/Products/Release-iphoneos/ToneMatch.app
+          side=ios/build/ToneMatchSideload/Build/Products/Release-iphoneos/ToneMatch.app
+          if plutil -extract UISupportedExternalAccessoryProtocols json -o - "$store/Info.plist" >/dev/null 2>&1; then
+            echo "::error::The App Store app declares an accessory protocol"; exit 1
+          fi
+          if otool -L "$store/ToneMatch" | grep -q ExternalAccessory; then
+            echo "::error::The App Store app links ExternalAccessory"; exit 1
+          fi
+          test ! -e "$store/serial-shim.js"
+          test "$(plutil -extract UISupportedExternalAccessoryProtocols.0 raw "$side/Info.plist")" = com.line6.bt
+          otool -L "$side/ToneMatch" | grep -q ExternalAccessory
+          test -f "$side/serial-shim.js"
+      - name: Package the sideload app as an unsigned .ipa
         run: |
           mkdir -p ios/out/Payload
-          cp -R ios/build/Build/Products/Release-iphoneos/ToneMatch.app ios/out/Payload/
-          cd ios/out && zip -qr ToneMatch-unsigned.ipa Payload
+          cp -R ios/build/ToneMatchSideload/Build/Products/Release-iphoneos/ToneMatch.app ios/out/Payload/
+          cd ios/out && zip -qr ToneMatch-sideload-unsigned.ipa Payload
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ToneMatch-ios-unsigned
-          path: ios/out/ToneMatch-unsigned.ipa
+          name: ToneMatch-ios-sideload-unsigned
+          path: ios/out/ToneMatch-sideload-unsigned.ipa

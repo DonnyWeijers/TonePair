@@ -1,13 +1,18 @@
-// The ToneMatch page (bundled ToneMatch.html) in a web view, with navigator.serial bridged to the FX100
-// (ExternalAccessory) and navigator.requestMIDIAccess bridged to the Kemper (CoreMIDI).
+// The ToneMatch page (bundled ToneMatch.html) in a web view, with navigator.requestMIDIAccess bridged to the Kemper
+// (CoreMIDI) and, in the sideload build (FX100), navigator.serial bridged to the FX100 (ExternalAccessory).
 
 import SwiftUI
 import WebKit
 
 struct PageView: UIViewRepresentable {
-  let link: AccessoryLink
+  let log: AppLog
+  #if FX100
+    let link: AccessoryLink
 
-  func makeCoordinator() -> PageBridge { PageBridge(link: link) }
+    func makeCoordinator() -> PageBridge { PageBridge(log: log, link: link) }
+  #else
+    func makeCoordinator() -> PageBridge { PageBridge(log: log) }
+  #endif
 
   func makeUIView(context: Context) -> WKWebView {
     let cfg = WKWebViewConfiguration()
@@ -15,57 +20,113 @@ struct PageView: UIViewRepresentable {
     let uc = cfg.userContentController
     // Tells the page it runs in the app (src/lib/env.ts APP), before any page script.
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    // Names the app in the User-Agent of the page's requests: MusicBrainz asks for application, version and a
+    // contact URL. "Mobile/15E148" is the default value, kept so the header still reads as an iPhone or iPad.
+    cfg.applicationNameForUserAgent =
+      "Mobile/15E148 ToneMatch/\(version) ( https://github.com/DonnyWeijers/tonematch )"
     uc.addUserScript(
       WKUserScript(
         source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)' });",
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
-    for name in ["serial-shim", "midi-shim"] {
+    var shims = ["midi-shim"]
+    #if FX100
+      shims.append("serial-shim")
+      uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmSerial")
+    #endif
+    for name in shims {
       if let url = Bundle.main.url(forResource: name, withExtension: "js"),
         let js = try? String(contentsOf: url, encoding: .utf8)
       {
         uc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
       }
     }
-    uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmSerial")
     uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmMidi")
+    uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmApp")
 
     let wv = WKWebView(frame: .zero, configuration: cfg)
     wv.uiDelegate = context.coordinator
-    if #available(iOS 16.4, *) { wv.isInspectable = true }  // Safari > Develop on a Mac
+    wv.navigationDelegate = context.coordinator
+    #if DEBUG
+      if #available(iOS 16.4, *) { wv.isInspectable = true }  // Safari > Develop on a Mac; never in a release build
+    #endif
     context.coordinator.webView = wv
-
-    if let page = Bundle.main.url(forResource: "ToneMatch", withExtension: "html") {
-      wv.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
-    } else {
-      wv.loadHTMLString(
-        "<p style='font:17px -apple-system;padding:2em'>ToneMatch.html ontbreekt in deze build. Draai ios/setup.sh en bouw opnieuw.</p>",
-        baseURL: nil)
-    }
+    context.coordinator.followTextSize(wv)
+    context.coordinator.load(wv)
     return wv
   }
 
   func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
-final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate {
-  let link: AccessoryLink
+final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate, WKNavigationDelegate {
+  let log: AppLog
   let midi: MIDIBridge
   weak var webView: WKWebView?
+  #if FX100
+    let link: AccessoryLink
 
-  init(link: AccessoryLink) {
-    self.link = link
-    self.midi = MIDIBridge(log: { [weak link] in link?.log($0) })
-    super.init()
-    link.onData = { [weak self] d in
-      self?.run("window.__tmSerialRx && window.__tmSerialRx('\(d.base64EncodedString())')")
+    init(log: AppLog, link: AccessoryLink) {
+      self.log = log
+      self.link = link
+      self.midi = MIDIBridge(log: { [weak log] in log?.add($0) })
+      super.init()
+      link.onData = { [weak self] d in
+        self?.run("window.__tmSerialRx && window.__tmSerialRx('\(d.base64EncodedString())')")
+      }
+      link.onClosed = { [weak self] in self?.run("window.__tmSerialClosed && window.__tmSerialClosed()") }
+      connectMidi()
     }
-    link.onClosed = { [weak self] in self?.run("window.__tmSerialClosed && window.__tmSerialClosed()") }
+  #else
+    init(log: AppLog) {
+      self.log = log
+      self.midi = MIDIBridge(log: { [weak log] in log?.add($0) })
+      super.init()
+      connectMidi()
+    }
+  #endif
+
+  private func connectMidi() {
     midi.onMessage = { [weak self] id, d in
       self?.run("window.__tmMidiIn && window.__tmMidiIn(\(Self.js(id)), '\(d.base64EncodedString())')")
     }
     midi.onChange = { [weak self] in
       guard let self else { return }
       self.run("window.__tmMidiPorts && window.__tmMidiPorts(\(Self.js(self.midiPorts())))")
+    }
+  }
+
+  private var textSizeObserver: NSObjectProtocol?
+
+  deinit {
+    if let o = textSizeObserver { NotificationCenter.default.removeObserver(o) }
+  }
+
+  /// The page has fixed pixel sizes, so the app zooms the whole page with the system text size (Settings > Display &
+  /// Brightness > Text Size, and Accessibility > Larger Text), the way page zoom in Safari does. Body text is 17 pt at
+  /// the default size; the zoom follows how iOS scales it, kept between 0.85 and 1.75 so the layout still fits.
+  func followTextSize(_ wv: WKWebView) {
+    applyTextSize(wv)
+    textSizeObserver = NotificationCenter.default.addObserver(
+      forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main
+    ) { [weak self, weak wv] _ in
+      guard let self, let wv else { return }
+      self.applyTextSize(wv)
+    }
+  }
+
+  private func applyTextSize(_ wv: WKWebView) {
+    let traits = UITraitCollection(preferredContentSizeCategory: UIApplication.shared.preferredContentSizeCategory)
+    let ratio = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits) / 17
+    wv.pageZoom = min(max(ratio, 0.85), 1.75)
+  }
+
+  func load(_ wv: WKWebView) {
+    if let page = Bundle.main.url(forResource: "ToneMatch", withExtension: "html") {
+      wv.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+    } else {
+      wv.loadHTMLString(
+        "<p style='font:17px -apple-system;padding:2em'>ToneMatch.html ontbreekt in deze build. Draai ios/setup.sh en bouw opnieuw.</p>",
+        baseURL: nil)
     }
   }
 
@@ -96,36 +157,79 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate 
       midiMessage(op, body, replyHandler)
       return
     }
+    if message.name == "tmApp" {
+      appMessage(op, body, replyHandler)
+      return
+    }
+    #if FX100
+      serialMessage(op, body, replyHandler)
+    #else
+      replyHandler(nil, "TypeError: onbekend bericht")
+    #endif
+  }
+
+  #if FX100
+    private func serialMessage(_ op: String, _ body: [String: Any], _ replyHandler: @escaping (Any?, String?) -> Void) {
+      switch op {
+      case "request":
+        // No chooser: the app talks to one kind of accessory. Check it is there now, open it on "open".
+        if link.target() != nil {
+          replyHandler(true, nil)
+        } else {
+          link.refresh()
+          replyHandler(nil, LinkError.notFound.localizedDescription)
+        }
+      case "open":
+        do {
+          try link.open()
+          replyHandler(true, nil)
+        } catch {
+          replyHandler(nil, error.localizedDescription)
+        }
+      case "write":
+        if let s = body["data"] as? String, let d = Data(base64Encoded: s) { link.write(d) }
+        replyHandler(true, nil)
+      case "close":
+        link.close()
+        replyHandler(true, nil)
+      default:
+        replyHandler(nil, "TypeError: onbekende opdracht \(op)")
+      }
+    }
+  #endif
+
+  /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
+  /// not the iPhone's name or identifiers, and no MIDI port names (logPortName).
+  private func appMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
     switch op {
-    case "request":
-      // No chooser: the app talks to one kind of accessory. Check it is there now, open it on "open".
-      if link.target() != nil {
-        replyHandler(true, nil)
-      } else {
-        link.refresh()
-        replyHandler(nil, LinkError.notFound.localizedDescription)
+    case "itunes":
+      // iTunes Search for the page, as text it reads as JSON: on the web it is JSONP, a script from Apple's server
+      // that would run next to the MIDI bridge. Only this one endpoint, the URL is built here.
+      guard let term = body["term"] as? String, let u = itunesSearchURL(term: term) else {
+        reply(nil, "TypeError: ongeldige zoekterm")
+        return
       }
-    case "open":
-      do {
-        try link.open()
-        replyHandler(true, nil)
-      } catch {
-        replyHandler(nil, error.localizedDescription)
-      }
-    case "write":
-      if let s = body["data"] as? String, let d = Data(base64Encoded: s) { link.write(d) }
-      replyHandler(true, nil)
-    case "close":
-      link.close()
-      replyHandler(true, nil)
+      URLSession.shared.dataTask(with: URLRequest(url: u, timeoutInterval: 10)) { data, response, error in
+        let ok = (response as? HTTPURLResponse)?.statusCode == 200
+        let text = data.flatMap { $0.count <= 1_000_000 ? String(data: $0, encoding: .utf8) : nil }
+        DispatchQueue.main.async {
+          if let text, ok, error == nil { reply(text, nil) } else { reply(nil, "Error: niet bereikbaar") }
+        }
+      }.resume()
+    case "copyLog":
+      let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+      let d = UIDevice.current
+      UIPasteboard.general.string = "ToneMatch \(version), \(d.model), \(d.systemName) \(d.systemVersion)\n" + log.text
+      reply(log.lines.count, nil)
     default:
-      replyHandler(nil, "TypeError: onbekende opdracht \(op)")
+      reply(nil, "TypeError: onbekende opdracht \(op)")
     }
   }
 
   private func midiMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
     switch op {
     case "start":
+      midi.resumeAll()
       do {
         try midi.start()
         reply(midiPorts(), nil)
@@ -143,9 +247,83 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate 
       } catch {
         reply(nil, error.localizedDescription)
       }
+    case "resume":
+      if let id = body["id"] as? String { midi.resume(id) }
+      reply(true, nil)
     default:
       reply(nil, "TypeError: onbekende MIDI-opdracht \(op)")
     }
+  }
+
+  // Navigation: the web view only ever shows the bundled page. Links to the web (the store link next to a cover, the
+  // version in the footer) open in Safari; anything else that would navigate away is refused.
+
+  private var lastOutside: (url: URL, at: Date)?
+
+  private func isBundled(_ url: URL) -> Bool {
+    guard url.isFileURL, let root = Bundle.main.resourceURL?.standardizedFileURL.path else { return false }
+    let path = url.standardizedFileURL.path
+    return path == root || path.hasPrefix(root + "/")
+  }
+
+  /// http(s) and mailto only, once per tap (a target=_blank link can reach both delegate methods below).
+  private func openOutside(_ url: URL) {
+    guard let scheme = url.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme) else { return }
+    if let last = lastOutside, last.url == url, Date().timeIntervalSince(last.at) < 1 { return }
+    lastOutside = (url, Date())
+    UIApplication.shared.open(url)
+  }
+
+  func webView(
+    _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+  ) {
+    guard let url = navigationAction.request.url else {
+      decisionHandler(.cancel)
+      return
+    }
+    if isBundled(url) || url.scheme == "about" {
+      decisionHandler(.allow)
+      return
+    }
+    if navigationAction.targetFrame?.isMainFrame ?? true { openOutside(url) }
+    decisionHandler(.cancel)
+  }
+
+  /// target=_blank: no second web view, the link opens in Safari.
+  func webView(
+    _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+    for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    if let url = navigationAction.request.url { openOutside(url) }
+    return nil
+  }
+
+  /// The page's confirm() (deleting one of your guitars). Without this, WKWebView answers every confirm() with Cancel.
+  func webView(
+    _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void
+  ) {
+    var host = webView.window?.rootViewController
+    while let next = host?.presentedViewController { host = next }
+    guard let host else {
+      completionHandler(false)
+      return
+    }
+    let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: "Annuleer", style: .cancel) { _ in completionHandler(false) })
+    alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+    host.present(alert, animated: true)
+  }
+
+  /// iOS can stop the web content process (memory pressure, long in the background): the view would stay blank.
+  /// Load the page again; settings and saved tones are in its localStorage, so they come back with it.
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    log.add("De pagina is door iOS gestopt en opnieuw geladen.")
+    #if FX100
+      link.close()
+    #endif
+    load(webView)
   }
 
   // Microphone for the tone analysis: let iOS ask the user.

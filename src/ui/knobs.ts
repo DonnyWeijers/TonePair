@@ -1,5 +1,5 @@
-// The knob modules: rotary knobs per group (drag up/down, scroll, arrow keys; double-click = back to the suggestion;
-// Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
+// The knob modules: rotary knobs per group (turn them or drag up/down, scroll or arrow keys on the focused knob; double-click = back to the
+// suggestion; Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
 
 import { $, $in } from '../lib/dom.ts';
 import { dev } from '../devices/index.ts';
@@ -7,6 +7,7 @@ import { setSlot, slotOf } from '../devices/kemper.ts';
 import { on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
 import type { SlotName } from '../tone/params.ts';
+import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
 const dflt: Record<string, number> = {};
@@ -18,16 +19,18 @@ export function buildKnobs(): void {
   $('groups').innerHTML = Object.entries(groups)
     .map(([g, d]) => {
       const slotSel = d.slot
-        ? `<label class="slotl">slot<select data-s="${g}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
+        ? `<label class="slotl">slot<select data-s="${g}" aria-label="${d.t}: slot">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
         : '';
-      const sw = d.fx ? `<label class="pwr" title="Blok aan/uit"><input type="checkbox" data-g="${g}"${on[g] ? ' checked' : ''}></label>` : '';
+      const sw = d.fx ? `<label class="pwr" title="Blok aan/uit"><input type="checkbox" data-g="${g}" aria-label="${d.t} aan/uit"${on[g] ? ' checked' : ''}></label>` : '';
       const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
       return (
         `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
         Object.entries(d.p)
           .map(
             ([k, p]) =>
-              `<div class="knob"><div class="dial" data-k="${k}" tabindex="0" role="slider" aria-label="${p[1]}" aria-valuemin="0" aria-valuemax="10"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" tabindex="-1" id="k_${k}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" aria-label="${p[1]} instellen" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl">${p[1]}</span></div>`,
+              // The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native
+              // slider with a swipe up or down); the drawn dial is for the pointer and is hidden from them.
+              `<div class="knob"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`,
           )
           .join('') +
         '</div></div>'
@@ -51,6 +54,11 @@ export function buildKnobs(): void {
         input.setCustomValidity('');
         input.oninput = () => input.setCustomValidity('');
         $('cancelValue').onclick = () => dialog.close();
+        // the same as a double tap on the dial, for who cannot do that
+        $('resetValue').onclick = () => {
+          dialog.close();
+          setKnob(k, dflt[k]);
+        };
         $('editForm').onsubmit = (event) => {
           event.preventDefault();
           const raw = input.value.trim().replace(',', '.');
@@ -106,7 +114,10 @@ function paintKnob(k: string): void {
   const v = vals[k];
   d.querySelector('.arc')?.setAttribute('d', arcD(v));
   d.querySelector('.ptr')?.setAttribute('transform', `rotate(${-135 + 27 * v} 32 32)`);
-  d.setAttribute('aria-valuenow', v.toFixed(1));
+  document.getElementById('k_' + k)?.setAttribute('aria-valuetext', v.toFixed(1) + ' van 10');
+  // the spoken name of the value button contains the value it shows
+  const o = document.getElementById('o_' + k);
+  o?.setAttribute('aria-label', `${o.dataset.n} ${v.toFixed(1)}, invoeren of terugzetten`);
   d.classList.toggle('chg', Math.abs(v - (dflt[k] ?? v)) > 0.05);
 }
 
@@ -118,12 +129,22 @@ function setKnob(k: string, v: number): void {
 
 function wireDial(d: HTMLElement): void {
   const k = d.dataset.k as string;
+  const input = $in('k_' + k);
   let y0 = 0;
   let v0 = 0;
   let drag = false;
   let tap = -Infinity;
   let moved = false;
   let x0 = 0;
+  // A drag along the rim turns the knob with the pointer (clockwise is more, wherever you hold it); a drag through
+  // the centre or straight towards or away from it is the up/down slide. See dial.ts.
+  let mode: DragMode = 'slide';
+  let cx = 0;
+  let cy = 0;
+  let radius = 0;
+  let px = 0;
+  let py = 0;
+  let angle = 0;
   d.onpointerdown = (e) => {
     e.preventDefault();
     if (!e.isPrimary) return;
@@ -137,13 +158,35 @@ function wireDial(d: HTMLElement): void {
     }
     y0 = e.clientY;
     v0 = vals[k];
-    d.focus();
+    const box = d.getBoundingClientRect();
+    cx = box.left + box.width / 2;
+    cy = box.top + box.height / 2;
+    radius = box.width / 2;
+    input.focus({ preventScroll: true });
   };
   d.onpointermove = (e) => {
     if (!drag || !e.isPrimary) return;
-    if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
-    moved = true;
-    setKnob(k, v0 + (y0 - e.clientY) * (e.shiftKey ? 0.01 : 0.05));
+    if (!moved) {
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
+      moved = true;
+      mode = dragMode(x0 - cx, y0 - cy, e.clientX - x0, e.clientY - y0, radius);
+      px = x0 - cx;
+      py = y0 - cy;
+      angle = 0;
+    }
+    if (mode === 'slide') {
+      setKnob(k, v0 + (y0 - e.clientY) * (e.shiftKey ? 0.01 : 0.05));
+      return;
+    }
+    const nx = e.clientX - cx;
+    const ny = e.clientY - cy;
+    if (Math.hypot(nx, ny) < radius * 0.2) return; // too close to the centre to tell a direction
+    const perUnit = SWEEP / 10;
+    // Kept within the knob's range, so turning back from an end stop responds at once.
+    angle = Math.min((10 - v0) * perUnit, Math.max(-v0 * perUnit, angle + turned(px, py, nx, ny) * (e.shiftKey ? 0.2 : 1)));
+    px = nx;
+    py = ny;
+    setKnob(k, v0 + angle / perUnit);
   };
   d.onpointerup = d.onpointercancel = (e) => {
     if (!e.isPrimary) return;
@@ -154,17 +197,27 @@ function wireDial(d: HTMLElement): void {
       setKnob(k, dflt[k]);
     } else tap = valid ? e.timeStamp : -Infinity;
   };
+  // The wheel only turns the knob that has focus (after a click or Tab): scrolling the page with the pointer over the
+  // knobs changes nothing. The amount follows the wheel: 100 px, one notch of a mouse wheel, is 0.5 (0.1 with Shift).
+  let wheel = 0;
+  input.onblur = () => { wheel = 0 };
   d.onwheel = (e) => {
+    if (document.activeElement !== input) return;
     e.preventDefault();
-    setKnob(k, vals[k] + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.1 : 0.5));
+    const delta = e.deltaY || e.deltaX; // Shift turns a vertical wheel into a horizontal one in some browsers
+    const px = e.deltaMode === 1 ? delta * 33 : e.deltaMode === 2 ? delta * 400 : delta;
+    wheel -= px * (e.shiftKey ? 0.001 : 0.005);
+    const step = Math.trunc(wheel * 10) / 10;
+    if (!step) return;
+    wheel -= step;
+    setKnob(k, vals[k] + step);
   };
-  d.onkeydown = (e) => {
+  input.onkeydown = (e) => {
     const s = e.shiftKey ? 0.5 : 0.1;
     const m = ({ ArrowUp: s, ArrowRight: s, ArrowDown: -s, ArrowLeft: -s, PageUp: 1, PageDown: -1 } as Record<string, number>)[e.key];
-    if (m != null) {
-      e.preventDefault();
-      setKnob(k, vals[k] + m);
-    } else if (e.key === 'Home') setKnob(k, 0);
-    else if (e.key === 'End') setKnob(k, 10);
+    const to = m != null ? vals[k] + m : e.key === 'Home' ? 0 : e.key === 'End' ? 10 : null;
+    if (to == null) return;
+    e.preventDefault(); // the slider's own step would come on top
+    setKnob(k, to);
   };
 }

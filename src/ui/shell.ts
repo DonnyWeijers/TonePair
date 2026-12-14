@@ -1,15 +1,22 @@
 // Device choice, the top bar lamps and the version in the footer.
 
 import { $, $btn, $in, $sel } from '../lib/dom.ts';
-import { chooseDevice, dev, DEVICES, readyText } from '../devices/index.ts';
+import { APP } from '../lib/env.ts';
+import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/index.ts';
 import { app } from '../state.ts';
 import { buildKnobs } from './knobs.ts';
 
-function applyDevice(): void {
+/** Status texts as the page has them before a device says why it cannot send: put back when it can again. */
+const idle: Record<string, string> = {};
+const shown: Record<string, string> = {};
+
+/** Applies the chosen device. Also called when what the browser can do changed (the demo device). */
+export function applyDevice(): void {
   const d = dev();
   const b = document.body;
   b.classList.toggle('dev-fx100', d.id === 'fx100');
   b.classList.toggle('dev-kemper', d.id !== 'fx100');
+  b.classList.toggle('dev-manual', d.id === 'manual');
   $sel('devSel').value = d.id;
   $('brandSub').textContent = 'voor ' + d.name;
   $('pillMidiT').textContent = d.pill;
@@ -19,10 +26,15 @@ function applyDevice(): void {
   $btn('sendBtn').disabled = !ok;
   $in('live').disabled = !ok;
   for (const x of Object.values(DEVICES)) x.buttons(ok);
-  if (!ok) $(d.statusId).textContent = d.noSendText();
+  const status = $(d.statusId);
+  idle[d.statusId] ??= status.textContent || '';
+  if (!ok) {
+    status.className = 'status';
+    status.textContent = shown[d.statusId] = d.noSendText();
+  } else if (status.textContent === shown[d.statusId]) status.textContent = idle[d.statusId];
   if (app.cur && !$('result').hidden) {
     buildKnobs();
-    $('fx').textContent = d.noteText();
+    $('fx').textContent = noteText();
     $('aiStatus').textContent = readyText();
   }
   syncTop();
@@ -58,6 +70,21 @@ export function initShell(): void {
   a.textContent = 'ToneMatch ' + (v ? 'v' + v : '(versie onbekend)');
   a.href = 'https://github.com/DonnyWeijers/tonematch/' + (v ? 'releases/tag/v' + v : 'releases');
   a.title = 'Release-notities op GitHub';
+
+  // In the app: no home-screen tips or offline download (web-only); the native log (devices, MIDI ports) to the pasteboard, for a bug report.
+  document.documentElement.classList.toggle('in-app', APP);
+  const native = window.webkit?.messageHandlers?.tmApp;
+  if (APP && native) {
+    $('appLogRow').hidden = false;
+    $('appLogBtn').onclick = async () => {
+      try {
+        const n = await native.postMessage({ op: 'copyLog' });
+        $('appLogStatus').textContent = `Gekopieerd (${n} regels). Plak het in je foutmelding.`;
+      } catch (e) {
+        $('appLogStatus').textContent = 'Kopiëren lukte niet: ' + (e as Error).message;
+      }
+    };
+  }
 
   new MutationObserver(syncTop).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   document.addEventListener('tonematch:top', syncTop);

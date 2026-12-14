@@ -7,6 +7,8 @@ export interface Song {
   song: string;
   artist: string;
   genre: string;
+  /** Year of the recording's release, when the search knew it. */
+  year?: number;
 }
 
 /** Current knob values, ToneMatch scale 0-10, keyed by parameter (gain, bass, dly_mix, ...). */

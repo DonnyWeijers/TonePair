@@ -38,11 +38,31 @@
   class Output extends Port {
     constructor(info) {
       super('output', info);
+      this.failed = null;
+      this.gen = 0; // counts the refusals the page has seen: answers to messages from before one are old news
     }
+    // Web MIDI's send() returns nothing, but CoreMIDI can still refuse the message (port gone, message too large).
+    // A refusal is kept and thrown by the next send(), so the page stops there with the reason instead of
+    // reporting the following values as sent. The native side sends nothing more to this output after a refusal
+    // until the page has seen it ('resume' here), so the rest of a change of several messages (an NRPN is four)
+    // cannot land without its first part. A message held back for a refusal this page never saw (a port that came
+    // back) counts as one too, so the output is always resumed.
     send(data) {
       if (this.state !== 'connected') throw new DOMException('MIDI-uitgang is niet verbonden', 'InvalidStateError');
+      if (this.failed) {
+        const reason = this.failed;
+        this.failed = null;
+        this.gen++;
+        handler.postMessage({ op: 'resume', id: this.id }).catch(() => {});
+        throw new DOMException('Een eerder MIDI-bericht kwam niet aan: ' + reason, 'InvalidStateError');
+      }
       this.connection = 'open';
-      handler.postMessage({ op: 'send', id: this.id, data: Array.from(data) }).catch((e) => console.warn('MIDI send:', e));
+      const gen = this.gen;
+      handler.postMessage({ op: 'send', id: this.id, data: Array.from(data) }).catch((e) => {
+        console.warn('MIDI send:', e);
+        if (gen !== this.gen || this.failed) return; // the page already saw a refusal for these messages
+        this.failed = String((e && e.message) || e).replace(/^[A-Za-z]+Error: ?/, '');
+      });
     }
     clear() {}
   }

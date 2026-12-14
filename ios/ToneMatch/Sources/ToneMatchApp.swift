@@ -1,76 +1,40 @@
-// ToneMatch for iPhone and iPad: the ToneMatch page, plus a test tab that shows what iOS reports about the FX100.
+// ToneMatch for iPhone and iPad: the ToneMatch page in a web view.
+// Two builds from one source (project.yml): the App Store build is the page alone (Kemper over CoreMIDI); the
+// sideload build (compilation condition FX100) adds the FX100 link over ExternalAccessory and a diagnostics tab.
 
-import ExternalAccessory
 import SwiftUI
 
 @main
 struct ToneMatchApp: App {
-  @StateObject private var link = AccessoryLink()
+  @StateObject private var log: AppLog
+  #if FX100
+    @StateObject private var link: AccessoryLink
+  #endif
+
+  init() {
+    let log = AppLog()
+    _log = StateObject(wrappedValue: log)
+    #if FX100
+      _link = StateObject(wrappedValue: AccessoryLink(log: log))
+    #endif
+  }
 
   var body: some Scene {
     WindowGroup {
-      TabView {
-        PageView(link: link)
+      #if FX100
+        TabView {
+          PageView(log: log, link: link)
+            .ignoresSafeArea(edges: .bottom)
+            .tabItem { Label("ToneMatch", systemImage: "guitars") }
+          DiagnosticsView()
+            .tabItem { Label("FX100-test", systemImage: "stethoscope") }
+        }
+        .environmentObject(link)
+        .environmentObject(log)
+      #else
+        PageView(log: log)
           .ignoresSafeArea(edges: .bottom)
-          .tabItem { Label("ToneMatch", systemImage: "guitars") }
-        DiagnosticsView()
-          .tabItem { Label("FX100-test", systemImage: "stethoscope") }
-      }
-      .environmentObject(link)
-    }
-  }
-}
-
-struct DiagnosticsView: View {
-  @EnvironmentObject var link: AccessoryLink
-
-  var body: some View {
-    NavigationStack {
-      List {
-        Section("Accessoires die iOS deze app laat zien") {
-          if link.accessories.isEmpty {
-            Text(
-              "Geen. iOS toont alleen accessoires die een van de opgegeven protocollen spreken. Staat de FX100 aan en gekoppeld in Instellingen > Bluetooth? Dan klopt het protocol nog niet (zie de README)."
-            )
-            .font(.footnote)
-          }
-          ForEach(link.accessories, id: \.connectionID) { a in
-            VStack(alignment: .leading, spacing: 4) {
-              Text(a.name).bold()
-              Text(link.describe(a)).font(.footnote).textSelection(.enabled)
-            }
-          }
-        }
-        Section {
-          Button("Zoek Bluetooth-accessoire…") {
-            EAAccessoryManager.shared().showBluetoothAccessoryPicker(withNameFilter: nil) { err in
-              if let err = err as NSError? {
-                // EABluetoothAccessoryPickerError: 0 already connected, 1 not found, 2 cancelled, 3 failed
-                let why = [0: "al verbonden", 1: "niets gevonden", 2: "gesloten zonder keuze", 3: "mislukt"][err.code]
-                link.log("Kiezer: " + (why ?? err.localizedDescription))
-              }
-              link.refresh()
-            }
-          }
-          Button("Luistertest (3 s, stuurt niets)") { link.listenTest() }
-            .disabled(link.isOpen)
-        }
-        Section("Opgegeven protocollen") {
-          ForEach(link.declared, id: \.self) { Text($0).font(.footnote.monospaced()) }
-        }
-        Section("Log") {
-          ForEach(Array(link.lines.enumerated()), id: \.offset) { item in
-            Text(item.element).font(.caption.monospaced()).textSelection(.enabled)
-          }
-        }
-      }
-      .navigationTitle("FX100-test")
-      .toolbar {
-        ToolbarItemGroup(placement: .navigationBarTrailing) {
-          Button("Vernieuw") { link.refresh() }
-          Button("Kopieer log") { UIPasteboard.general.string = link.lines.joined(separator: "\n") }
-        }
-      }
+      #endif
     }
   }
 }

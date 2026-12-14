@@ -7,11 +7,13 @@ import Foundation
 enum MIDIBridgeError: LocalizedError {
   case os(String, OSStatus)
   case noPort(String)
+  case held(String)
 
   var errorDescription: String? {
     switch self {
     case .os(let what, let st): return "InvalidStateError: \(what) mislukt (CoreMIDI \(st))."
     case .noPort(let id): return "InvalidAccessError: MIDI-uitgang \(id) bestaat niet (meer)."
+    case .held(let id): return "HeldError: niet verstuurd naar \(id): een eerder bericht werd geweigerd."
     }
   }
 }
@@ -35,11 +37,8 @@ final class MIDIBridge {
   private var outPort = MIDIPortRef()
   private var started = false
   private let lock = NSLock()
-  /// Connection tag (refCon) -> input id, and the parser per tag. Read on CoreMIDI's thread.
-  private var tags: [Int: String] = [:]
-  private var parsers: [Int: MIDIParser] = [:]
-  private var connected: [MIDIEndpointRef] = []
-  private var nextTag = 1
+  /// The sources listened to, by tag (refCon). Read on CoreMIDI's thread, so behind the lock.
+  private let sources = SourceTable<MIDIEndpointRef>()
 
   init(log: @escaping (String) -> Void) { self.log = log }
 
@@ -61,8 +60,8 @@ final class MIDIBridge {
     started = true
     connectSources()
     let p = ports()
-    log("MIDI: uitgangen " + (p.outputs.map(\.name).joined(separator: ", ").nonEmpty ?? "geen")
-      + ", ingangen " + (p.inputs.map(\.name).joined(separator: ", ").nonEmpty ?? "geen"))
+    log("MIDI: uitgangen " + (p.outputs.map { logPortName($0.name) }.joined(separator: ", ").nonEmpty ?? "geen")
+      + ", ingangen " + (p.inputs.map { logPortName($0.name) }.joined(separator: ", ").nonEmpty ?? "geen"))
   }
 
   func ports() -> (inputs: [MIDIPortInfo], outputs: [MIDIPortInfo]) {
@@ -71,7 +70,27 @@ final class MIDIBridge {
     return (ins, outs)
   }
 
+  /// Outputs where CoreMIDI refused a message. Later messages to them are not sent until the page has seen the
+  /// refusal (`resume`): the rest of a change of several messages (an NRPN is four) must not land without its start.
+  /// Only used on the main thread, where the page's messages arrive in order.
+  private var refused = Set<String>()
+
+  func resume(_ id: String) { refused.remove(id) }
+
+  /// A new page (or a reload) starts without a refusal it has not seen.
+  func resumeAll() { refused.removeAll() }
+
   func send(to id: String, _ bytes: [UInt8]) throws {
+    guard !refused.contains(id) else { throw MIDIBridgeError.held(id) }
+    do {
+      try sendNow(to: id, bytes)
+    } catch {
+      refused.insert(id)
+      throw error
+    }
+  }
+
+  private func sendNow(to id: String, _ bytes: [UInt8]) throws {
     guard !bytes.isEmpty else { return }
     guard let dst = (0..<MIDIGetNumberOfDestinations()).map({ MIDIGetDestination($0) })
       .first(where: { info($0, prefix: "out").id == id })
@@ -84,37 +103,35 @@ final class MIDIBridge {
     bytes.withUnsafeBufferPointer { buf in
       _ = MIDIPacketListAdd(list, size, first, 0, bytes.count, buf.baseAddress!)
     }
+    // MIDIPacketListAdd returns NULL when the message does not fit; the list then has no packet to send.
+    guard list.pointee.numPackets == 1 else { throw MIDIBridgeError.os("MIDI-bericht samenstellen", -1) }
     let st = MIDISend(outPort, dst, list)
     if st != noErr { throw MIDIBridgeError.os("MIDI versturen", st) }
   }
 
-  /// Listen to every source, like the page does (it picks the input that answers).
+  /// Listen to every source, like the page does (it picks the input that answers). Called again on every CoreMIDI
+  /// change: only sources that came or went are touched, so a reply in progress on another source stays whole.
   private func connectSources() {
     guard started else { return }
+    let present = (0..<MIDIGetNumberOfSources()).map { MIDIGetSource($0) }.filter { $0 != 0 }
+      .map { (source: $0, id: info($0, prefix: "in").id) }
     lock.lock()
-    for src in connected { MIDIPortDisconnectSource(inPort, src) }
-    connected = []
-    tags = [:]
-    parsers = [:]
-    for i in 0..<MIDIGetNumberOfSources() {
-      let src = MIDIGetSource(i)
-      let tag = nextTag
-      nextTag += 1
-      tags[tag] = info(src, prefix: "in").id
-      parsers[tag] = MIDIParser()
-      if MIDIPortConnectSource(inPort, src, UnsafeMutableRawPointer(bitPattern: tag)) == noErr {
-        connected.append(src)
-      }
-    }
+    let change = sources.update(present)
     lock.unlock()
+    for src in change.disconnect { MIDIPortDisconnectSource(inPort, src) }
+    for (src, tag) in change.connect where MIDIPortConnectSource(inPort, src, UnsafeMutableRawPointer(bitPattern: tag)) != noErr {
+      lock.lock()
+      sources.forget(src)
+      lock.unlock()
+      log("MIDI: kan niet luisteren naar ingang \(logPortName(info(src, prefix: "in").name))")
+    }
   }
 
   private func received(_ list: UnsafePointer<MIDIPacketList>, tag: Int) {
     lock.lock()
-    let id = tags[tag]
-    let parser = parsers[tag]
+    let entry = sources.entry(tag: tag)
     lock.unlock()
-    guard let id, let parser else { return }
+    guard let id = entry?.id, let parser = entry?.parser else { return }
     var messages: [Data] = []
     for packet in list.unsafeSequence() {
       let n = Int(packet.pointee.length)
@@ -129,10 +146,12 @@ final class MIDIBridge {
   }
 
   private func info(_ ep: MIDIEndpointRef, prefix: String) -> MIDIPortInfo {
+    // The unique id survives reconnects; without one (property missing) the endpoint reference keeps two such ports
+    // apart for this session.
     var uid: Int32 = 0
-    MIDIObjectGetIntegerProperty(ep, kMIDIPropertyUniqueID, &uid)
+    let hasUID = MIDIObjectGetIntegerProperty(ep, kMIDIPropertyUniqueID, &uid) == noErr && uid != 0
     return MIDIPortInfo(
-      id: "\(prefix)-\(uid)",
+      id: hasUID ? "\(prefix)-\(uid)" : "\(prefix)-ref\(ep)",
       name: string(ep, kMIDIPropertyDisplayName) ?? string(ep, kMIDIPropertyName) ?? "MIDI",
       manufacturer: string(ep, kMIDIPropertyManufacturer) ?? "")
   }
@@ -141,73 +160,6 @@ final class MIDIBridge {
     var s: Unmanaged<CFString>?
     guard MIDIObjectGetStringProperty(obj, key, &s) == noErr, let v = s?.takeRetainedValue() else { return nil }
     return v as String
-  }
-}
-
-/// Splits a byte stream into MIDI messages: running status, SysEx across packets, real-time bytes in between.
-/// Active sensing and clock are dropped (the page ignores them too).
-final class MIDIParser {
-  private var msg: [UInt8] = []
-  private var need = 0
-  private var running: UInt8 = 0
-  private var sysex = false
-
-  func feed(_ bytes: UnsafeRawBufferPointer) -> [Data] {
-    var out: [Data] = []
-    for b in bytes {
-      if b >= 0xf8 {
-        if b != 0xf8 && b != 0xfe { out.append(Data([b])) }
-        continue
-      }
-      if sysex {
-        msg.append(b)
-        if b == 0xf7 {
-          out.append(Data(msg))
-          msg = []
-          sysex = false
-        } else if b & 0x80 != 0 {  // a status byte ends an unterminated SysEx
-          sysex = false
-          msg = []
-          start(b, &out)
-        }
-        continue
-      }
-      if b == 0xf0 {
-        sysex = true
-        msg = [b]
-        running = 0
-      } else if b & 0x80 != 0 {
-        start(b, &out)
-      } else if !msg.isEmpty {
-        msg.append(b)
-        if msg.count == need { finish(&out) }
-      } else if running != 0 {
-        msg = [running, b]
-        need = Self.length(running)
-        if msg.count == need { finish(&out) }
-      }
-    }
-    return out
-  }
-
-  private func start(_ status: UInt8, _ out: inout [Data]) {
-    msg = [status]
-    need = Self.length(status)
-    running = status < 0xf0 ? status : 0
-    if msg.count == need { finish(&out) }
-  }
-
-  private func finish(_ out: inout [Data]) {
-    out.append(Data(msg))
-    msg = []
-  }
-
-  static func length(_ status: UInt8) -> Int {
-    switch status {
-    case 0x80...0xbf, 0xe0...0xef, 0xf2: return 3
-    case 0xc0...0xdf, 0xf1, 0xf3: return 2
-    default: return 1
-    }
   }
 }
 

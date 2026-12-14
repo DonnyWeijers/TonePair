@@ -19,14 +19,48 @@ export const CATS: Record<Category, string> = {
 
 export const isCategory = (c: string): c is Category => Object.hasOwn(CATS, c);
 
-/** Genre pattern to tone type; the first match wins. */
-export const RULES: [pattern: RegExp, category: Category][] = [
-  [/death|black metal|thrash|metalcore|djent|grindcore|nu metal|hardcore|metal/, 'high_gain'],
-  [/grunge|stoner|hard rock|heavy|industrial/, 'rhythm_drive'],
-  [/punk|garage|alternative|indie|britpop|new wave|rock/, 'crunch'],
-  [/blues|soul|country|americana|folk|singer|roots|r&b/, 'edge'],
-  [/jazz|funk|disco|reggae|pop|latin|world|soundtrack|dance|electronic|hip/, 'clean'],
+/** Genre names and the tone type each points to, with a weight: how much the name says about the guitar sound.
+ *  A name is matched on whole words ("pop" is not in "pop punk" once "pop punk" matched, "hip" is no genre, "rock"
+ *  is not "rockabilly"), every name counts once, and the tone type with the highest total wins (suggest.ts).
+ *  Written the way classify() normalises them: lower case, "&" as "and", other punctuation as a space. */
+export type GenreRule = [name: string, category: Category, weight: number];
+export const GENRES: GenreRule[] = [
+  // high gain
+  ['death metal', 'high_gain', 3], ['black metal', 'high_gain', 3], ['thrash metal', 'high_gain', 3], ['thrash', 'high_gain', 3],
+  ['speed metal', 'high_gain', 3], ['groove metal', 'high_gain', 3], ['metalcore', 'high_gain', 3], ['deathcore', 'high_gain', 3],
+  ['djent', 'high_gain', 3], ['grindcore', 'high_gain', 3], ['nu metal', 'high_gain', 3], ['alternative metal', 'high_gain', 2.5],
+  ['progressive metal', 'high_gain', 3], ['industrial metal', 'high_gain', 3], ['sludge metal', 'high_gain', 2.5],
+  ['doom metal', 'high_gain', 2], ['power metal', 'high_gain', 2.5], ['metal', 'high_gain', 2], ['hardcore', 'high_gain', 2],
+  // rhythm drive
+  ['heavy metal', 'rhythm_drive', 1.5], ['hard rock', 'rhythm_drive', 3], ['grunge', 'rhythm_drive', 3], ['post grunge', 'rhythm_drive', 3],
+  ['stoner rock', 'rhythm_drive', 3], ['stoner', 'rhythm_drive', 3], ['desert rock', 'rhythm_drive', 3], ['glam metal', 'rhythm_drive', 3],
+  ['hair metal', 'rhythm_drive', 3], ['rap metal', 'rhythm_drive', 3], ['funk metal', 'rhythm_drive', 2.5], ['rap rock', 'rhythm_drive', 2],
+  ['arena rock', 'rhythm_drive', 2.5], ['noise rock', 'rhythm_drive', 2.5], ['industrial', 'rhythm_drive', 2], ['shoegaze', 'rhythm_drive', 2],
+  // crunch
+  ['punk', 'crunch', 2.5], ['punk rock', 'crunch', 2.5], ['pop punk', 'crunch', 3], ['skate punk', 'crunch', 3], ['garage rock', 'crunch', 3],
+  ['garage', 'crunch', 2], ['alternative', 'crunch', 2], ['alternative rock', 'crunch', 2], ['indie rock', 'crunch', 2.5], ['indie', 'crunch', 1.5],
+  ['britpop', 'crunch', 2.5], ['post punk', 'crunch', 1.5], ['rock', 'crunch', 1.5], ['classic rock', 'crunch', 2], ['blues rock', 'crunch', 2],
+  ['southern rock', 'crunch', 2], ['psychedelic rock', 'crunch', 1.5], ['progressive rock', 'crunch', 1.5], ['glam rock', 'crunch', 2],
+  ['heartland rock', 'crunch', 2], ['emo', 'crunch', 2], ['power pop', 'crunch', 2], ['pop rock', 'crunch', 1],
+  // edge of breakup
+  ['blues', 'edge', 2.5], ['electric blues', 'edge', 3], ['texas blues', 'edge', 3], ['chicago blues', 'edge', 3], ['soul', 'edge', 2],
+  ['rhythm and blues', 'edge', 2], ['r and b', 'edge', 2], ['country', 'edge', 2.5], ['country rock', 'edge', 2.5], ['americana', 'edge', 2.5],
+  ['folk', 'edge', 2], ['folk rock', 'edge', 2.5], ['singer songwriter', 'edge', 2], ['roots', 'edge', 2], ['roots rock', 'edge', 2.5],
+  ['swamp rock', 'edge', 2.5], ['rockabilly', 'edge', 3], ['rock and roll', 'edge', 2.5], ['soft rock', 'edge', 2.5], ['acoustic rock', 'edge', 2],
+  ['funk rock', 'edge', 2], ['beat music', 'edge', 2], ['merseybeat', 'edge', 2.5],
+  // clean
+  ['jazz', 'clean', 2.5], ['smooth jazz', 'clean', 3], ['funk', 'clean', 2.5], ['disco', 'clean', 2.5], ['reggae', 'clean', 2.5],
+  ['reggae rock', 'clean', 2], ['ska', 'clean', 2], ['surf', 'clean', 3], ['surf rock', 'clean', 3], ['pop', 'clean', 1.5],
+  ['jangle pop', 'clean', 3], ['indie pop', 'clean', 2], ['dream pop', 'clean', 2], ['synth pop', 'clean', 2], ['synthpop', 'clean', 2],
+  ['new wave', 'clean', 2], ['latin', 'clean', 2], ['dance', 'clean', 2], ['house', 'clean', 2], ['electronic', 'clean', 1.5],
+  ['hip hop', 'clean', 2], ['rap', 'clean', 1.5], ['gospel', 'clean', 2], ['world', 'clean', 0.5], ['soundtrack', 'clean', 0.5],
+  // lead
+  ['instrumental rock', 'lead', 3], ['guitar virtuoso', 'lead', 3], ['shred', 'lead', 3], ['neoclassical metal', 'lead', 3],
+  ['latin rock', 'lead', 2.5], ['jazz fusion', 'lead', 2], ['jazz rock', 'lead', 1.5], ['space rock', 'lead', 2],
 ];
+
+/** Words in a title that say this recording is the unplugged kind, whatever the artist usually sounds like. */
+export const ACOUSTIC = /\b(acoustic|acoustique|akoestisch|akoestische|unplugged|stripped)\b/i;
 
 /** Base values shared by every preset. */
 export const B: Settings = {
@@ -75,6 +109,16 @@ export const ARTISTS: ArtistRule[] = [
   [/^u2$|the edge/, 'clean', { gain: 3, dly_mix: 6, rev_mix: 3 }, 'gedoteerde achtste delay'],
   [/pink floyd|gilmour/, 'lead', { dly_mix: 3, rev_mix: 4 }, 'ruimtelijke lead'],
   [/dire straits|knopfler/, 'clean', { gain: 2, treble: 6.5 }, 'strak en helder'],
+  // Artists whose genre names point somewhere else than their guitar sound.
+  [/hendrix/, 'edge', { gain: 4.5, mid: 5.5, rev_mix: 2.5 }, 'opengedraaide clean met een rand'],
+  [/stevie ray vaughan/, 'edge', { gain: 4.5, mid: 6, bass: 5.5 }, 'dikke Texas-blues'],
+  [/gary moore/, 'lead', { gain: 8, mid: 7, rev_mix: 3 }, 'zingende blueslead'],
+  [/satriani|steve vai|yngwie/, 'lead', { gain: 8, dly_mix: 3 }, 'instrumentale lead'],
+  [/\bqueen\b(?!s)/, 'crunch', { gain: 6.5, mid: 7, treble: 6 }, 'middenrijke crunch'],
+  [/the police|the smiths|the shadows/, 'clean', { gain: 2.5, mod_mix: 3, rev_mix: 3 }, 'helder met ruimte'],
+  [/red hot chili peppers/, 'clean', { gain: 3, compressor: 5 }, 'strakke funk-clean'],
+  [/black sabbath|iron maiden|judas priest/, 'rhythm_drive', { gain: 7, mid: 6 }, 'klassieke heavy metal'],
+  [/rage against the machine/, 'rhythm_drive', { gain: 7, mid: 6 }, 'droge riff-sound'],
 ];
 
 /** Per tone type: which effect blocks are on, and a tip per block (amp and effect types are chosen on the device). */
@@ -150,42 +194,59 @@ export const REC: Record<Category, Recommendation> = {
   },
 };
 
-/** Guitars: offsets on top of the suggested values, a general note and pickup advice per tone type. */
+/** Guitars by pickup type: offsets on top of the suggested values, a general note and pickup advice per tone type.
+ *  No instrument brands or models: a user's own guitars (guitars.ts) take one of these as their base. */
 export interface Guitar {
   name: string;
   offsets: Settings;
   note: string;
   pick: Record<Category, string>;
 }
+
+const PICK_HB: Record<Category, string> = {
+  clean: 'Neck-humbucker, tone 6-7, volume 7-8.',
+  edge: 'Neck of beide, tone 7-8, volume 8-9.',
+  crunch: 'Bridge, tone 8-10, volume 10.',
+  rhythm_drive: 'Bridge, tone 8-10, volume 10.',
+  lead: 'Bridge, of neck met tone 6-7 voor een zangerige lead; volume 10.',
+  high_gain: 'Bridge, tone 10, volume 10.',
+};
+const PICK_SC: Record<Category, string> = {
+  clean: 'Neck of tussenstand (neck+mid), tone 8-10.',
+  edge: 'Tussenstand of neck, volume 8-9 om op te ruimen.',
+  crunch: 'Tussenstand of bridge, tone 8-10, volume 10.',
+  rhythm_drive: 'Bridge, tone 10, volume 10.',
+  lead: 'Bridge, of neck/tussenstand voor sustain en een zangerige toon; volume 10.',
+  high_gain: 'Bridge, tone 10; zet de noise gate hoger.',
+};
+
 export const GTR: Record<string, Guitar> = {
-  lp: {
-    name: 'Gibson Les Paul Classic (humbuckers)',
+  hb: {
+    name: 'Humbuckers',
     offsets: { gain: -0.6, bass: -0.3, treble: 0.3, presence: 0.3, clean_sens: -0.5, dist_sens: -0.5 },
     note: 'Humbuckers sturen de preamp harder aan: gain iets lager, Treble/Presence iets hoger tegen dofheid, en Clean/Distortion sense iets lager. Wil je opruimen zonder te wisselen van rig, zet dan je volumeknop op 7-8.',
-    pick: {
-      clean: 'Neck-humbucker, tone 6-7, volume 7-8.',
-      edge: 'Neck of beide, tone 7-8, volume 8-9.',
-      crunch: 'Bridge, tone 8-10, volume 10.',
-      rhythm_drive: 'Bridge, tone 8-10, volume 10.',
-      lead: 'Bridge, of neck met tone 6-7 voor een zangerige lead; volume 10.',
-      high_gain: 'Bridge, tone 10, volume 10.',
-    },
+    pick: PICK_HB,
   },
-  st: {
-    name: 'Fender Stratocaster Reissue ’76 (Fat 50s)',
+  hb_hot: {
+    name: 'Humbuckers, hoge output',
+    offsets: { gain: -1, bass: -0.4, treble: 0.3, presence: 0.3, clean_sens: -1, dist_sens: -1 },
+    note: 'Humbuckers met veel output sturen de preamp nog harder aan: gain en Clean/Distortion sense duidelijk lager, en Bass iets terug voor een strak laag. Voor clean: volumeknop op 6-7.',
+    pick: PICK_HB,
+  },
+  sc: {
+    name: 'Single coils (vintage)',
+    offsets: { gain: 0.9, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.8, dist_sens: 0.8, gate: 1 },
+    note: 'Vintage single coils hebben weinig uitgang: meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog).',
+    pick: PICK_SC,
+  },
+  sc_hot: {
+    name: 'Single coils, iets meer output',
     offsets: { gain: 0.7, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.5, dist_sens: 0.5, gate: 1 },
-    note: 'Single coils met iets meer output dan vintage (Fat 50s): minder uitgang dan humbuckers, dus iets meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog) en kijk of het profiel de lage mids niet te dun maakt.',
-    pick: {
-      clean: 'Neck of tussenstand (neck+mid), tone 8-10.',
-      edge: 'Tussenstand of neck, volume 8-9 om op te ruimen.',
-      crunch: 'Tussenstand of bridge, tone 8-10, volume 10.',
-      rhythm_drive: 'Bridge, tone 10, volume 10.',
-      lead: 'Bridge, of neck/tussenstand voor sustain en een zangerige toon; volume 10.',
-      high_gain: 'Bridge, tone 10; zet de noise gate hoger.',
-    },
+    note: 'Single coils met iets meer output dan vintage: minder uitgang dan humbuckers, dus iets meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog) en kijk of het profiel de lage mids niet te dun maakt.',
+    pick: PICK_SC,
   },
-  tele: {
-    name: 'Squier Telecaster 2019 (single coils)',
+  sc_bright: {
+    name: 'Single coils, fel brugelement',
     offsets: {
       gain: 0.6,
       bass: 0.4,
@@ -197,14 +258,29 @@ export const GTR: Record<string, Guitar> = {
       dist_sens: 0.5,
       gate: 1,
     },
-    note: 'Twee single coils (Affinity of Classic Vibe, Indonesië): helder en twangy met een felle aanslag, minder uitgang dan humbuckers. Daarom iets meer gain en Clean/Distortion sense, en Treble/Presence iets lager tegen de scherpe bridge-pickup. Let op brom bij veel gain (noise gate omhoog); bij high gain klinkt een Tele dunner, dus geef wat meer Bass/Mid of zet een boost ervoor.',
+    note: 'Twee single coils met een fel brugelement: helder en twangy met een felle aanslag, minder uitgang dan humbuckers. Daarom iets meer gain en Clean/Distortion sense, en Treble/Presence iets lager tegen de scherpte. Let op brom bij veel gain (noise gate omhoog); bij high gain klinkt dit type dunner, dus geef wat meer Bass/Mid of zet een boost ervoor.',
     pick: {
       clean: 'Neck of tussenstand, tone 7-9; bridge voor heldere country-twang.',
       edge: 'Tussenstand of bridge, volume 8-9 om op te ruimen.',
-      crunch: 'Bridge, tone 8-10, volume 10: de klassieke Tele-crunch.',
+      crunch: 'Bridge, tone 8-10, volume 10: de klassieke twang-crunch.',
       rhythm_drive: 'Bridge, tone 9-10, volume 10.',
       lead: 'Bridge voor een snijdende lead, of neck met tone 7-8 voor een ronde; volume 10.',
       high_gain: 'Bridge, tone 10, noise gate hoger; een boost ervoor maakt hem voller.',
     },
   },
+  p90: {
+    name: 'Brede single coils (P90-type)',
+    offsets: { gain: 0.2, mid: 0.2, treble: -0.2, compressor: 0.3, gate: 1 },
+    note: 'Dit type zit tussen single coils en humbuckers: vol in het midden met een rauwe rand, en gevoelig voor brom. Gain ongeveer gelijk, Treble iets lager, en de noise gate omhoog bij veel gain.',
+    pick: PICK_HB,
+  },
+  active: {
+    name: 'Actieve elementen',
+    offsets: { gain: -1.2, bass: -0.3, compressor: -0.5, clean_sens: -1.2, dist_sens: -1.2 },
+    note: 'Actieve elementen geven veel en gelijkmatige output met weinig ruis: gain en Clean/Distortion sense flink lager, en de compressie iets terug. Vervormt clean te snel, draai dan Clean sense verder terug.',
+    pick: PICK_HB,
+  },
 };
+
+/** The guitar a new user starts with. */
+export const DEFAULT_GUITAR = 'hb';
