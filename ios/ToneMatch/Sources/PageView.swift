@@ -232,6 +232,9 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
       } catch {
         reply(nil, error.localizedDescription)
       }
+    case "resume":
+      if let id = body["id"] as? String { midi.resume(id) }
+      reply(true, nil)
     default:
       reply(nil, "TypeError: onbekende MIDI-opdracht \(op)")
     }

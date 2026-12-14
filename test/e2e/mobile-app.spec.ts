@@ -13,7 +13,7 @@ function fakeApp(): void {
   delete (navigator as any).requestMIDIAccess; // WebKit has no Web MIDI: only the shim provides it
   const b64 = (d: Uint8Array) => btoa(String.fromCharCode(...d));
   const list = (m: ReadonlyMap<string, MIDIPort>) => [...m.values()].map((p) => ({ id: p.id, name: p.name, manufacturer: '' }));
-  w.__appMidi = { sent: 0 };
+  w.__appMidi = { sent: 0, refused: new Set<string>() };
   w.__appLog = 0;
   w.webkit = {
     messageHandlers: {
@@ -32,11 +32,20 @@ function fakeApp(): void {
             return { inputs: list(a.inputs), outputs: list(a.outputs) };
           }
           if (msg.op === 'send') {
-            w.__appMidi.sent++;
-            if (w.__appMidi.failAt && w.__appMidi.sent >= w.__appMidi.failAt) {
+            const m = w.__appMidi;
+            m.sent++;
+            // like MIDIBridge.send: nothing more to an output after a refusal, until the page resumes it
+            if (m.refused.has(msg.id)) throw new Error('HeldError: niet verstuurd naar ' + msg.id + ': een eerder bericht werd geweigerd.');
+            const refuse = (m.failAt && m.sent >= m.failAt) || (m.failSelector && msg.data![1] === 99 && --m.failSelector === 0);
+            if (refuse) {
+              m.refused.add(msg.id);
               throw new Error('InvalidStateError: MIDI versturen mislukt (CoreMIDI -10830).');
             }
             a.outputs.get(msg.id!)!.send(new Uint8Array(msg.data!));
+            return true;
+          }
+          if (msg.op === 'resume') {
+            w.__appMidi.refused.delete(msg.id);
             return true;
           }
           throw new Error('unknown op ' + msg.op);
@@ -85,4 +94,27 @@ test('iOS app: a send that CoreMIDI refuses stops the send with the reason', asy
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('kwam niet aan: MIDI versturen mislukt (CoreMIDI -10830).');
   await expect(text(page, 'sendStatus')).not.toContainText('39/39 bevestigd');
+});
+
+test('iOS app: one refused NRPN selector stops the send, the rest of that change is not sent, and a new send works', async ({ page }) => {
+  await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+  await page.addInitScript(fakeApp);
+  await page.addInitScript(SHIM);
+  const errors = await open(page);
+  await page.click('#midiBtn');
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  const before = await page.evaluate(() => (window as any).__kemper.sent.length);
+  await page.evaluate(() => ((window as any).__appMidi.failSelector = 5)); // only the fifth parameter selector fails
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('kwam niet aan: MIDI versturen mislukt (CoreMIDI -10830).');
+  // what reached the Stage are whole NRPN changes: selector, number, value high, value low
+  const cc = await page.evaluate((n) => ((window as any).__kemper.sent as number[][]).slice(n).filter((d) => (d[0] & 0xf0) === 0xb0).map((d) => d[1]), before);
+  expect(cc.length % 4).toBe(0);
+  for (let i = 0; i < cc.length; i += 4) expect(cc.slice(i, i + 4)).toEqual([99, 98, 6, 38]);
+  await page.click('#sendBtn'); // the page saw the refusal: the output is resumed
+  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
+  expect(errors).toEqual([]);
 });

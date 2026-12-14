@@ -7,11 +7,13 @@ import Foundation
 enum MIDIBridgeError: LocalizedError {
   case os(String, OSStatus)
   case noPort(String)
+  case held(String)
 
   var errorDescription: String? {
     switch self {
     case .os(let what, let st): return "InvalidStateError: \(what) mislukt (CoreMIDI \(st))."
     case .noPort(let id): return "InvalidAccessError: MIDI-uitgang \(id) bestaat niet (meer)."
+    case .held(let id): return "HeldError: niet verstuurd naar \(id): een eerder bericht werd geweigerd."
     }
   }
 }
@@ -68,7 +70,24 @@ final class MIDIBridge {
     return (ins, outs)
   }
 
+  /// Outputs where CoreMIDI refused a message. Later messages to them are not sent until the page has seen the
+  /// refusal (`resume`): the rest of a change of several messages (an NRPN is four) must not land without its start.
+  /// Only used on the main thread, where the page's messages arrive in order.
+  private var refused = Set<String>()
+
+  func resume(_ id: String) { refused.remove(id) }
+
   func send(to id: String, _ bytes: [UInt8]) throws {
+    guard !refused.contains(id) else { throw MIDIBridgeError.held(id) }
+    do {
+      try sendNow(to: id, bytes)
+    } catch {
+      refused.insert(id)
+      throw error
+    }
+  }
+
+  private func sendNow(to id: String, _ bytes: [UInt8]) throws {
     guard !bytes.isEmpty else { return }
     guard let dst = (0..<MIDIGetNumberOfDestinations()).map({ MIDIGetDestination($0) })
       .first(where: { info($0, prefix: "out").id == id })
