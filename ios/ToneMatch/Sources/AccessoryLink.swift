@@ -47,7 +47,7 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     let nc = NotificationCenter.default
     nc.addObserver(self, selector: #selector(changed(_:)), name: .EAAccessoryDidConnect, object: nil)
     nc.addObserver(self, selector: #selector(changed(_:)), name: .EAAccessoryDidDisconnect, object: nil)
-    log("Opgegeven protocollen: " + (declared.isEmpty ? "geen" : declared.joined(separator: ", ")))
+    self.log("Opgegeven protocollen: " + (declared.isEmpty ? "geen" : declared.joined(separator: ", ")))
     refresh()
   }
 
