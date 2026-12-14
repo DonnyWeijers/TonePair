@@ -59,6 +59,10 @@ struct PageConnection: Equatable {
     demoOn = demo?["on"] as? Bool ?? false
     demoAvailable = demo?["available"] as? Bool ?? false
   }
+
+  /// The bar's second line: the rig or tone once it is known, else the status. The page's target text is never
+  /// empty ("Geen rig gekozen"), so showing it whenever present would hide a status like "MIDI geweigerd".
+  var line: String { targetReady && !target.isEmpty ? target : status }
 }
 
 /// An action of the connection screen as a call into the page (window.ToneMatchNative, src/ui/native.ts). The

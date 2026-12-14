@@ -80,14 +80,18 @@ export function initNative(): void {
   const native = window.webkit?.messageHandlers?.tmApp;
   if (!APP || !native) return;
   let last = '';
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const post = () => {
+    timer = undefined;
     const state = connectionState();
     const json = JSON.stringify(state);
     if (json === last) return;
     last = json;
     native.postMessage({ op: 'connection', state }).catch(() => {}); // an older app does not know this message
   };
-  new MutationObserver(post).observe(document.body, {
+  // the page changes often (the spectrum, every knob move): read its state at most every 150 ms
+  const soon = () => { timer ??= setTimeout(post, 150) };
+  new MutationObserver(soon).observe(document.body, {
     subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'inert'],
   });
   window.ToneMatchNative = Object.freeze({ connection: (a: ConnectionAction) => connectionAction(a) });

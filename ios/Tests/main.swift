@@ -91,6 +91,11 @@ same("connection state: kind", conn?.kind.rawValue, "ok")
 same("connection state: no connect button", conn?.connect, nil)
 same("connection state: demo available", conn.map { "\($0.demoOn) \($0.demoAvailable)" }, "false true")
 same("connection state: unknown kind is neutral", PageConnection(pageState.merging(["kind": "x"]) { $1 })?.kind.rawValue, "")
+same("connection bar: the rig once it is known", conn?.line, "Clean Rig")
+same(
+  "connection bar: the status while no rig is known",
+  PageConnection(pageState.merging(["targetReady": false, "target": "Geen rig gekozen", "status": "MIDI geweigerd."]) { $1 })?.line,
+  "MIDI geweigerd.")
 same("connection state: not a state", PageConnection(["op": "connection"]).map { _ in "state" }, nil)
 same(
   "connection action: JSON argument",

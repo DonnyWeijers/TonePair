@@ -44,7 +44,7 @@ struct ConnectionBar: View {
           Circle().fill(lamp(s.kind)).frame(width: 10, height: 10)
           VStack(alignment: .leading, spacing: 1) {
             Text(name(s)).font(.subheadline.weight(.semibold))
-            Text(s.target.isEmpty ? s.status : s.target).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(s.line).font(.caption).foregroundStyle(.secondary).lineLimit(1)
           }
           Spacer(minLength: 8)
           Image(systemName: "chevron.down.circle").foregroundStyle(.secondary)
