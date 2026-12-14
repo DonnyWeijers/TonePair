@@ -284,6 +284,23 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
     return nil
   }
 
+  /// The page's confirm() (deleting one of your guitars). Without this, WKWebView answers every confirm() with Cancel.
+  func webView(
+    _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void
+  ) {
+    var host = webView.window?.rootViewController
+    while let next = host?.presentedViewController { host = next }
+    guard let host else {
+      completionHandler(false)
+      return
+    }
+    let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: "Annuleer", style: .cancel) { _ in completionHandler(false) })
+    alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+    host.present(alert, animated: true)
+  }
+
   /// iOS can stop the web content process (memory pressure, long in the background): the view would stay blank.
   /// Load the page again; settings and saved tones are in its localStorage, so they come back with it.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

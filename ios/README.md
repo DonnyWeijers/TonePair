@@ -104,6 +104,7 @@ OS versions here.
 - [ ] Change the rig on the Stage during live edit: live edit stops (the page's rig check).
 - [ ] App to the background and back: the MIDI connection still works, or the page says it must reconnect.
 - [ ] Plug in a second MIDI device during a rig-name read: the read still completes.
+- [ ] Delete one of your own guitars: the app asks first; *Annuleer* keeps it, *OK* deletes it.
 
 ## Find an accessory's protocol name
 
