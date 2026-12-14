@@ -149,3 +149,50 @@ test('iOS app: an output held for a refusal this page never saw is resumed after
   await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"', { timeout: 15_000 });
   expect(errors).toEqual([]);
 });
+
+// Only the search bridge: the App Store build has no FX100 link and WebKit has no Web Serial.
+function fakeSearchApp(): void {
+  const w = window as any;
+  w.webkit = {
+    messageHandlers: {
+      tmApp: {
+        async postMessage(msg: { op: string }) {
+          if (msg.op !== 'itunes') throw new Error('unknown op ' + msg.op);
+          const results = [
+            { trackName: 'Sultans of Swing', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
+            { trackName: 'Sultans of Swing (Live)', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
+          ];
+          return JSON.stringify({ resultCount: 2, results });
+        },
+      },
+    },
+  };
+  w.ToneMatchApp = Object.freeze({ platform: 'ios', version: 'test' });
+}
+
+test('iOS app: FX100 by hand shows the values and tips, no connection controls and no promise of control', async ({ page }) => {
+  // #29, #61
+  await page.addInitScript(fakeSearchApp);
+  const errors = await open(page);
+  expect(await page.evaluate(() => 'serial' in navigator)).toBe(false);
+  await page.selectOption('#devSel', 'fx100');
+  await expect(text(page, 'fxStatus')).toContainText('Deze versie van de app maakt geen verbinding met de FX100');
+  await search(page);
+  // the knobs the FX100 has, with values to copy and a tip per block
+  const knobs = page.locator('#groups .knob');
+  await expect(knobs).toHaveCount(7);
+  for (const label of ['Drive', 'Bass', 'Mid', 'Treble', 'Presence']) await expect(page.locator('#groups .kl', { hasText: label }).first()).toBeVisible();
+  const shown = await page.locator('#groups .value').allTextContents();
+  expect(shown).toHaveLength(7);
+  for (const v of shown) expect(v).toMatch(/^\d{1,2}\.\d$/);
+  await expect(page.locator('#grp_amp .rec')).toContainText('Kies op de FX100 een');
+  await expect(page.locator('#grp_dly .rec, #grp_rev .rec').first()).toBeVisible();
+  // nothing to connect, read or send
+  for (const id of ['fxBtn', 'fxReadBtn', 'sendBtn', 'live', 'fxChangeAmp', 'midiBtn']) await expect(page.locator('#' + id)).toBeHidden();
+  await expect(page.locator('#fxLog')).toBeHidden();
+  // no visible text that says the app controls, connects to or sends to the FX100
+  const visible = await page.evaluate(() => document.body.innerText);
+  expect(visible).not.toMatch(/Stuur naar|Verbind via|Lees toon|Live bijsturen|ToneMatch past .* aan|zet .* op de live toon/i);
+  expect(visible).not.toMatch(/Chrome|Edge \d|of Edge|Web Serial/); // browser advice ("Edge of breakup" is a tone type)
+  expect(errors).toEqual([]);
+});
