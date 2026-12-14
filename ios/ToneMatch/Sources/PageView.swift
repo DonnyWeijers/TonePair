@@ -199,23 +199,13 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   #endif
 
   /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
-  /// not the iPhone's name or identifiers; MIDI ports other than the Kemper's are not named (MIDIBridge.logName).
+  /// not the iPhone's name or identifiers, and no MIDI port names (logPortName).
   private func appMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
     switch op {
     case "itunes":
       // iTunes Search for the page, as text it reads as JSON: on the web it is JSONP, a script from Apple's server
       // that would run next to the MIDI bridge. Only this one endpoint, the URL is built here.
-      guard let term = body["term"] as? String, term.count <= 200,
-        var url = URLComponents(string: "https://itunes.apple.com/search")
-      else {
-        reply(nil, "TypeError: ongeldige zoekterm")
-        return
-      }
-      url.queryItems = [
-        URLQueryItem(name: "entity", value: "song"), URLQueryItem(name: "limit", value: "8"),
-        URLQueryItem(name: "term", value: term),
-      ]
-      guard let u = url.url else {
+      guard let term = body["term"] as? String, let u = itunesSearchURL(term: term) else {
         reply(nil, "TypeError: ongeldige zoekterm")
         return
       }

@@ -1,5 +1,7 @@
-// Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift) without a device; no CoreMIDI needed. CI runs:
-//   swiftc -swift-version 5 -o miditest ios/ToneMatch/Sources/MIDIParsing.swift ios/Tests/main.swift && ./miditest
+// Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift) and the text helpers (Sources/AppText.swift) without
+// a device; no CoreMIDI needed. CI runs:
+//   swiftc -swift-version 5 -o miditest ios/ToneMatch/Sources/MIDIParsing.swift ios/ToneMatch/Sources/AppText.swift \
+//     ios/Tests/main.swift && ./miditest
 
 import Foundation
 
@@ -57,5 +59,23 @@ same("removed source disconnected", unplugged.disconnect == [1] && unplugged.con
 same("its tag is gone", table.entry(tag: kemperTag) == nil && table.count == 1)
 let renamed = table.update([(source: 2, id: "in-ref2")])
 same("changed id: reconnected with a new tag", renamed.disconnect == [2] && renamed.connect.map(\.source) == [2])
+
+func same(_ name: String, _ got: String?, _ want: String?) {
+  if got == want {
+    print("ok    \(name)")
+  } else {
+    print("FAIL  \(name): got \(got ?? "nil"), want \(want ?? "nil")")
+    failed += 1
+  }
+}
+
+same("Kemper port: no name in the log", logPortName("Kemper Profiler Stage MIDI"), "Kemper-poort")
+same("renamed Kemper port: no personal suffix", logPortName("Kemper - Jane Doe"), "Kemper-poort")
+same("other port", logPortName("Jane's MacBook Network Session"), "andere poort")
+same(
+  "iTunes URL: space, plus and accents encoded like encodeURIComponent",
+  itunesSearchURL(term: "+44 Beyoncé & Co")?.absoluteString,
+  "https://itunes.apple.com/search?entity=song&limit=8&term=%2B44%20Beyonc%C3%A9%20%26%20Co")
+same("iTunes URL: overlong term refused", itunesSearchURL(term: String(repeating: "a", count: 201))?.absoluteString, nil)
 
 exit(failed == 0 ? 0 : 1)

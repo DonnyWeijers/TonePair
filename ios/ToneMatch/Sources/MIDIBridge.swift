@@ -60,14 +60,8 @@ final class MIDIBridge {
     started = true
     connectSources()
     let p = ports()
-    log("MIDI: uitgangen " + (p.outputs.map { logName($0.name) }.joined(separator: ", ").nonEmpty ?? "geen")
-      + ", ingangen " + (p.inputs.map { logName($0.name) }.joined(separator: ", ").nonEmpty ?? "geen"))
-  }
-
-  /// A port name for the app log, which people paste into a public bug report: a network MIDI session or a renamed
-  /// device can carry someone's name, so only Kemper ports are named.
-  private func logName(_ name: String) -> String {
-    name.range(of: "kemper|profiler", options: [.regularExpression, .caseInsensitive]) != nil ? name : "andere poort"
+    log("MIDI: uitgangen " + (p.outputs.map { logPortName($0.name) }.joined(separator: ", ").nonEmpty ?? "geen")
+      + ", ingangen " + (p.inputs.map { logPortName($0.name) }.joined(separator: ", ").nonEmpty ?? "geen"))
   }
 
   func ports() -> (inputs: [MIDIPortInfo], outputs: [MIDIPortInfo]) {
@@ -129,7 +123,7 @@ final class MIDIBridge {
       lock.lock()
       sources.forget(src)
       lock.unlock()
-      log("MIDI: kan niet luisteren naar ingang \(logName(info(src, prefix: "in").name))")
+      log("MIDI: kan niet luisteren naar ingang \(logPortName(info(src, prefix: "in").name))")
     }
   }
 
