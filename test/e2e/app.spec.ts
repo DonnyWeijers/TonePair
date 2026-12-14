@@ -230,6 +230,20 @@ test('Kemper: loading a rig takes the rig name only from the selected input, not
   await expect(page.locator('#inSel')).toHaveValue('in1');
 });
 
+test('Kemper: a late answer to a timed-out rig check does not confirm the next one', async ({ page }) => {
+  await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  await page.waitForTimeout(2200);
+  await page.evaluate(() => Object.assign((window as any).__kemper, { nameDelay: 1300, asked: [], answered: [] })); // after the 0.9 s timeout
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp'); // the live check asks; its answer "Clean Rig" will come too late
+  await page.waitForTimeout(100);
+  // meanwhile a footswitch changed the rig; the Stage answers the next check within the timeout
+  await page.evaluate(() => Object.assign((window as any).__kemper, { rig: 'Footswitch Rig', nameDelay: 700 }));
+  await page.click('#selBtn'); // "Huidige rig": runs as soon as the live check gave up, and must not take "Clean Rig"
+  await expect(text(page, 'scanSt')).toContainText('Rig geladen en gecontroleerd: "Footswitch Rig"', { timeout: 10_000 });
+});
+
 test('Kemper: a send started during a live rig check locks its target at once', async ({ page }) => {
   const errors = await open(page, { kemper: true });
   await liveOnCurrentRig(page);

@@ -152,14 +152,27 @@ type NameMethod = { key: string; h?: number };
 let nameMethod: NameMethod = store.get('nameMethod', { key: 'rig43', h: 0 });
 const buildReq = (key: string, h: number): number[] => [0xf0, 0, 0x20, 0x33, ...HDR[h], ...NAMEQ[key].b, 0xf7];
 
-/** Reply: the same address back, function code without the 4 (43 -> 03, 47 -> 07). */
-function askString(req: number[], ms = 900): Promise<{ text: string; port: MIDIInput } | null> {
+/** After a rig check got no answer in time, its reply may still come: replies carry no request id, so for this
+ *  long nothing answers the next rig check, and a late reply is dropped. */
+const LATE_REPLY_MS = 3000;
+let checkQuietUntil = 0;
+const swallow = (): void => {};
+
+/** Reply: the same address back, function code without the 4 (43 -> 03, 47 -> 07). `check`: a rig check, which
+ *  must never take the late answer to an earlier one. */
+async function askString(req: number[], ms = 900, check = false): Promise<{ text: string; port: MIDIInput } | null> {
   const fn = req[6] & 0x0f;
   const addr = req.slice(7, req.length - 1);
+  if (check && checkQuietUntil > Date.now()) await sleep(checkQuietUntil - Date.now());
   return new Promise((resolve) => {
     // a timeout or failure clears only this request's handler, never one a later request installed
     const t = setTimeout(() => {
       if (sysHook === hook) sysHook = null;
+      if (check) {
+        checkQuietUntil = Date.now() + LATE_REPLY_MS;
+        if (!sysHook) sysHook = swallow;
+        setTimeout(() => { if (sysHook === swallow) sysHook = null; }, LATE_REPLY_MS);
+      }
       resolve(null);
     }, ms);
     const hook = (d: Uint8Array, p: MIDIInput): void => {
@@ -215,7 +228,7 @@ function confirmLevel(name: string, current: boolean): string {
 
 async function getRigName(): Promise<string | null> {
   if (nameMethod.key === 'pos') return act.perf != null ? posLabel(act.perf, act.slot as number) : null;
-  const r = await askString(buildReq(nameMethod.key, nameMethod.h ?? 0));
+  const r = await askString(buildReq(nameMethod.key, nameMethod.h ?? 0), 900, true);
   if (r && r.port && r.port.id !== $sel('inSel').value) $sel('inSel').value = r.port.id;
   return r ? r.text : null;
 }
