@@ -108,7 +108,7 @@ test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page
   expect(out).toHaveLength(2 + 34 * 4 + 5 * 4); // then 34 knobs + 5 effect switches, 4 CCs each
   expect(JSON.stringify(out)).toContain(JSON.stringify(nrpn(10, 4, 1.4)).slice(1, -1)); // amp gain
   await page.check('#live');
-  await page.focus('.dial[data-k="gain"]');
+  await page.focus('#k_gain');
   await page.keyboard.press('ArrowUp');
   await expect.poll(async () => JSON.stringify((await sent(page)).slice(-4))).toBe(JSON.stringify(nrpn(10, 4, 1.5)));
   expect(errors).toEqual([]);
@@ -205,7 +205,7 @@ test('the wheel turns only the knob that has focus', async ({ page }) => {
   await page.mouse.wheel(0, -100);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(before); // not focused: the page scrolls
   await expect(value).toHaveText(start as string); // and the knob stays
-  await gain.focus();
+  await page.focus('#k_gain');
   await gain.hover();
   await page.mouse.wheel(0, -100);
   await expect(value).toHaveText((Number(start) + 0.5).toFixed(1));
@@ -226,8 +226,7 @@ test('no device: generic knobs to set by hand, and the tone stays when a device 
   await expect(text(page, 'fx')).toContainText('Neem deze waarden met de hand over');
   await expect(page.locator('#grp_amp .rec')).toHaveText(/^Kies een clean versterker/);
   expect(await page.locator('#result').innerText()).not.toMatch(/Kemper|Stage|FX100|profiel/); // visible text only
-  const gain = page.locator('.dial[data-k="gain"]');
-  await gain.focus();
+  await page.focus('#k_gain');
   await page.keyboard.press('PageUp');
   await expect(page.locator('#o_gain')).toHaveText('2.4'); // 2.0 for the artist, -0.6 for humbuckers, +1
   await page.selectOption('#devSel', 'kemper');

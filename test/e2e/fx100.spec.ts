@@ -30,7 +30,7 @@ test('connect, send, live changes, keep-alive, disconnect and reconnect', async 
   await expect(text(page, 'sendStatus')).toContainText('9 van 9 instellingen staan op de FX100 (teruggelezen).', { timeout: 30_000 });
   expect((await fx(page)).sets).toContainEqual({ blk: 'Amp', par: 'Drive', v: 0.14 });
   await page.check('#live');
-  await page.focus('.dial[data-k="gain"]');
+  await page.focus('#k_gain');
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp');
   await expect.poll(async () => (await fx(page)).sets.filter((s) => s.par === 'Drive').at(-1)?.v).toBe(0.18);
   const dly = page.locator('[data-g="dly"]');
