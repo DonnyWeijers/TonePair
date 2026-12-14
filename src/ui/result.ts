@@ -6,13 +6,17 @@ import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
 import { artistTags, findTracks, normUrl, spotifyTitle, type Track } from '../search.ts';
 import { app, on, vals } from '../state.ts';
-import { CATS, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
+import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
+import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { G } from '../tone/params.ts';
 import { cleanSaved, knobValues, savedKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs } from './knobs.ts';
 
+/** The user's own guitars (see guitars.ts). */
+let own: OwnGuitar[] = [];
+
 const fillVals = (src: Settings | null, useOffsets = true): void => {
-  Object.assign(vals, knobValues(src, useOffsets ? GTR[$sel('gtr').value]?.offsets || {} : {}));
+  Object.assign(vals, knobValues(src, useOffsets ? guitarOf($sel('gtr').value, own).offsets : {}));
 };
 const setOn = (c: string): void => {
   for (const g in G) on[g] = isCategory(c) && REC[c].on.includes(g);
@@ -37,7 +41,7 @@ const syncChips = (): void => {
 };
 
 function gtrNote(): void {
-  const g = GTR[$sel('gtr').value];
+  const g = guitarOf($sel('gtr').value, own);
   const c = $sel('cat').value;
   $('gtrNote').innerHTML = '<span><b>' + esc(g.name) + ':</b> ' + esc(((isCategory(c) && g.pick[c]) || '') + ' ' + g.note) + '</span>';
   syncChips();
@@ -204,6 +208,67 @@ async function search(): Promise<void> {
   $btn('goBtn').disabled = false;
 }
 
+/** Fills the guitar list and chooses `want`, or the default when it is not a guitar (any more). */
+function fillGuitars(want: string): void {
+  const list = guitarList(own);
+  $('gtr').innerHTML = list.map(([k, name]) => `<option value="${esc(k)}">${esc(name)}</option>`).join('');
+  $sel('gtr').value = list.some(([k]) => k === want) ? want : DEFAULT_GUITAR;
+}
+
+/** After a change to the user's guitars: store, list again and show the tone for the chosen one. */
+function ownChanged(choose = $sel('gtr').value): void {
+  store.set('guitars', own);
+  fillGuitars(choose);
+  renderOwn();
+  $sel('gtr').dispatchEvent(new Event('change'));
+}
+
+const TRIMS: [number, string][] = [[-1, 'Zachter dan gemiddeld'], [0, 'Gemiddelde output'], [1, 'Harder dan gemiddeld']];
+
+function renderOwn(): void {
+  const box = $('gtrList');
+  box.replaceChildren();
+  for (const g of own) {
+    const row = document.createElement('div');
+    row.className = 'gtrrow';
+    const name = document.createElement('input');
+    name.value = g.name;
+    name.maxLength = 40;
+    name.setAttribute('aria-label', 'Naam van de gitaar');
+    name.onchange = () => {
+      g.name = name.value.trim().slice(0, 40) || GTR[g.base].name;
+      ownChanged();
+    };
+    const base = document.createElement('select');
+    base.setAttribute('aria-label', 'Type elementen van ' + g.name);
+    for (const [k, v] of Object.entries(GTR)) base.add(new Option(v.name, k, false, k === g.base));
+    base.onchange = () => {
+      g.base = base.value;
+      ownChanged();
+    };
+    const trim = document.createElement('select');
+    trim.setAttribute('aria-label', 'Output van ' + g.name);
+    for (const [v, label] of TRIMS) trim.add(new Option(label, String(v), false, v === g.trim));
+    trim.onchange = () => {
+      g.trim = +trim.value;
+      ownChanged();
+    };
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'alt';
+    del.textContent = 'Verwijder';
+    del.setAttribute('aria-label', 'Verwijder ' + g.name);
+    del.onclick = () => {
+      if (!confirm('"' + g.name + '" verwijderen? De tonen die je met deze gitaar hebt onthouden, gaan ook weg.')) return;
+      own = own.filter((x) => x !== g);
+      store.set('artists', withoutGuitar(savedTones(), g.id));
+      ownChanged();
+    };
+    row.append(name, base, trim, del);
+    box.append(row);
+  }
+}
+
 export function initResult(): void {
   renderRecent();
   $('clearHistory').onclick = () => {
@@ -211,12 +276,18 @@ export function initResult(): void {
     store.set('recentTracks', []);
     renderRecent();
   };
-  $('gtr').innerHTML = Object.entries(GTR)
-    .map(([k, v]) => `<option value="${esc(k)}">${esc(v.name)}</option>`)
-    .join('');
+  // the guitars of earlier versions become the user's own, as far as something still refers to them
+  const stored: unknown = store.get('gtr', DEFAULT_GUITAR);
+  own = migrate(cleanGuitars(store.get('guitars', [])), stored, Object.keys(savedTones()));
+  if (own.length !== cleanGuitars(store.get('guitars', [])).length) store.set('guitars', own);
   // a stored key from another version or an edited store may not be a guitar any more
-  const gtr: unknown = store.get('gtr', 'lp');
-  $sel('gtr').value = typeof gtr === 'string' && Object.hasOwn(GTR, gtr) ? gtr : 'lp';
+  fillGuitars(typeof stored === 'string' ? stored : DEFAULT_GUITAR);
+  renderOwn();
+  $('gtrAdd').onclick = () => {
+    own = addGuitar(own, own.find((g) => g.id === $sel('gtr').value)?.base ?? (Object.hasOwn(GTR, $sel('gtr').value) ? $sel('gtr').value : DEFAULT_GUITAR));
+    ownChanged(own[own.length - 1].id);
+    $('gtrList').querySelector<HTMLInputElement>('.gtrrow:last-child input')?.select();
+  };
   $('live').onchange = () => dev().onLiveToggle();
   $('gtr').onchange = () => {
     store.set('gtr', $sel('gtr').value);

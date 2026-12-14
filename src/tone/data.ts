@@ -150,42 +150,59 @@ export const REC: Record<Category, Recommendation> = {
   },
 };
 
-/** Guitars: offsets on top of the suggested values, a general note and pickup advice per tone type. */
+/** Guitars by pickup type: offsets on top of the suggested values, a general note and pickup advice per tone type.
+ *  No instrument brands or models: a user's own guitars (guitars.ts) take one of these as their base. */
 export interface Guitar {
   name: string;
   offsets: Settings;
   note: string;
   pick: Record<Category, string>;
 }
+
+const PICK_HB: Record<Category, string> = {
+  clean: 'Neck-humbucker, tone 6-7, volume 7-8.',
+  edge: 'Neck of beide, tone 7-8, volume 8-9.',
+  crunch: 'Bridge, tone 8-10, volume 10.',
+  rhythm_drive: 'Bridge, tone 8-10, volume 10.',
+  lead: 'Bridge, of neck met tone 6-7 voor een zangerige lead; volume 10.',
+  high_gain: 'Bridge, tone 10, volume 10.',
+};
+const PICK_SC: Record<Category, string> = {
+  clean: 'Neck of tussenstand (neck+mid), tone 8-10.',
+  edge: 'Tussenstand of neck, volume 8-9 om op te ruimen.',
+  crunch: 'Tussenstand of bridge, tone 8-10, volume 10.',
+  rhythm_drive: 'Bridge, tone 10, volume 10.',
+  lead: 'Bridge, of neck/tussenstand voor sustain en een zangerige toon; volume 10.',
+  high_gain: 'Bridge, tone 10; zet de noise gate hoger.',
+};
+
 export const GTR: Record<string, Guitar> = {
-  lp: {
-    name: 'Gibson Les Paul Classic (humbuckers)',
+  hb: {
+    name: 'Humbuckers',
     offsets: { gain: -0.6, bass: -0.3, treble: 0.3, presence: 0.3, clean_sens: -0.5, dist_sens: -0.5 },
     note: 'Humbuckers sturen de preamp harder aan: gain iets lager, Treble/Presence iets hoger tegen dofheid, en Clean/Distortion sense iets lager. Wil je opruimen zonder te wisselen van rig, zet dan je volumeknop op 7-8.',
-    pick: {
-      clean: 'Neck-humbucker, tone 6-7, volume 7-8.',
-      edge: 'Neck of beide, tone 7-8, volume 8-9.',
-      crunch: 'Bridge, tone 8-10, volume 10.',
-      rhythm_drive: 'Bridge, tone 8-10, volume 10.',
-      lead: 'Bridge, of neck met tone 6-7 voor een zangerige lead; volume 10.',
-      high_gain: 'Bridge, tone 10, volume 10.',
-    },
+    pick: PICK_HB,
   },
-  st: {
-    name: 'Fender Stratocaster Reissue ’76 (Fat 50s)',
+  hb_hot: {
+    name: 'Humbuckers, hoge output',
+    offsets: { gain: -1, bass: -0.4, treble: 0.3, presence: 0.3, clean_sens: -1, dist_sens: -1 },
+    note: 'Humbuckers met veel output sturen de preamp nog harder aan: gain en Clean/Distortion sense duidelijk lager, en Bass iets terug voor een strak laag. Voor clean: volumeknop op 6-7.',
+    pick: PICK_HB,
+  },
+  sc: {
+    name: 'Single coils (vintage)',
+    offsets: { gain: 0.9, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.8, dist_sens: 0.8, gate: 1 },
+    note: 'Vintage single coils hebben weinig uitgang: meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog).',
+    pick: PICK_SC,
+  },
+  sc_hot: {
+    name: 'Single coils, iets meer output',
     offsets: { gain: 0.7, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.5, dist_sens: 0.5, gate: 1 },
-    note: 'Single coils met iets meer output dan vintage (Fat 50s): minder uitgang dan humbuckers, dus iets meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog) en kijk of het profiel de lage mids niet te dun maakt.',
-    pick: {
-      clean: 'Neck of tussenstand (neck+mid), tone 8-10.',
-      edge: 'Tussenstand of neck, volume 8-9 om op te ruimen.',
-      crunch: 'Tussenstand of bridge, tone 8-10, volume 10.',
-      rhythm_drive: 'Bridge, tone 10, volume 10.',
-      lead: 'Bridge, of neck/tussenstand voor sustain en een zangerige toon; volume 10.',
-      high_gain: 'Bridge, tone 10; zet de noise gate hoger.',
-    },
+    note: 'Single coils met iets meer output dan vintage: minder uitgang dan humbuckers, dus iets meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog) en kijk of het profiel de lage mids niet te dun maakt.',
+    pick: PICK_SC,
   },
-  tele: {
-    name: 'Squier Telecaster 2019 (single coils)',
+  sc_bright: {
+    name: 'Single coils, fel brugelement',
     offsets: {
       gain: 0.6,
       bass: 0.4,
@@ -197,14 +214,29 @@ export const GTR: Record<string, Guitar> = {
       dist_sens: 0.5,
       gate: 1,
     },
-    note: 'Twee single coils (Affinity of Classic Vibe, Indonesië): helder en twangy met een felle aanslag, minder uitgang dan humbuckers. Daarom iets meer gain en Clean/Distortion sense, en Treble/Presence iets lager tegen de scherpe bridge-pickup. Let op brom bij veel gain (noise gate omhoog); bij high gain klinkt een Tele dunner, dus geef wat meer Bass/Mid of zet een boost ervoor.',
+    note: 'Twee single coils met een fel brugelement: helder en twangy met een felle aanslag, minder uitgang dan humbuckers. Daarom iets meer gain en Clean/Distortion sense, en Treble/Presence iets lager tegen de scherpte. Let op brom bij veel gain (noise gate omhoog); bij high gain klinkt dit type dunner, dus geef wat meer Bass/Mid of zet een boost ervoor.',
     pick: {
       clean: 'Neck of tussenstand, tone 7-9; bridge voor heldere country-twang.',
       edge: 'Tussenstand of bridge, volume 8-9 om op te ruimen.',
-      crunch: 'Bridge, tone 8-10, volume 10: de klassieke Tele-crunch.',
+      crunch: 'Bridge, tone 8-10, volume 10: de klassieke twang-crunch.',
       rhythm_drive: 'Bridge, tone 9-10, volume 10.',
       lead: 'Bridge voor een snijdende lead, of neck met tone 7-8 voor een ronde; volume 10.',
       high_gain: 'Bridge, tone 10, noise gate hoger; een boost ervoor maakt hem voller.',
     },
   },
+  p90: {
+    name: 'Brede single coils (P90-type)',
+    offsets: { gain: 0.2, mid: 0.2, treble: -0.2, compressor: 0.3, gate: 1 },
+    note: 'Dit type zit tussen single coils en humbuckers: vol in het midden met een rauwe rand, en gevoelig voor brom. Gain ongeveer gelijk, Treble iets lager, en de noise gate omhoog bij veel gain.',
+    pick: PICK_HB,
+  },
+  active: {
+    name: 'Actieve elementen',
+    offsets: { gain: -1.2, bass: -0.3, compressor: -0.5, clean_sens: -1.2, dist_sens: -1.2 },
+    note: 'Actieve elementen geven veel en gelijkmatige output met weinig ruis: gain en Clean/Distortion sense flink lager, en de compressie iets terug. Vervormt clean te snel, draai dan Clean sense verder terug.',
+    pick: PICK_HB,
+  },
 };
+
+/** The guitar a new user starts with. */
+export const DEFAULT_GUITAR = 'hb';

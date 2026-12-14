@@ -29,18 +29,27 @@ and artist, and ToneMatch suggests a tone for your guitar and sends it to your d
 | Kemper Profiler Stage (MK1) | Works | USB MIDI (NRPN or SysEx) via Web MIDI |
 | Line 6 AMPLIFi FX100 | New in v13.0.0; tested against a simulated FX100, not yet on the device | Bluetooth (SPP) via Web Serial |
 
-## Supported guitars
+## Guitars
 
-The suggested tone is adjusted for the guitar you pick (on the 0–10 scale), and each tone type gets a tip for the
-pickup, tone and volume knobs.
+The suggested tone is adjusted for the pickups of your guitar (on the 0–10 scale), and each tone type gets a tip for
+the pickup, tone and volume knobs.
 
-| Guitar | Pickups | Adjustment |
-|---|---|---|
-| Gibson Les Paul Classic | Humbuckers | Gain −0.6, Bass −0.3, Treble and Presence +0.3, Clean/Distortion sense −0.5 |
-| Fender Stratocaster Reissue '76 | Single coils (Fat 50s) | Gain +0.7, Bass and Mid +0.3, Compressor +0.5, Clean/Distortion sense +0.5, Noise gate +1 |
-| Squier Telecaster (2019, Indonesia) | Single coils | Gain +0.6, Bass +0.4, Mid +0.2, Treble −0.4, Presence −0.3, Compressor +0.5, Clean/Distortion sense +0.5, Noise gate +1 |
+| Pickup type | Adjustment |
+|---|---|
+| Humbuckers | Gain −0.6, Bass −0.3, Treble and Presence +0.3, Clean/Distortion sense −0.5 |
+| Humbuckers, high output | Gain −1, Bass −0.4, Treble and Presence +0.3, Clean/Distortion sense −1 |
+| Single coils (vintage) | Gain +0.9, Bass and Mid +0.3, Compressor +0.5, Clean/Distortion sense +0.8, Noise gate +1 |
+| Single coils, a little more output | Gain +0.7, Bass and Mid +0.3, Compressor +0.5, Clean/Distortion sense +0.5, Noise gate +1 |
+| Single coils, bright bridge pickup | Gain +0.6, Bass +0.4, Mid +0.2, Treble −0.4, Presence −0.3, Compressor +0.5, Clean/Distortion sense +0.5, Noise gate +1 |
+| Wide single coils (P90 type) | Gain +0.2, Mid +0.2, Treble −0.2, Compressor +0.3, Noise gate +1 |
+| Active pickups | Gain −1.2, Bass −0.3, Compressor −0.5, Clean/Distortion sense −1.2 |
 
-Another guitar is one entry in `GTR` in `src/tone/data.ts`: a name, the adjustments, a pickup tip per tone type and a note.
+Under **Mijn gitaren** you add your own guitars: a name, the pickup type and whether it is louder or quieter than
+usual for its type (±0.5 on Gain and Clean/Distortion sense). They are stored in the browser, and remembered tones
+belong to the guitar. The three guitars that versions before this one shipped continue as your own guitars, with the
+same adjustments, if you had chosen one or remembered a tone with it.
+
+A pickup type is one entry in `GTR` in `src/tone/data.ts`: a name, the adjustments, a pickup tip per tone type and a note.
 
 ## Use
 

@@ -33,11 +33,11 @@ test('search, suggestion, guitars, remembered tone and version', async ({ page }
   await expect(text(page, 'desc')).toContainText('Artiest-voorstel (strak en helder)');
   await expect(page.locator('#catChips .chip.on')).toHaveText('Clean');
   await expect(page.locator('.dial')).toHaveCount(34);
-  await expect(text(page, 'o_gain')).toHaveText('1.4'); // clean 2.0, Les Paul -0.6
-  await page.click('#gtrChips .chip:has-text("Telecaster")');
+  await expect(text(page, 'o_gain')).toHaveText('1.4'); // clean 2.0, humbuckers -0.6
+  await page.click('#gtrChips .chip:has-text("fel brugelement")');
   await expect(text(page, 'o_gain')).toHaveText('2.6');
-  await expect(text(page, 'gtrNote')).toContainText('Squier Telecaster 2019');
-  expect(await page.evaluate(() => localStorage.getItem('gtr'))).toBe('"tele"');
+  await expect(text(page, 'gtrNote')).toContainText('Single coils, fel brugelement:');
+  expect(await page.evaluate(() => localStorage.getItem('gtr'))).toBe('"sc_bright"');
   await page.click('#catChips .chip:has-text("High gain")');
   await expect(text(page, 'o_gain')).toHaveText('9.1');
   await page.click('#saveBtn');
@@ -147,10 +147,10 @@ for (const [mode, summary, count] of [
 
 test('a stored guitar that no longer exists falls back to the default', async ({ page }) => {
   const errors = await open(page, { storage: { gtr: 'sg' } });
-  await expect(page.locator('#gtr')).toHaveValue('lp');
+  await expect(page.locator('#gtr')).toHaveValue('hb');
   await search(page);
   await expect(text(page, 'song')).toContainText('Sultans of Swing');
-  await expect(page.locator('#gtrNote')).toContainText('Les Paul');
+  await expect(page.locator('#gtrNote')).toContainText('Humbuckers:');
   await expect(page.locator('#goBtn')).toBeEnabled();
   expect(errors).toEqual([]);
 });
@@ -235,5 +235,42 @@ test('no device: generic knobs to set by hand, and the tone stays when a device 
   await expect(text(page, 'midiStatus')).toHaveText('Nog niet verbonden. Gebruik Chrome of Edge.');
   await expect(page.locator('#midiBtn')).toBeVisible();
   await expect(page.locator('#sendBtn')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('my guitars: earlier guitars and their tones carry over; add, rename, trim and delete', async ({ page }) => {
+  const errors = await open(page, {
+    storage: { gtr: 'lp', artists: { 'dire straits|lp': { category: 'lead', params: { gain: 7 } }, 'dire straits|tele': { category: 'clean', params: { gain: 3 } } } },
+  });
+  page.on('dialog', (d) => d.accept());
+  await expect(page.locator('#gtr')).toHaveValue('lp');
+  await expect(page.locator('#gtr option')).toHaveCount(9); // 2 carried over + 7 pickup types
+  await search(page);
+  await expect(page.locator('#gtrNote')).toContainText('Mijn gitaar met humbuckers:');
+  await expect(text(page, 'desc')).toHaveText('Je opgeslagen instelling voor deze artiest met deze gitaar.');
+  await expect(text(page, 'o_gain')).toHaveText('7.0');
+  expect(await page.locator('body').innerText()).not.toMatch(/Gibson|Squier|Les Paul|Stratocaster|Telecaster/);
+  await page.locator('#myGtr summary').click();
+  const rows = page.locator('#gtrList .gtrrow');
+  await expect(rows).toHaveCount(2);
+  await rows.first().locator('input').fill('Goudtop');
+  await rows.first().locator('input').press('Enter');
+  await expect(page.locator('#gtrChips .chip.on')).toHaveText('Goudtop');
+  await expect(text(page, 'o_gain')).toHaveText('7.0'); // the remembered tone follows the renamed guitar
+  await page.click('#gtrAdd');
+  await expect(rows).toHaveCount(3);
+  await expect(page.locator('#gtrChips .chip.on')).toHaveText('Mijn gitaar 3');
+  await expect(text(page, 'o_gain')).toHaveText('1.4'); // no remembered tone: clean 2.0, humbuckers -0.6
+  await rows.last().locator('select').last().selectOption('1');
+  await expect(text(page, 'o_gain')).toHaveText('0.9'); // louder than usual: another 0.5 less
+  await rows.last().locator('select').first().selectOption('sc');
+  await expect(text(page, 'o_gain')).toHaveText('2.4'); // 2.0 + 0.9 - 0.5
+  await rows.first().getByRole('button', { name: 'Verwijder Goudtop' }).click();
+  await expect(rows).toHaveCount(2);
+  const stored = await page.evaluate(() => ({ g: JSON.parse(localStorage.guitars), a: Object.keys(JSON.parse(localStorage.artists)) }));
+  expect(stored.g.map((g: { id: string }) => g.id)).toEqual(['tele', 'g3']);
+  expect(stored.a).toEqual(['dire straits|tele']);
+  expect(await page.evaluate(() => localStorage.gtr)).toBe('"g3"'); // the chosen guitar is kept
+  await expect(page.locator('#gtr option')).toHaveCount(9);
   expect(errors).toEqual([]);
 });
