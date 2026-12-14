@@ -72,10 +72,12 @@ Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeij
    or performance-only target there are no retries. Hardware support may vary by firmware and loaded effect.
 5. The report covers the last full send. Editing the settings clears it. An unsolicited changed parameter
    message from the selected Stage can disable live sending. Save on the Stage to keep the tone.
-6. **Live bijsturen** asks the rig name again before a write when the last check is more than 2 s old; another
-   rig or no answer stops live sending. Turn on **UI to MIDI** on the Stage so it also reports a footswitch rig
-   change right away. When the Stage gives no rig names (position or performance-name check), loading a rig needs
-   the Stage's own slot message, so UI to MIDI must be on. The status after **Laad gekozen rig** says how the rig
+6. **Live bijsturen** asks the rig name again before a write when the last check is more than 2 s old, and only
+   the input the rig was confirmed on may answer; another rig, no answer or a refused MIDI message stops live
+   sending. Turn on **UI to MIDI** on the Stage so it also reports a footswitch rig change right away. When the
+   Stage gives no rig names (position or performance-name check), loading a rig needs the Stage's own performance
+   and slot messages, so UI to MIDI must be on, and live sending is not offered: the app cannot ask which slot is
+   active. The status after **Laad gekozen rig** says how the rig
    was checked, and warns when the rig name is used more than once.
 
 **Line 6 AMPLIFi FX100**

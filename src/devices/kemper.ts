@@ -1,7 +1,7 @@
 // Kemper Profiler Stage over Web MIDI: ports, NRPN/SysEx parameter writes, rig names, rig scan and diagnosis.
 // ToneMatch only writes to the rig you chose, after checking by its name that it is the active rig.
 
-import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store } from '../lib/dom.ts';
+import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store, waitFor } from '../lib/dom.ts';
 import { parameter, query, settings, to14, verify, type Result, type Setting } from './kemper-check.ts';
 import { clearReport, hasReport, showReport } from '../ui/verification.ts';
 import { APP, IOS } from '../lib/env.ts';
@@ -157,11 +157,12 @@ function askString(req: number[], ms = 900): Promise<{ text: string; port: MIDII
   const fn = req[6] & 0x0f;
   const addr = req.slice(7, req.length - 1);
   return new Promise((resolve) => {
+    // a timeout or failure clears only this request's handler, never one a later request installed
     const t = setTimeout(() => {
-      sysHook = null;
+      if (sysHook === hook) sysHook = null;
       resolve(null);
     }, ms);
-    sysHook = (d, p) => {
+    const hook = (d: Uint8Array, p: MIDIInput): void => {
       if (d[1] === 0 && d[2] === 0x20 && d[3] === 0x33 && d[6] === fn && addr.every((b, k) => d[7 + k] === b)) {
         clearTimeout(t);
         sysHook = null;
@@ -170,13 +171,14 @@ function askString(req: number[], ms = 900): Promise<{ text: string; port: MIDII
         resolve({ text: String.fromCharCode(...d.slice(st, e < 0 ? d.length - 1 : e)), port: p });
       }
     };
+    sysHook = hook;
     try {
       out(req);
     } catch (e) {
       const err = e as Error;
       lastSendErr = err.name + ': ' + err.message;
       clearTimeout(t);
-      sysHook = null;
+      if (sysHook === hook) sysHook = null;
       resolve(null);
     }
   });
@@ -199,7 +201,7 @@ function trackPos(d: Uint8Array): void {
 }
 
 /** The rig ToneMatch last confirmed, when, and how (shown to the user). Live writes re-check it (#40). */
-let confirmed: { name: string; at: number; level: string } | null = null;
+let confirmed: { name: string; at: number; level: string; input: MIDIInput | undefined; output: string } | null = null;
 /** Position and performance-name checks cannot tell the slot from the name: they need the Stage's own slot message. */
 const needsSlotMessage = (): boolean => nameMethod.key === 'pos' || nameMethod.key === 'perf47';
 
@@ -233,8 +235,12 @@ async function prepareTarget(): Promise<string> {
     const [pf, sl] = v.split(':').map(Number);
     want = rigs.find((r) => r.perf === pf && r.slot === sl)?.name;
     const c = 0xb0 | chn();
-    // The position must come from the Stage itself: forget what it said before, then select.
-    if (needsSlotMessage()) act = { perf: null, slot: null };
+    // The position must come from the Stage itself: forget what it said before (also a performance it announced
+    // without a slot), then select.
+    if (needsSlotMessage()) {
+      act = { perf: null, slot: null };
+      prePerf = null;
+    }
     out([c, 47, pf]);
     await sleep(80);
     out([c, 49 + sl, 1]);
@@ -260,21 +266,32 @@ async function prepareTarget(): Promise<string> {
   }
   if (want != null && n !== want) throw new Error('De actieve rig is "' + n + '", niet "' + want + '". Er is niets verstuurd.');
   lastSel = Date.now();
-  confirmed = { name: n, at: Date.now(), level: confirmLevel(n, v === 'current') };
+  confirmed = {
+    name: n, at: Date.now(), level: confirmLevel(n, v === 'current'),
+    input: access.inputs.get($sel('inSel').value), output: $sel('outSel').value,
+  };
   armed = true;
   return n;
 }
 
 // Live writes (#40): the Stage only reports a rig change with UI to MIDI on, so a footswitch change could otherwise
 // go unnoticed. A live write waits until the active rig was confirmed less than CONFIRM_MS ago; if not, the rig name
-// is asked first, and another name or no answer stops live editing. Writes that arrive meanwhile are held, the
-// newest value per parameter.
+// is asked first, on the input the rig was confirmed on, and another name or no answer stops live editing. Writes
+// that arrive meanwhile are held, the newest value per parameter. With the position or performance-name methods the
+// app cannot ask the Stage which slot is active, so live editing is not offered there.
 const CONFIRM_MS = 2000;
 const heldWrites = new Map<number, { page: number; num: number; x: number }>();
 let confirmingLive = false;
+const LIVE_NEEDS_NAME = 'Live sturen kan alleen als de app de rignaam kan uitlezen. Zonder rignaam stuur je met "Stuur naar rig": dat controleert eerst de positie.';
 
 function liveWrite(page: number, num: number, x: number): void {
-  if (!armed || busy) return;
+  if (!armed || busy || !$in('live').checked) return;
+  if (needsSlotMessage()) {
+    $in('live').checked = false;
+    heldWrites.clear();
+    setStatus('scanSt', LIVE_NEEDS_NAME, 'err');
+    return;
+  }
   heldWrites.set(address(page, num), { page, num, x });
   void flushLiveWrites();
 }
@@ -294,32 +311,46 @@ async function flushLiveWrites(): Promise<void> {
       return;
     }
   }
-  if (!armed || busy) {
+  // live editing may have been switched off, or a send or scan started, while the Stage answered
+  if (!armed || busy || !$in('live').checked) {
     heldWrites.clear();
     return;
   }
-  for (const w of heldWrites.values()) {
-    try {
-      write(w.page, w.num, w.x);
-    } catch {
-      /* no output chosen: live changes are best effort */
-    }
-  }
+  const writes = [...heldWrites.values()];
   heldWrites.clear();
+  try {
+    for (const w of writes) write(w.page, w.num, w.x);
+  } catch (e) {
+    warnChanged('Live sturen gestopt: ' + (e as Error).message);
+  }
 }
 
 async function reconfirm(): Promise<boolean> {
-  const want = confirmed?.name;
-  if (want == null) return false;
-  const n = await getRigName();
-  if (!armed || busy) return false;
-  if (n !== want) {
-    warnChanged(n == null ? 'De Stage antwoordde niet op de controle van de rig.' : 'De actieve rig is nu "' + n + '", niet "' + want + '".');
+  const c = confirmed;
+  if (!c) return false;
+  // only the Stage the rig was confirmed on may answer, on the same output
+  if (!c.input || c.input.state !== 'connected' || $sel('outSel').value !== c.output) {
+    warnChanged('De MIDI-verbinding met de Stage is veranderd.');
     return false;
   }
-  if (confirmed) confirmed.at = Date.now();
+  pinned = c.input;
+  let n: string | null;
+  try {
+    n = await getRigName();
+  } finally {
+    if (!sending) pinned = undefined;
+  }
+  if (!armed || busy) return false;
+  if (n !== c.name) {
+    warnChanged(n == null ? 'De Stage antwoordde niet op de controle van de rig.' : 'De actieve rig is nu "' + n + '", niet "' + c.name + '".');
+    return false;
+  }
+  c.at = Date.now();
   return true;
 }
+
+/** A send, scan, diagnosis or rig choice starts only when a live rig check is done: they share one reply handler. */
+const liveCheckDone = (): Promise<boolean> => waitFor(() => !confirmingLive, 3000);
 
 let busy = false;
 let sending = false;
@@ -388,6 +419,8 @@ async function sendAll(): Promise<void> {
   if (busy) return;
   busy = sending = true;
   armed = false;
+  heldWrites.clear();
+  await liveCheckDone();
   clearCheck();
   const controls = ['devSel', 'rigSel', 'inSel', 'outSel', 'proto', 'ch', 'sendBtn', 'midiBtn', 'testBtn', 'scanBtn', 'selBtn', 'cat', 'gtr', 'live', 'saveBtn'];
   const restore = controls.map(id => {
@@ -718,7 +751,16 @@ export const kemper: Device = {
     liveWrite(pageOf(g), G[g].sw || 3, isOn ? 1 : 0);
   },
   onLiveToggle: () => {
-    if ($in('live').checked && !armed) {
+    if (!$in('live').checked) {
+      heldWrites.clear();
+      return;
+    }
+    if (needsSlotMessage()) {
+      $in('live').checked = false;
+      setStatus('scanSt', LIVE_NEEDS_NAME, 'err');
+      return;
+    }
+    if (!armed) {
       setStatus('scanSt', 'Live sturen werkt pas nadat je "Laad gekozen rig" of "Stuur naar gekozen rig" hebt gebruikt.', 'err');
     }
   },
@@ -743,10 +785,12 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
     }
     busy = true;
     armed = false;
+    heldWrites.clear();
     invalidateCheck();
     $btn('sendBtn').disabled = true;
     $sel('devSel').disabled = true;
     try {
+      await liveCheckDone();
       await action();
     } finally {
       busy = false;

@@ -152,6 +152,106 @@ test('Kemper live: a rig change on the Stage without any MIDI message stops live
   expect(after.every((m) => m[0] === 0xf0 && m[6] === 0x43)).toBe(true); // only the rig-name question
 });
 
+/** Kemper connected, the current rig loaded and checked by name, live editing on. */
+async function liveOnCurrentRig(page: import('@playwright/test').Page): Promise<void> {
+  await page.click('#midiBtn');
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toContainText('Rig geladen en gecontroleerd: "Clean Rig"');
+  await page.check('#live');
+}
+const nrpnSent = (m: number[]) => m[0] === 0xb0 && [99, 98, 6, 38].includes(m[1]);
+
+test('Kemper live: only the input the rig was confirmed on may answer the rig check', async ({ page }) => {
+  await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  // the Stage changed rig and stays silent; another device answers with the old name
+  await page.evaluate(() => Object.assign((window as any).__kemper, { rig: 'Footswitch Rig', silent: true, otherName: 'Clean Rig' }));
+  await page.waitForTimeout(2200);
+  const before = (await sent(page)).length;
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await expect(text(page, 'sendStatus')).toContainText('De Stage antwoordde niet op de controle van de rig.');
+  await expect(page.locator('#live')).not.toBeChecked();
+  expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]);
+});
+
+test('Kemper live: switching live editing off while the rig check runs sends nothing', async ({ page }) => {
+  await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  await page.waitForTimeout(2200);
+  await page.evaluate(() => ((window as any).__kemper.nameDelay = 600));
+  const before = (await sent(page)).length;
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await page.uncheck('#live');
+  await page.waitForTimeout(900); // the Stage has answered
+  expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]);
+});
+
+test('Kemper live: a send waits for a running rig check, so their answers cannot mix', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  await page.waitForTimeout(2200);
+  await page.evaluate(() => Object.assign((window as any).__kemper, { nameDelay: 600, asked: [], answered: [] }));
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd', { timeout: 15_000 });
+  const t = await page.evaluate(() => ({ asked: (window as any).__kemper.asked, answered: (window as any).__kemper.answered }));
+  expect(t.asked.length).toBeGreaterThan(1);
+  expect(t.asked[1]).toBeGreaterThanOrEqual(t.answered[0]); // the send asked only after the live check had its answer
+  expect(errors).toEqual([]);
+});
+
+test('Kemper live: a refused MIDI message stops live editing', async ({ page }) => {
+  await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  await page.evaluate(() => ((window as any).__kemper.failSend = true));
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await expect(text(page, 'sendStatus')).toContainText('Live sturen gestopt: MIDI-uitgang weigert');
+  await expect(page.locator('#live')).not.toBeChecked();
+});
+
+test('Kemper position mode: no live editing, because the app cannot ask the Stage which slot is active', async ({ page }) => {
+  await open(page, { kemper: true, storage: { nameMethod: { key: 'pos' } } });
+  await page.click('#midiBtn');
+  await page.evaluate(() => ((window as any).__kemper.echo = true));
+  await search(page);
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  await page.click('#rigList [data-p="0:3"]');
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toContainText('Rig geladen en gecontroleerd: "Performance 1, slot 3"');
+  await page.click('#live'); // the page switches it straight off again
+  await expect(page.locator('#live')).not.toBeChecked();
+  await expect(text(page, 'scanSt')).toContainText('Live sturen kan alleen als de app de rignaam kan uitlezen');
+});
+
+test('Kemper position mode: an old performance message and a slot message alone do not confirm the rig', async ({ page }) => {
+  await open(page, { kemper: true, storage: { nameMethod: { key: 'pos' } } });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  await page.click('#rigList [data-p="0:3"]');
+  // earlier the Stage announced performance 1; now it stays where it is and reports only a slot
+  await page.evaluate(() => {
+    const k = (window as any).__kemper;
+    k.say([0xb0, 47, 0]);
+    Object.assign(k, { ignoreSelect: true, echoSlotOnly: true });
+  });
+  await page.waitForTimeout(100);
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toContainText('De Stage meldde niet dat hij Performance 1, slot 3 laadde');
+});
+
 for (const [echo, expected] of [
   [false, 'De Stage meldde niet dat hij Performance 1, slot 3 laadde'],
   [true, 'Rig geladen en gecontroleerd: "Performance 1, slot 3" (via positie, gemeld door de Stage)'],
