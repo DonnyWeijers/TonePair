@@ -283,6 +283,79 @@ test('Kemper: a send started during a live rig check locks its target at once', 
   expect(errors).toEqual([]);
 });
 
+/** Kemper connected, rigs scanned (P1-1 to P1-5), Rig P1-3 chosen; not loaded yet. */
+async function chosenRig(page: import('@playwright/test').Page): Promise<void> {
+  await page.click('#midiBtn');
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
+  await search(page);
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 15_000 });
+  await page.click('#rigList [data-p="0:3"]');
+}
+
+test('Kemper: a rig change the Stage reports while the rig check is out stops the send before any write', async ({ page }) => {
+  // Codex review of #64, finding 1
+  await open(page, { kemper: true });
+  await chosenRig(page);
+  await page.evaluate(() => ((window as any).__kemper.nameDelay = 700));
+  const before = (await sent(page)).length;
+  await page.click('#sendBtn'); // selects P1-3, asks its name about 0.8 s later; the answer comes 0.7 s after that
+  await page.waitForTimeout(1100);
+  await page.evaluate(() => (window as any).__kemper.foot(4, true)); // footswitch, reported (UI to MIDI on)
+  await expect(text(page, 'sendStatus')).toContainText('De Stage meldde een rigwissel terwijl de app de rig controleerde', { timeout: 5000 });
+  expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]);
+});
+
+test('Kemper live: a confirmation counts from when the rig name was asked, not from the answer', async ({ page }) => {
+  // Codex review of #64, finding 8
+  await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  await page.waitForTimeout(2200);
+  await page.evaluate(() => ((window as any).__kemper.nameDelay = 700));
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp'); // asks; the answer "Clean Rig" comes 0.7 s later, then the write
+  await expect.poll(async () => (await sent(page)).filter(nrpnSent).length, { timeout: 3000 }).toBeGreaterThan(0);
+  await page.evaluate(() => ((window as any).__kemper.rig = 'Footswitch Rig')); // silent rig change
+  await page.waitForTimeout(1500); // 2.2 s after the question, 1.5 s after the answer
+  const before = (await sent(page)).length;
+  await page.keyboard.press('ArrowUp');
+  await expect(text(page, 'sendStatus')).toContainText('De actieve rig is nu "Footswitch Rig"', { timeout: 3000 });
+  expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]);
+});
+
+test('Kemper: an input chosen while a rig loads is not switched back by the load', async ({ page }) => {
+  // Codex review of #64, finding 6
+  await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.evaluate(() => ((window as any).__kemper.nameDelay = 600));
+  await page.click('#selBtn');
+  await page.selectOption('#inSel', 'in2'); // while the Stage's answer is on its way
+  await expect(text(page, 'scanSt')).toContainText('De rig of MIDI-poort is gewijzigd terwijl de rig laadde', { timeout: 5000 });
+  await expect(page.locator('#inSel')).toHaveValue('in2');
+});
+
+test('Kemper: a late answer to a diagnosis probe does not confirm the next rig check', async ({ page }) => {
+  // Codex review of #64, finding 5
+  await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.evaluate(() => ((window as any).__kemper.nameDelay = 1500)); // after each probe's 1 s timeout
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"', { timeout: 10_000 });
+  // the second probe's answer is still on its way; meanwhile a footswitch changed the rig and the Stage goes quiet
+  await page.evaluate(() => Object.assign((window as any).__kemper, { rig: 'Footswitch Rig', silent: true }));
+  await page.selectOption('#rigSel', 'current');
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toContainText('Geen antwoord van de Kemper', { timeout: 10_000 });
+});
+
 test('Kemper position mode: no live editing, because the app cannot ask the Stage which slot is active', async ({ page }) => {
   await open(page, { kemper: true, storage: { nameMethod: { key: 'pos' } } });
   await page.click('#midiBtn');
