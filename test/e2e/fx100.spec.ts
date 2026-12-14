@@ -249,11 +249,29 @@ test('FX100 live editing: a change still queued behind a slow answer is checked 
   expect(sets.map((it) => it.par)).toEqual([gain]); // the bass change never reached the other tone
 });
 
+test('FX100 live editing: a check whose answer comes too late does not confirm a tone changed meanwhile', async ({ page }) => {
+  // found by the stress test (seed 91007): the amp took the tone, then answered 2.5 s later
+  test.setTimeout(60_000);
+  await open(page, { fx100: { real: true } });
+  await liveAfterSend(page);
+  await page.waitForTimeout(1700); // past the confirmation interval: the next change reads the tone first
+  await page.evaluate(() => ((window as any).__fx.cfg.slowRead = 2500));
+  await page.focus('#k_bass');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(200);
+  await page.evaluate(() => (window as any).__fx.rename('Other Tone')); // after the amp took the tone it will report
+  await expect(text(page, 'sendStatus')).toContainText('De FX100 antwoordde te traag om de toon te controleren.', { timeout: 8000 });
+  await expect(page.locator('#live')).not.toBeChecked();
+  await page.waitForTimeout(500);
+  expect((await fx(page)).sets.slice(10).map((it) => it.par)).toEqual([]); // nothing reached "Other Tone"
+});
+
 test('FX100 live editing: a change made while the idle check reads the tone is sent after it', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, { fx100: { real: true } });
   await liveAfterSend(page);
-  await page.evaluate(() => ((window as any).__fx.cfg.slowRead = 1500));
+  // slow, but within the 1.5 s a read may take to count as a confirmation
+  await page.evaluate(() => ((window as any).__fx.cfg.slowRead = 1000));
   const reads = async () => (await fx(page)).cmds.filter((c) => c === 'lib 11').length;
   const before = await reads();
   await expect.poll(reads, { timeout: 10_000 }).toBeGreaterThan(before); // the idle check started reading

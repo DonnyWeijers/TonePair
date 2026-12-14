@@ -153,19 +153,25 @@ function liveEvent(block: string, param: string, value: number | boolean): void 
   if (!known.some((v) => fxEqual(v, value))) changed('Op de FX100 gewijzigd: ' + item.label + '.');
 }
 
-/** Reads the live tone and compares it with the one the knobs were planned against. */
+/** Reads the live tone and compares it with the one the knobs were planned against. The confirmation counts from
+ *  when the read was asked: the amp may have taken the tone long before its answer arrived. */
 async function confirmTone(): Promise<boolean> {
   const base = guard?.tone ?? FX.tone;
   if (!base) return false;
   confirming = true;
   try {
+    const asked = Date.now();
     const now = await FX.snapshot();
     if (!liveOn()) return false;
     if (!sameTarget(base, now)) {
       changed('Andere toon, ander model of andere effectvolgorde op de FX100.');
       return false;
     }
-    guard = { tone: now, at: Date.now() };
+    if (Date.now() - asked > CONFIRM_MS) {
+      changed('De FX100 antwoordde te traag om de toon te controleren.');
+      return false;
+    }
+    guard = { tone: now, at: asked };
     return true;
   } catch {
     if (liveOn()) changed('De FX100 kon niet opnieuw worden gelezen.');
@@ -324,9 +330,11 @@ async function fxSend(): Promise<void> {
       if (!(await send(it))) refused.add(it);
     }
     $(st).textContent = 'Teruglezen ter controle…';
+    let readAt = 0;
     const { back, retried } = await verifyTone(t, plan, refused, async () => {
       await sleep(300);
       ensureActive();
+      readAt = Date.now();
       const tone = await FX.readLive();
       ensureActive();
       return tone;
@@ -342,7 +350,7 @@ async function fxSend(): Promise<void> {
     for (const label of skip) rows.push({ label, expected: '—', actual: null, matches: false, note: 'Overgeslagen' });
     showReport(rows, 'FX100-waarden (0–1) en schakelaars. Een streepje betekent dat de waarde niet beschikbaar is.', stopMonitor);
     monitored = { tone: back, plan };
-    guard = { tone: back, at: Date.now() };
+    guard = { tone: back, at: readAt }; // from when the last read was asked, as in confirmTone
     pollTimer = setTimeout(monitor, 8000);
     setStatus(
       st,
