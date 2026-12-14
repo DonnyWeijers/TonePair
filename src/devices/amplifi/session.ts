@@ -39,6 +39,8 @@ export interface SetItem {
   param: string;
   kind: 'b' | 'f';
   v: number | boolean;
+  /** The page's live-editing generation the change was planned in. */
+  gen?: number;
 }
 
 /** How long a command waits for the late replies of commands that timed out before it gives up on the link. */
@@ -554,6 +556,8 @@ export class Amplifi {
   /** Asked right before each queued live change leaves, after any wait for late replies or room to send; false
    *  drops it. The page uses it to check that the tone is still the confirmed one at that moment. */
   liveCheck: ((it: SetItem) => boolean) | null = null;
+  /** After each queued live change: whether it left (liveCheck said yes) and whether the FX100 confirmed it. */
+  liveDone: ((it: SetItem, sent: boolean, ok: boolean) => void) | null = null;
 
   /** Drops live changes that were not sent yet. */
   cancelLive(): void {
@@ -573,7 +577,9 @@ export class Amplifi {
         const [k, it] = this.pending.entries().next().value as [string, SetItem];
         this.pending.delete(k);
         const check = this.liveCheck;
-        await this.setParam(it.block, it.param, it.kind, it.v, check ? () => check(it) : undefined);
+        let sent = !check;
+        const ok = await this.setParam(it.block, it.param, it.kind, it.v, check ? () => (sent = check(it)) : undefined);
+        this.liveDone?.(it, sent, ok);
       }
     } finally {
       this.draining = false;

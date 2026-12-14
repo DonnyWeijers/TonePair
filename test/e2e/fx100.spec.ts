@@ -281,6 +281,30 @@ test('FX100 send: writes that waited for a late reply check the tone again befor
   expect(trace.filter((e) => e.k === 'set' && e.tone.startsWith('Other Tone'))).toEqual([]);
 });
 
+test('FX100 live editing: a change still inside the session when the tone is read again never goes out', async ({ page }) => {
+  // Codex review of #64, finding 4
+  test.setTimeout(60_000);
+  await open(page, { fx100: { real: true } });
+  await liveAfterSend(page);
+  const gain = (await fx(page)).sets[9].par;
+  await page.evaluate((par) => (window as any).__fx.stall(par, 4000), gain);
+  await page.keyboard.press('ArrowUp'); // this gain write is answered 4 s late; it times out after 2.5 s
+  await page.waitForTimeout(2800);
+  await page.locator('[data-g="dly"]').click(); // the delay on/off goes into the session and waits for that reply
+  await page.waitForTimeout(100);
+  await page.uncheck('#live');
+  await page.evaluate(() => (window as any).__fx.moveDelay()); // the delay now in FX2, the chorus in FX3
+  await page.click('#fxReadBtn');
+  await expect(text(page, 'sendStatus')).toContainText('Live toon opnieuw gelezen', { timeout: 15_000 });
+  await page.check('#live');
+  await page.focus('#k_mid');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(5000);
+  const trace = await page.evaluate(() => (window as any).__fx.trace as { k: string; tone: string; par: string }[]);
+  // nothing for the old delay slot reached the rearranged tone
+  expect(trace.filter((e) => e.k === 'set' && e.tone.includes('FX3:L6SineChorus') && /^FX3/.test(e.par))).toEqual([]);
+});
+
 test('FX100 live editing: a change made while the idle check reads the tone is sent after it', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, { fx100: { real: true } });

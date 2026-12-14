@@ -11,7 +11,7 @@ import { sameSettings, sameTarget, verifyTone } from './verify.ts';
 import type { Tone } from './records.ts';
 import { fxBlock, fxPlan, fxSame, fxValue, fxEqual, type PlanItem } from './plan.ts';
 import { suggestedAmp } from './models.ts';
-import { Amplifi } from './session.ts';
+import { Amplifi, type SetItem } from './session.ts';
 
 const logLines: string[] = [];
 
@@ -68,6 +68,7 @@ function stopMonitor(): void {
 
 function changed(message: string): void {
   interrupted = true;
+  liveGen++;
   FX.cancelLive();
   clearReport();
   $in('live').checked = false;
@@ -107,9 +108,16 @@ const lastLive = new Map<string, number | boolean>();
 /** The knob a queued live change came from, to hold it again when it is no longer confirmed when its turn comes. */
 const liveKnobOf = new Map<string, string>();
 
-const liveOn = (): boolean => $in('live').checked && !sending && !interrupted && FX.ready;
+/** A manual "Lees toon" is running: the live guard waits for the tone it reads. */
+let rereading = false;
+const liveOn = (): boolean => $in('live').checked && !sending && !interrupted && !rereading && FX.ready;
+/** Live-editing generation: every change is planned in one, and goes out only while it is still current. A new
+ *  read of the tone, an interruption, live off and a send each start a new one, also for a change already inside
+ *  the session waiting for a late reply. */
+let liveGen = 0;
 
 function resetGuard(): void {
+  liveGen++;
   guard = null;
   heldKeys.clear();
   sentLive.clear();
@@ -118,20 +126,40 @@ function resetGuard(): void {
   FX.cancelLive();
 }
 
-function remember(it: PlanItem): void {
+/** The value the FX100 held before each change in flight, to restore when the FX100 refuses it. */
+const prevLive = new Map<string, number | boolean | undefined>();
+
+/** Called as a live change leaves: only from then on is its echo ToneMatch's own. */
+function remember(it: SetItem): void {
   const key = it.block + '.' + it.param;
   const now = Date.now();
   const list = (sentLive.get(key) ?? []).filter((x) => now - x.at < ECHO_MS);
   list.push({ v: it.v, at: now });
   sentLive.set(key, list);
+  prevLive.set(key, lastLive.get(key));
   lastLive.set(key, it.v);
+}
+
+/** A live change the FX100 refused or did not confirm is not what it holds. */
+function liveDone(it: SetItem, sent: boolean, ok: boolean): void {
+  if (!sent || ok || it.gen !== liveGen) return;
+  const key = it.block + '.' + it.param;
+  sentLive.set(key, (sentLive.get(key) ?? []).filter((x) => x.v !== it.v));
+  if (lastLive.get(key) === it.v) {
+    const prev = prevLive.get(key);
+    if (prev === undefined) lastLive.delete(key);
+    else lastLive.set(key, prev);
+  }
 }
 
 /** Right before a queued live change goes out: the tone must still be the one confirmed less than CONFIRM_MS ago.
  *  If the confirmation is older (a slow answer held the queue), the change is held and confirmed again first. */
-function stillConfirmed(it: { block: string; param: string }): boolean {
-  if (!liveOn() || !guard) return false;
-  if (Date.now() - guard.at <= CONFIRM_MS) return true;
+function stillConfirmed(it: SetItem): boolean {
+  if (it.gen !== liveGen || !liveOn() || !guard) return false;
+  if (Date.now() - guard.at <= CONFIRM_MS) {
+    remember(it);
+    return true;
+  }
   const knob = liveKnobOf.get(it.block + '.' + it.param);
   if (knob) {
     heldKeys.add(knob);
@@ -159,10 +187,11 @@ async function confirmTone(): Promise<boolean> {
   const base = guard?.tone ?? FX.tone;
   if (!base) return false;
   confirming = true;
+  const gen = liveGen;
   try {
     const asked = Date.now();
     const now = await FX.snapshot();
-    if (!liveOn()) return false;
+    if (!liveOn() || gen !== liveGen) return false;
     if (!sameTarget(base, now)) {
       changed('Andere toon, ander model of andere effectvolgorde op de FX100.');
       return false;
@@ -195,9 +224,8 @@ async function flushLive(): Promise<void> {
   }
   for (const key of heldKeys) {
     for (const it of fxPlan(guard.tone, vals, on, key).plan) {
-      remember(it);
       liveKnobOf.set(it.block + '.' + it.param, key);
-      FX.queue(it);
+      FX.queue({ ...it, gen: liveGen });
     }
   }
   heldKeys.clear();
@@ -467,6 +495,7 @@ export function initFx100(): void {
   }
   $in('fxChangeAmp').onchange = () => previewAmp();
   FX.liveCheck = stillConfirmed;
+  FX.liveDone = liveDone;
   setInterval(guardTick, 1000);
   $('fxBtn').onclick = async () => {
     if (FX.port) {
@@ -493,6 +522,9 @@ export function initFx100(): void {
     clearReport();
     $btn('fxReadBtn').disabled = true;
     $btn('sendBtn').disabled = true;
+    // no live confirmation or change while the new tone is read: they belong to the tone before it
+    rereading = true;
+    resetGuard();
     try {
       await FX.readLive();
       interrupted = false;
@@ -501,6 +533,7 @@ export function initFx100(): void {
     } catch (e) {
       changed((e as Error).message);
     } finally {
+      rereading = false;
       $btn('fxReadBtn').disabled = !FX.ready;
       $btn('sendBtn').disabled = !fx100.canSend();
     }
