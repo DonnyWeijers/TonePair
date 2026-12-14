@@ -217,6 +217,19 @@ test('Kemper live: a refused MIDI message stops live editing', async ({ page }) 
   await expect(page.locator('#live')).not.toBeChecked();
 });
 
+test('Kemper: loading a rig takes the rig name only from the selected input, not from another device', async ({ page }) => {
+  await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.evaluate(() => Object.assign((window as any).__kemper, { silent: true, otherName: 'Clean Rig' }));
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toContainText('Geen antwoord van de Kemper');
+  await expect(page.locator('#inSel')).toHaveValue('in1');
+});
+
 test('Kemper: a send started during a live rig check locks its target at once', async ({ page }) => {
   const errors = await open(page, { kemper: true });
   await liveOnCurrentRig(page);

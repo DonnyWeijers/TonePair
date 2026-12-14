@@ -230,6 +230,9 @@ async function prepareTarget(): Promise<string> {
     );
   }
   armed = false;
+  // only the selected input may confirm the rig: another device answering with the same name proves nothing
+  const input = access.inputs.get($sel('inSel').value);
+  if (!input) throw new Error('Kies de MIDI-ingang van de Stage, of gebruik "Diagnose" bij Verbinding.');
   let want: string | null | undefined = null;
   if (v !== 'current') {
     const [pf, sl] = v.split(':').map(Number);
@@ -253,7 +256,14 @@ async function prepareTarget(): Promise<string> {
     }
     if (nameMethod.key === 'pos') want = posLabel(pf, sl);
   }
-  const n = await getRigName();
+  const was = pinned;
+  pinned = input;
+  let n: string | null;
+  try {
+    n = await getRigName();
+  } finally {
+    pinned = was;
+  }
   if (n == null && nameMethod.key === 'pos') {
     throw new Error(
       'De app weet nog niet welke rig actief is. Kies een rig uit de lijst, of wissel eenmaal van rig op de Stage zelf (met UI to MIDI aan).',
@@ -268,7 +278,7 @@ async function prepareTarget(): Promise<string> {
   lastSel = Date.now();
   confirmed = {
     name: n, at: Date.now(), level: confirmLevel(n, v === 'current'),
-    input: access.inputs.get($sel('inSel').value), output: $sel('outSel').value,
+    input, output: $sel('outSel').value,
   };
   armed = true;
   return n;
