@@ -31,9 +31,16 @@ function fakeInput(): void {
 test('tone check: measure, keep as reference, measure a darker tone, see what changed, delete the reference', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(fakeInput);
+  // a tone saved by an older version (no guitar in the key) and a broken reference list
+  const legacy = { queen: { category: 'lead', params: { gain: 6.5, bass: 4 } } };
+  await page.addInitScript((l) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('artists', JSON.stringify(l));
+    localStorage.setItem('toneRefs', JSON.stringify([{ artist: 'Dire Straits' }, 'x', null]));
+  }, legacy);
   const errors = await open(page);
   await search(page);
-  const before = await page.evaluate(() => localStorage.getItem('artists'));
   await page.click('#audBtn');
   await expect(text(page, 'audSt')).toContainText('Luistert');
   const measure = async () => {
@@ -53,9 +60,11 @@ test('tone check: measure, keep as reference, measure a darker tone, see what ch
   await expect(text(page, 'refList')).toContainText('alle nummers');
   // the saved settings keep their own key and shape; the reference holds numbers only
   const stored = await page.evaluate(() => ({ artists: JSON.parse(localStorage.getItem('artists')!), refs: JSON.parse(localStorage.getItem('toneRefs')!) }));
-  expect(before).toBeNull();
-  expect(Object.values(stored.artists as Record<string, object>)[0]).toEqual({ category: expect.any(String), params: expect.any(Object) });
-  expect(stored.refs).toHaveLength(1);
+  expect(stored.artists.queen).toEqual(legacy.queen);
+  const added = Object.entries(stored.artists as Record<string, object>).filter(([k]) => k !== 'queen');
+  expect(added).toHaveLength(1);
+  expect(added[0][1]).toEqual({ category: expect.any(String), params: expect.any(Object) });
+  expect(stored.refs).toHaveLength(1); // the broken entries are gone
   expect(Object.keys(stored.refs[0]).sort()).toEqual(['artist', 'at', 'capture', 'category', 'device', 'guitar', 'm', 'rig', 'song']);
   for (const v of Object.values(stored.refs[0].m.v)) expect(typeof v).toBe('number');
 
