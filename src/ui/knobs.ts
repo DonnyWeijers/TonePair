@@ -127,6 +127,9 @@ function setKnob(k: string, v: number): void {
   i.dispatchEvent(new Event('input'));
 }
 
+/** How long a finger rests on a knob before an up or down slide turns it instead of scrolling the page. */
+const HOLD_MS = 300;
+
 function wireDial(d: HTMLElement): void {
   const k = d.dataset.k as string;
   const input = $in('k_' + k);
@@ -145,11 +148,43 @@ function wireDial(d: HTMLElement): void {
   let px = 0;
   let py = 0;
   let angle = 0;
+  // A finger can also mean to scroll the page past the knobs. With touch, a turn along the rim takes the knob at
+  // once; a slide only after the finger was held still for HOLD_MS. Any other swipe is left to the page, which
+  // scrolls (the dial allows panning and the knob cancels it only for a gesture it takes).
+  let touch = false;
+  let downAt = 0;
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
+  const release = () => {
+    clearTimeout(holdTimer);
+    d.classList.remove('held');
+  };
+  /** The first movement past a few pixels decides what the gesture is; false: it is not the knob's. */
+  const decide = (x: number, y: number, at: number): boolean => {
+    if (moved) return drag;
+    if (Math.hypot(x - x0, y - y0) < 4) return drag;
+    moved = true;
+    mode = dragMode(x0 - cx, y0 - cy, x - x0, y - y0, radius);
+    px = x0 - cx;
+    py = y0 - cy;
+    angle = 0;
+    if (touch && mode === 'slide' && at - downAt < HOLD_MS) drag = false;
+    release();
+    return drag;
+  };
+  // the browser waits for this listener before it scrolls, so cancelling it keeps the page still
+  d.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (drag && t && decide(t.clientX, t.clientY, e.timeStamp)) e.preventDefault();
+  }, { passive: false });
   d.onpointerdown = (e) => {
     e.preventDefault();
     if (!e.isPrimary) return;
     drag = true;
     moved = false;
+    touch = e.pointerType === 'touch';
+    downAt = e.timeStamp;
+    release();
+    if (touch) holdTimer = setTimeout(() => { if (drag && !moved) d.classList.add('held') }, HOLD_MS);
     x0 = e.clientX;
     try {
       d.setPointerCapture(e.pointerId);
@@ -166,14 +201,7 @@ function wireDial(d: HTMLElement): void {
   };
   d.onpointermove = (e) => {
     if (!drag || !e.isPrimary) return;
-    if (!moved) {
-      if (Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
-      moved = true;
-      mode = dragMode(x0 - cx, y0 - cy, e.clientX - x0, e.clientY - y0, radius);
-      px = x0 - cx;
-      py = y0 - cy;
-      angle = 0;
-    }
+    if (!decide(e.clientX, e.clientY, e.timeStamp) || !moved) return;
     if (mode === 'slide') {
       setKnob(k, v0 + (y0 - e.clientY) * (e.shiftKey ? 0.01 : 0.05));
       return;
@@ -192,6 +220,7 @@ function wireDial(d: HTMLElement): void {
     if (!e.isPrimary) return;
     const valid = drag && !moved && e.type === 'pointerup';
     drag = false;
+    release();
     if (valid && e.timeStamp - tap < 350) {
       tap = -Infinity;
       setKnob(k, dflt[k]);
