@@ -37,6 +37,7 @@ function fakeApp(): void {
         async postMessage(msg: { op: string; id?: string; data?: number[] }) {
           const a = await sim;
           if (msg.op === 'start') {
+            w.__appMidi.refused.clear(); // like MIDIBridge.resumeAll: a new page starts clean
             a.inputs.forEach((p: any) => (p.onmidimessage = (ev: { data: Uint8Array }) => w.__tmMidiIn(p.id, b64(ev.data))));
             return { inputs: list(a.inputs), outputs: list(a.outputs) };
           }
@@ -130,5 +131,21 @@ test('iOS app: one refused NRPN selector stops the send, the rest of that change
   for (let i = 0; i < cc.length; i += 4) expect(cc.slice(i, i + 4)).toEqual([99, 98, 6, 38]);
   await page.click('#sendBtn'); // the page saw the refusal: the output is resumed
   await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
+  expect(errors).toEqual([]);
+});
+
+test('iOS app: an output held for a refusal this page never saw is resumed after one failed attempt', async ({ page }) => {
+  await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+  await page.addInitScript(fakeApp);
+  await page.addInitScript(SHIM);
+  const errors = await open(page);
+  await page.click('#midiBtn');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  // the app still holds this output from before (a port that went away and came back with the same id)
+  await page.evaluate(() => (window as any).__appMidi.refused.add('out1'));
+  await page.click('#testBtn');
+  await expect(page.locator('#testBtn')).toBeEnabled({ timeout: 15_000 });
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"', { timeout: 15_000 });
   expect(errors).toEqual([]);
 });

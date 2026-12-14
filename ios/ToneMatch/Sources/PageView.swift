@@ -239,6 +239,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   private func midiMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
     switch op {
     case "start":
+      midi.resumeAll()
       do {
         try midi.start()
         reply(midiPorts(), nil)

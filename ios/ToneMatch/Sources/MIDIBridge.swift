@@ -83,6 +83,9 @@ final class MIDIBridge {
 
   func resume(_ id: String) { refused.remove(id) }
 
+  /// A new page (or a reload) starts without a refusal it has not seen.
+  func resumeAll() { refused.removeAll() }
+
   func send(to id: String, _ bytes: [UInt8]) throws {
     guard !refused.contains(id) else { throw MIDIBridgeError.held(id) }
     do {
