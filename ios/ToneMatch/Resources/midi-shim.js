@@ -38,11 +38,23 @@
   class Output extends Port {
     constructor(info) {
       super('output', info);
+      this.failed = null;
     }
+    // Web MIDI's send() returns nothing, but CoreMIDI can still refuse the message (port gone, message too large).
+    // A refusal is kept and thrown by the next send(), so the page stops there with the reason instead of
+    // reporting the following values as sent.
     send(data) {
       if (this.state !== 'connected') throw new DOMException('MIDI-uitgang is niet verbonden', 'InvalidStateError');
+      if (this.failed) {
+        const reason = this.failed;
+        this.failed = null;
+        throw new DOMException('Een eerder MIDI-bericht kwam niet aan: ' + reason, 'InvalidStateError');
+      }
       this.connection = 'open';
-      handler.postMessage({ op: 'send', id: this.id, data: Array.from(data) }).catch((e) => console.warn('MIDI send:', e));
+      handler.postMessage({ op: 'send', id: this.id, data: Array.from(data) }).catch((e) => {
+        this.failed = String((e && e.message) || e).replace(/^[A-Za-z]+Error: ?/, '');
+        console.warn('MIDI send:', e);
+      });
     }
     clear() {}
   }

@@ -85,6 +85,19 @@ The build number is the workflow's run number, so every upload is new. The app v
 2. Tab **ToneMatch**: choose the Kemper, *Verbind MIDI*, then *Diagnose*. The app log (the **FX100-test** tab in the
    sideload app) also lists the MIDI ports the app sees.
 
+### Kemper hardware checklist (#35, not run yet)
+
+Run on a Profiler Stage (OS 10.2 or newer) with an iPhone (USB-C) and an iPad, then record the date, devices and
+OS versions here.
+
+- [ ] Connect: *Verbind MIDI* lists the Stage; *Diagnose* reads the active rig name.
+- [ ] Scan rigs: the names match the Stage.
+- [ ] Send with read-back, protocol NRPN, then SysEx: every value confirmed.
+- [ ] Unplug the cable during a send: the send stops with an error, nothing is reported as sent.
+- [ ] Change the rig on the Stage during live edit: live edit stops (the page's rig check).
+- [ ] App to the background and back: the MIDI connection still works, or the page says it must reconnect.
+- [ ] Plug in a second MIDI device during a rig-name read: the read still completes.
+
 ## Find an accessory's protocol name
 
 iOS only shows an accessory to apps that declare its protocol in `UISupportedExternalAccessoryProtocols`

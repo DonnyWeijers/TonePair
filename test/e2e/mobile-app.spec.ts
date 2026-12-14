@@ -33,6 +33,9 @@ function fakeApp(): void {
           }
           if (msg.op === 'send') {
             w.__appMidi.sent++;
+            if (w.__appMidi.failAt && w.__appMidi.sent >= w.__appMidi.failAt) {
+              throw new Error('InvalidStateError: MIDI versturen mislukt (CoreMIDI -10830).');
+            }
             a.outputs.get(msg.id!)!.send(new Uint8Array(msg.data!));
             return true;
           }
@@ -65,4 +68,20 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   await expect(page.locator('#appLogStatus')).toHaveText('Gekopieerd (12 regels). Plak het in je foutmelding.');
   expect(await page.evaluate(() => (window as any).__appLog)).toBe(1);
   expect(errors).toEqual([]);
+});
+
+test('iOS app: a send that CoreMIDI refuses stops the send with the reason', async ({ page }) => {
+  await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+  await page.addInitScript(fakeApp);
+  await page.addInitScript(SHIM);
+  await open(page);
+  await page.click('#midiBtn');
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.evaluate(() => ((window as any).__appMidi.failAt = (window as any).__appMidi.sent + 20));
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('kwam niet aan: MIDI versturen mislukt (CoreMIDI -10830).');
+  await expect(text(page, 'sendStatus')).not.toContainText('39/39 bevestigd');
 });

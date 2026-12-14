@@ -1,5 +1,5 @@
-// Checks MIDIParser (Sources/MIDIBridge.swift) on macOS, without a device. CI runs:
-//   swiftc -swift-version 5 -o miditest ios/ToneMatch/Sources/MIDIBridge.swift ios/Tests/main.swift && ./miditest
+// Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift) without a device; no CoreMIDI needed. CI runs:
+//   swiftc -swift-version 5 -o miditest ios/ToneMatch/Sources/MIDIParsing.swift ios/Tests/main.swift && ./miditest
 
 import Foundation
 
@@ -35,5 +35,27 @@ check("SysEx across packets: nothing yet", first, [])
 check(
   "SysEx across packets", second,
   [[0xf0, 0x00, 0x20, 0x33, 0x00, 0x00, 0x03, 0x00, 0x00, 0x01, 0x52, 0x69, 0x67, 0x00, 0xf7], [0x90, 1, 2]])
+
+// A source list change while a SysEx reply is half-way: the source that stays keeps its tag and its parser.
+func same(_ name: String, _ ok: Bool) {
+  print((ok ? "ok    " : "FAIL  ") + name)
+  if !ok { failed += 1 }
+}
+let table = SourceTable<UInt32>()
+let start = table.update([(source: 1, id: "in-11")])
+same("first source connected", start.connect.map(\.source) == [1] && start.disconnect.isEmpty)
+let kemperTag = start.connect[0].tag
+let half = table.entry(tag: kemperTag).map { feed($0.parser, [0xf0, 0x00, 0x20, 0x33, 0x00]) } ?? [[0xff]]
+let plugged = table.update([(source: 1, id: "in-11"), (source: 2, id: "in-22")])
+same("new source: only it is connected", plugged.connect.map(\.source) == [2] && plugged.disconnect.isEmpty)
+same("kept source keeps its tag", table.entry(tag: kemperTag)?.id == "in-11")
+let rest = table.entry(tag: kemperTag).map { feed($0.parser, [0x00, 0x03, 0xf7]) } ?? []
+check("SysEx survives a reconnect: nothing yet", half, [])
+check("SysEx survives a reconnect", rest, [[0xf0, 0x00, 0x20, 0x33, 0x00, 0x00, 0x03, 0xf7]])
+let unplugged = table.update([(source: 2, id: "in-22")])
+same("removed source disconnected", unplugged.disconnect == [1] && unplugged.connect.isEmpty)
+same("its tag is gone", table.entry(tag: kemperTag) == nil && table.count == 1)
+let renamed = table.update([(source: 2, id: "in-ref2")])
+same("changed id: reconnected with a new tag", renamed.disconnect == [2] && renamed.connect.map(\.source) == [2])
 
 exit(failed == 0 ? 0 : 1)

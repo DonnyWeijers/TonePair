@@ -16,7 +16,7 @@ jobs:
         with:
           persist-credentials: false
       - name: MIDI parser tests
-        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/ToneMatch/Sources/MIDIBridge.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
+        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/ToneMatch/Sources/MIDIParsing.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
       - run: brew install xcodegen
       - run: ios/setup.sh
       - name: Bundle id from setup.sh reached the project
