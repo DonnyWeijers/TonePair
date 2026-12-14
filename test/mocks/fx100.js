@@ -3,7 +3,10 @@
 // (fw, cancel, silent, junk, openFail, noDrive, real = the "Acoustic beauty" tone of a real FX100). State: window.__fx.
 (() => {
   const CFG = Object.assign({ fw: 0x02600000, cancel: false, garbage: true, startSeq: 37, startRx: 200 }, window.__fxcfg || {});
-  const M = window.__fx = { log: [], sets: [], cmds: [], forbidden: [], bad: 0, iap: [], hostCtrErr: 0, open: false, events: 0 };
+  const M = window.__fx = { log: [], sets: [], cmds: [], forbidden: [], bad: 0, iap: [], hostCtrErr: 0, open: false, events: 0, trace: [] };
+  // M.trace, for the stress test (Date.now() times): live-tone reads as they go out, parameter writes as they arrive,
+  // and knob events from the amp, each with the tone they concern (its name and the model in every block).
+  const trace = (e) => M.trace.push({ t: Date.now(), tone: M.tone(), ...e });
   M.cfg = CFG; // a test can set stall later, e.g. only for live changes
   const cat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length } return o };
   const u32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return b };
@@ -85,12 +88,16 @@
   // a knob turned on the amp itself: the amp reports it as an event
   M.event = (par, v) => {
     P.Amp.p[par + 'State'][1] = v;
+    trace({ k: 'event', par, v });
     const ed = S[0x03ED];
     ed.out = cat(ed.out, u32(4), u32(16), u32(id('Amp')), u32(id(par)), u32(4), f32(v));
     pump(ed);
     if (!replyT) replyT = setTimeout(reply, 8);
   };
   M.moveDelay = () => { const f2 = P.FX2.flow; P.FX2.flow = P.FX3.flow; P.FX3.flow = f2 };
+  M.tone = () => [M.name || 'Mock Tone', ...Object.entries(P).map(([b, x]) => b + ':' + x.flow)].join('|');
+  // the editor answers ms late from the next write of par on (again after an earlier stall)
+  M.stall = (par, ms) => { CFG.stall = { par, ms }; S[0x03ED].stalled = false };
   M.turnBass = (notify = true) => {
     P.Amp.p.BassState[1] = 0.991;
     if (!notify) return;
@@ -108,9 +115,10 @@
     if (cmd === 4) return respond(s, u32(args.length === 4 && a.getUint32(0, true) === TCRC ? 0 : 7));
     if (lib && cmd === 0x0B && args.length === 4 && a.getInt32(0, true) === -1) {
       // CFG.slowRead: the live tone is read back ms later (a busy amp)
-      if (!CFG.slowRead) return respond(s, cat(u32(0), presetBody()));
-      const body = cat(u32(0), presetBody());
-      return setTimeout(() => { respond(s, body); if (!replyT) replyT = setTimeout(reply, 8) }, CFG.slowRead);
+      // the trace has the tone as read and when (asked); t is when the answer leaves
+      if (!CFG.slowRead) { trace({ k: 'read', asked: Date.now() }); return respond(s, cat(u32(0), presetBody())) }
+      const body = cat(u32(0), presetBody()), tone = M.tone(), asked = Date.now();
+      return setTimeout(() => { trace({ k: 'read', tone, asked }); respond(s, body); if (!replyT) replyT = setTimeout(reply, 8) }, CFG.slowRead);
     }
     if (!lib && cmd === 1) return respond(s, u32(CFG.fw));
     if (!lib && (cmd === 0x0F || cmd === 0x10)) return respond(s, cat(u32(0), u32(0)));
@@ -127,9 +135,11 @@
     }
     if (!lib && cmd === 10) {
       const blk = NAMES[a.getInt32(0, true)], par = NAMES[a.getInt32(4, true)], vt = a.getInt32(8, true);
+      trace({ k: 'set', blk, par });
       const x = P[blk], k = par + 'State';
       if (!x || !x.p[k] || /State$/.test(par)) { M.sets.push({ blk, par, err: 'unknown' }); return respond(s, u32(0xFFFFFFFE)) }
       const v = vt === 4 ? a.getFloat32(12, true) : a.getInt32(12, true);
+      M.trace.at(-1).v = v;
       if ((vt === 4) !== (x.p[k][0] === 3)) { M.sets.push({ blk, par, err: 'type' }); return respond(s, u32(0xFFFFFFFD)) }
       if (CFG.stall && par === CFG.stall.par && !s.stalled) {
         s.stalled = true; s.held = [];
