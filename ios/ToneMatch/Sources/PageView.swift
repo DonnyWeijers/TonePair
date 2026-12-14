@@ -6,12 +6,13 @@ import WebKit
 
 struct PageView: UIViewRepresentable {
   let log: AppLog
+  let connection: ConnectionModel
   #if FX100
     let link: AccessoryLink
 
-    func makeCoordinator() -> PageBridge { PageBridge(log: log, link: link) }
+    func makeCoordinator() -> PageBridge { PageBridge(log: log, connection: connection, link: link) }
   #else
-    func makeCoordinator() -> PageBridge { PageBridge(log: log) }
+    func makeCoordinator() -> PageBridge { PageBridge(log: log, connection: connection) }
   #endif
 
   func makeUIView(context: Context) -> WKWebView {
@@ -61,15 +62,18 @@ struct PageView: UIViewRepresentable {
 final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate, WKNavigationDelegate {
   let log: AppLog
   let midi: MIDIBridge
+  let connection: ConnectionModel
   weak var webView: WKWebView?
   #if FX100
     let link: AccessoryLink
 
-    init(log: AppLog, link: AccessoryLink) {
+    init(log: AppLog, connection: ConnectionModel, link: AccessoryLink) {
       self.log = log
+      self.connection = connection
       self.link = link
       self.midi = MIDIBridge(log: { [weak log] in log?.add($0) })
       super.init()
+      connection.run = { [weak self] js in self?.run(js) }
       link.onData = { [weak self] d in
         self?.run("window.__tmSerialRx && window.__tmSerialRx('\(d.base64EncodedString())')")
       }
@@ -77,10 +81,12 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
       connectMidi()
     }
   #else
-    init(log: AppLog) {
+    init(log: AppLog, connection: ConnectionModel) {
       self.log = log
+      self.connection = connection
       self.midi = MIDIBridge(log: { [weak log] in log?.add($0) })
       super.init()
+      connection.run = { [weak self] js in self?.run(js) }
       connectMidi()
     }
   #endif
@@ -198,6 +204,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
     }
   #endif
 
+  /// "connection": the page's connection state for the native connection screen.
   /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
   /// not the iPhone's name or identifiers, and no MIDI port names (logPortName).
   private func appMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
@@ -216,6 +223,10 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
           if let text, ok, error == nil { reply(text, nil) } else { reply(nil, "Error: niet bereikbaar") }
         }
       }.resume()
+    case "connection":
+      // the page's connection state, for the native connection screen (ConnectionView.swift)
+      connection.state = PageConnection(body["state"])
+      reply(true, nil)
     case "copyLog":
       let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
       let d = UIDevice.current

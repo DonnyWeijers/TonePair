@@ -28,6 +28,11 @@ function fakeApp(): void {
             ];
             return JSON.stringify({ resultCount: 2, results });
           }
+          if (msg.op === 'connection') {
+            // like PageBridge: the native connection screen takes the page's state
+            (w.__conn ||= []).push((msg as any).state);
+            return true;
+          }
           if (msg.op !== 'copyLog') throw new Error('unknown op ' + msg.op);
           w.__appLog++;
           return 12;
@@ -194,5 +199,49 @@ test('iOS app: FX100 by hand shows the values and tips, no connection controls a
   const visible = await page.evaluate(() => document.body.innerText);
   expect(visible).not.toMatch(/Stuur naar|Verbind via|Lees toon|Live bijsturen|ToneMatch past .* aan|zet .* op de live toon/i);
   expect(visible).not.toMatch(/Chrome|Edge \d|of Edge|Web Serial/); // browser advice ("Edge of breakup" is a tone type)
+  expect(errors).toEqual([]);
+});
+
+test('iOS app: the native connection screen gets the page state and acts through the page', async ({ page }) => {
+  // #29, guideline 4.2: device choice, status, connect and the demo are native (ConnectionView.swift)
+  await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+  await page.addInitScript(fakeApp);
+  await page.addInitScript(SHIM);
+  const errors = await open(page);
+  type State = { device: string; devices: { id: string }[]; status: string; kind: string; connect: string | null; target: string; demo: { on: boolean; available: boolean } };
+  const state = () => page.evaluate(() => (window as any).__conn.at(-1)) as Promise<State>;
+  const act = (a: unknown) => page.evaluate((a) => (window as any).ToneMatchNative.connection(a), a);
+  await expect.poll(async () => (await state())?.device).toBe('kemper');
+  let s = await state();
+  expect(s.devices.map((d) => d.id)).toEqual(['kemper', 'fx100', 'manual']);
+  expect(s.connect).toBe('Verbind MIDI');
+  expect(s.status).toContain('Sluit de Stage met een USB-kabel aan');
+  expect(s.demo).toEqual({ on: false, available: true });
+
+  expect(await act({ op: 'connect' })).toBe(true);
+  await expect.poll(async () => (await state()).status).toBe('Verbonden. Kies de Kemper-uitgang.');
+  expect((await state()).kind).toBe('ok');
+
+  // another device: the page's own choice changes with it, and the state follows
+  expect(await act({ op: 'device', id: 'fx100' })).toBe(true);
+  await expect(page.locator('#devSel')).toHaveValue('fx100');
+  await expect.poll(async () => (await state()).device).toBe('fx100');
+  s = await state();
+  expect(s.status).toContain('Deze versie van de app maakt geen verbinding met de FX100');
+  expect(s.connect).toBeNull(); // nothing to connect in the App Store app
+  expect(s.demo.available).toBe(false);
+  expect(await act({ op: 'connect' })).toBe(false);
+  expect(await act({ op: 'device', id: 'nonsense' })).toBe(false);
+  expect(await act({ op: 'demo', on: true })).toBe(false); // the demo is a Kemper
+
+  expect(await act({ op: 'device', id: 'manual' })).toBe(true);
+  await expect.poll(async () => (await state()).device).toBe('manual');
+
+  // the demo: the page reloads into the simulated Stage and reports it connected
+  expect(await act({ op: 'device', id: 'kemper' })).toBe(true);
+  await expect.poll(async () => (await state()).demo.available).toBe(true);
+  await Promise.all([page.waitForEvent('load'), act({ op: 'demo', on: true })]);
+  await expect.poll(async () => (await state())?.demo?.on).toBe(true);
+  await expect.poll(async () => (await state()).kind).toBe('ok');
   expect(errors).toEqual([]);
 });
