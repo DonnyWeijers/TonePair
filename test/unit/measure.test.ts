@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  advice, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
+  advice, captureOf, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
   type FrameStats, type TakeMetrics, type ToneRef,
 } from '../../src/tone/measure.ts';
 
@@ -214,9 +214,65 @@ test('tone check: a note that dies away gives the decay and the noise floor of t
   assert.deepEqual(sustain(frames(held)), { decay: null, noise: null });
 });
 
+test('tone check: the end of the riff still ringing when the note is recorded is not taken for the note', () => {
+  // the review's case: 0.3 s of riff, 0.7 s pause, then a note that takes about 0.92 s to drop 20 dB
+  const len = 6 * SR;
+  const tau = 0.4;
+  const r = rng(11);
+  const end = riff({ seconds: 0.3, gain: 0.5 });
+  const x = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    const t = i / SR - 1;
+    const note = t >= 0 && t < 3 ? 0.4 * Math.exp(-t / tau) * Math.min(1, t * 400) * Math.sin(2 * Math.PI * 196 * t) : 0;
+    x[i] = (i < end.length ? end[i] : 0) + note + (r() - 0.5) * 0.0004;
+  }
+  const s = sustain(frames(x))!;
+  assert.ok(Math.abs((s.decay as number) - tau * Math.LN10 * 1000) < 120, String(s.decay));
+  // struck twice: the second strike counts
+  const twice = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    const t = i / SR;
+    const strike = (at: number) => (t >= at ? 0.4 * Math.exp(-(t - at) / tau) * Math.min(1, (t - at) * 400) * Math.sin(2 * Math.PI * 196 * (t - at)) : 0);
+    twice[i] = (t < 1.2 ? strike(0) : 0) + (t < 4 ? strike(1.2) : 0) + (r() - 0.5) * 0.0004;
+  }
+  const s2 = sustain(frames(twice))!;
+  assert.ok(Math.abs((s2.decay as number) - tau * Math.LN10 * 1000) < 120, String(s2.decay));
+});
+
+test('tone check: decay and noise come from one note, so only a large difference counts', () => {
+  const take1 = takeOf({ seed: 1 });
+  const m = (decay: number, noise: number) => measurement(take1, take1, { decay, noise });
+  const row = (a: ReturnType<typeof m>, b: ReturnType<typeof m>, k: string) => compare(a, b).find((r) => r.metric === k)!;
+  // a third shorter, 4 dB more noise: within what two strikes or two silences differ
+  assert.equal(row(m(600, -71), m(900, -75), 'decay').clear, false);
+  assert.equal(row(m(600, -71), m(900, -75), 'noise').clear, false);
+  // less than half, or 10 dB more noise: clear
+  assert.equal(row(m(400, -65), m(900, -75), 'decay').clear, true);
+  assert.equal(row(m(400, -65), m(900, -75), 'noise').clear, true);
+});
+
+test('tone check: a larger spread between the takes widens the margin', () => {
+  const ref = measure({});
+  const steady = measure({}, [3, 4]);
+  const loose = measurement(takeOf({ seed: 3 }), takeOf({ seed: 4, treble: 0.25 }));
+  const tol = (now: typeof ref, k: string) => compare(now, ref).find((r) => r.metric === k)!.tol;
+  assert.ok(loose.spread.high! > 0.5, JSON.stringify(loose.spread));
+  assert.ok(tol(loose, 'high') > tol(steady, 'high') + 0.4, `${tol(loose, 'high')} vs ${tol(steady, 'high')}`);
+});
+
+test('tone check: with no device, the input is a microphone or a line/USB input by its name', () => {
+  for (const l of ['MacBook Pro-microfoon', 'MacBook Pro Microphone', 'iPhone Microphone', 'Built-in Microphone', 'AirPods Pro', 'Headset Microphone (Jabra)', 'Ingebouwde microfoon', 'FaceTime HD Camera'])
+    assert.equal(captureOf(l, 'manual', /./), 'mic', l);
+  for (const l of ['Scarlett 2i2 USB', 'USB Audio CODEC', 'Line 6 HX Stomp', 'Katana', 'iRig HD 2'])
+    assert.equal(captureOf(l, 'manual', /./), 'usb', l);
+  // a connected device: its own input is USB, anything else a microphone
+  assert.equal(captureOf('Kemper Profiler Stage', 'kemper', /kemper|profiler/i), 'usb');
+  assert.equal(captureOf('Scarlett 2i2 USB', 'kemper', /kemper|profiler/i), 'mic');
+});
+
 test('tone check: decay and noise are compared when both measurements have them', () => {
   const a = measurement(takeOf({ seed: 1 }), takeOf({ seed: 2 }), { decay: 900, noise: -75 });
-  const b = measurement(takeOf({ seed: 3 }), takeOf({ seed: 4 }), { decay: 600, noise: -60 });
+  const b = measurement(takeOf({ seed: 3 }), takeOf({ seed: 4 }), { decay: 400, noise: -60 });
   const lines = advice(compare(b, a)).lines;
   assert.ok(lines.some((l) => l.startsWith('Klinkt korter uit')));
   assert.ok(lines.some((l) => l.startsWith('Meer ruis')));

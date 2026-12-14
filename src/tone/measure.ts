@@ -39,12 +39,14 @@ export interface FrameStats {
 export function frameStats(t: number, db: ArrayLike<number>, binHz: number, time: ArrayLike<number>): FrameStats {
   const bands = BANDS.map(() => 0);
   let total = 0;
+  let mag = 0;
   let weighted = 0;
   for (let k = Math.ceil(LO / binHz); k <= Math.floor(HI / binHz) && k < db.length; k++) {
     const p = Number.isFinite(db[k]) ? 10 ** (db[k] / 10) : 0;
     const f = k * binHz;
     total += p;
-    weighted += p * f;
+    mag += Math.sqrt(p);
+    weighted += Math.sqrt(p) * f; // the usual spectral centroid: weighted by magnitude, not power
     const j = BANDS.findIndex(([, a, b]) => f >= a && f < b);
     if (j >= 0) bands[j] += p;
   }
@@ -58,7 +60,7 @@ export function frameStats(t: number, db: ArrayLike<number>, binHz: number, time
     t,
     level: 10 * Math.log10(total + 1e-20),
     bands,
-    centroid: total > 0 ? weighted / total : 0,
+    centroid: mag > 0 ? weighted / mag : 0,
     rms: Math.sqrt(sq / (time.length || 1)),
     peak,
   };
@@ -101,8 +103,32 @@ export function take(frames: FrameStats[]): Take {
 export function sustain(frames: FrameStats[]): { decay: number | null; noise: number | null } | null {
   const lv = frames.map((f) => 20 * Math.log10(f.rms + 1e-9));
   if (frames.length < 20) return null;
-  const first = lv.slice(0, Math.ceil(lv.length / 2));
-  const p = first.indexOf(Math.max(...first));
+  const half = Math.ceil(lv.length / 2);
+  const loudest = (from: number, to: number): number => {
+    let p = from;
+    for (let i = from; i < to; i++) if (lv[i] > lv[p]) p = i;
+    return p;
+  };
+  // The note's peak is the loudest frame after the last attack in the first half: the end of the riff may still ring
+  // when the recording starts, and the player may strike again. An attack: 10 dB up from the low after a 20 dB drop.
+  let p = loudest(0, half);
+  for (;;) {
+    let i = p + 1;
+    while (i < half && lv[i] > lv[p] - 20) i++;
+    let low = i;
+    let rise = -1;
+    for (let j = i; j < half; j++) {
+      if (lv[j] < lv[low]) low = j;
+      else if (lv[j] >= lv[low] + 10) {
+        rise = j;
+        break;
+      }
+    }
+    if (rise < 0) break;
+    let end = rise;
+    while (end < lv.length && frames[end].t - frames[rise].t <= 300) end++;
+    p = loudest(rise, end);
+  }
   if (lv[p] < -60) return null; // no note
   const drop = lv.findIndex((v, i) => i > p && v <= lv[p] - 20);
   const tail = lv.slice(Math.floor(lv.length * 0.8));
@@ -143,8 +169,12 @@ export function measurement(a: TakeMetrics, b: TakeMetrics, s?: { decay: number 
 export const unsteady = (m: Measurement): boolean =>
   Object.entries(UNSTEADY).some(([k, max]) => (m.spread[k as Metric] ?? 0) > (max as number));
 
-/** Smallest difference that counts, whatever the takes did: bands, crest and noise in dB, centroid and decay in %. */
-const MIN: Record<Metric, number> = { low: 1, lowmid: 1, mid: 1, high: 1, presence: 1, centroid: 5, crest: 1, decay: 20, noise: 3 };
+/**
+ * Smallest difference that counts, whatever the takes did: bands, crest and noise in dB, centroid and decay in %.
+ * Decay and noise come from one note and one silence, with no second take to show how much they vary: how a note
+ * dies away depends on the pick attack, the string and how it is stopped. So only a large difference counts.
+ */
+const MIN: Record<Metric, number> = { low: 1, lowmid: 1, mid: 1, high: 1, presence: 1, centroid: 5, crest: 1, decay: 50, noise: 6 };
 const PERCENT = new Set<Metric>(['centroid', 'decay']);
 
 export interface Row {
@@ -201,6 +231,18 @@ export function advice(rows: Row[]): { lines: string[]; tryFirst: string | null 
 
 /** How the sound reached the page: the device's own USB audio, or a microphone (or any other input). */
 export type Capture = 'usb' | 'mic';
+
+/** Names of inputs that are a microphone: built in, a headset, a webcam. */
+const MIC = /micro|\bmic\b|built-?in|ingebouwd|airpods|headset|webcam|camera/i;
+
+/**
+ * How the sound reaches the page. With a connected device: its own USB audio, or else a microphone. With no device
+ * ("Geen apparaat" matches any input) the input's name decides: a microphone, or else a line or USB input.
+ */
+export function captureOf(label: string, device: string, own: RegExp): Capture {
+  if (device === 'manual') return MIC.test(label) ? 'mic' : 'usb';
+  return own.test(label) ? 'usb' : 'mic';
+}
 
 export interface ToneRef {
   artist: string;
