@@ -191,3 +191,24 @@ test('sources are credited, and a failed tag lookup is asked again instead of re
   expect(asked).toBe(3); // remembered now
   expect(errors).toEqual([]);
 });
+
+test('the wheel turns only the knob that has focus', async ({ page }) => {
+  await open(page);
+  await search(page);
+  const gain = page.locator('.dial[data-k="gain"]');
+  const value = page.locator('#o_gain');
+  await gain.scrollIntoViewIfNeeded();
+  const start = await value.textContent();
+  await gain.hover();
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(100);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(before); // not focused: the page scrolls
+  await expect(value).toHaveText(start as string); // and the knob stays
+  await gain.focus();
+  await gain.hover();
+  await page.mouse.wheel(0, -100);
+  await expect(value).toHaveText((Number(start) + 0.5).toFixed(1));
+  await page.mouse.wheel(0, 40); // small movements add up to steps of 0.1
+  await expect(value).toHaveText((Number(start) + 0.3).toFixed(1));
+});

@@ -8,7 +8,7 @@ import { artistTags, findTracks, normUrl, spotifyTitle, type Track } from '../se
 import { app, on, vals } from '../state.ts';
 import { CATS, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { G } from '../tone/params.ts';
-import { knobValues, savedKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
+import { cleanSaved, knobValues, savedKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs } from './knobs.ts';
 
 const fillVals = (src: Settings | null, useOffsets = true): void => {
@@ -44,7 +44,10 @@ function gtrNote(): void {
   previewAmp(true);
 }
 
-const savedTones = (): Record<string, SavedTone> => store.get('artists', {});
+const savedTones = (): Record<string, SavedTone> => {
+  const raw: unknown = store.get('artists', {});
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, SavedTone>) : {};
+};
 
 function show(j: Suggestion): void {
   fillVals(j.params, !j.saved);
@@ -61,7 +64,7 @@ function show(j: Suggestion): void {
 
 const analyse = (): Suggestion => {
   const cur = app.cur as NonNullable<typeof app.cur>;
-  return suggest(cur, savedTones()[savedKey(cur.artist, $sel('gtr').value)]);
+  return suggest(cur, cleanSaved(savedTones()[savedKey(cur.artist, $sel('gtr').value)]));
 };
 
 /** `tags` is missing when the lookup failed: the next pick asks MusicBrainz again. */

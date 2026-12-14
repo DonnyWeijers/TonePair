@@ -1,4 +1,4 @@
-// The knob modules: rotary knobs per group (turn them or drag up/down, scroll, arrow keys; double-click = back to the
+// The knob modules: rotary knobs per group (turn them or drag up/down, scroll or arrow keys on the focused knob; double-click = back to the
 // suggestion; Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
 
 import { $, $in } from '../lib/dom.ts';
@@ -186,9 +186,20 @@ function wireDial(d: HTMLElement): void {
       setKnob(k, dflt[k]);
     } else tap = valid ? e.timeStamp : -Infinity;
   };
+  // The wheel only turns the knob that has focus (after a click or Tab): scrolling the page with the pointer over the
+  // knobs changes nothing. The amount follows the wheel: 100 px, one notch of a mouse wheel, is 0.5 (0.1 with Shift).
+  let wheel = 0;
+  d.onblur = () => { wheel = 0 };
   d.onwheel = (e) => {
+    if (document.activeElement !== d) return;
     e.preventDefault();
-    setKnob(k, vals[k] + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.1 : 0.5));
+    const delta = e.deltaY || e.deltaX; // Shift turns a vertical wheel into a horizontal one in some browsers
+    const px = e.deltaMode === 1 ? delta * 33 : e.deltaMode === 2 ? delta * 400 : delta;
+    wheel -= px * (e.shiftKey ? 0.001 : 0.005);
+    const step = Math.trunc(wheel * 10) / 10;
+    if (!step) return;
+    wheel -= step;
+    setKnob(k, vals[k] + step);
   };
   d.onkeydown = (e) => {
     const s = e.shiftKey ? 0.5 : 0.1;

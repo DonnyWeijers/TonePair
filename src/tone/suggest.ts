@@ -18,6 +18,20 @@ export interface SavedTone {
   params: Settings;
 }
 
+/** A remembered tone as read from storage, kept only as far as it is valid: a known tone type (else crunch) and
+ *  finite values from 0 to 10 for known knobs. Undefined when it is not a tone at all. */
+export function cleanSaved(raw: unknown): SavedTone | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { category, params } = raw as { category?: unknown; params?: unknown };
+  if (!params || typeof params !== 'object') return undefined;
+  const known = new Set(Object.values(G).flatMap((g) => Object.keys(g.p)));
+  const out: Settings = {};
+  for (const [k, v] of Object.entries(params as Record<string, unknown>)) {
+    if (known.has(k) && typeof v === 'number' && Number.isFinite(v)) out[k] = Math.min(10, Math.max(0, v));
+  }
+  return { category: typeof category === 'string' && Object.hasOwn(PRESET, category) ? category : 'crunch', params: out };
+}
+
 /** Key of a remembered tone: artist (lower case) and guitar. */
 export const savedKey = (artist: string, guitar: string): string => artist.toLowerCase() + '|' + guitar;
 
@@ -53,7 +67,11 @@ export function suggest(c: Song, saved?: SavedTone): Suggestion {
 export function knobValues(src: Settings | null, offsets: Settings): Settings {
   const out: Settings = {};
   for (const g in G) {
-    for (const k in G[g].p) out[k] = Math.min(10, Math.max(0, +(src?.[k] ?? G[g].p[k][2]) + (offsets[k] || 0)));
+    for (const k in G[g].p) {
+      const v = Number(src?.[k] ?? G[g].p[k][2]);
+      // a value that is not a number (from storage) falls back to the knob's default
+      out[k] = Math.min(10, Math.max(0, (Number.isFinite(v) ? v : G[g].p[k][2]) + (Number(offsets[k]) || 0)));
+    }
   }
   return out;
 }

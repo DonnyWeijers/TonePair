@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { asTrack, normUrl } from '../../src/search.ts';
 import { GTR } from '../../src/tone/data.ts';
-import { knobValues, suggest } from '../../src/tone/suggest.ts';
+import { cleanSaved, knobValues, suggest } from '../../src/tone/suggest.ts';
 
 const song = (artist: string, genre: string) => ({ song: 'x', artist, genre });
 
@@ -53,4 +53,18 @@ test('search results: only checked fields are kept', () => {
       artworkUrl100: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg', trackViewUrl: 'https://music.apple.com/nl/album/x/1?i=2',
     },
   );
+});
+
+test('remembered tones from storage: only valid values survive', () => {
+  assert.equal(cleanSaved(null), undefined);
+  assert.equal(cleanSaved('x'), undefined);
+  assert.equal(cleanSaved({ category: 'lead' }), undefined);
+  assert.deepEqual(
+    cleanSaved({ category: 'nope', params: { gain: 'loud', bass: 12, mid: -3, treble: 4.5, rev_mix: NaN, unknown: 5, presence: Infinity } }),
+    { category: 'crunch', params: { bass: 10, mid: 0, treble: 4.5 } },
+  );
+  assert.deepEqual(cleanSaved({ category: 'lead', params: { gain: 7 } }), { category: 'lead', params: { gain: 7 } });
+  // a value that is not a number never reaches a knob
+  const v = knobValues({ gain: NaN, bass: 'x' as unknown as number }, { gain: NaN });
+  assert.ok(Object.values(v).every((x) => Number.isFinite(x) && x >= 0 && x <= 10));
 });
