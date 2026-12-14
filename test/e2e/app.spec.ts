@@ -309,6 +309,19 @@ test('Kemper: a rig change the Stage reports while the rig check is out stops th
   expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]);
 });
 
+test('Kemper: an answer that arrives after the cable was pulled and plugged back in confirms nothing', async ({ page }) => {
+  // found by the reworked stress test (seed 900051)
+  await open(page, { kemper: true });
+  await chosenRig(page);
+  await page.evaluate(() => ((window as any).__kemper.nameDelay = 700));
+  const before = (await sent(page)).length;
+  await page.click('#sendBtn'); // selects P1-3, asks its name about 0.8 s later; the answer comes 0.7 s after that
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => { const K = (window as any).__kemper; K.unplug(); K.plug() });
+  await expect(text(page, 'sendStatus')).toContainText('De MIDI-verbinding viel weg terwijl de app de rig controleerde', { timeout: 5000 });
+  expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]);
+});
+
 test('Kemper live: a confirmation counts from when the rig name was asked, not from the answer', async ({ page }) => {
   // Codex review of #64, finding 8
   await open(page, { kemper: true });

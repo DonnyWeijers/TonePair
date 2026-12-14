@@ -21,6 +21,8 @@ let armed = false;
 /** Rig changes the Stage reported on the selected input (program change, CC47, CC50-54), counted whether or not a
  *  rig is armed: a rig check whose question was out while one came in proves nothing. */
 let rigChanges = 0;
+/** Counts chosen MIDI ports that went away or were replaced: a rig question asked before one of these is void. */
+let linkBreaks = 0;
 /** The rig this app selected last, and until when the Stage's report of it (UI to MIDI) is its echo, not a change. */
 let echo: { perf: number; slot: number; until: number } | null = null;
 const ECHO_MS = 2500;
@@ -78,6 +80,9 @@ function fillPorts(): void {
     prePerf = null;
     posFrom = cur?.state === 'connected' ? cur.id : '';
   }
+  // a chosen port that went away or was replaced: whatever was asked over it is no longer known to be answered by it
+  const gone = (id: string, ports: MIDIInputMap | MIDIOutputMap): boolean => !!id && ports.get(id)?.state !== 'connected';
+  if (gone(pi, access.inputs) || gone(po, access.outputs) || (pi && pi !== $sel('inSel').value) || (po && po !== $sel('outSel').value)) linkBreaks++;
   if (armed && (pi !== $sel('inSel').value || po !== $sel('outSel').value ||
       access.inputs.get(pi)?.state !== 'connected' || access.outputs.get(po)?.state !== 'connected')) warnChanged('MIDI-poort gewijzigd.');
   listen();
@@ -184,8 +189,9 @@ const LATE_REPLY_MS = 3000;
 let checkQuietUntil = 0;
 const swallow = (): void => {};
 /** When the last rig question left and how many rig changes had been reported then: a confirmation counts from
- *  when it was asked (the Stage may have answered from an older state), and only if no change came in meanwhile. */
-let asked = { at: 0, changes: 0 };
+ *  when it was asked (the Stage may have answered from an older state), and only if no change came in and the link
+ *  held meanwhile. */
+let asked = { at: 0, changes: 0, breaks: 0 };
 
 /** Reply: the same address back, function code without the 4 (43 -> 03, 47 -> 07). `check`: a rig check, which
  *  must never take the late answer to an earlier one. */
@@ -213,7 +219,7 @@ async function askString(req: number[], ms = 900, check = false): Promise<{ text
       }
     };
     sysHook = hook;
-    asked = { at: Date.now(), changes: rigChanges };
+    asked = { at: Date.now(), changes: rigChanges, breaks: linkBreaks };
     try {
       out(req);
     } catch (e) {
@@ -258,16 +264,19 @@ function confirmLevel(name: string, current: boolean): string {
 
 async function getRigName(): Promise<string | null> {
   if (nameMethod.key === 'pos') {
-    asked = { at: Date.now(), changes: rigChanges };
+    asked = { at: Date.now(), changes: rigChanges, breaks: linkBreaks };
     return act.perf != null ? posLabel(act.perf, act.slot as number) : null;
   }
   const r = await askString(buildReq(nameMethod.key, nameMethod.h ?? 0), 900, true);
   // a scan takes the input that answers; a pinned check (load, live, send) never changes the chosen input
   if (r && r.port && !pinned && r.port.id !== $sel('inSel').value) $sel('inSel').value = r.port.id;
   if (r && rigChanges !== asked.changes) throw new Error(RIG_CHANGED);
+  if (r && linkBreaks !== asked.breaks) throw new Error(LINK_BROKEN);
   return r ? r.text : null;
 }
 const RIG_CHANGED = 'De Stage meldde een rigwissel terwijl de app de rig controleerde. Er is niets verstuurd.';
+const CHECK_BUSY = 'De vorige rigcontrole loopt nog. Probeer het zo opnieuw.';
+const LINK_BROKEN = 'De MIDI-verbinding viel weg terwijl de app de rig controleerde. Er is niets verstuurd.';
 
 /** Loads the rig you chose and checks it by its name. */
 async function prepareTarget(): Promise<string> {
@@ -415,7 +424,8 @@ async function reconfirm(): Promise<boolean> {
   return true;
 }
 
-/** A send, scan, diagnosis or rig choice starts only when a live rig check is done: they share one reply handler. */
+/** A send, scan, diagnosis or rig choice starts only when a live rig check is done: they share one reply handler.
+ *  False if it is still running after 3 s: then the action does not start. */
 const liveCheckDone = (): Promise<boolean> => waitFor(() => !confirmingLive, 3000);
 
 let busy = false;
@@ -504,7 +514,7 @@ async function sendAll(): Promise<void> {
   const input = access?.inputs.get($sel('inSel').value);
   const plan = settings(pageOf, vals, on);
   try {
-    await liveCheckDone();
+    if (!(await liveCheckDone())) throw new Error(CHECK_BUSY);
     pinnedOut = output;
     pinned = input;
     if (!output || !input) throw new Error('Kies de MIDI-ingang en -uitgang van de Stage.');
@@ -855,7 +865,10 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
     $btn('sendBtn').disabled = true;
     $sel('devSel').disabled = true;
     try {
-      await liveCheckDone();
+      if (!(await liveCheckDone())) {
+        setStatus('midiStatus', CHECK_BUSY, 'err');
+        return;
+      }
       await action();
     } finally {
       busy = false;
