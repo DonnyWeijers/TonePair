@@ -230,6 +230,30 @@ test('Kemper: loading a rig takes the rig name only from the selected input, not
   await expect(page.locator('#inSel')).toHaveValue('in1');
 });
 
+test('Kemper: a rig chosen in the list while another rig loads is not armed with the old one', async ({ page }) => {
+  // found by the stress test (seeds 447271, 447272)
+  await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
+  await search(page);
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 15_000 });
+  await page.click('#rigList [data-p="0:3"]');
+  await page.click('#selBtn');
+  await page.click('#rigList [data-p="0:1"]'); // while Rig P1-3 loads (about 0.8 s)
+  await expect(text(page, 'scanSt')).toContainText('De rig of MIDI-poort is gewijzigd terwijl de rig laadde. Er is niets verstuurd.');
+  await expect(text(page, 'rigPillT')).toHaveText('Rig P1-1 (P1-1)');
+  await page.check('#live');
+  const before = (await sent(page)).length;
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(500);
+  expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]); // nothing to Rig P1-3, the rig no longer chosen
+});
+
 test('Kemper: a late answer to a timed-out rig check does not confirm the next one', async ({ page }) => {
   await open(page, { kemper: true });
   await liveOnCurrentRig(page);

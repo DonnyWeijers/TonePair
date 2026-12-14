@@ -243,6 +243,9 @@ async function prepareTarget(): Promise<string> {
     );
   }
   armed = false;
+  // The rig list stays usable while a rig loads: a rig, port or channel chosen meanwhile is not the one checked here.
+  const choice = (): string => ['rigSel', 'inSel', 'outSel', 'ch', 'proto'].map((id) => $in(id).value).join('|');
+  const chosen = choice();
   // only the selected input may confirm the rig: another device answering with the same name proves nothing
   const input = access.inputs.get($sel('inSel').value);
   if (!input) throw new Error('Kies de MIDI-ingang van de Stage, of gebruik "Diagnose" bij Verbinding.');
@@ -288,6 +291,9 @@ async function prepareTarget(): Promise<string> {
     );
   }
   if (want != null && n !== want) throw new Error('De actieve rig is "' + n + '", niet "' + want + '". Er is niets verstuurd.');
+  if (choice() !== chosen) {
+    throw new Error('De rig of MIDI-poort is gewijzigd terwijl de rig laadde. Er is niets verstuurd. Klik opnieuw op "Laad gekozen rig".');
+  }
   lastSel = Date.now();
   confirmed = {
     name: n, at: Date.now(), level: confirmLevel(n, v === 'current'),
