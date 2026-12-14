@@ -45,25 +45,19 @@ struct PageView: UIViewRepresentable {
 
     let wv = WKWebView(frame: .zero, configuration: cfg)
     wv.uiDelegate = context.coordinator
+    wv.navigationDelegate = context.coordinator
     #if DEBUG
       if #available(iOS 16.4, *) { wv.isInspectable = true }  // Safari > Develop on a Mac; never in a release build
     #endif
     context.coordinator.webView = wv
-
-    if let page = Bundle.main.url(forResource: "ToneMatch", withExtension: "html") {
-      wv.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
-    } else {
-      wv.loadHTMLString(
-        "<p style='font:17px -apple-system;padding:2em'>ToneMatch.html ontbreekt in deze build. Draai ios/setup.sh en bouw opnieuw.</p>",
-        baseURL: nil)
-    }
+    context.coordinator.load(wv)
     return wv
   }
 
   func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
-final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate {
+final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate, WKNavigationDelegate {
   let log: AppLog
   let midi: MIDIBridge
   weak var webView: WKWebView?
@@ -97,6 +91,16 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate 
     midi.onChange = { [weak self] in
       guard let self else { return }
       self.run("window.__tmMidiPorts && window.__tmMidiPorts(\(Self.js(self.midiPorts())))")
+    }
+  }
+
+  func load(_ wv: WKWebView) {
+    if let page = Bundle.main.url(forResource: "ToneMatch", withExtension: "html") {
+      wv.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+    } else {
+      wv.loadHTMLString(
+        "<p style='font:17px -apple-system;padding:2em'>ToneMatch.html ontbreekt in deze build. Draai ios/setup.sh en bouw opnieuw.</p>",
+        baseURL: nil)
     }
   }
 
@@ -205,6 +209,60 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate 
     default:
       reply(nil, "TypeError: onbekende MIDI-opdracht \(op)")
     }
+  }
+
+  // Navigation: the web view only ever shows the bundled page. Links to the web (the store link next to a cover, the
+  // version in the footer) open in Safari; anything else that would navigate away is refused.
+
+  private var lastOutside: (url: URL, at: Date)?
+
+  private func isBundled(_ url: URL) -> Bool {
+    guard url.isFileURL, let root = Bundle.main.resourceURL?.standardizedFileURL.path else { return false }
+    let path = url.standardizedFileURL.path
+    return path == root || path.hasPrefix(root + "/")
+  }
+
+  /// http(s) and mailto only, once per tap (a target=_blank link can reach both delegate methods below).
+  private func openOutside(_ url: URL) {
+    guard let scheme = url.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme) else { return }
+    if let last = lastOutside, last.url == url, Date().timeIntervalSince(last.at) < 1 { return }
+    lastOutside = (url, Date())
+    UIApplication.shared.open(url)
+  }
+
+  func webView(
+    _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+  ) {
+    guard let url = navigationAction.request.url else {
+      decisionHandler(.cancel)
+      return
+    }
+    if isBundled(url) || url.scheme == "about" {
+      decisionHandler(.allow)
+      return
+    }
+    if navigationAction.targetFrame?.isMainFrame ?? true { openOutside(url) }
+    decisionHandler(.cancel)
+  }
+
+  /// target=_blank: no second web view, the link opens in Safari.
+  func webView(
+    _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+    for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    if let url = navigationAction.request.url { openOutside(url) }
+    return nil
+  }
+
+  /// iOS can stop the web content process (memory pressure, long in the background): the view would stay blank.
+  /// Load the page again; settings and saved tones are in its localStorage, so they come back with it.
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    log.add("De pagina is door iOS gestopt en opnieuw geladen.")
+    #if FX100
+      link.close()
+    #endif
+    load(webView)
   }
 
   // Microphone for the tone analysis: let iOS ask the user.

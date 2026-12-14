@@ -55,6 +55,7 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
 
   await expect(text(page, 'midiStatus')).toContainText('Sluit de Stage met een USB-kabel aan op de iPhone of iPad');
   await expect(text(page, 'fxNote')).toContainText('Instellingen > Bluetooth');
+  await expect(page.getByText('Op beginscherm en offline')).toBeHidden(); // web only
   await page.click('#midiBtn');
   await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
   await page.click('#testBtn');

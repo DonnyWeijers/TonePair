@@ -71,7 +71,8 @@ export function initShell(): void {
   a.href = 'https://github.com/DonnyWeijers/tonematch/' + (v ? 'releases/tag/v' + v : 'releases');
   a.title = 'Release-notities op GitHub';
 
-  // In the app: the native log (devices, MIDI ports) to the pasteboard, for a bug report.
+  // In the app: no home-screen tips or offline download (web-only); the native log (devices, MIDI ports) to the pasteboard, for a bug report.
+  document.documentElement.classList.toggle('in-app', APP);
   const native = window.webkit?.messageHandlers?.tmApp;
   if (APP && native) {
     $('appLogRow').hidden = false;
