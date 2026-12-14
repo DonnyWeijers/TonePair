@@ -199,7 +199,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   #endif
 
   /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
-  /// no device name or identifiers.
+  /// not the iPhone's name or identifiers; MIDI ports other than the Kemper's are not named (MIDIBridge.logName).
   private func appMessage(_ op: String, _ reply: @escaping (Any?, String?) -> Void) {
     switch op {
     case "copyLog":
