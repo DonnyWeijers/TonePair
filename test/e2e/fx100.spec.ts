@@ -266,6 +266,21 @@ test('FX100 live editing: a check whose answer comes too late does not confirm a
   expect((await fx(page)).sets.slice(10).map((it) => it.par)).toEqual([]); // nothing reached "Other Tone"
 });
 
+test('FX100 send: writes that waited for a late reply check the tone again before they go out', async ({ page }) => {
+  // Codex review of #64, finding 2
+  test.setTimeout(60_000);
+  await open(page, { fx100: { real: true, stall: { par: 'Bass', ms: 6000 } } });
+  await connect(page);
+  await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+  await search(page);
+  await page.click('#sendBtn');
+  await page.waitForTimeout(3000); // the Bass write timed out; the next write waits for its late reply
+  await page.evaluate(() => { (window as any).__fx.rename('Other Tone'); (window as any).__fx.moveDelay() });
+  await expect(text(page, 'sendStatus')).toContainText('Mislukt', { timeout: 20_000 });
+  const trace = await page.evaluate(() => (window as any).__fx.trace as { k: string; tone: string }[]);
+  expect(trace.filter((e) => e.k === 'set' && e.tone.startsWith('Other Tone'))).toEqual([]);
+});
+
 test('FX100 live editing: a change made while the idle check reads the tone is sent after it', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, { fx100: { real: true } });

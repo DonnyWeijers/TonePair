@@ -307,10 +307,14 @@ async function fxSend(): Promise<void> {
   $(st).className = 'status';
   try {
     $(st).textContent = 'Live toon lezen…';
+    // When the tone was last read, as in confirmTone: each write needs a read asked less than CONFIRM_MS before it
+    // leaves. A write that waited longer (a late reply to an earlier write, a slow link) reads the tone again first.
+    let fresh = Date.now();
     let t = await FX.readLive();
     if (target && fxBlock(t, 'Amp') !== target) {
       if (fxBlock(t, 'Amp') !== original) throw new Error('De versterker is gewijzigd. Controleer het voorstel opnieuw.');
       $(st).textContent = 'Versterker wisselen naar ' + target + '…';
+      fresh = Date.now();
       t = await FX.loadAmp(target);
     }
     const { plan, skip } = fxPlan(t, values, enabled);
@@ -319,9 +323,28 @@ async function fxSend(): Promise<void> {
     }
     active = plan;
     const refused = new Set<PlanItem>();
+    const ready = () => !interrupted && FX.ready && Date.now() - fresh <= CONFIRM_MS;
+    const refresh = async () => {
+      const asked = Date.now();
+      const now = await FX.snapshot();
+      ensureActive();
+      if (!sameTarget(t, now)) throw new Error('Andere toon, ander model of andere effectvolgorde op de FX100. Sturen gestopt.');
+      if (Date.now() - asked > CONFIRM_MS) throw new Error('De FX100 antwoordde te traag om de toon te controleren.');
+      fresh = asked;
+    };
     const send = async (it: PlanItem) => {
       ensureActive();
-      const ok = await FX.setParam(it.block, it.param, it.kind, it.v);
+      if (!ready()) await refresh();
+      let held = false;
+      let ok = await FX.setParam(it.block, it.param, it.kind, it.v, () => ready() || !(held = true));
+      if (held) {
+        // it waited too long to leave: confirm the tone again, then once more
+        ensureActive();
+        await refresh();
+        held = false;
+        ok = await FX.setParam(it.block, it.param, it.kind, it.v, () => ready() || !(held = true));
+        if (held) throw new Error('De FX100 antwoordt te traag. Sturen gestopt.');
+      }
       ensureActive();
       return ok;
     };
@@ -337,6 +360,7 @@ async function fxSend(): Promise<void> {
       readAt = Date.now();
       const tone = await FX.readLive();
       ensureActive();
+      fresh = readAt;
       return tone;
     }, send);
     ensureActive();

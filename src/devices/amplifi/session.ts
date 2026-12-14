@@ -72,6 +72,8 @@ export class Amplifi {
   private lastRx = 0;
   private lastAckProgress = 0;
   private outQ: Promise<void> = Promise.resolve();
+  /** Payloads waiting in outQ. */
+  private queued = 0;
   private ed: Service | null = null;
   private lib: Service | null = null;
   private rxBytes = 0;
@@ -279,7 +281,13 @@ export class Amplifi {
   }
 
   private enqueue(p: Uint8Array): void {
-    this.outQ = this.outQ.then(() => this.sendPayload(p)).catch(() => {});
+    this.queued++;
+    this.outQ = this.outQ.then(() => this.sendPayload(p)).catch(() => {}).finally(() => { this.queued--; });
+  }
+
+  /** Nothing waits in the send queue and the RSMC window has room: a payload enqueued now leaves at once. */
+  private canSendNow(): boolean {
+    return this.queued === 0 && ((this.txSeq - this.peerAck) & 255) < AF.WIN - 1;
   }
 
   /** Never more than the window of 8 frames beyond the last acknowledgement. */
@@ -357,8 +365,13 @@ export class Amplifi {
       }
       const msg = concat(u32(cmd), u32(args.length), args);
       if (ready) {
+        // every wait comes before the check: room in the stream, then an empty send queue and room in the RSMC
+        // window, so that nothing holds the bytes between the check and the moment they leave
         if (!(await waitFor(() => !this.running || svc.st.credit() >= msg.length, 10000))) {
           throw new Error('De FX100 geeft geen ruimte om te sturen; niet verstuurd.');
+        }
+        if (!(await waitFor(() => !this.running || this.canSendNow(), 3000))) {
+          throw new Error('De FX100 bevestigt niets; niet verstuurd.');
         }
         if (!this.running) return null;
         if (!ready()) throw new Error('niet verstuurd: de toon is niet meer bevestigd.');
