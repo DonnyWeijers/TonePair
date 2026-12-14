@@ -34,6 +34,9 @@ Swift compilation condition `FX100`. CI builds both and checks this. The page se
 page's own amber waveform (`src/offline.ts`), no third-party mark. `node scripts/ios-icon.mjs` draws them again
 (Playwright's Chromium); the default icon is written without an alpha channel, which App Store Connect requires.
 
+**Store listing.** Texts, review notes and the other App Store Connect answers: `store/` (screenshots:
+`node scripts/ios-screenshots.mjs` after `npm run build`).
+
 **Privacy files.** `Resources/PrivacyInfo.xcprivacy` is the app's privacy manifest: no tracking, no collected data,
 no "required reason" API. Keep it true: a change that adds `UserDefaults`, file timestamps, disk space, boot time or
 a third-party SDK must update it. The permission prompts are in `Resources/<language>.lproj/InfoPlist.strings`.

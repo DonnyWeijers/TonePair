@@ -1,0 +1,41 @@
+# Listing: English (en-US / en-GB)
+
+**Name** (30): ToneMatch — pending #18
+
+**Subtitle** (30): Guitar tones for every song
+
+**Promotional text** (170):
+Search a song and get a starting tone for your guitar: amp, EQ and effects on a 0–10 scale. Turn the knobs, then
+send it to your amp over USB MIDI.
+
+**Keywords** (100, comma separated, no spaces after commas; no third-party marks, guideline 2.3.7):
+guitar,tone,amp,amplifier,preset,effects,eq,gain,midi,profiler,rig,pedal,songs,practice,cover,band
+
+**Description**:
+
+ToneMatch suggests a guitar tone for a song. Search by title and artist, or paste a Spotify link, and ToneMatch
+finds the genre and suggests a tone type (clean, edge of breakup, crunch, rhythm drive, lead or high gain) with
+settings on a 0–10 scale. It tells you what the suggestion is based on and how sure it is.
+
+Fine-tune it with the knobs, pick the kind of pickups on your guitar, and keep the result for that artist.
+
+WORKS WITH YOUR AMP
+• Kemper Profiler Stage over USB: ToneMatch writes to the rig you pick, and only after checking by name that this
+  rig is active. It changes the active rig's edit buffer and saves nothing to a stored rig. With "Live bijsturen"
+  every knob change is sent as you make it.
+• Any other amp: the values to set by hand.
+• Demo mode: a simulated Stage to try connecting, scanning and sending without hardware.
+
+TONE ANALYSIS
+Listen over USB audio or the microphone and compare low, mid and high between two snapshots, so you see what a
+knob change does. The sound is analysed on your device and never recorded or sent.
+
+PRIVATE BY DESIGN
+No account, no ads, no tracking. Song lookups go to Apple's iTunes Search, MusicBrainz and, when you paste a link,
+Spotify; nothing goes to us.
+
+The app is in Dutch.
+
+ToneMatch is an independent tool and is not affiliated with, endorsed by or sponsored by Kemper GmbH or Spotify.
+
+**What's new** (first version): First release.
