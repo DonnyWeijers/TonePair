@@ -218,3 +218,63 @@ for (const [what, change, knob] of [
     expect(m.forbidden).toEqual([]);
   });
 }
+
+/** Connected, the tone sent and read back, live editing on and one live change made (the live guard watches). */
+async function liveAfterSend(page: Page): Promise<void> {
+  await connect(page);
+  await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+  await search(page);
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('9 van 9', { timeout: 10_000 });
+  await page.check('#live');
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await fx(page)).sets.length).toBe(10);
+}
+
+test('FX100 live editing: a change still queued behind a slow answer is checked again before it is sent', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page, { fx100: { real: true } });
+  await liveAfterSend(page);
+  const gain = (await fx(page)).sets[9].par;
+  // from the next gain write on, the amp answers 4 s late; the bass change waits in the queue meanwhile
+  await page.evaluate((par) => ((window as any).__fx.cfg.stall = { par, ms: 4000 }), gain);
+  await page.keyboard.press('ArrowUp');
+  await page.focus('#k_bass');
+  await page.keyboard.press('ArrowUp');
+  await page.evaluate(() => (window as any).__fx.rename('Other Tone')); // another tone on the amp before the bass goes out
+  await expect(text(page, 'sendStatus')).toContainText('Live bijsturen staat uit', { timeout: 15_000 });
+  await page.waitForTimeout(500);
+  const sets = (await fx(page)).sets.slice(10);
+  expect(sets.map((it) => it.par)).toEqual([gain]); // the bass change never reached the other tone
+});
+
+test('FX100 live editing: a change made while the idle check reads the tone is sent after it', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page, { fx100: { real: true } });
+  await liveAfterSend(page);
+  await page.evaluate(() => ((window as any).__fx.cfg.slowRead = 1500));
+  const reads = async () => (await fx(page)).cmds.filter((c) => c === 'lib 11').length;
+  const before = await reads();
+  await expect.poll(reads, { timeout: 10_000 }).toBeGreaterThan(before); // the idle check started reading
+  await page.focus('#k_bass');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await fx(page)).sets.slice(10).map((it) => it.par), { timeout: 8000 }).toContain('Bass');
+  await expect(page.locator('#live')).toBeChecked();
+});
+
+test('FX100 live editing: turning a knob on the amp back to an older value is seen as a change', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page, { fx100: { real: true } });
+  await liveAfterSend(page);
+  await page.focus('#k_bass');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await fx(page)).sets.filter((it) => it.par === 'Bass').length).toBe(2); // send + live
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await fx(page)).sets.filter((it) => it.par === 'Bass').length).toBe(3);
+  const older = (await fx(page)).sets.filter((it) => it.par === 'Bass')[1].v!;
+  await page.waitForTimeout(3500); // the echo window has passed
+  await page.evaluate((v) => (window as any).__fx.event('Bass', v), older);
+  await expect(text(page, 'sendStatus')).toContainText('Op de FX100 gewijzigd', { timeout: 5000 });
+  await expect(page.locator('#live')).not.toBeChecked();
+});

@@ -527,6 +527,15 @@ export class Amplifi {
     return ok;
   }
 
+  /** Asked right before each queued live change is sent; false drops it. The page uses it to check that the tone
+   *  is still the confirmed one at that moment, not only when the change was queued. */
+  liveCheck: ((it: SetItem) => boolean) | null = null;
+
+  /** Drops live changes that were not sent yet. */
+  cancelLive(): void {
+    this.pending.clear();
+  }
+
   /** Live changes: only the newest value per knob is sent. */
   queue(it: SetItem): void {
     this.pending.set(it.block + '.' + it.param, it);
@@ -539,6 +548,7 @@ export class Amplifi {
       while (this.pending.size && this.ready) {
         const [k, it] = this.pending.entries().next().value as [string, SetItem];
         this.pending.delete(k);
+        if (this.liveCheck && !this.liveCheck(it)) continue;
         await this.setParam(it.block, it.param, it.kind, it.v);
       }
     } finally {

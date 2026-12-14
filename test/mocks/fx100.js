@@ -4,6 +4,7 @@
 (() => {
   const CFG = Object.assign({ fw: 0x02600000, cancel: false, garbage: true, startSeq: 37, startRx: 200 }, window.__fxcfg || {});
   const M = window.__fx = { log: [], sets: [], cmds: [], forbidden: [], bad: 0, iap: [], hostCtrErr: 0, open: false, events: 0 };
+  M.cfg = CFG; // a test can set stall later, e.g. only for live changes
   const cat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length } return o };
   const u32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return b };
   const f32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setFloat32(0, v, true); return b };
@@ -81,6 +82,14 @@
   };
   // Changes made on the amp itself, without any message to the host: another tone, or the delay moved to FX2.
   M.rename = (name) => { M.name = name };
+  // a knob turned on the amp itself: the amp reports it as an event
+  M.event = (par, v) => {
+    P.Amp.p[par + 'State'][1] = v;
+    const ed = S[0x03ED];
+    ed.out = cat(ed.out, u32(4), u32(16), u32(id('Amp')), u32(id(par)), u32(4), f32(v));
+    pump(ed);
+    if (!replyT) replyT = setTimeout(reply, 8);
+  };
   M.moveDelay = () => { const f2 = P.FX2.flow; P.FX2.flow = P.FX3.flow; P.FX3.flow = f2 };
   M.turnBass = (notify = true) => {
     P.Amp.p.BassState[1] = 0.991;
@@ -97,7 +106,12 @@
     if (lib && cmd === 2) return respond(s, u32(TABLE.length));
     if (lib && cmd === 3) return respond(s, cat(u32(0), TABLE));
     if (cmd === 4) return respond(s, u32(args.length === 4 && a.getUint32(0, true) === TCRC ? 0 : 7));
-    if (lib && cmd === 0x0B && args.length === 4 && a.getInt32(0, true) === -1) return respond(s, cat(u32(0), presetBody()));
+    if (lib && cmd === 0x0B && args.length === 4 && a.getInt32(0, true) === -1) {
+      // CFG.slowRead: the live tone is read back ms later (a busy amp)
+      if (!CFG.slowRead) return respond(s, cat(u32(0), presetBody()));
+      const body = cat(u32(0), presetBody());
+      return setTimeout(() => { respond(s, body); if (!replyT) replyT = setTimeout(reply, 8) }, CFG.slowRead);
+    }
     if (!lib && cmd === 1) return respond(s, u32(CFG.fw));
     if (!lib && (cmd === 0x0F || cmd === 0x10)) return respond(s, cat(u32(0), u32(0)));
     if (!lib && cmd === 8 && args.length === 8 && NAMES[a.getUint32(0, true)] === 'Amp') {

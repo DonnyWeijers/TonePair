@@ -68,6 +68,7 @@ function stopMonitor(): void {
 
 function changed(message: string): void {
   interrupted = true;
+  FX.cancelLive();
   clearReport();
   $in('live').checked = false;
   $in('fxChangeAmp').checked = false;
@@ -97,8 +98,14 @@ const IDLE_MS = 5000;
 let guard: { tone: Tone; at: number } | null = null;
 let confirming = false;
 const heldKeys = new Set<string>();
-/** Values sent live per "block.param", newest last: an event echoing one of them is ToneMatch's own change. */
+/** Values sent live in the last ECHO_MS per "block.param", newest last: an event echoing one of them is
+ *  ToneMatch's own change. */
+const ECHO_MS = 3000;
 const sentLive = new Map<string, { v: number | boolean; at: number }[]>();
+/** The value ToneMatch last sent live per "block.param": what the FX100 should hold now. */
+const lastLive = new Map<string, number | boolean>();
+/** The knob a queued live change came from, to hold it again when it is no longer confirmed when its turn comes. */
+const liveKnobOf = new Map<string, string>();
 
 const liveOn = (): boolean => $in('live').checked && !sending && !interrupted && FX.ready;
 
@@ -106,14 +113,31 @@ function resetGuard(): void {
   guard = null;
   heldKeys.clear();
   sentLive.clear();
+  lastLive.clear();
+  liveKnobOf.clear();
+  FX.cancelLive();
 }
 
 function remember(it: PlanItem): void {
   const key = it.block + '.' + it.param;
   const now = Date.now();
-  const list = (sentLive.get(key) ?? []).filter((x) => now - x.at < 3000);
+  const list = (sentLive.get(key) ?? []).filter((x) => now - x.at < ECHO_MS);
   list.push({ v: it.v, at: now });
   sentLive.set(key, list);
+  lastLive.set(key, it.v);
+}
+
+/** Right before a queued live change goes out: the tone must still be the one confirmed less than CONFIRM_MS ago.
+ *  If the confirmation is older (a slow answer held the queue), the change is held and confirmed again first. */
+function stillConfirmed(it: { block: string; param: string }): boolean {
+  if (!liveOn() || !guard) return false;
+  if (Date.now() - guard.at <= CONFIRM_MS) return true;
+  const knob = liveKnobOf.get(it.block + '.' + it.param);
+  if (knob) {
+    heldKeys.add(knob);
+    setTimeout(() => void flushLive(), 0);
+  }
+  return false;
 }
 
 function liveEvent(block: string, param: string, value: number | boolean): void {
@@ -121,8 +145,11 @@ function liveEvent(block: string, param: string, value: number | boolean): void 
   if (!liveOn() || !base) return;
   const item = fxPlan(base, vals, on).plan.find((it) => it.block === block && it.param === param);
   if (!item) return;
-  const sent = sentLive.get(block + '.' + param);
-  const known = sent?.length ? sent.map((x) => x.v) : [fxValue(base, item)];
+  const key = block + '.' + param;
+  const now = Date.now();
+  // own changes: what was sent in the last few seconds (events can lag), and the value the FX100 should hold now
+  const recent = (sentLive.get(key) ?? []).filter((x) => now - x.at < ECHO_MS).map((x) => x.v);
+  const known = [...recent, lastLive.has(key) ? (lastLive.get(key) as number | boolean) : fxValue(base, item)];
   if (!known.some((v) => fxEqual(v, value))) changed('Op de FX100 gewijzigd: ' + item.label + '.');
 }
 
@@ -163,6 +190,7 @@ async function flushLive(): Promise<void> {
   for (const key of heldKeys) {
     for (const it of fxPlan(guard.tone, vals, on, key).plan) {
       remember(it);
+      liveKnobOf.set(it.block + '.' + it.param, key);
       FX.queue(it);
     }
   }
@@ -174,7 +202,12 @@ async function flushLive(): Promise<void> {
 function guardTick(): void {
   if (!liveOn() || monitored || confirming || FX.changing) return;
   if (guard && Date.now() - guard.at < IDLE_MS) return;
-  void confirmTone();
+  void confirmTone().then((ok) => {
+    // knob changes made while this check ran were held for it
+    if (!heldKeys.size) return;
+    if (ok) void flushLive();
+    else heldKeys.clear();
+  });
 }
 
 // Firmware may omit parameter events. Only poll while the last full-send report is current.
@@ -401,6 +434,7 @@ export function initFx100(): void {
       'Koppel de FX100 in Instellingen > Bluetooth en sluit de AMPLIFi Remote-app helemaal: de FX100 accepteert één bediening tegelijk. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.';
   }
   $in('fxChangeAmp').onchange = () => previewAmp();
+  FX.liveCheck = stillConfirmed;
   setInterval(guardTick, 1000);
   $('fxBtn').onclick = async () => {
     if (FX.port) {
