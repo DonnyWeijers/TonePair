@@ -186,13 +186,29 @@ function askString(req: number[], ms = 900): Promise<{ text: string; port: MIDII
 let prePerf: number | null = null;
 let act: { perf: number | null; slot: number | null } = { perf: null, slot: null };
 const posLabel = (pf: number, sl: number): string => `Performance ${pf + 1}, slot ${sl}`;
+/** The Stage reported a rig change by itself at least once (UI to MIDI is on). */
+let sawRigMsg = false;
 function trackPos(d: Uint8Array): void {
   if ((d[0] & 0xf0) !== 0xb0) return;
   if (d[1] === 47 && d[2] < 125) prePerf = d[2];
   if (d[1] >= 50 && d[1] <= 54 && d[2] > 0 && prePerf != null) {
     act = { perf: prePerf, slot: d[1] - 49 };
+    sawRigMsg = true;
     notifyTop();
   }
+}
+
+/** The rig ToneMatch last confirmed, when, and how (shown to the user). Live writes re-check it (#40). */
+let confirmed: { name: string; at: number; level: string } | null = null;
+/** Position and performance-name checks cannot tell the slot from the name: they need the Stage's own slot message. */
+const needsSlotMessage = (): boolean => nameMethod.key === 'pos' || nameMethod.key === 'perf47';
+
+/** How the active rig is confirmed, in words. */
+function confirmLevel(name: string, current: boolean): string {
+  if (nameMethod.key === 'pos') return 'positie, gemeld door de Stage';
+  if (nameMethod.key === 'perf47') return current ? 'performancenaam (slot niet te controleren)' : 'performancenaam en slotbericht van de Stage';
+  const how = nameMethod.key === 'slot47' ? 'slotnaam' : 'rignaam';
+  return rigs.filter((r) => r.name === name).length > 1 ? how + ', maar die naam komt vaker voor: geef de rig een unieke naam' : how;
 }
 
 async function getRigName(): Promise<string | null> {
@@ -217,15 +233,19 @@ async function prepareTarget(): Promise<string> {
     const [pf, sl] = v.split(':').map(Number);
     want = rigs.find((r) => r.perf === pf && r.slot === sl)?.name;
     const c = 0xb0 | chn();
+    // The position must come from the Stage itself: forget what it said before, then select.
+    if (needsSlotMessage()) act = { perf: null, slot: null };
     out([c, 47, pf]);
     await sleep(80);
     out([c, 49 + sl, 1]);
     lastSel = Date.now();
-    if (nameMethod.key === 'pos') {
-      act = { perf: pf, slot: sl };
-      want = posLabel(pf, sl);
-    }
     await sleep(700);
+    if (needsSlotMessage() && (act.perf !== pf || act.slot !== sl)) {
+      throw new Error(
+        'De Stage meldde niet dat hij ' + posLabel(pf, sl) + ' laadde, dus de rig is niet te controleren. Zet op de Stage UI to MIDI aan. Er is niets verstuurd.',
+      );
+    }
+    if (nameMethod.key === 'pos') want = posLabel(pf, sl);
   }
   const n = await getRigName();
   if (n == null && nameMethod.key === 'pos') {
@@ -240,8 +260,65 @@ async function prepareTarget(): Promise<string> {
   }
   if (want != null && n !== want) throw new Error('De actieve rig is "' + n + '", niet "' + want + '". Er is niets verstuurd.');
   lastSel = Date.now();
+  confirmed = { name: n, at: Date.now(), level: confirmLevel(n, v === 'current') };
   armed = true;
   return n;
+}
+
+// Live writes (#40): the Stage only reports a rig change with UI to MIDI on, so a footswitch change could otherwise
+// go unnoticed. A live write waits until the active rig was confirmed less than CONFIRM_MS ago; if not, the rig name
+// is asked first, and another name or no answer stops live editing. Writes that arrive meanwhile are held, the
+// newest value per parameter.
+const CONFIRM_MS = 2000;
+const heldWrites = new Map<number, { page: number; num: number; x: number }>();
+let confirmingLive = false;
+
+function liveWrite(page: number, num: number, x: number): void {
+  if (!armed || busy) return;
+  heldWrites.set(address(page, num), { page, num, x });
+  void flushLiveWrites();
+}
+
+async function flushLiveWrites(): Promise<void> {
+  if (confirmingLive) return; // the running check sends the held writes
+  if (!confirmed || Date.now() - confirmed.at > CONFIRM_MS) {
+    confirmingLive = true;
+    let ok = false;
+    try {
+      ok = await reconfirm();
+    } finally {
+      confirmingLive = false;
+    }
+    if (!ok) {
+      heldWrites.clear();
+      return;
+    }
+  }
+  if (!armed || busy) {
+    heldWrites.clear();
+    return;
+  }
+  for (const w of heldWrites.values()) {
+    try {
+      write(w.page, w.num, w.x);
+    } catch {
+      /* no output chosen: live changes are best effort */
+    }
+  }
+  heldWrites.clear();
+}
+
+async function reconfirm(): Promise<boolean> {
+  const want = confirmed?.name;
+  if (want == null) return false;
+  const n = await getRigName();
+  if (!armed || busy) return false;
+  if (n !== want) {
+    warnChanged(n == null ? 'De Stage antwoordde niet op de controle van de rig.' : 'De actieve rig is nu "' + n + '", niet "' + want + '".');
+    return false;
+  }
+  if (confirmed) confirmed.at = Date.now();
+  return true;
 }
 
 let busy = false;
@@ -345,6 +422,7 @@ async function sendAll(): Promise<void> {
       const name = await getRigName();
       guard();
       if (name !== target) throw new Error('De actieve rig is gewijzigd of niet meer te controleren.');
+      if (confirmed) confirmed.at = Date.now();
     };
     for (const item of plan) {
       guard();
@@ -581,6 +659,9 @@ async function diagnose(): Promise<void> {
       nameMethod = { key: hit.key, h: hit.h };
       store.set('nameMethod', nameMethod);
       setStatus(st, `Verbinding in twee richtingen werkt. Actieve rig: "${hit.n}" (via ${NAMEQ[hit.key].t}).`, 'ok');
+      add(sawRigMsg || null, sawRigMsg
+        ? 'Rigwissels: de Stage meldt ze zelf (UI to MIDI staat aan).'
+        : 'Rigwissels: nog geen melding van de Stage gezien. Zet op de Stage UI to MIDI aan, dan ziet ToneMatch ook een wissel met een voetschakelaar meteen. Zonder die melding vraagt ToneMatch bij live sturen elke 2 seconden de rignaam opnieuw.');
       return;
     }
     if (i.length) {
@@ -627,18 +708,14 @@ export const kemper: Device = {
   liveKnob: (g, k) => {
     if (!armed || busy) return;
     try {
-      write(pageOf(g), G[g].p[k][0], to14(vals[k]));
+      liveWrite(pageOf(g), G[g].p[k][0], to14(vals[k]));
     } catch {
-      /* no output chosen: live changes are best effort */
+      /* not a valid value: nothing is sent */
     }
   },
   liveSwitch: (g, isOn) => {
     if (!armed || busy) return;
-    try {
-      write(pageOf(g), G[g].sw || 3, isOn ? 1 : 0);
-    } catch {
-      /* no output chosen */
-    }
+    liveWrite(pageOf(g), G[g].sw || 3, isOn ? 1 : 0);
   },
   onLiveToggle: () => {
     if ($in('live').checked && !armed) {
@@ -702,7 +779,7 @@ export function initKemper(): void {
   $('selBtn').onclick = exclusive(async () => {
     try {
       const n = await prepareTarget();
-      setStatus('scanSt', 'Rig geladen en gecontroleerd: "' + n + '". Er is nog niets overschreven.', 'ok');
+      setStatus('scanSt', 'Rig geladen en gecontroleerd: "' + n + '" (via ' + confirmed?.level + '). Er is nog niets overschreven.', 'ok');
     } catch (e) {
       setStatus('scanSt', (e as Error).message, 'err');
     }

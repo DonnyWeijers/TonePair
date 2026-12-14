@@ -113,7 +113,7 @@ test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page
   await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 15_000 });
   await page.click('#rigList [data-p="0:3"]');
   await page.click('#selBtn');
-  await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "Rig P1-3". Er is nog niets overschreven.');
+  await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "Rig P1-3" (via rignaam). Er is nog niets overschreven.');
   await expect(text(page, 'rigPillT')).toHaveText('Rig P1-3 (P1-3)');
   const before = (await sent(page)).length;
   await page.click('#sendBtn');
@@ -129,6 +129,52 @@ test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page
   await expect.poll(async () => JSON.stringify((await sent(page)).slice(-4))).toBe(JSON.stringify(nrpn(10, 4, 1.5)));
   expect(errors).toEqual([]);
 });
+
+test('Kemper live: a rig change on the Stage without any MIDI message stops live editing before the next write', async ({ page }) => {
+  await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
+  await expect(text(page, 'diag')).toContainText('Rigwissels: nog geen melding van de Stage gezien');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toContainText('Rig geladen en gecontroleerd: "Clean Rig"');
+  await page.check('#live');
+  await page.evaluate(() => ((window as any).__kemper.rig = 'Footswitch Rig')); // UI to MIDI off: no message
+  await page.waitForTimeout(2200); // past the confirmation interval
+  const before = (await sent(page)).length;
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await expect(text(page, 'sendStatus')).toContainText('De actieve rig is nu "Footswitch Rig", niet "Clean Rig".');
+  await expect(page.locator('#live')).not.toBeChecked();
+  const after = (await sent(page)).slice(before);
+  expect(after.every((m) => m[0] === 0xf0 && m[6] === 0x43)).toBe(true); // only the rig-name question
+});
+
+for (const [echo, expected] of [
+  [false, 'De Stage meldde niet dat hij Performance 1, slot 3 laadde'],
+  [true, 'Rig geladen en gecontroleerd: "Performance 1, slot 3" (via positie, gemeld door de Stage)'],
+] as const) {
+  test('Kemper position mode: the switch must be reported by the Stage ' + (echo ? '(UI to MIDI on)' : '(nothing written without it)'), async ({ page }) => {
+    await open(page, { kemper: true, storage: { nameMethod: { key: 'pos' } } });
+    await page.click('#midiBtn');
+    await page.evaluate((e) => Object.assign((window as any).__kemper, e ? { echo: true } : { ignoreSelect: true }), echo);
+    await search(page);
+    await page.click('#rigCount');
+    await page.fill('#pTo', '1');
+    await page.click('#scanBtn');
+    await page.click('#rigList [data-p="0:3"]');
+    await page.click('#selBtn');
+    await expect(text(page, 'scanSt')).toContainText(expected);
+    if (!echo) {
+      await page.click('#sendBtn');
+      await expect(text(page, 'sendStatus')).toContainText('De Stage meldde niet');
+      const data = (await sent(page)).filter((m) => (m[0] === 0xb0 && [99, 98, 6, 38].includes(m[1])) || (m[0] === 0xf0 && m[6] === 1));
+      expect(data).toEqual([]); // no parameter was written
+    }
+  });
+}
 
 for (const [mode, summary, count] of [
   ['retry', '39/39 bevestigd. Eenmaal opnieuw gestuurd: 1', 40],

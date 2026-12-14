@@ -1,5 +1,6 @@
 // Simulated Kemper Profiler Stage behind a fake navigator.requestMIDIAccess. It answers rig name ($43) and single-parameter ($41) requests
 // and switches rigs on CC47 (performance) + CC50-54 (slot). Everything sent is recorded in window.__kemper.sent.
+// A rig change on the Stage itself without any message: set window.__kemper.rig.
 (() => {
   const K = (window.__kemper = { sent: [], rig: 'Clean Rig', perf: 0 });
   const port = (id, type) => ({ id, type, name: 'Kemper Profiler Stage MIDI', state: 'connected', connection: 'open', async open() {} });
@@ -46,8 +47,12 @@
     }
 
     if (d[0] === 0xf0 && d[6] === 0x43) reply([0xf0, 0, 0x20, 0x33, d[4], d[5], 0x03, ...d.slice(7, -1), ...[...K.rig].map((c) => c.charCodeAt(0)), 0, 0xf7]);
-    if ((d[0] & 0xf0) === 0xb0 && d[1] === 47) K.perf = d[2];
-    if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54) K.rig = `Rig P${K.perf + 1}-${d[1] - 49}`;
+    // K.ignoreSelect: the Stage does not switch. K.echo: UI to MIDI on, the Stage reports the rig it loads.
+    if ((d[0] & 0xf0) === 0xb0 && d[1] === 47 && !K.ignoreSelect) K.perf = d[2];
+    if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54 && !K.ignoreSelect) {
+      K.rig = `Rig P${K.perf + 1}-${d[1] - 49}`;
+      if (K.echo) { reply([d[0], 47, K.perf]); reply([d[0], d[1], 1]) }
+    }
   };
   K.other = other;
   const access = { inputs: new Map([['in1', input], ['in2', other]]), outputs: new Map([['out1', output]]), sysexEnabled: true, onstatechange: null };
