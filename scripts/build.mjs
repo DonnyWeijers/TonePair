@@ -4,6 +4,11 @@ import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+// The notices and the license are shown in the page itself: a copy of the page, or the app, comes without the files.
+const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const notices = escape(
+  [await readFile('NOTICE.md', 'utf8'), await readFile('LICENSE', 'utf8')].map((t) => t.replace(/^\n+|\s+$/g, '')).join('\n\n\n'),
+);
 const result = await build({
   entryPoints: ['src/main.ts'],
   bundle: true,
@@ -31,6 +36,7 @@ const css = fonts + (await readFile('src/style.css', 'utf8'));
 // replace with functions: the bundle contains "$" sequences that a replacement string would expand
 const html = (await readFile('src/index.html', 'utf8'))
   .replaceAll('@VERSION@', () => version)
+  .replace('<!-- @notices -->', () => notices)
   .replace('<!-- @style -->\n', () => css)
   .replace('<!-- @script -->', () => js.trimEnd());
 await mkdir('dist', { recursive: true });
