@@ -64,19 +64,52 @@ const analyse = (): Suggestion => {
   return suggest(cur, savedTones()[savedKey(cur.artist, $sel('gtr').value)]);
 };
 
-type Recent = { track: Track; tags: string };
+/** `tags` is missing when the lookup failed: the next pick asks MusicBrainz again. */
+type Recent = { track: Track; tags?: string };
 const saved = store.get<Recent[]>('recentTracks', JSON.parse($('offlineTracks').textContent || '[]') as Recent[]);
 let recent = Array.isArray(saved) ? saved.filter(r => r?.track?.trackName && r.track.artistName).slice(0, 6) : [];
 
+/** The song in Apple Music: its own page when the search gave one, else a search for it. */
+const storeUrl = (t: Track): string =>
+  t.trackViewUrl && /^https:\/\/(?:music|itunes)\.apple\.com\//i.test(t.trackViewUrl)
+    ? t.trackViewUrl
+    : 'https://music.apple.com/search?term=' + encodeURIComponent(t.trackName + ' ' + t.artistName);
+
+const outLink = (href: string, label: string): HTMLAnchorElement => {
+  const a = document.createElement('a');
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.textContent = label;
+  return a;
+};
+
+/** The cover of the chosen song. Apple's terms for search artwork ask for a link to the store next to it, so the
+ *  cover is that link and sourceNote() adds a text link; the list of candidates shows no artwork. */
 function artwork(container: HTMLElement, track: Track): void {
   const url = track.artworkUrl100;
   if (!url || !/^https:\/\/is[0-9]+(?:-ssl)?\.mzstatic\.com\//i.test(url) || !navigator.onLine) return;
   const img = new Image();
   img.alt = '';
   img.referrerPolicy = 'no-referrer';
-  img.onerror = () => img.remove();
+  const link = outLink(storeUrl(track), '');
+  link.tabIndex = -1;
+  img.onerror = () => link.remove();
   img.src = url;
-  container.prepend(img);
+  link.append(img);
+  container.prepend(link);
+}
+
+/** Under the song: where the cover and the genre tags come from, as their terms ask. */
+function sourceNote(track: Track, tags: string | null): void {
+  const groups: (Node | string)[][] = [];
+  if (navigator.onLine) groups.push([outLink(storeUrl(track), 'Bekijk in Apple Music')]);
+  if (tags) groups.push(['Genre-tags: ', outLink('https://musicbrainz.org/', 'MusicBrainz'), ' (CC BY-NC-SA 3.0)']);
+  else if (tags === null) groups.push(['Genre-tags waren niet bereikbaar: het voorstel gebruikt alleen het genre.']);
+  const note = $('srcNote');
+  note.replaceChildren();
+  groups.forEach((g, n) => note.append(...(n ? [' · '] : []), ...g));
+  note.hidden = !groups.length;
 }
 
 function renderRecent(): void {
@@ -100,15 +133,18 @@ async function pick(t: Track, cachedTags?: string): Promise<void> {
   $btn('goBtn').disabled = true;
   $('aiStatus').textContent = 'Genre ophalen…';
   try {
-    const tags = cachedTags ?? await artistTags(t.artistName);
-    const track = { trackName: t.trackName, artistName: t.artistName, primaryGenreName: t.primaryGenreName, artworkUrl100: t.artworkUrl100 };
-    recent = [{ track, tags }, ...recent.filter(r => r.track.trackName !== t.trackName || r.track.artistName !== t.artistName)].slice(0, 6);
+    const looked = cachedTags ?? (await artistTags(t.artistName));
+    const tags = looked ?? '';
+    const track: Track = { trackName: t.trackName, artistName: t.artistName, primaryGenreName: t.primaryGenreName, artworkUrl100: t.artworkUrl100, trackViewUrl: t.trackViewUrl };
+    // a failed lookup is not remembered, so the next pick of this song asks again
+    recent = [looked === null ? { track } : { track, tags }, ...recent.filter(r => r.track.trackName !== t.trackName || r.track.artistName !== t.artistName)].slice(0, 6);
     store.set('recentTracks', recent);
     renderRecent();
     $('art').replaceChildren();
     artwork($('art'), t);
     app.cur = { song: t.trackName, artist: t.artistName, genre: [t.primaryGenreName, tags].filter(Boolean).join(', ') };
     show(analyse());
+    sourceNote(t, looked);
     setStatus('aiStatus', readyText(), 'ok');
   } catch (e) {
     // whatever goes wrong, say so and leave the search usable
@@ -155,8 +191,7 @@ async function search(): Promise<void> {
     for (const t of res) {
       const b = document.createElement('button');
       b.className = 'alt';
-      b.textContent = `${t.trackName} – ${t.artistName} (${t.primaryGenreName})`;
-      artwork(b, t);
+      b.textContent = `${t.trackName} – ${t.artistName}` + (t.primaryGenreName ? ` (${t.primaryGenreName})` : '');
       b.onclick = () => pick(t);
       $('cands').appendChild(b);
     }

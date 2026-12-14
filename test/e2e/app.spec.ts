@@ -165,3 +165,29 @@ test('a MIDI port name with markup is shown as text', async ({ page }) => {
   expect(await page.evaluate(() => (window as any).__injected)).toBeUndefined();
   expect(errors).toEqual([]);
 });
+
+test('sources are credited, and a failed tag lookup is asked again instead of remembered', async ({ page }) => {
+  const errors = await open(page);
+  let fail = true;
+  let asked = 0;
+  await page.route('https://musicbrainz.org/ws/2/artist/**', (r) => {
+    asked++;
+    return fail ? r.fulfill({ status: 503, json: {} }) : r.fulfill({ json: { artists: [{ tags: [{ name: 'rock', count: 9 }] }] } });
+  });
+  await search(page);
+  const note = page.locator('#srcNote');
+  await expect(note).toContainText('Genre-tags waren niet bereikbaar');
+  await expect(note.getByRole('link', { name: 'Bekijk in Apple Music' })).toHaveAttribute('href', /^https:\/\/music\.apple\.com\/search\?term=Sultans/);
+  expect(asked).toBe(2); // one retry
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('recentTracks') || '[]')[0].tags)).toBeUndefined();
+  fail = false;
+  await page.locator('#history summary').click();
+  await page.locator('#recent .chip').first().click();
+  await expect(note).toContainText('Genre-tags: MusicBrainz (CC BY-NC-SA 3.0)');
+  expect(asked).toBe(3);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('recentTracks') || '[]')[0].tags)).toBe('rock');
+  await page.locator('#recent .chip').first().click();
+  await expect(text(page, 'aiStatus')).toContainText('Klaar');
+  expect(asked).toBe(3); // remembered now
+  expect(errors).toEqual([]);
+});

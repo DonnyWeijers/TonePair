@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { normUrl } from '../../src/search.ts';
+import { asTrack, normUrl } from '../../src/search.ts';
 import { GTR } from '../../src/tone/data.ts';
 import { knobValues, suggest } from '../../src/tone/suggest.ts';
 
@@ -30,4 +30,27 @@ test('Spotify links', () => {
   }
   assert.equal(normUrl('https://spotify.link/abc'), 'https://spotify.link/abc');
   assert.equal(normUrl('https://open.spotify.com/album/' + id), '');
+});
+
+test('search results: only checked fields are kept', () => {
+  assert.equal(asTrack(null), null);
+  assert.equal(asTrack({ trackName: 'x' }), null);
+  assert.equal(asTrack({ trackName: 5, artistName: 'a' }), null);
+  assert.deepEqual(
+    asTrack({
+      trackName: 'Song', artistName: 'Artist', primaryGenreName: 7, extra: 1,
+      artworkUrl100: 'https://evil.example/a.jpg', trackViewUrl: 'javascript:alert(1)',
+    }),
+    { trackName: 'Song', artistName: 'Artist', primaryGenreName: '' },
+  );
+  assert.deepEqual(
+    asTrack({
+      trackName: 'Song', artistName: 'Artist', primaryGenreName: 'Rock',
+      artworkUrl100: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg', trackViewUrl: 'https://music.apple.com/nl/album/x/1?i=2',
+    }),
+    {
+      trackName: 'Song', artistName: 'Artist', primaryGenreName: 'Rock',
+      artworkUrl100: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg', trackViewUrl: 'https://music.apple.com/nl/album/x/1?i=2',
+    },
+  );
 });

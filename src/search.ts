@@ -7,6 +7,25 @@ export interface Track {
   artistName: string;
   primaryGenreName: string;
   artworkUrl100?: string;
+  /** The song's page in Apple Music: Apple asks for a link to the store next to its artwork. */
+  trackViewUrl?: string;
+}
+
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** A search result as plain, checked fields: the answer comes from the network. */
+export function asTrack(raw: unknown): Track | null {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  if (!text(r.trackName) || !text(r.artistName)) return null;
+  const art = text(r.artworkUrl100);
+  const page = text(r.trackViewUrl);
+  return {
+    trackName: text(r.trackName),
+    artistName: text(r.artistName),
+    primaryGenreName: text(r.primaryGenreName),
+    ...(/^https:\/\/is[0-9]+(?:-ssl)?\.mzstatic\.com\//i.test(art) ? { artworkUrl100: art } : {}),
+    ...(/^https:\/\/(?:music|itunes)\.apple\.com\//i.test(page) ? { trackViewUrl: page } : {}),
+  };
 }
 
 /** Accepts open.spotify.com (also /intl-nl/), spotify:track:ID, embed links and spotify.link; '' when not a track. */
@@ -16,10 +35,12 @@ export function normUrl(input: string): string {
   return m ? 'https://open.spotify.com/track/' + m[1] : /spotify\.link\//i.test(u) ? u : '';
 }
 
-/** iTunes Search sends no CORS headers, so it is loaded as JSONP. */
+let calls = 0;
+
+/** iTunes Search sends no CORS headers, so it is loaded as JSONP. Every call gets its own callback name. */
 function jsonp<T>(url: string): Promise<T> {
   return new Promise((resolve, reject) => {
-    const cb = 'itcb' + Date.now();
+    const cb = 'itcb' + Date.now().toString(36) + '_' + calls++;
     const script = document.createElement('script');
     const slots = window as unknown as Record<string, unknown>;
     const done = () => {
@@ -57,35 +78,35 @@ export async function spotifyTitle(url: string): Promise<string> {
 /** Up to 8 songs for a search term: iTunes first, MusicBrainz when iTunes cannot be reached (no genre per song). */
 export async function findTracks(term: string): Promise<Track[]> {
   try {
-    const r = await jsonp<{ results?: Track[] }>(
+    const r = await jsonp<{ results?: unknown }>(
       'https://itunes.apple.com/search?entity=song&limit=8&term=' + encodeURIComponent(term),
     );
-    return r.results || [];
+    return (Array.isArray(r?.results) ? r.results : []).map(asTrack).filter((t): t is Track => !!t);
   } catch {
     const body = await musicbrainz<{ recordings?: { title: string; 'artist-credit'?: { name?: string }[] }[] }>(
       'recording/?fmt=json&limit=8&query=' + encodeURIComponent(term),
     );
-    return (body.recordings || []).map((x) => ({
-      trackName: x.title,
-      artistName: (x['artist-credit'] || [{}])[0].name || '?',
-      primaryGenreName: '',
-    }));
+    return (Array.isArray(body?.recordings) ? body.recordings : [])
+      .map((x) => asTrack({ trackName: x?.title, artistName: x?.['artist-credit']?.[0]?.name || '?' }))
+      .filter((t): t is Track => !!t);
   }
 }
 
-/** The artist's five most used MusicBrainz tags, comma separated ('' when not found or unreachable). */
-export async function artistTags(artist: string): Promise<string> {
+/** The artist's five most used MusicBrainz tags, comma separated: '' when the artist has none, null when MusicBrainz
+ *  could not be reached, so the caller can ask again later instead of remembering "no tags". */
+export async function artistTags(artist: string): Promise<string | null> {
   try {
     const body = await musicbrainz<{ artists?: { tags?: { name: string; count: number }[] }[] }>(
       'artist/?fmt=json&limit=1&query=' + encodeURIComponent('artist:"' + artist + '"'),
     );
     const a = body.artists?.[0];
-    return ((a && a.tags) || [])
+    return (Array.isArray(a?.tags) ? a.tags : [])
+      .filter((x) => typeof x?.name === 'string')
       .sort((x, y) => y.count - x.count)
       .slice(0, 5)
       .map((x) => x.name)
       .join(', ');
   } catch {
-    return '';
+    return null;
   }
 }

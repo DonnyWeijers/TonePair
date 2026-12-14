@@ -34,3 +34,11 @@ loads, model changes, the tuner and preset scanning were left out.
 
 AMPLIFi, Line 6, Yamaha, Kemper and Spotify are trademarks of their respective owners. ToneMatch is not affiliated
 with, endorsed by or sponsored by them; the names only identify the hardware and services it works with.
+
+## Data sources
+
+- Genre tags of artists come from MusicBrainz (<https://musicbrainz.org/>). Tags are supplementary data under the
+  Creative Commons Attribution-NonCommercial-ShareAlike 3.0 license
+  (<https://creativecommons.org/licenses/by-nc-sa/3.0/>); ToneMatch uses them unchanged and does not redistribute them.
+- Song titles, genres and cover images come from the iTunes Search API. A cover is shown only for the chosen song,
+  as a link to that song in Apple Music.

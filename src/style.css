@@ -196,6 +196,8 @@ span.fx-only,span.k-only{display:inline}
 #cands button{display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
 #cands img{width:44px;height:44px;border-radius:6px;flex:none}
 .cover img{display:block;width:100%;height:100%;border-radius:inherit;position:relative;z-index:1}
+.cover a{display:block;width:100%;height:100%;border-radius:inherit;position:relative;z-index:1}
+#srcNote{margin-top:6px}#srcNote a{color:inherit}
 #recent{margin:10px 0}
 #recent button{white-space:normal;overflow-wrap:anywhere}
 #download{display:inline-block;padding:12px 0;color:var(--accent)}
