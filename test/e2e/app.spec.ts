@@ -8,6 +8,21 @@ const nrpn = (page: number, num: number, v: number) => {
 };
 const sent = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__kemper.sent as number[][]);
 
+test('fonts: part of the page, loading it asks no other server', async ({ page }) => {
+  const hosts = new Set<string>();
+  page.on('request', (r) => { if (/^https?:/.test(r.url())) hosts.add(new URL(r.url()).host) });
+  const errors = await open(page);
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const specs = ['400 14px Inter', '700 20px "Space Grotesk"', '500 12px "JetBrains Mono"'];
+    await Promise.all(specs.map((f) => document.fonts.load(f)));
+    return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')).sort();
+  });
+  expect(loaded).toEqual(['Inter', 'JetBrains Mono', 'Space Grotesk']);
+  expect([...hosts]).toEqual(['tonematch.test']);
+  expect(errors).toEqual([]);
+});
+
 test('search, suggestion, guitars, remembered tone and version', async ({ page }) => {
   const errors = await open(page);
   const version = await page.locator('meta[name="version"]').getAttribute('content');
