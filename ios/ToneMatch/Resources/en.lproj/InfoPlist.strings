@@ -1,0 +1,2 @@
+/* Permission prompts, English. */
+"NSMicrophoneUsageDescription" = "ToneMatch listens to your guitar for the tone analysis. The sound stays on this device.";

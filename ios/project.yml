@@ -37,7 +37,11 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSMicrophoneUsageDescription: ToneMatch luistert naar je gitaar voor de toonanalyse.
+        # English here; nl.lproj/InfoPlist.strings has the Dutch text.
+        NSMicrophoneUsageDescription: ToneMatch listens to your guitar for the tone analysis. The sound stays on this device.
+        CFBundleLocalizations: [en, nl]
+        # Only HTTPS through the system (URLSession, WKWebView): no encryption of its own, so no export documents.
+        ITSAppUsesNonExemptEncryption: false
         # The FX100's accessory protocol. iOS only shows and opens accessories that speak one of these.
         # Read from the AMPLIFi Remote app's Info.plist (see README.md).
         UISupportedExternalAccessoryProtocols:

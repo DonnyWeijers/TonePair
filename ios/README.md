@@ -17,6 +17,10 @@ The app only passes bytes and MIDI messages; the protocols and their safety rule
   the same as over Bluetooth serial.
 - **Kemper: to test.** The Stage is a standard USB MIDI device (Profiler OS 10.2+), which iOS supports.
 
+**Privacy files.** `Resources/PrivacyInfo.xcprivacy` is the app's privacy manifest: no tracking, no collected data,
+no "required reason" API. Keep it true: a change that adds `UserDefaults`, file timestamps, disk space, boot time or
+a third-party SDK must update it. The permission prompts are in `Resources/<language>.lproj/InfoPlist.strings`.
+
 ## Build and install (free Apple ID)
 
 Needs a Mac with Xcode and `brew install xcodegen`.
