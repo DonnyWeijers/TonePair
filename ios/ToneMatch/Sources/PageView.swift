@@ -50,6 +50,7 @@ struct PageView: UIViewRepresentable {
       if #available(iOS 16.4, *) { wv.isInspectable = true }  // Safari > Develop on a Mac; never in a release build
     #endif
     context.coordinator.webView = wv
+    context.coordinator.followTextSize(wv)
     context.coordinator.load(wv)
     return wv
   }
@@ -92,6 +93,31 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
       guard let self else { return }
       self.run("window.__tmMidiPorts && window.__tmMidiPorts(\(Self.js(self.midiPorts())))")
     }
+  }
+
+  private var textSizeObserver: NSObjectProtocol?
+
+  deinit {
+    if let o = textSizeObserver { NotificationCenter.default.removeObserver(o) }
+  }
+
+  /// The page has fixed pixel sizes, so the app zooms the whole page with the system text size (Settings > Display &
+  /// Brightness > Text Size, and Accessibility > Larger Text), the way page zoom in Safari does. Body text is 17 pt at
+  /// the default size; the zoom follows how iOS scales it, kept between 0.85 and 1.75 so the layout still fits.
+  func followTextSize(_ wv: WKWebView) {
+    applyTextSize(wv)
+    textSizeObserver = NotificationCenter.default.addObserver(
+      forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main
+    ) { [weak self, weak wv] _ in
+      guard let self, let wv else { return }
+      self.applyTextSize(wv)
+    }
+  }
+
+  private func applyTextSize(_ wv: WKWebView) {
+    let traits = UITraitCollection(preferredContentSizeCategory: UIApplication.shared.preferredContentSizeCategory)
+    let ratio = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits) / 17
+    wv.pageZoom = min(max(ratio, 0.85), 1.75)
   }
 
   func load(_ wv: WKWebView) {
