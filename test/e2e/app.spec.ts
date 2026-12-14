@@ -144,3 +144,13 @@ for (const [mode, summary, count] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('a stored guitar that no longer exists falls back to the default', async ({ page }) => {
+  const errors = await open(page, { storage: { gtr: 'sg' } });
+  await expect(page.locator('#gtr')).toHaveValue('lp');
+  await search(page);
+  await expect(text(page, 'song')).toContainText('Sultans of Swing');
+  await expect(page.locator('#gtrNote')).toContainText('Les Paul');
+  await expect(page.locator('#goBtn')).toBeEnabled();
+  expect(errors).toEqual([]);
+});

@@ -99,17 +99,24 @@ async function pick(t: Track, cachedTags?: string): Promise<void> {
   $('cands').innerHTML = '';
   $btn('goBtn').disabled = true;
   $('aiStatus').textContent = 'Genre ophalen…';
-  const tags = cachedTags ?? await artistTags(t.artistName);
-  const track = { trackName: t.trackName, artistName: t.artistName, primaryGenreName: t.primaryGenreName, artworkUrl100: t.artworkUrl100 };
-  recent = [{ track, tags }, ...recent.filter(r => r.track.trackName !== t.trackName || r.track.artistName !== t.artistName)].slice(0, 6);
-  store.set('recentTracks', recent);
-  renderRecent();
-  $('art').replaceChildren();
-  artwork($('art'), t);
-  app.cur = { song: t.trackName, artist: t.artistName, genre: [t.primaryGenreName, tags].filter(Boolean).join(', ') };
-  show(analyse());
-  setStatus('aiStatus', readyText(), 'ok');
-  $btn('goBtn').disabled = false;
+  try {
+    const tags = cachedTags ?? await artistTags(t.artistName);
+    const track = { trackName: t.trackName, artistName: t.artistName, primaryGenreName: t.primaryGenreName, artworkUrl100: t.artworkUrl100 };
+    recent = [{ track, tags }, ...recent.filter(r => r.track.trackName !== t.trackName || r.track.artistName !== t.artistName)].slice(0, 6);
+    store.set('recentTracks', recent);
+    renderRecent();
+    $('art').replaceChildren();
+    artwork($('art'), t);
+    app.cur = { song: t.trackName, artist: t.artistName, genre: [t.primaryGenreName, tags].filter(Boolean).join(', ') };
+    show(analyse());
+    setStatus('aiStatus', readyText(), 'ok');
+  } catch (e) {
+    // whatever goes wrong, say so and leave the search usable
+    console.error(e);
+    setStatus('aiStatus', 'Mislukt: ' + (e as Error).message, 'err');
+  } finally {
+    $btn('goBtn').disabled = false;
+  }
 }
 
 async function search(): Promise<void> {
@@ -169,7 +176,9 @@ export function initResult(): void {
   $('gtr').innerHTML = Object.entries(GTR)
     .map(([k, v]) => `<option value="${k}">${v.name}</option>`)
     .join('');
-  $sel('gtr').value = store.get('gtr', 'lp');
+  // a stored key from another version or an edited store may not be a guitar any more
+  const gtr: unknown = store.get('gtr', 'lp');
+  $sel('gtr').value = typeof gtr === 'string' && Object.hasOwn(GTR, gtr) ? gtr : 'lp';
   $('live').onchange = () => dev().onLiveToggle();
   $('gtr').onchange = () => {
     store.set('gtr', $sel('gtr').value);
