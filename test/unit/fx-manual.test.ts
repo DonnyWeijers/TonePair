@@ -1,5 +1,6 @@
-// FX100 by hand (#29, #61): the App Store app cannot connect to the FX100, so the player copies the values. What
-// the page shows for a song and guitar must be what the connected version would send for the same song and guitar.
+// FX100 by hand (#29, #61): the App Store app cannot connect to the FX100, so the player copies the knob values.
+// This checks, for every song kind and guitar, that each knob value maps to an FX100 value fxPlan sends (0-10 on the
+// page is 0-1 on the amp, nothing skipped). That the screen shows those knobs: fx100.spec and mobile-app.spec.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fxPlan } from '../../src/devices/amplifi/plan.ts';
@@ -28,7 +29,7 @@ const songs = [
   ...ARTISTS.map(([pattern]) => ({ song: 'Song', artist: pattern.source.split('|')[0].replace(/\(\?[!=][^)]*\)|\\b|[\^$]/g, '').replace(/\\/g, ''), genre: 'Rock', year: 1990 })),
 ];
 
-test('FX100 by hand: every value shown is what the connected version sends, for every tone type and guitar', () => {
+test('FX100 values: every knob value maps to what fxPlan sends, for every tone type, artist and guitar', () => {
   for (const [pattern] of ARTISTS) assert.ok(songs.some((s) => pattern.test(s.artist)), String(pattern));
   let checked = 0;
   for (const s of songs) {
@@ -40,9 +41,9 @@ test('FX100 by hand: every value shown is what the connected version sends, for 
       for (const [key, label] of Object.entries(SHOWN)) {
         const sent = plan.find((p) => p.kind === 'f' && p.label === label);
         assert.ok(sent, `${label} is sent`);
-        const onScreen = (+vals[key]).toFixed(1); // the knob's value button
-        // the FX100 shows 0-10 for 0-1: what is sent, times ten, read to one decimal, is what the page shows
-        assert.equal((Number(sent.v) * 10).toFixed(1), onScreen, `${s.artist} / ${s.song} / ${id}: ${label}`);
+        const knob = (+vals[key]).toFixed(1); // as the knob's value button writes it
+        // the FX100 shows 0-10 for 0-1: what is sent, times ten, read to one decimal, is the knob's value
+        assert.equal((Number(sent.v) * 10).toFixed(1), knob, `${s.artist} / ${s.song} / ${id}: ${label}`);
         checked++;
       }
     }
@@ -50,7 +51,7 @@ test('FX100 by hand: every value shown is what the connected version sends, for 
   assert.ok(checked > 500, String(checked));
 });
 
-test('FX100 by hand: the delay and reverb switches shown are what the connected version sends', () => {
+test('FX100 values: the delay and reverb switches are what fxPlan sends', () => {
   for (const on of [{ dly: true, rev: false }, { dly: false, rev: true }]) {
     const { plan } = fxPlan(TONE, knobValues(null, {}), on);
     assert.equal(plan.find((p) => p.param === 'FX3Enable')?.v, on.dly);
