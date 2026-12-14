@@ -20,9 +20,10 @@ gain) met instellingen op een schaal van 0–10. Je ziet waar het voorstel op ge
 Stel het bij met de knoppen, kies het soort elementen in je gitaar en bewaar het resultaat voor die artiest.
 
 WERKT MET JE VERSTERKER
-• Kemper Profiler Stage via USB: ToneMatch laadt de rig die je kiest en controleert aan de rignaam dat die rig
-  actief is voordat het schrijft. Geeft je Stage geen rignamen door, dan gaat het uit van de positie van de rig, en
-  de diagnose zegt je dat. Het past de edit buffer van de actieve rig aan en slaat niets op in een bewaarde rig. Met "Live bijsturen" gaat elke draai aan een knop meteen mee.
+• Kemper Profiler Stage via USB: ToneMatch laadt de rig die je kiest en controleert dat die actief is voordat het
+  schrijft, met de beste controle die je Stage toelaat: de rignaam of de slotnaam, of anders, minder streng, de
+  performancenaam of de positie van de rig. De diagnose zegt welke controle het gebruikt. Het past de edit buffer
+  van de actieve rig aan en slaat niets op in een bewaarde rig. Met "Live bijsturen" gaat elke draai aan een knop meteen mee.
 • Elke andere versterker: de waarden om zelf in te stellen.
 • Demo: een gesimuleerde Stage om verbinden, scannen en sturen te proberen zonder apparaat.
 

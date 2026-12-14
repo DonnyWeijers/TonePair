@@ -20,9 +20,10 @@ settings on a 0–10 scale. It tells you what the suggestion is based on and how
 Fine-tune it with the knobs, pick the kind of pickups on your guitar, and keep the result for that artist.
 
 WORKS WITH YOUR AMP
-• Kemper Profiler Stage over USB: ToneMatch loads the rig you pick and checks by its name that this rig is active
-  before it writes. If your Stage does not report rig names, it goes by the rig's position instead, and the
-  diagnosis tells you so. It changes the active rig's edit buffer and saves nothing to a stored rig. With "Live bijsturen"
+• Kemper Profiler Stage over USB: ToneMatch loads the rig you pick and checks that it is active before it writes,
+  with the best check your Stage allows: the rig name or the slot name, or else, less strictly, the performance
+  name or the rig's position. The diagnosis tells you which check it uses. It changes the active rig's edit
+  buffer and saves nothing to a stored rig. With "Live bijsturen"
   every knob change is sent as you make it.
 • Any other amp: the values to set by hand.
 • Demo mode: a simulated Stage to try connecting, scanning and sending without hardware.
