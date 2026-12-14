@@ -278,3 +278,20 @@ test('FX100 live editing: turning a knob on the amp back to an older value is se
   await expect(text(page, 'sendStatus')).toContainText('Op de FX100 gewijzigd', { timeout: 5000 });
   await expect(page.locator('#live')).not.toBeChecked();
 });
+
+test('FX100 live editing: a change waiting for a late reply is not sent after live editing was switched off', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page, { fx100: { real: true } });
+  await liveAfterSend(page);
+  const gain = (await fx(page)).sets[9].par;
+  // the next gain write is answered 4 s late: after its 2.5 s timeout the next command waits for that reply
+  await page.evaluate((par) => ((window as any).__fx.cfg.stall = { par, ms: 4000 }), gain);
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(2800);
+  await page.focus('#k_bass');
+  await page.keyboard.press('ArrowUp'); // confirmed and queued, then waits for the late gain reply
+  await page.waitForTimeout(300);
+  await page.uncheck('#live');
+  await page.waitForTimeout(3000); // the late reply has come
+  expect((await fx(page)).sets.slice(10).map((it) => it.par)).toEqual([gain]);
+});

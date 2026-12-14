@@ -327,8 +327,11 @@ export class Amplifi {
     return type === 4 && setParamAllowed(block, param, 'f', d.getFloat32(12, true));
   }
 
-  /** One command at a time per service; replies arrive in order. Resolves null on a timeout. */
-  private call(svc: Service | null, cmd: number, args: Uint8Array = new Uint8Array(0), ms = 4000): Promise<Rec | null> {
+  /** One command at a time per service; replies arrive in order. Resolves null on a timeout. `ready`: asked right
+   *  before the bytes leave, after every wait (late replies, room to send); false rejects without sending. */
+  private call(
+    svc: Service | null, cmd: number, args: Uint8Array = new Uint8Array(0), ms = 4000, ready?: () => boolean,
+  ): Promise<Rec | null> {
     if (!svc) return Promise.reject(new Error('Niet verbonden met de FX100.'));
     if (!COMMANDS_ALLOWED[svc.aux]?.has(cmd)) {
       return Promise.reject(
@@ -352,12 +355,20 @@ export class Amplifi {
         }
         if (!this.running) return null;
       }
+      const msg = concat(u32(cmd), u32(args.length), args);
+      if (ready) {
+        if (!(await waitFor(() => !this.running || svc.st.credit() >= msg.length, 10000))) {
+          throw new Error('De FX100 geeft geen ruimte om te sturen; niet verstuurd.');
+        }
+        if (!this.running) return null;
+        if (!ready()) throw new Error('niet verstuurd: de toon is niet meer bevestigd.');
+      }
       let w!: (r: Rec) => void;
       const got = new Promise<Rec>((resolve) => {
         w = resolve;
       });
       svc.waiter = w;
-      if (!(await this.streamWrite(svc, concat(u32(cmd), u32(args.length), args)))) {
+      if (!(await this.streamWrite(svc, msg))) {
         svc.waiter = null;
         return null;
       }
@@ -495,7 +506,7 @@ export class Amplifi {
   }
 
   /** SetDspModelParam {block, parameter, type, value}: type 3 = on/off, 4 = number. */
-  async setParam(block: string, param: string, kind: 'b' | 'f', v: number | boolean): Promise<boolean> {
+  async setParam(block: string, param: string, kind: 'b' | 'f', v: number | boolean, ready?: () => boolean): Promise<boolean> {
     const s = this.ids.get(block);
     const p = this.ids.get(param);
     if (s == null || p == null) {
@@ -515,7 +526,7 @@ export class Amplifi {
     }
     let r: Rec | null;
     try {
-      r = await this.call(this.ed, AF.ED_SET_PARAM, a, 2500);
+      r = await this.call(this.ed, AF.ED_SET_PARAM, a, 2500, ready);
     } catch (e) {
       this.hooks.log(`${block}.${param}: ${(e as Error).message}`);
       return false;
@@ -527,8 +538,8 @@ export class Amplifi {
     return ok;
   }
 
-  /** Asked right before each queued live change is sent; false drops it. The page uses it to check that the tone
-   *  is still the confirmed one at that moment, not only when the change was queued. */
+  /** Asked right before each queued live change leaves, after any wait for late replies or room to send; false
+   *  drops it. The page uses it to check that the tone is still the confirmed one at that moment. */
   liveCheck: ((it: SetItem) => boolean) | null = null;
 
   /** Drops live changes that were not sent yet. */
@@ -548,8 +559,8 @@ export class Amplifi {
       while (this.pending.size && this.ready) {
         const [k, it] = this.pending.entries().next().value as [string, SetItem];
         this.pending.delete(k);
-        if (this.liveCheck && !this.liveCheck(it)) continue;
-        await this.setParam(it.block, it.param, it.kind, it.v);
+        const check = this.liveCheck;
+        await this.setParam(it.block, it.param, it.kind, it.v, check ? () => check(it) : undefined);
       }
     } finally {
       this.draining = false;
