@@ -31,6 +31,9 @@ interface Service {
   /** Replies still due for commands that timed out. Replies come in order and carry no request id, so the next
    *  `owed` replies belong to those commands and are dropped; a new command waits until they have arrived. */
   owed: number;
+  /** When the oldest of those replies became overdue: the link is given up LATE_MS later even when no new
+   *  command comes along to notice. */
+  owedSince: number;
   closed: boolean;
 }
 
@@ -390,7 +393,7 @@ export class Amplifi {
       const r = await Promise.race([got, sleep(ms).then(() => null)]);
       if (!r) {
         svc.waiter = null;
-        svc.owed++;
+        if (svc.owed++ === 0) svc.owedSince = Date.now();
       }
       return r;
     });
@@ -406,6 +409,7 @@ export class Amplifi {
       lock: Promise.resolve(),
       waiter: null,
       owed: 0,
+      owedSince: 0,
       closed: false,
     });
     const ed = (this.ed = mk(AF.ED));
@@ -590,6 +594,12 @@ export class Amplifi {
     if (!this.running) return;
     for (const s of [this.ed, this.lib]) {
       if (s && s.st.connected && !s.closed) this.enqueue(s.st.heartbeatSeg()); // the FX100 closes a silent stream
+    }
+    for (const s of [this.ed, this.lib]) {
+      if (s && s.owed > 0 && Date.now() - s.owedSince > LATE_MS) {
+        this.fail('De FX100 antwoordt te laat. Verbind opnieuw.');
+        return;
+      }
     }
     const quiet = Date.now() - this.lastRx;
     if (quiet > 2500) this.hb();

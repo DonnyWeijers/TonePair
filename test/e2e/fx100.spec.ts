@@ -305,6 +305,17 @@ test('FX100 live editing: a change still inside the session when the tone is rea
   expect(trace.filter((e) => e.k === 'set' && e.tone.includes('FX3:L6SineChorus') && /^FX3/.test(e.par))).toEqual([]);
 });
 
+test('FX100: a reply that never comes ends the link even when no other command follows', async ({ page }) => {
+  // Codex review of #64, finding 11
+  test.setTimeout(60_000);
+  await open(page, { fx100: { real: true } });
+  await liveAfterSend(page);
+  const gain = (await fx(page)).sets[9].par;
+  await page.evaluate((par) => (window as any).__fx.stall(par, 30_000), gain);
+  await page.keyboard.press('ArrowUp'); // this gain write is never answered in time; nothing else goes to the editor
+  await expect(text(page, 'fxStatus')).toContainText('De FX100 antwoordt te laat', { timeout: 16_000 });
+});
+
 test('FX100 live editing: a change made while the idle check reads the tone is sent after it', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, { fx100: { real: true } });
