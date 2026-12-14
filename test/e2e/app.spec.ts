@@ -212,3 +212,28 @@ test('the wheel turns only the knob that has focus', async ({ page }) => {
   await page.mouse.wheel(0, 40); // small movements add up to steps of 0.1
   await expect(value).toHaveText((Number(start) + 0.3).toFixed(1));
 });
+
+test('no device: generic knobs to set by hand, and the tone stays when a device is chosen later', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await expect(page.locator('#devSel')).toHaveValue('kemper'); // this browser can send to the Kemper
+  await page.selectOption('#devSel', 'manual');
+  await expect(text(page, 'brandSub')).toHaveText('voor elke versterker');
+  await expect(text(page, 'midiStatus')).toContainText('Geen apparaat gekozen');
+  for (const id of ['midiBtn', 'fxBtn', 'sendBtn', 'rigSel', 'pillMidi']) await expect(page.locator('#' + id)).toBeHidden();
+  await search(page);
+  await expect(page.locator('.dial')).toHaveCount(9);
+  await expect(text(page, 'aiStatus')).toHaveText('Klaar. Pas aan waar nodig en neem de waarden over op je versterker.');
+  await expect(text(page, 'fx')).toContainText('Neem deze waarden met de hand over');
+  await expect(page.locator('#grp_amp .rec')).toHaveText(/^Kies een clean versterker/);
+  expect(await page.locator('#result').innerText()).not.toMatch(/Kemper|Stage|FX100|profiel/); // visible text only
+  const gain = page.locator('.dial[data-k="gain"]');
+  await gain.focus();
+  await page.keyboard.press('PageUp');
+  await expect(page.locator('#o_gain')).toHaveText('2.4'); // 2.0 for the artist, -0.6 for humbuckers, +1
+  await page.selectOption('#devSel', 'kemper');
+  await expect(page.locator('#o_gain')).toHaveText('2.4'); // 2.0 for the artist, -0.6 for humbuckers, +1
+  await expect(text(page, 'midiStatus')).toHaveText('Nog niet verbonden. Gebruik Chrome of Edge.');
+  await expect(page.locator('#midiBtn')).toBeVisible();
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+  expect(errors).toEqual([]);
+});

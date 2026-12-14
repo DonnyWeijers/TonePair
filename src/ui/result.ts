@@ -1,7 +1,7 @@
 // Search, the suggested tone card, tone type and guitar chips, and "Onthoud voor artiest".
 
 import { $, $btn, $in, $sel, esc, setStatus, store } from '../lib/dom.ts';
-import { dev, readyText } from '../devices/index.ts';
+import { dev, noteText, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
 import { artistTags, findTracks, normUrl, spotifyTitle, type Track } from '../search.ts';
@@ -53,7 +53,7 @@ function show(j: Suggestion): void {
   fillVals(j.params, !j.saved);
   $('song').textContent = `${j.song || '?'} – ${j.artist || '?'}`;
   $('desc').textContent = j.description || '';
-  $('fx').textContent = dev().noteText();
+  $('fx').textContent = noteText();
   $sel('cat').value = Object.hasOwn(CATS, j.category) ? j.category : 'crunch';
   setOn($sel('cat').value);
   buildKnobs();

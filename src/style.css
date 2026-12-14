@@ -143,7 +143,8 @@ span.fx-only,span.k-only{display:inline}
 #groups{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .ghead,.top{flex-wrap:wrap}
 .nomidi .controls{grid-template-columns:minmax(0,1fr)}
-.nomidi #result .switch,.nomidi .empty{display:none}
+.nomidi #result .switch{display:none}
+.dev-manual .k-only{display:none!important}
 @media (max-width:1050px){
  .shell{grid-template-columns:minmax(0,1fr)}
  .side,.controls>*,.grid2>*{min-width:0}

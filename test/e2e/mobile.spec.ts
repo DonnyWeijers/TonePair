@@ -10,6 +10,13 @@ for (const name of ['iPhone 15', 'iPad (gen 7) landscape']) {
     test.use(device);
     test('layout and device messages', async ({ page }) => {
       const errors = await open(page);
+      // first visit without Web MIDI: "no device", with the steps and no connection controls
+      await expect(page.locator('#devSel')).toHaveValue('manual');
+      await expect(text(page, 'midiStatus')).toContainText('Geen apparaat gekozen');
+      await expect(page.locator('#emptyState')).toContainText('Zoek een nummer hierboven');
+      await expect(page.locator('#midiBtn, #sendBtn, #pillMidi')).toHaveCount(3);
+      for (const id of ['midiBtn', 'sendBtn', 'pillMidi']) await expect(page.locator('#' + id)).toBeHidden();
+      await page.selectOption('#devSel', 'kemper');
       await expect(text(page, 'midiStatus')).toContainText('Op iPhone en iPad kan geen enkele browser MIDI sturen');
       await expect(text(page, 'term')).toHaveCSS('font-size', '16px'); // iOS zooms in on smaller fields
       expect(await overflow(page)).toBeLessThanOrEqual(0);
