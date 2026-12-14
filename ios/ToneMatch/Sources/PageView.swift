@@ -1,13 +1,18 @@
-// The ToneMatch page (bundled ToneMatch.html) in a web view, with navigator.serial bridged to the FX100
-// (ExternalAccessory) and navigator.requestMIDIAccess bridged to the Kemper (CoreMIDI).
+// The ToneMatch page (bundled ToneMatch.html) in a web view, with navigator.requestMIDIAccess bridged to the Kemper
+// (CoreMIDI) and, in the sideload build (FX100), navigator.serial bridged to the FX100 (ExternalAccessory).
 
 import SwiftUI
 import WebKit
 
 struct PageView: UIViewRepresentable {
-  let link: AccessoryLink
+  let log: AppLog
+  #if FX100
+    let link: AccessoryLink
 
-  func makeCoordinator() -> PageBridge { PageBridge(link: link) }
+    func makeCoordinator() -> PageBridge { PageBridge(log: log, link: link) }
+  #else
+    func makeCoordinator() -> PageBridge { PageBridge(log: log) }
+  #endif
 
   func makeUIView(context: Context) -> WKWebView {
     let cfg = WKWebViewConfiguration()
@@ -23,14 +28,18 @@ struct PageView: UIViewRepresentable {
       WKUserScript(
         source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)' });",
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
-    for name in ["serial-shim", "midi-shim"] {
+    var shims = ["midi-shim"]
+    #if FX100
+      shims.append("serial-shim")
+      uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmSerial")
+    #endif
+    for name in shims {
       if let url = Bundle.main.url(forResource: name, withExtension: "js"),
         let js = try? String(contentsOf: url, encoding: .utf8)
       {
         uc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
       }
     }
-    uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmSerial")
     uc.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "tmMidi")
 
     let wv = WKWebView(frame: .zero, configuration: cfg)
@@ -52,18 +61,33 @@ struct PageView: UIViewRepresentable {
 }
 
 final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate {
-  let link: AccessoryLink
+  let log: AppLog
   let midi: MIDIBridge
   weak var webView: WKWebView?
+  #if FX100
+    let link: AccessoryLink
 
-  init(link: AccessoryLink) {
-    self.link = link
-    self.midi = MIDIBridge(log: { [weak link] in link?.log($0) })
-    super.init()
-    link.onData = { [weak self] d in
-      self?.run("window.__tmSerialRx && window.__tmSerialRx('\(d.base64EncodedString())')")
+    init(log: AppLog, link: AccessoryLink) {
+      self.log = log
+      self.link = link
+      self.midi = MIDIBridge(log: { [weak log] in log?.add($0) })
+      super.init()
+      link.onData = { [weak self] d in
+        self?.run("window.__tmSerialRx && window.__tmSerialRx('\(d.base64EncodedString())')")
+      }
+      link.onClosed = { [weak self] in self?.run("window.__tmSerialClosed && window.__tmSerialClosed()") }
+      connectMidi()
     }
-    link.onClosed = { [weak self] in self?.run("window.__tmSerialClosed && window.__tmSerialClosed()") }
+  #else
+    init(log: AppLog) {
+      self.log = log
+      self.midi = MIDIBridge(log: { [weak log] in log?.add($0) })
+      super.init()
+      connectMidi()
+    }
+  #endif
+
+  private func connectMidi() {
     midi.onMessage = { [weak self] id, d in
       self?.run("window.__tmMidiIn && window.__tmMidiIn(\(Self.js(id)), '\(d.base64EncodedString())')")
     }
@@ -100,32 +124,42 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate 
       midiMessage(op, body, replyHandler)
       return
     }
-    switch op {
-    case "request":
-      // No chooser: the app talks to one kind of accessory. Check it is there now, open it on "open".
-      if link.target() != nil {
-        replyHandler(true, nil)
-      } else {
-        link.refresh()
-        replyHandler(nil, LinkError.notFound.localizedDescription)
-      }
-    case "open":
-      do {
-        try link.open()
-        replyHandler(true, nil)
-      } catch {
-        replyHandler(nil, error.localizedDescription)
-      }
-    case "write":
-      if let s = body["data"] as? String, let d = Data(base64Encoded: s) { link.write(d) }
-      replyHandler(true, nil)
-    case "close":
-      link.close()
-      replyHandler(true, nil)
-    default:
-      replyHandler(nil, "TypeError: onbekende opdracht \(op)")
-    }
+    #if FX100
+      serialMessage(op, body, replyHandler)
+    #else
+      replyHandler(nil, "TypeError: onbekend bericht")
+    #endif
   }
+
+  #if FX100
+    private func serialMessage(_ op: String, _ body: [String: Any], _ replyHandler: @escaping (Any?, String?) -> Void) {
+      switch op {
+      case "request":
+        // No chooser: the app talks to one kind of accessory. Check it is there now, open it on "open".
+        if link.target() != nil {
+          replyHandler(true, nil)
+        } else {
+          link.refresh()
+          replyHandler(nil, LinkError.notFound.localizedDescription)
+        }
+      case "open":
+        do {
+          try link.open()
+          replyHandler(true, nil)
+        } catch {
+          replyHandler(nil, error.localizedDescription)
+        }
+      case "write":
+        if let s = body["data"] as? String, let d = Data(base64Encoded: s) { link.write(d) }
+        replyHandler(true, nil)
+      case "close":
+        link.close()
+        replyHandler(true, nil)
+      default:
+        replyHandler(nil, "TypeError: onbekende opdracht \(op)")
+      }
+    }
+  #endif
 
   private func midiMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
     switch op {

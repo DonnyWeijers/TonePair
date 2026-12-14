@@ -1,4 +1,9 @@
 # XcodeGen spec for the iOS app. Generate the project with ./setup.sh (it also puts ToneMatch.html in the app).
+# Two apps from one source:
+#   ToneMatch          the App Store build: the page and the Kemper over CoreMIDI. No FX100: its accessory protocol
+#                      (com.line6.bt) is Line 6's MFi accessory, and only Line 6 can authorise an app for it (#17).
+#   ToneMatchSideload  for your own iPhone (Xcode, SideStore): adds the FX100 link over ExternalAccessory and the
+#                      diagnostics tab (compilation condition FX100).
 name: ToneMatch
 options:
   deploymentTarget:
@@ -14,15 +19,19 @@ settings:
     DEVELOPMENT_TEAM: ${TONEMATCH_TEAM}
     TARGETED_DEVICE_FAMILY: "1,2"
     CODE_SIGN_STYLE: Automatic
-targets:
-  ToneMatch:
+  configs:
+    # Explicit, so `#if DEBUG` (web inspector) never depends on a generator default.
+    debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+targetTemplates:
+  App:
     type: application
     platform: iOS
-    sources:
-      - path: ToneMatch
-    scheme: {}
+    settings:
+      base:
+        PRODUCT_NAME: ToneMatch
+        PRODUCT_MODULE_NAME: ToneMatch
     info:
-      path: ToneMatch/Info.plist
       properties:
         CFBundleDisplayName: ToneMatch
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -42,6 +51,29 @@ targets:
         CFBundleLocalizations: [en, nl]
         # Only HTTPS through the system (URLSession, WKWebView): no encryption of its own, so no export documents.
         ITSAppUsesNonExemptEncryption: false
+targets:
+  ToneMatch:
+    templates: [App]
+    sources:
+      - path: ToneMatch
+        excludes:
+          - Sources/AccessoryLink.swift
+          - Sources/Diagnostics.swift
+          - Resources/serial-shim.js
+    scheme: {}
+    info:
+      path: Generated/ToneMatch-Info.plist
+  ToneMatchSideload:
+    templates: [App]
+    sources:
+      - path: ToneMatch
+    scheme: {}
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) FX100
+    info:
+      path: Generated/ToneMatchSideload-Info.plist
+      properties:
         # The FX100's accessory protocol. iOS only shows and opens accessories that speak one of these.
         # Read from the AMPLIFi Remote app's Info.plist (see README.md).
         UISupportedExternalAccessoryProtocols:

@@ -28,4 +28,4 @@ if ! command -v xcodegen >/dev/null 2>&1; then
 fi
 xcodegen generate
 echo "bundle id: $TONEMATCH_BUNDLE_ID, team: ${TONEMATCH_TEAM:-none (pick one in Xcode)}"
-echo "Open ios/ToneMatch.xcodeproj in Xcode."
+echo "Open ios/ToneMatch.xcodeproj in Xcode: scheme ToneMatchSideload for the FX100, ToneMatch for the App Store."

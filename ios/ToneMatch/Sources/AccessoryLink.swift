@@ -1,5 +1,6 @@
 // The FX100 over Apple's ExternalAccessory framework: find it, open a session on its protocol, pass bytes both ways.
-// Everything runs on the main thread (notifications and the streams' run loop).
+// Everything runs on the main thread (notifications and the streams' run loop). Only in the sideload build (FX100):
+// the App Store build leaves this file out, see project.yml.
 
 import ExternalAccessory
 import SwiftUI
@@ -25,8 +26,8 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     Bundle.main.object(forInfoDictionaryKey: "UISupportedExternalAccessoryProtocols") as? [String] ?? []
 
   @Published private(set) var accessories: [EAAccessory] = []
-  @Published private(set) var lines: [String] = []
   @Published private(set) var isOpen = false
+  let journal: AppLog
 
   /// Bytes from the FX100, and the end of the session; set by the page bridge.
   var onData: ((Data) -> Void)?
@@ -39,7 +40,8 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
   private var rxBytes = 0
   private var txBytes = 0
 
-  override init() {
+  init(log: AppLog) {
+    journal = log
     super.init()
     EAAccessoryManager.shared().registerForLocalNotifications()
     let nc = NotificationCenter.default
@@ -49,11 +51,7 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     refresh()
   }
 
-  func log(_ text: String) {
-    let t = Date().formatted(date: .omitted, time: .standard)
-    lines.append("\(t)  \(text)")
-    if lines.count > 400 { lines.removeFirst(lines.count - 400) }
-  }
+  func log(_ text: String) { journal.add(text) }
 
   func refresh() {
     accessories = EAAccessoryManager.shared().connectedAccessories

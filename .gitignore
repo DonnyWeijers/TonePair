@@ -3,7 +3,7 @@ dist/
 test-results/
 playwright-report/
 ios/ToneMatch.xcodeproj/
-ios/ToneMatch/Info.plist
+ios/Generated/
 ios/ToneMatch/Resources/ToneMatch.html
 ios/build/
 ios/out/
