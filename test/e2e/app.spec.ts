@@ -154,3 +154,14 @@ test('a stored guitar that no longer exists falls back to the default', async ({
   await expect(page.locator('#goBtn')).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+test('a MIDI port name with markup is shown as text', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  const name = '<img src=x onerror="window.__injected=1"> A & B';
+  await page.evaluate((n) => { (window as any).__kemper.other.name = n }, name);
+  await page.click('#midiBtn');
+  await expect(page.locator('#inSel option', { hasText: 'A & B' })).toHaveText(name);
+  await expect(page.locator('#inSel img')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__injected)).toBeUndefined();
+  expect(errors).toEqual([]);
+});

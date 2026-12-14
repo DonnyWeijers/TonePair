@@ -1,6 +1,6 @@
 // Search, the suggested tone card, tone type and guitar chips, and "Onthoud voor artiest".
 
-import { $, $btn, $in, $sel, setStatus, store } from '../lib/dom.ts';
+import { $, $btn, $in, $sel, esc, setStatus, store } from '../lib/dom.ts';
 import { dev, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
@@ -20,7 +20,7 @@ const setOn = (c: string): void => {
 
 function chipsFor(sel: string, box: string): void {
   $(box).innerHTML = [...$sel(sel).options]
-    .map((o) => `<button type="button" class="chip${o.value === $sel(sel).value ? ' on' : ''}" data-v="${o.value}">${o.textContent}</button>`)
+    .map((o) => `<button type="button" class="chip${o.value === $sel(sel).value ? ' on' : ''}" data-v="${esc(o.value)}">${esc(o.textContent || '')}</button>`)
     .join('');
   $(box)
     .querySelectorAll<HTMLButtonElement>('.chip')
@@ -39,7 +39,7 @@ const syncChips = (): void => {
 function gtrNote(): void {
   const g = GTR[$sel('gtr').value];
   const c = $sel('cat').value;
-  $('gtrNote').innerHTML = '<span><b>' + g.name + ':</b> ' + ((isCategory(c) && g.pick[c]) || '') + ' ' + g.note + '</span>';
+  $('gtrNote').innerHTML = '<span><b>' + esc(g.name) + ':</b> ' + esc(((isCategory(c) && g.pick[c]) || '') + ' ' + g.note) + '</span>';
   syncChips();
   previewAmp(true);
 }
@@ -174,7 +174,7 @@ export function initResult(): void {
     renderRecent();
   };
   $('gtr').innerHTML = Object.entries(GTR)
-    .map(([k, v]) => `<option value="${k}">${v.name}</option>`)
+    .map(([k, v]) => `<option value="${esc(k)}">${esc(v.name)}</option>`)
     .join('');
   // a stored key from another version or an edited store may not be a guitar any more
   const gtr: unknown = store.get('gtr', 'lp');

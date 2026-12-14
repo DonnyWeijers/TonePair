@@ -50,8 +50,8 @@ function fillPorts(): void {
       : 'De browser heeft MIDI, maar ziet geen enkel MIDI-apparaat. Controleer: (1) USB-kabel in de USB-poort van de Stage en de Stage aan, (2) sluit programma\'s die de poort kunnen vasthouden (Rig Manager, DAW, andere MIDI-apps) en klik dan opnieuw op "MIDI verbinden", (3) herstart Chrome na het aansluiten. Alleen DIN-MIDI? Dan heb je een USB-MIDI-interface nodig; kies die hier.',
     o.length ? 'ok' : 'err',
   );
-  $('outSel').innerHTML = o.map((p) => `<option value="${p.id}">${p.name}</option>`).join('') || '<option value="">geen</option>';
-  $('inSel').innerHTML = '<option value="">geen</option>' + i.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+  $('outSel').innerHTML = o.map((p) => `<option value="${esc(p.id)}">${esc(p.name || '?')}</option>`).join('') || '<option value="">geen</option>';
+  $('inSel').innerHTML = '<option value="">geen</option>' + i.map((p) => `<option value="${esc(p.id)}">${esc(p.name || '?')}</option>`).join('');
   const k = o.find((p) => /kemper|profiler/i.test(p.name ?? ''));
   if (o.some((p) => p.id === po)) $sel('outSel').value = po;
   else if (k) $sel('outSel').value = k.id;

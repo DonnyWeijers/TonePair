@@ -44,8 +44,9 @@ export async function waitFor(fn: () => boolean, ms: number): Promise<boolean> {
   return true;
 }
 
-/** Strips characters that would break HTML when a name from a device or the network is put in markup. */
-export const esc = (text: string): string => text.replace(/[<>&]/g, '');
+const ENTITY: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** Escapes a name from a device, the network or the user for use in HTML text or in a quoted attribute. */
+export const esc = (text: string): string => String(text).replace(/[&<>"']/g, (c) => ENTITY[c]);
 
 /** Asks the top bar to refresh its lamps (state that is not visible as a class or `hidden` change). */
 export const notifyTop = (): void => {
