@@ -115,6 +115,14 @@ test('plan for the real tone: delay goes to FX3, missing knobs are reported', ()
   assert.ok(fxSame(REAL, plan[1]) === false && fxSame(REAL, { ...plan[1], v: 0.59 }));
 });
 
+test('plan never yields a non-finite value: damaged knob values are skipped', () => {
+  const vals = { gain: NaN, bass: Infinity, mid: '4' as unknown as number, treble: -1, presence: 11, dly_mix: undefined as unknown as number, rev_mix: 3 };
+  const { plan, skip } = fxPlan(REAL, vals, { dly: true, rev: true });
+  for (const p of plan) if (p.kind === 'f') assert.ok(Number.isFinite(p.v) && (p.v as number) >= 0 && (p.v as number) <= 1, p.param);
+  assert.deepEqual(plan.filter((p) => p.kind === 'f').map((p) => p.param), ['FX4Mix']);
+  assert.ok(skip.includes('Drive (ongeldige waarde)') && skip.includes('Bass (ongeldige waarde)') && skip.includes('Delay mix'));
+});
+
 test('suggested FX100 amps must be known, present and matched to the category', () => {
   const ids = new Map([['Line6Insane', 0], ['Line6SuperClean', 2], ['FX3', 4]]);
   assert.equal(suggestedAmp('clean', ids), 'Line6SuperClean');
