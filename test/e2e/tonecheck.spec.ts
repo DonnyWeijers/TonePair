@@ -29,9 +29,9 @@ function fakeInput(): void {
 }
 
 test('tone check: measure, keep as reference, measure a darker tone, see what changed, delete the reference', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await page.addInitScript(fakeInput);
-  // a tone saved by an older version (no guitar in the key) and a broken reference list
+  // another artist's tone saved by an older version (no guitar in the key) and a broken reference list
   const legacy = { queen: { category: 'lead', params: { gain: 6.5, bass: 4 } } };
   await page.addInitScript((l) => {
     if (sessionStorage.getItem('seeded')) return;
@@ -81,11 +81,39 @@ test('tone check: measure, keep as reference, measure a darker tone, see what ch
   await expect(text(page, 'cmpRef')).toContainText('Donkerder dan je referentie');
   await expect(text(page, 'cmpRef').locator('b')).toHaveText(/^Probeer eerst (Treble|Presence) een halve stap hoger/);
 
-  // silence is refused, the last result stays
+  // silence is refused, and the measurement before it can no longer be kept
+  const refsNow = () => page.evaluate(() => JSON.parse(localStorage.getItem('toneRefs')!));
+  const kept = await refsNow();
   await page.evaluate(() => (window as any).__setSig({ gain: 0 }));
   await page.click('#measureBtn');
   await expect(text(page, 'measureSt')).toContainText('Te weinig signaal', { timeout: 20_000 });
   await expect(page.locator('#measureBtn')).toBeEnabled();
+  await page.click('#saveBtn');
+  await expect(text(page, 'sendStatus')).toContainText('Opgeslagen');
+  await expect(text(page, 'sendStatus')).not.toContainText('toonmeting');
+  expect(await refsNow()).toEqual(kept);
+
+  // measured, then the tone changed: not kept
+  await page.evaluate(() => (window as any).__setSig({ gain: 0.3 }));
+  await measure();
+  const other = await page.locator('#cat option').evaluateAll((os, v) => (os as HTMLOptionElement[]).map((o) => o.value).find((x) => x !== v), await page.locator('#cat').inputValue());
+  await page.selectOption('#cat', other!);
+  await page.click('#saveBtn');
+  await expect(text(page, 'sendStatus')).toContainText('niet bewaard: de toon is veranderd');
+  expect(await refsNow()).toEqual(kept);
+
+  // kept for this song, then for the whole artist while on this song: the song's own one goes, or it would still win
+  await measure();
+  await page.check('#refSong');
+  await page.click('#saveBtn');
+  await expect(text(page, 'sendStatus')).toContainText('bewaard als referentie voor dit nummer');
+  expect((await refsNow()).map((r: { song: string }) => r.song).sort()).toEqual(['', 'Sultans of Swing']);
+  await page.uncheck('#refSong');
+  await page.click('#saveBtn');
+  await expect(text(page, 'sendStatus')).toContainText('bewaard als referentie.');
+  const last = await refsNow();
+  expect(last.map((r: { song: string }) => r.song)).toEqual(['']);
+  expect(last[0].category).toBe(other);
 
   await page.getByRole('button', { name: /Verwijder referentie/ }).click();
   await expect(text(page, 'refList')).toBeEmpty();

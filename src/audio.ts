@@ -4,10 +4,10 @@
 
 import { $, $btn, $in, $sel, esc, setStatus, sleep, store } from './lib/dom.ts';
 import { dev, DEVICES } from './devices/index.ts';
-import { app } from './state.ts';
+import { app, on, vals } from './state.ts';
 import { CATS, GTR, isCategory } from './tone/data.ts';
 import {
-  advice, BAND_FLOOR_DB, BANDS, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
+  advice, BAND_FLOOR_DB, BANDS, captureOf, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
   type Capture, type FrameStats, type Measurement, type Metric, type ToneRef,
 } from './tone/measure.ts';
 
@@ -225,14 +225,17 @@ const SUSTAIN_MS = 6000;
  */
 const SETTLE_MS = 400;
 let skip: (() => void) | null = null;
-/** The last measurement and the conditions it was taken in. */
-let last: { m: Measurement; ctx: Omit<ToneRef, 'at' | 'm'> } | null = null;
+/** The last measurement, the conditions it was taken in, and the tone that was set (see toneNow). */
+let last: { m: Measurement; ctx: Omit<ToneRef, 'at' | 'm'>; tone: string } | null = null;
+
+/** Everything that makes the tone on the page: song, guitar, tone type, knobs and switches, device and rig. */
+const toneNow = (): string => JSON.stringify([conditions(), vals, on]);
 
 const refs = (): ToneRef[] => cleanRefs(store.get('toneRefs', []));
 
 /** What the measurement is taken with: song, guitar, device, input, rig and tone type of this moment. */
 function conditions(): Omit<ToneRef, 'at' | 'm'> {
-  const capture: Capture = dev().audioMatch.test(inputLabel) ? 'usb' : 'mic';
+  const capture: Capture = captureOf(inputLabel, dev().id, dev().audioMatch);
   return {
     artist: app.cur?.artist ?? '', song: app.cur?.song ?? '', guitar: $sel('gtr').value, device: dev().id, capture,
     rig: dev().targetReady() ? dev().targetLabel() : '', category: $sel('cat').value,
@@ -267,6 +270,7 @@ async function measureTone(): Promise<void> {
   const st = 'measureSt';
   if (!an || measuring) return;
   $btn('measureBtn').disabled = true;
+  last = null; // a refused or broken-off measurement leaves nothing to keep
   try {
     setStatus(st, 'Speel je riff (1 van 2)… 4 seconden.');
     const a = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
@@ -276,10 +280,12 @@ async function measureTone(): Promise<void> {
     setStatus(st, 'Speel dezelfde riff nog een keer (2 van 2)… 4 seconden.');
     const b = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
     if (!b.ok) return setStatus(st, REFUSED[b.reason], 'err');
-    setStatus(st, 'Sla één noot aan, laat hem uitklinken en blijf daarna stil… 6 seconden. Of sla dit over.');
+    setStatus(st, 'Laat de riff uitklinken en demp de snaren… dan één noot.');
+    await sleep(2000);
+    setStatus(st, 'Nu: sla één noot aan, laat hem uitklinken en blijf daarna stil… 6 seconden. Of sla dit over.');
     const tail = await record(SUSTAIN_MS, true);
     const s = tail ? sustain(tail) : null;
-    last = { m: measurement(a.m, b.m, s), ctx: conditions() };
+    last = { m: measurement(a.m, b.m, s), ctx: conditions(), tone: toneNow() };
     setStatus(st, 'Gemeten' + (tail ? '' : ' (zonder uitklinken)') + '.', 'ok');
     showCheck();
   } finally {
@@ -290,7 +296,7 @@ async function measureTone(): Promise<void> {
 
 const LABEL: Record<Metric, string> = {
   low: 'Laag', lowmid: 'Laag-mid', mid: 'Mid', high: 'Hoog', presence: 'Presence', centroid: 'Helderheid (zwaartepunt)',
-  crest: 'Pieken boven gemiddelde', decay: 'Uitklinken (20 dB)', noise: 'Ruis in de stilte',
+  crest: 'Pieken boven gemiddelde', decay: 'Uitklinken (20 dB, één noot)', noise: 'Ruis in de stilte (één keer)',
 };
 const UNIT: Record<Metric, string> = { low: 'dB', lowmid: 'dB', mid: 'dB', high: 'dB', presence: 'dB', centroid: 'Hz', crest: 'dB', decay: 'ms', noise: 'dBFS' };
 const BAND_METRICS = new Set<Metric>(['low', 'lowmid', 'mid', 'high', 'presence']);
@@ -356,18 +362,25 @@ function renderRefs(): void {
   });
 }
 
-/** "Onthoud voor artiest": also keeps the last measurement as the reference, when it was taken for this song. */
+/** "Onthoud voor artiest": also keeps the last measurement as the reference, when the tone is still the one measured. */
 function saveRef(): void {
   const cur = app.cur;
   if (!last || !cur) return;
-  const { m, ctx } = last;
+  const { m, ctx, tone } = last;
   if (ctx.artist !== cur.artist || ctx.song !== cur.song) return;
+  if (tone !== toneNow()) {
+    $('sendStatus').textContent += ' De toonmeting is niet bewaard: de toon is veranderd sinds de meting. Meet opnieuw en klik dan nog eens.';
+    return;
+  }
   if (unsteady(m)) {
     $('sendStatus').textContent += ' De toonmeting is niet bewaard: de twee opnames verschilden te veel.';
     return;
   }
   const ref: ToneRef = { ...ctx, song: $in('refSong').checked ? ctx.song : '', at: Date.now(), m };
-  store.set('toneRefs', withRef(refs(), ref));
+  let list = withRef(refs(), ref);
+  // kept for the whole artist while on this song: this song's own reference is outdated, or it would still win
+  if (!ref.song) list = withoutRef(list, { ...ref, song: ctx.song });
+  store.set('toneRefs', list);
   $('sendStatus').textContent += ' De toonmeting is bewaard als referentie' + (ref.song ? ' voor dit nummer.' : '.');
   showCheck();
 }
