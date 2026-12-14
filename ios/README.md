@@ -30,6 +30,10 @@ Swift compilation condition `FX100`. CI builds both and checks this. The page se
   the same as over Bluetooth serial.
 - **Kemper: to test.** The Stage is a standard USB MIDI device (Profiler OS 10.2+), which iOS supports.
 
+**Icon.** `ToneMatch/Assets.xcassets/AppIcon.appiconset` holds one 1024 px icon with dark and tinted variants: the
+page's own amber waveform (`src/offline.ts`), no third-party mark. `node scripts/ios-icon.mjs` draws them again
+(Playwright's Chromium); the default icon is written without an alpha channel, which App Store Connect requires.
+
 **Privacy files.** `Resources/PrivacyInfo.xcprivacy` is the app's privacy manifest: no tracking, no collected data,
 no "required reason" API. Keep it true: a change that adds `UserDefaults`, file timestamps, disk space, boot time or
 a third-party SDK must update it. The permission prompts are in `Resources/<language>.lproj/InfoPlist.strings`.

@@ -31,6 +31,9 @@ targetTemplates:
       base:
         PRODUCT_NAME: ToneMatch
         PRODUCT_MODULE_NAME: ToneMatch
+        # Assets.xcassets: the icon (drawn by scripts/ios-icon.mjs) and the page's amber as the accent colour.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     info:
       properties:
         CFBundleDisplayName: ToneMatch

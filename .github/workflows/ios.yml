@@ -29,13 +29,16 @@ jobs:
               -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "ios/build/$scheme" \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           done
-      - name: Privacy manifest, localized prompts and export key are in both apps
+      - name: Privacy manifest, localized prompts, export key and icon are in both apps
         run: |
           for scheme in ToneMatch ToneMatchSideload; do
             app="ios/build/$scheme/Build/Products/Release-iphoneos/ToneMatch.app"
             plutil -lint "$app/PrivacyInfo.xcprivacy"
             test -f "$app/en.lproj/InfoPlist.strings" && test -f "$app/nl.lproj/InfoPlist.strings"
             test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$app/Info.plist")" = false
+            # The compiled icon: Assets.car exists and Info.plist names the icon set.
+            test -f "$app/Assets.car"
+            test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$app/Info.plist")" = AppIcon
           done
       - name: The App Store app has no FX100 link, the sideload app has it
         run: |
