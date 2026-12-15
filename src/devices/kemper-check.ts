@@ -1,5 +1,5 @@
 // Kemper single-parameter queries. All comparisons use wire values, including 0/1 switches.
-import { G } from '../tone/params.ts';
+import { G, TYPE_PARAM, typeName } from '../tone/params.ts';
 
 export interface Setting {
   page: number;
@@ -17,19 +17,27 @@ export function to14(v: number): number {
   return Math.round((Math.min(10, Math.max(0, v)) / 10) * 16383);
 }
 
-export function settings(pageOf: (group: string) => number, vals: Record<string, number>, on: Record<string, boolean>): Setting[] {
+/** Everything a send writes. Effect types come first: a new type resets the parameters of its slot. */
+export function settings(pageOf: (group: string) => number, vals: Record<string, number>, on: Record<string, boolean>,
+  types: Record<string, number> = {}): Setting[] {
   const result: Setting[] = [];
+  const typed: Setting[] = [];
   const used = new Set<number>();
   for (const [group, d] of Object.entries(G)) {
     const page = pageOf(group);
     if (!Number.isInteger(page) || used.has(page)) throw new Error('Kies voor elk effect een eigen geldig slot.');
     used.add(page);
+    const type = types[group];
+    if (type) {
+      if (!d.slot || !typeName(group, type)) throw new Error('Onbekend effecttype voor ' + d.t + '.');
+      typed.push({ page, num: TYPE_PARAM, label: d.t + ' · type ' + typeName(group, type), expected: type });
+    }
     for (const [k, [num, label]] of Object.entries(d.p)) {
       result.push({ page, num, label: d.t + ' · ' + label, expected: to14(vals[k]) });
     }
     if (d.fx) result.push({ page, num: d.sw ?? 3, label: d.t + ' · aan/uit', expected: on[group] ? 1 : 0 });
   }
-  return result;
+  return [...typed, ...result];
 }
 
 export function query({ page, num }: Setting): number[] {

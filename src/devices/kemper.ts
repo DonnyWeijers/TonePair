@@ -5,8 +5,10 @@ import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store } from '../
 import { parameter, query, settings, to14, verify, type Result, type Setting } from './kemper-check.ts';
 import { clearReport, hasReport, showReport } from '../ui/verification.ts';
 import { APP, IOS } from '../lib/env.ts';
-import { on, vals } from '../state.ts';
-import { G, SLOT, type SlotName } from '../tone/params.ts';
+import { fxType, on, vals } from '../state.ts';
+import { CATS, isCategory, type Category } from '../tone/data.ts';
+import { G, SLOT, TYPE_PARAM, type SlotName } from '../tone/params.ts';
+import { matchRigs } from '../tone/rigs.ts';
 import type { Device } from './device.ts';
 
 // No Web MIDI: iPhone/iPad (Safari has none, and every browser on iOS uses Safari), Firefox without permission.
@@ -312,7 +314,7 @@ async function sendAll(): Promise<void> {
   busy = sending = true;
   armed = false;
   clearCheck();
-  const controls = ['devSel', 'rigSel', 'inSel', 'outSel', 'proto', 'ch', 'sendBtn', 'midiBtn', 'testBtn', 'scanBtn', 'selBtn', 'cat', 'gtr', 'live', 'saveBtn'];
+  const controls = ['devSel', 'rigSel', 'inSel', 'outSel', 'proto', 'ch', 'sendBtn', 'midiBtn', 'testBtn', 'scanBtn', 'selBtn', 'cat', 'gtr', 'live', 'saveBtn', 'matchBtn', 'autoRig'];
   const restore = controls.map(id => {
     const input = $in(id);
     const was = input.disabled;
@@ -322,7 +324,7 @@ async function sendAll(): Promise<void> {
   const locked = [$('groups'), $('catChips'), $('gtrChips'), $('goBtn').closest('section')!, $('rigList')];
   for (const element of locked) element.inert = true;
   try {
-    const plan = settings(pageOf, vals, on);
+    const plan = settings(pageOf, vals, on, fxType);
     const route = () => ['devSel', 'rigSel', 'outSel', 'proto', 'ch'].map(id => $in(id).value).join('|');
     const original = route();
     const output = access?.outputs.get($sel('outSel').value);
@@ -350,7 +352,8 @@ async function sendAll(): Promise<void> {
       guard();
       observed.set(address(item.page, item.num), item.expected);
       write(item.page, item.num, item.expected);
-      await sleep(15);
+      // a new effect type loads that effect's defaults; give the Stage time before its parameters follow
+      await sleep(item.num === TYPE_PARAM ? 150 : 15);
     }
     await checkRig();
     const results: Result[] = [];
@@ -388,13 +391,54 @@ async function sendAll(): Promise<void> {
   }
 }
 
-/** Fills the rig choice; nothing is chosen automatically. */
+/** Amps that fit a tone type, as said in the advice, for when no rig name fits. */
+const AMP_HINT: Record<Category, string> = {
+  clean: 'Twin, JC-120 of "clean"',
+  edge: 'Deluxe, AC15, Tweed of "edge"',
+  crunch: 'Plexi, AC30 of "crunch"',
+  rhythm_drive: 'JCM800, Soldano, Mark of "drive"',
+  lead: 'Soldano, JCM800, Recto of "lead"',
+  high_gain: 'Rectifier, 5150, Engl of "metal"',
+};
+
+/** Fills the rig choice. With "Kies automatisch" on, the rig whose name fits the tone type best is chosen (not loaded). */
 export function fillRigSel(): void {
   const prev = $sel('rigSel').value;
   $('rigSel').innerHTML =
     '<option value="">— kies een rig —</option><option value="current">Huidige rig op de Stage</option>' +
     rigs.map((x) => `<option value="${x.perf}:${x.slot}">${esc(x.name)} (P${x.perf + 1}-${x.slot})</option>`).join('');
   if ([...$sel('rigSel').options].some((o) => o.value === prev)) $sel('rigSel').value = prev;
+  if ($in('autoRig').checked && !busy) pickRig(false);
+}
+
+/** Chooses the scanned rig whose name fits the current tone type best. Loading and the name check stay with
+ *  "Laad gekozen rig" and "Stuur naar rig" (prepareTarget). */
+function pickRig(asked: boolean): void {
+  const cat = $sel('cat').value;
+  if (!isCategory(cat) || $('result').hidden) {
+    if (asked) setStatus('scanSt', 'Zoek eerst een nummer: de passende rig hangt af van het voorgestelde tonetype.', 'err');
+    return;
+  }
+  if (!rigs.length) {
+    if (asked) setStatus('scanSt', 'Scan eerst je rigs (hieronder): de app kiest op rignaam.', 'err');
+    return;
+  }
+  const best = matchRigs(rigs.map((r) => r.name), cat);
+  if (!best.length) {
+    setStatus('scanSt', 'Geen van je rignamen past bij ' + CATS[cat] + ' (zoals ' + AMP_HINT[cat] + '). Kies zelf een rig.', asked ? 'err' : '');
+    return;
+  }
+  const r = rigs[best[0].index];
+  const value = r.perf + ':' + r.slot;
+  const others = best.slice(1, 3).map((m) => '"' + rigs[m.index].name + '"');
+  if ($sel('rigSel').value !== value) {
+    $sel('rigSel').value = value;
+    armed = false;
+    invalidateCheck();
+    notifyTop();
+  }
+  setStatus('scanSt', 'Passende rig voor ' + CATS[cat] + ': "' + r.name + '" (op naam: ' + best[0].words.join(', ') + ').' +
+    (others.length ? ' Ook mogelijk: ' + others.join(', ') + '.' : '') + ' Klik op "Laad gekozen rig" of stuur direct.', 'ok');
 }
 
 function renderRigs(): void {
@@ -619,7 +663,27 @@ export const kemper: Device = {
   canSend: () => !!navigator.requestMIDIAccess,
   noSendText: () => NOMIDI,
   noteText: () =>
-    'Let op: amp-, cab- en effecttype kies je zelf op de Stage (of via de rig). De app stuurt de parameters en aan/uit van die effecten; de tips per blok zeggen welk type of welke range past.',
+    'Versterker en cabinet zitten in de rig: kies bij Rig kiezen een rig, of laat de app de rig kiezen waarvan de naam bij het advies past. Het effecttype van Drive, Compressor en Modulatie stelt de app in (kies "niet wijzigen" om het type op de Stage te laten); delay- en reverbtype kies je zelf op de Stage.',
+  fxTypes: true,
+  liveType: (g) => {
+    if (!armed || busy || !fxType[g]) return;
+    const page = pageOf(g);
+    try {
+      write(page, TYPE_PARAM, fxType[g]);
+    } catch {
+      return;
+    }
+    // the new type starts from its own defaults: send this block's knobs and switch again
+    setTimeout(() => {
+      if (!armed || busy) return;
+      try {
+        for (const [k, [num]] of Object.entries(G[g].p)) write(page, num, to14(vals[k]));
+        write(page, G[g].sw || 3, on[g] ? 1 : 0);
+      } catch {
+        /* no output chosen */
+      }
+    }, 150);
+  },
   groups: () => G,
   recText: (_g, t) => t,
   send: sendAll,
@@ -712,6 +776,12 @@ export function initKemper(): void {
   $('ch').onchange = () => store.set('ch', +$in('ch').value);
   $('proto').onchange = () => store.set('proto', $sel('proto').value);
   $('scanBtn').onclick = exclusive(scan);
+  $in('autoRig').checked = store.get('autoRig', false);
+  $('autoRig').onchange = () => {
+    store.set('autoRig', $in('autoRig').checked);
+    if ($in('autoRig').checked && !busy) pickRig(true);
+  };
+  $('matchBtn').onclick = () => { if (!busy) pickRig(true); };
   renderRigs();
   $('testBtn').onclick = exclusive(diagnose);
 }

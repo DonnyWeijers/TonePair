@@ -8,7 +8,7 @@ import { $, $in, demoActive, setDemo, setStatus } from './lib/dom.ts';
 import { applyDevice } from './ui/shell.ts';
 
 const NAME = 'Kemper Profiler Stage (demo)';
-const RIGS = ['Demo Clean', 'Demo Edge', 'Demo Crunch', 'Demo Drive', 'Demo Lead'];
+const RIGS = ['Demo Twin Clean', 'Demo AC15 Edge', 'Demo Plexi Crunch', 'Demo JCM800 Drive', 'Demo Recto Lead'];
 /** Middle of the 14-bit range: what a parameter reads before it was set. */
 const MID = 8192;
 

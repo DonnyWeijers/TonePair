@@ -4,9 +4,9 @@
 import { $, $in } from '../lib/dom.ts';
 import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
-import { on, vals } from '../state.ts';
+import { fxType, on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
-import type { SlotName } from '../tone/params.ts';
+import { FX_TYPES, type SlotName } from '../tone/params.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
@@ -21,10 +21,14 @@ export function buildKnobs(): void {
       const slotSel = d.slot
         ? `<label class="slotl">slot<select data-s="${g}" aria-label="${d.t}: slot">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
         : '';
+      const types = d.slot && dev().fxTypes ? FX_TYPES[g] : undefined;
+      const typeSel = types
+        ? `<label class="slotl">type<select data-t="${g}" aria-label="${d.t}: effecttype"><option value="0">niet wijzigen</option>${types.map(([id, name]) => `<option value="${id}"${id === fxType[g] ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`
+        : '';
       const sw = d.fx ? `<label class="pwr" title="Blok aan/uit"><input type="checkbox" data-g="${g}" aria-label="${d.t} aan/uit"${on[g] ? ' checked' : ''}></label>` : '';
       const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
       return (
-        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
+        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${typeSel}${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
         Object.entries(d.p)
           .map(
             ([k, p]) =>
@@ -86,6 +90,14 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
+        // a block switched on gets the effect type the tone type suggests, unless one was chosen
+        const t = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);
+        const cat = $in('cat').value as Category;
+        if (c.checked && t && !fxType[g] && REC[cat]?.types?.[g]) {
+          fxType[g] = REC[cat].types![g];
+          t.value = String(fxType[g]);
+          if ($in('live').checked) dev().liveType?.(g);
+        }
         if ($in('live').checked) dev().liveSwitch(g, c.checked);
       };
     });
@@ -93,6 +105,16 @@ export function buildKnobs(): void {
     .querySelectorAll<HTMLSelectElement>('[data-s]')
     .forEach((c) => {
       c.onchange = () => { dev().invalidateCheck(); setSlot(c.dataset.s as string, c.value as SlotName); };
+    });
+  $('groups')
+    .querySelectorAll<HTMLSelectElement>('[data-t]')
+    .forEach((c) => {
+      c.onchange = () => {
+        const g = c.dataset.t as string;
+        dev().invalidateCheck();
+        fxType[g] = +c.value;
+        if ($in('live').checked) dev().liveType?.(g);
+      };
     });
 }
 

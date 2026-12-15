@@ -42,6 +42,10 @@ export interface Device {
   liveKnob(group: string, key: string): void;
   /** An effect block was switched while "Live bijsturen" is on. */
   liveSwitch(group: string, on: boolean): void;
+  /** Whether the movable effect blocks get an effect type choice (Kemper: FX_TYPES in params.ts). */
+  readonly fxTypes?: boolean;
+  /** The effect type of a block changed while "Live bijsturen" is on. */
+  liveType?(group: string): void;
   /** "Live bijsturen" was switched. */
   onLiveToggle(): void;
 

@@ -5,10 +5,10 @@ import { dev, noteText, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
 import { artistTags, findTracks, normUrl, spotifyTitle, type Track } from '../search.ts';
-import { app, on, vals } from '../state.ts';
+import { app, fxType, on, vals } from '../state.ts';
 import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
-import { G } from '../tone/params.ts';
+import { FX_TYPES, G } from '../tone/params.ts';
 import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs } from './knobs.ts';
 
@@ -20,6 +20,8 @@ const fillVals = (src: Settings | null, useOffsets = true): void => {
 };
 const setOn = (c: string): void => {
   for (const g in G) on[g] = isCategory(c) && REC[c].on.includes(g);
+  // effect types only for blocks that are on: a block that stays off keeps whatever effect the rig has there
+  for (const g in FX_TYPES) fxType[g] = (isCategory(c) && on[g] && REC[c].types?.[g]) || 0;
 };
 
 function chipsFor(sel: string, box: string): void {
