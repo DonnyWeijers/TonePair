@@ -152,6 +152,34 @@ test('Kemper live: a rig change on the Stage without any MIDI message stops live
   expect(after.every((m) => m[0] === 0xf0 && m[6] === 0x43)).toBe(true); // only the rig-name question
 });
 
+test('Kemper diagnosis: a Stage that answers nothing gets the checklist, not the position fallback', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await page.evaluate(() => ((window as any).__kemper.mute = true));
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toHaveText('Er komt helemaal niets terug van de Stage. Zie de checklist in de diagnose.', { timeout: 30_000 });
+  await expect(text(page, 'diag')).toContainText('CHECKLIST');
+  await expect(text(page, 'diag')).toContainText('RICHTINGTEST');
+  await expect(text(page, 'diag')).not.toContainText('TERUGVAL');
+  expect((await page.evaluate(() => localStorage.getItem('nameMethod'))) ?? '').not.toContain('pos');
+  expect(errors).toEqual([]);
+});
+
+test('Kemper diagnosis: MIDI comes back but no rig name: the position fallback', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await page.evaluate(() => ((window as any).__kemper.silent = true)); // no rig name
+  await page.click('#testBtn');
+  await expect(text(page, 'diag')).toContainText('rignaam ($43)');
+  await page.evaluate(() => (window as any).__kemper.say([0xb0, 47, 0])); // but the Stage does send MIDI
+  await expect(text(page, 'midiStatus')).toHaveText('Verbinding werkt in twee richtingen. Rignamen zijn niet uit te lezen, dus de app werkt met performance en slot.', { timeout: 30_000 });
+  await expect(text(page, 'diag')).toContainText('TERUGVAL INGESTELD');
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('nameMethod')))!)).toEqual({ key: 'pos' });
+  expect(errors).toEqual([]);
+});
+
 /** Kemper connected, the current rig loaded and checked by name, live editing on. */
 async function liveOnCurrentRig(page: import('@playwright/test').Page): Promise<void> {
   await page.click('#midiBtn');
