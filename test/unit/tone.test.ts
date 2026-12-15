@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setLang } from '../../src/i18n/index.ts';
 import { asTrack, normUrl } from '../../src/search.ts';
 import { GTR } from '../../src/tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, LEGACY, migrate, withoutGuitar } from '../../src/tone/guitars.ts';
@@ -72,8 +73,12 @@ test('remembered tones from storage: only valid values survive', () => {
 
 test('guitars: pickup types without brand names, each with advice for every tone type', () => {
   const brands = /gibson|fender|squier|les paul|strat|tele|epiphone|ibanez|prs|gretsch|rickenbacker|emg|seymour/i;
+  for (const lang of ['nl', 'en'] as const) {
+    setLang(lang);
+    for (const [id, g] of Object.entries(GTR)) assert.doesNotMatch(g.name + g.note + Object.values(g.pick).join(' '), brands, lang + ' ' + id);
+  }
+  setLang('nl');
   for (const [id, g] of Object.entries(GTR)) {
-    assert.doesNotMatch(g.name + g.note + Object.values(g.pick).join(' '), brands, id);
     assert.deepEqual(Object.keys(g.pick).sort(), ['clean', 'crunch', 'edge', 'high_gain', 'lead', 'rhythm_drive'], id);
     assert.ok(Object.values(g.offsets).every((v) => Number.isFinite(v) && Math.abs(v) <= 1.5), id);
   }

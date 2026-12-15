@@ -5,13 +5,17 @@
 // does it, a sustained note followed by a pause (decay and noise floor). A difference counts only when it is larger
 // than that variation and than a fixed minimum per measure; anything smaller is reported as "no clear difference".
 
-/** The five relative bands of the tone analysis: name, from, to (Hz), the knob that moves it most. */
-export const BANDS: [name: string, lo: number, hi: number, knob: string][] = [
-  ['Laag', 80, 250, 'Bass'],
-  ['Laag-mid', 250, 700, 'Mid (laag)'],
-  ['Mid', 700, 2000, 'Mid'],
-  ['Hoog', 2000, 5000, 'Treble'],
-  ['Presence / lucht', 5000, 10000, 'Presence'],
+import { t, type Key } from '../i18n/index.ts';
+
+/** The five relative bands of the tone analysis: id, from, to (Hz). The page names each band and the knob that moves
+ *  it most with band.<id> and bandKnob.<id> (src/i18n). */
+export type BandId = 'low' | 'lowmid' | 'mid' | 'high' | 'presence';
+export const BANDS: [id: BandId, lo: number, hi: number][] = [
+  ['low', 80, 250],
+  ['lowmid', 250, 700],
+  ['mid', 700, 2000],
+  ['high', 2000, 5000],
+  ['presence', 5000, 10000],
 ];
 const LO = 80;
 const HI = 10000;
@@ -199,17 +203,8 @@ export function compare(now: Measurement, ref: Measurement): Row[] {
   });
 }
 
-const SAY: Record<Metric, [more: string, less: string]> = {
-  low: ['Meer laag dan je referentie', 'Minder laag dan je referentie'],
-  lowmid: ['Meer laag-mid dan je referentie', 'Minder laag-mid dan je referentie'],
-  mid: ['Meer mid dan je referentie', 'Minder mid dan je referentie'],
-  high: ['Meer hoog dan je referentie', 'Minder hoog dan je referentie'],
-  presence: ['Meer lucht (presence) dan je referentie', 'Minder lucht (presence) dan je referentie'],
-  centroid: ['Helderder dan je referentie', 'Donkerder dan je referentie'],
-  crest: ['Meer pieken boven het gemiddelde dan je referentie (minder compressie of vervorming)', 'Minder pieken boven het gemiddelde dan je referentie (meer compressie of vervorming)'],
-  decay: ['Klinkt langer uit dan je referentie', 'Klinkt korter uit dan je referentie'],
-  noise: ['Meer ruis in de stilte dan bij je referentie', 'Minder ruis in de stilte dan bij je referentie'],
-};
+/** advice.<metric>.more / .less in the catalogues: a clear difference in words. */
+const say = (m: Metric, more: boolean): string => t(`advice.${m}.${more ? 'more' : 'less'}` as Key);
 const KNOB: Partial<Record<Metric, string>> = { low: 'Bass', lowmid: 'Mid', mid: 'Mid', high: 'Treble', presence: 'Presence' };
 
 /** In words: each clear difference, and one adjustment to try before measuring again (a band knob only: one
@@ -217,12 +212,12 @@ const KNOB: Partial<Record<Metric, string>> = { low: 'Bass', lowmid: 'Mid', mid:
 export function advice(rows: Row[]): { lines: string[]; tryFirst: string | null } {
   const clear = rows.filter((r) => r.clear);
   if (!clear.length) {
-    return { lines: ['Geen duidelijk verschil met je referentie: alles valt binnen wat je spel van opname tot opname verschilt.'], tryFirst: null };
+    return { lines: [t('advice.none')], tryFirst: null };
   }
-  const lines = clear.map((r) => SAY[r.metric][r.diff > 0 ? 0 : 1] + ` (${r.diff > 0 ? '+' : ''}${r.diff.toFixed(1)}${PERCENT.has(r.metric) ? ' %' : ' dB'}).`);
+  const lines = clear.map((r) => say(r.metric, r.diff > 0) + ` (${r.diff > 0 ? '+' : ''}${r.diff.toFixed(1)}${PERCENT.has(r.metric) ? ' %' : ' dB'}).`);
   const band = clear.filter((r) => KNOB[r.metric]).sort((a, b) => Math.abs(b.diff) / b.tol - Math.abs(a.diff) / a.tol)[0];
   const tryFirst = band
-    ? `Probeer eerst ${KNOB[band.metric]} een halve stap ${band.diff > 0 ? 'lager' : 'hoger'} en meet opnieuw.`
+    ? t(band.diff > 0 ? 'advice.tryLower' : 'advice.tryHigher', { knob: KNOB[band.metric] as string })
     : null;
   return { lines, tryFirst };
 }
@@ -315,7 +310,7 @@ export function findRef(refs: ToneRef[], now: Omit<ToneRef, 'at' | 'm'>): Found 
   const fits = mine.filter((r) => sameKind(r, now) && (r.song === '' || r.song.toLowerCase() === now.song.toLowerCase()));
   const ref = fits.find((r) => r.song !== '') ?? fits.find((r) => r.song === '');
   const changed: string[] = [];
-  if (ref && ref.rig && now.rig && ref.rig !== now.rig) changed.push(`rig of toon: toen "${ref.rig}", nu "${now.rig}"`);
-  if (ref && ref.category && now.category && ref.category !== now.category) changed.push('toontype');
+  if (ref && ref.rig && now.rig && ref.rig !== now.rig) changed.push(t('ref.changedRig', { then: ref.rig, now: now.rig }));
+  if (ref && ref.category && now.category && ref.category !== now.category) changed.push(t('ref.changedType'));
   return { ref, changed, other: mine.filter((r) => !sameKind(r, now)) };
 }

@@ -56,8 +56,8 @@ struct ConnectionBar: View {
       .buttonStyle(.plain)
       .background(.bar)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Verbinding: \(name(s)). \(s.status)")
-      .accessibilityHint("Opent apparaat, status en demo.")
+      .accessibilityLabel("Connection: \(name(s)). \(s.status)")
+      .accessibilityHint("Opens device, status and demo.")
       .accessibilityAddTraits(.isButton)
       .sheet(isPresented: $open) { ConnectionView(model: model) }
     }
@@ -72,9 +72,9 @@ struct ConnectionView: View {
     NavigationStack {
       Form {
         if let s = model.state {
-          Section("Apparaat") {
+          Section("Device") {
             Picker(
-              "Apparaat",
+              "Device",
               selection: Binding(get: { s.device }, set: { model.perform(["op": "device", "id": $0]) })
             ) {
               ForEach(s.devices) { Text($0.name).tag($0.id) }
@@ -88,7 +88,7 @@ struct ConnectionView: View {
               Text(s.status).textSelection(.enabled)
             }
             if !s.target.isEmpty {
-              LabeledContent("Doel", value: s.target)
+              LabeledContent("Target", value: s.target)
             }
             if let label = s.connect {
               Button(label) { model.perform(["op": "connect"]) }
@@ -97,13 +97,13 @@ struct ConnectionView: View {
           if s.device == "kemper" {
             Section {
               Toggle(
-                "Demo: een gesimuleerde Stage",
+                "Demo: a simulated Stage",
                 isOn: Binding(get: { s.demoOn }, set: { model.perform(["op": "demo", "on": $0]) })
               )
               .disabled(!s.demoAvailable && !s.demoOn)
             } footer: {
               Text(
-                "Verbinden, rigs scannen, sturen en teruglezen werken, maar er gaat niets naar een echt apparaat. De pagina laadt opnieuw als je de demo aan- of uitzet."
+                "Connecting, scanning rigs, sending and reading back work, but nothing goes to a real device. The page reloads when you switch the demo on or off."
               )
             }
           }
@@ -111,10 +111,10 @@ struct ConnectionView: View {
           ProgressView()
         }
       }
-      .navigationTitle("Verbinding")
+      .navigationTitle("Connection")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) { Button("Klaar") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }
     }
     .presentationDetents([.medium, .large])

@@ -14,7 +14,8 @@ Playwright container specified in `.github/workflows/ci.yml`. Add regression tes
 
 ## Device and browser safety
 
-- Keep the Dutch interface, English code and comments, and one self-contained HTML file.
+- Keep the interface in Dutch and English (every new text in both catalogues in `src/i18n/`), English code and
+  comments, and one self-contained HTML file.
 - Keep FX100 commands within `COMMANDS_ALLOWED`. Only read or edit the live tone.
   Do not add saves, preset loads or firmware commands.
 - Check the active Kemper rig name with `prepareTarget()` before writing.

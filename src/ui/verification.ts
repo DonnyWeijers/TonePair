@@ -1,4 +1,5 @@
 import { $, setStatus } from '../lib/dom.ts';
+import { t } from '../i18n/index.ts';
 
 export interface CheckRow {
   label: string;
@@ -30,8 +31,8 @@ export function showReport(rows: CheckRow[], explanation: string, cleanup?: () =
   for (const r of rows) {
     const row = document.createElement('tr');
     row.className = r.actual === null ? 'unknown' : r.matches ? 'match' : 'mismatch';
-    const status = r.actual === null ? 'Onbevestigd' : r.matches ? '✓ Klopt' : '✗ Wijkt af';
-    const detail = r.note ?? status + (r.retried ? ' na herhaling' : '');
+    const status = r.actual === null ? t('verify.unconfirmed') : r.matches ? t('verify.match') : t('verify.mismatch');
+    const detail = r.note ?? status + (r.retried ? ' ' + t('verify.retried') : '');
     for (const value of [r.label, r.expected, r.actual ?? '—', detail]) {
       const cell = document.createElement('td');
       cell.textContent = value;
