@@ -61,7 +61,9 @@ function fillPorts(): void {
     'midiStatus',
     o.length
       ? `Verbonden. Uitgangen: ${o.map((p) => p.name).join(', ')}. Ingangen: ${i.map((p) => p.name).join(', ') || 'geen'}.`
-      : 'De browser heeft MIDI, maar ziet geen enkel MIDI-apparaat. Controleer: (1) USB-kabel in de USB-poort van de Stage en de Stage aan, (2) sluit programma\'s die de poort kunnen vasthouden (Rig Manager, DAW, andere MIDI-apps) en klik dan opnieuw op "MIDI verbinden", (3) herstart Chrome na het aansluiten. Alleen DIN-MIDI? Dan heb je een USB-MIDI-interface nodig; kies die hier.',
+      : APP
+        ? 'De app ziet geen enkel MIDI-apparaat. Controleer: (1) USB-kabel in de USB-poort van de Stage en de Stage aan (bij Lightning via de camera-adapter), (2) tik dan opnieuw op "Verbind MIDI", (3) helpt dat niet: sluit de app helemaal af en open de app opnieuw. Alleen DIN-MIDI? Dan heb je een USB-MIDI-interface nodig; kies die hier.'
+        : 'De browser heeft MIDI, maar ziet geen enkel MIDI-apparaat. Controleer: (1) USB-kabel in de USB-poort van de Stage en de Stage aan, (2) sluit programma\'s die de poort kunnen vasthouden (Rig Manager, DAW, andere MIDI-apps) en klik dan opnieuw op "MIDI verbinden", (3) herstart Chrome na het aansluiten. Alleen DIN-MIDI? Dan heb je een USB-MIDI-interface nodig; kies die hier.',
     o.length ? 'ok' : 'err',
   );
   $('outSel').innerHTML = o.map((p) => `<option value="${esc(p.id)}">${esc(p.name || '?')}</option>`).join('') || '<option value="">geen</option>';
@@ -908,7 +910,8 @@ export function initKemper(): void {
       access = await navigator.requestMIDIAccess({ sysex: true });
       access.onstatechange = fillPorts;
       fillPorts();
-      setStatus('midiStatus', 'Verbonden. Kies de Kemper-uitgang.', 'ok');
+      // with no output, fillPorts' own status says what to check: "Verbonden" would hide it
+      if (access.outputs.size) setStatus('midiStatus', 'Verbonden. Kies de Kemper-uitgang.', 'ok');
     } catch (e) {
       setStatus('midiStatus', 'MIDI geweigerd of niet beschikbaar: ' + (e as Error).message, 'err');
     }
