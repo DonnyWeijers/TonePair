@@ -3,6 +3,7 @@
 
 import { t } from './i18n/index.ts';
 import { musicbrainz } from './musicbrainz.ts';
+
 export interface Track {
   trackName: string;
   artistName: string;

@@ -97,7 +97,13 @@ export function initLang(): void {
     (sel.closest('.langrow') as HTMLElement | null)?.setAttribute('hidden', '');
     return;
   }
-  sel.replaceChildren(...Object.entries(LANGS).map(([k, name]) => new Option(name, k, false, k === lang)));
+  sel.replaceChildren(
+    ...Object.entries(LANGS).map(([k, name]) => {
+      const o = new Option(name, k, false, k === lang);
+      o.lang = k; // each name in its own language, also for a screen reader
+      return o;
+    }),
+  );
   sel.onchange = () => {
     if (isLang(sel.value) && sel.value !== lang) chooseLang(sel.value);
   };

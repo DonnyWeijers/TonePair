@@ -36,6 +36,7 @@ test.describe('English browser', () => {
     const errors = await open(page);
     const menu = page.locator('#langSel');
     await expect(menu).toHaveValue('en');
+    await expect(menu.locator('option[value="nl"]')).toHaveAttribute('lang', 'nl');
     await Promise.all([page.waitForEvent('load'), menu.selectOption('nl')]);
     await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
     await expect(page.locator('h1')).toHaveText('Vind de juiste toon.');
