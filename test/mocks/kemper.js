@@ -56,9 +56,9 @@
       if (d[1] === 99) page = d[2];
       if (d[1] === 98) number = d[2];
       if (d[1] === 6) high = d[2];
-      if (d[1] === 38) { set(page, number, high * 128 + d[2]); log({ k: 'write', rig: K.rig }) }
+      if (d[1] === 38) { set(page, number, high * 128 + d[2]); log({ k: 'write', rig: K.rig, pg: page, num: number, v: high * 128 + d[2] }) }
     }
-    if (d[0] === 240 && d[6] === 1) { set(d[8], d[9], d[10] * 128 + d[11]); log({ k: 'write', rig: K.rig }) }
+    if (d[0] === 240 && d[6] === 1) { set(d[8], d[9], d[10] * 128 + d[11]); log({ k: 'write', rig: K.rig, pg: d[8], num: d[9], v: d[10] * 128 + d[11] }) }
     if (d[0] === 240 && d[6] === 65 && d.length === 11) {
       const [pg, num] = d.slice(8, 10);
       if (pg === 10 && num === 4) {

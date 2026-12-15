@@ -207,6 +207,34 @@ test('Kemper live: a send waits for a running rig check, so their answers cannot
   expect(errors).toEqual([]);
 });
 
+test('Kemper live: a fast knob drag sends a few writes, the last one with the final value', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  const t0 = await page.evaluate(() => Date.now());
+  // 40 steps in about 200 ms, as a finger or mouse drag gives them
+  await page.evaluate(async () => {
+    const i = document.getElementById('k_gain') as HTMLInputElement;
+    for (let n = 0; n < 40; n++) {
+      i.value = (2 + n / 10).toFixed(1);
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 5));
+    }
+  });
+  const final = Number(await page.locator('#k_gain').inputValue());
+  const want = nrpn(10, 4, final);
+  const target = want[2][2] * 128 + want[3][2];
+  type W = { k: string; t: number; pg?: number; num?: number; v?: number };
+  const gain = async () => ((await page.evaluate(() => (window as any).__kemper.trace)) as W[]).filter((e) => e.k === 'write' && e.t >= t0 && e.pg === 10 && e.num === 4);
+  await expect.poll(async () => (await gain()).at(-1)?.v).toBe(target);
+  await page.waitForTimeout(300); // nothing older arrives after the final value
+  const writes = await gain();
+  expect(writes.at(-1)?.v).toBe(target);
+  expect(writes.length).toBeGreaterThan(1); // the drag is heard while it happens
+  expect(writes.length).toBeLessThanOrEqual(10); // not one write per step: at most one per 40 ms
+  for (let i = 1; i < writes.length; i++) expect(writes[i].t - writes[i - 1].t).toBeGreaterThanOrEqual(30);
+  expect(errors).toEqual([]);
+});
+
 test('Kemper live: a refused MIDI message stops live editing', async ({ page }) => {
   await open(page, { kemper: true });
   await liveOnCurrentRig(page);

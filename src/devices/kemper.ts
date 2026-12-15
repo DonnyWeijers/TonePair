@@ -351,9 +351,14 @@ async function prepareTarget(): Promise<string> {
 // is asked first, on the input the rig was confirmed on, and another name or no answer stops live editing. Writes
 // that arrive meanwhile are held, the newest value per parameter. With the position or performance-name methods the
 // app cannot ask the Stage which slot is active, so live editing is not offered there.
+// Writes also go out at most every LIVE_GAP_MS, the newest value per parameter (#29): a knob drag gives a value per
+// pixel, and a write for each would flood the Stage's MIDI input. The last value of a drag always goes out.
 const CONFIRM_MS = 2000;
+const LIVE_GAP_MS = 40;
 const heldWrites = new Map<number, { page: number; num: number; x: number }>();
 let confirmingLive = false;
+let lastLiveFlush = 0;
+let liveTimer: ReturnType<typeof setTimeout> | undefined;
 const LIVE_NEEDS_NAME = 'Live sturen kan alleen als de app de rignaam kan uitlezen. Zonder rignaam stuur je met "Stuur naar rig": dat controleert eerst de positie.';
 
 function liveWrite(page: number, num: number, x: number): void {
@@ -365,11 +370,16 @@ function liveWrite(page: number, num: number, x: number): void {
     return;
   }
   heldWrites.set(address(page, num), { page, num, x });
-  void flushLiveWrites();
+  if (liveTimer) return; // the next flush takes the newest value
+  liveTimer = setTimeout(() => {
+    liveTimer = undefined;
+    void flushLiveWrites();
+  }, Math.max(0, lastLiveFlush + LIVE_GAP_MS - Date.now()));
 }
 
 async function flushLiveWrites(): Promise<void> {
   if (confirmingLive) return; // the running check sends the held writes
+  if (!heldWrites.size) return;
   if (!confirmed || Date.now() - confirmed.at > CONFIRM_MS) {
     confirmingLive = true;
     let ok = false;
@@ -390,6 +400,7 @@ async function flushLiveWrites(): Promise<void> {
   }
   const writes = [...heldWrites.values()];
   heldWrites.clear();
+  lastLiveFlush = Date.now();
   try {
     for (const w of writes) write(w.page, w.num, w.x);
   } catch (e) {
