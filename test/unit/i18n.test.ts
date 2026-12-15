@@ -169,3 +169,14 @@ test('the lint above sees Dutch in strings and templates, not in comments or reg
   assert.deepEqual(literals(code).filter((s) => DUTCH.test(s)), ['Kies een getal', ' van y']);
 });
 
+test("iOS app: every text of the app's own screen has its Dutch in nl.lproj, and nothing more", () => {
+  const strings = readFileSync('ios/ToneMatch/Resources/nl.lproj/Localizable.strings', 'utf8');
+  const table = new Map([...strings.matchAll(/^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$/gm)].map((m) => [m[1], m[2]]));
+  const swift = readFileSync('ios/ToneMatch/Sources/ConnectionView.swift', 'utf8');
+  // the arguments SwiftUI looks up: a literal (with \(…) as %@) in a view or modifier that takes a LocalizedStringKey
+  const keys = [...swift.matchAll(/(?:Section|Picker|LabeledContent|Toggle|Button|Text|navigationTitle|accessibilityLabel|accessibilityHint)\(\s*"((?:[^"\\]|\\.)*)"/g)]
+    .map((m) => m[1].replace(/\\\([^)]*\)\)?/g, '%@'));
+  assert.ok(keys.length >= 9);
+  assert.deepEqual([...new Set(keys)].sort(), [...table.keys()].sort());
+  for (const [k, v] of table) assert.equal(placeholders(v.replace(/%@/g, '{x}')).length, (k.match(/%@/g) ?? []).length, k);
+});
