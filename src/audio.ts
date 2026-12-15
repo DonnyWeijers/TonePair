@@ -4,6 +4,7 @@
 
 import { $, $btn, $in, $sel, esc, setStatus, sleep, store } from './lib/dom.ts';
 import { dev, DEVICES } from './devices/index.ts';
+import { date, t, type Key } from './i18n/index.ts';
 import { app, on, vals } from './state.ts';
 import { CATS, GTR, isCategory } from './tone/data.ts';
 import {
@@ -58,7 +59,7 @@ async function openAudio(id: string): Promise<void> {
     const curId = stream.getAudioTracks()[0].getSettings().deviceId;
     const k = devs.find((d) => dev().audioMatch.test(d.label));
     if (!id && k && k.deviceId !== curId) return openAudio(k.deviceId); // pick the device's own input automatically
-    $('audSel').innerHTML = devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'audio-ingang')}</option>`).join('');
+    $('audSel').innerHTML = devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || t('audio.input'))}</option>`).join('');
     $sel('audSel').value = curId ?? '';
     await actx.resume();
     if (src) src.disconnect();
@@ -78,13 +79,13 @@ async function openAudio(id: string): Promise<void> {
     const match = dev().audioMatch.test(label);
     setStatus(
       st,
-      match ? 'Luistert naar "' + label + '". Speel iets en kijk naar het spectrum.' : 'Luistert naar "' + label + '". ' + dev().audioHint,
+      match ? t('audio.listening', { label }) + ' ' + t('audio.play') : t('audio.listening', { label }) + ' ' + dev().audioHint,
       match ? 'ok' : 'err',
     );
     $btn('snapBtn').disabled = false;
     $btn('measureBtn').disabled = false;
   } catch (e) {
-    setStatus(st, 'Audio-ingang niet te openen: ' + (e as Error).message + ' (sta de microfoon toe via het slotje in de adresbalk)', 'err');
+    setStatus(st, t('audio.cannotOpen', { error: (e as Error).message }), 'err');
   }
 }
 
@@ -175,7 +176,7 @@ function renderBands(): void {
   $('bandT').innerHTML = BANDS.map((b, j) => {
     const d = snapA && snapB ? snapB[j] - snapA[j] : null;
     const colour = d == null || Math.abs(d) < 1.5 ? 'inherit' : d > 0 ? 'var(--ok)' : 'var(--hot)';
-    return `<tr><td>${b[0]} <span style="color:var(--mute)">${b[1]}–${b[2] >= 1000 ? b[2] / 1000 + 'k' : b[2]} Hz</span></td><td>${f1(lastRel?.[j])}</td><td>${f1(snapA?.[j])}</td><td>${f1(snapB?.[j])}</td><td style="color:${colour}">${d == null ? '–' : (d > 0 ? '+' : '') + d.toFixed(1)}</td><td>${b[3]}</td></tr>`;
+    return `<tr><td>${t(`band.${b[0]}`)} <span style="color:var(--mute)">${b[1]}–${b[2] >= 1000 ? b[2] / 1000 + 'k' : b[2]} Hz</span></td><td>${f1(lastRel?.[j])}</td><td>${f1(snapA?.[j])}</td><td>${f1(snapB?.[j])}</td><td style="color:${colour}">${d == null ? '–' : (d > 0 ? '+' : '') + d.toFixed(1)}</td><td>${t(`bandKnob.${b[0]}`)}</td></tr>`;
   }).join('');
 }
 
@@ -183,13 +184,13 @@ function snapshot(): void {
   const st = 'audSt';
   $btn('snapBtn').disabled = true;
   collecting = { s: BANDS.map(() => 0), spectrum: Array(points).fill(0), n: 0 };
-  setStatus(st, 'Opnemen… speel nu 3 seconden.');
+  setStatus(st, t('snap.recording'));
   setTimeout(() => {
     const c = collecting as { s: number[]; spectrum: number[]; n: number };
     collecting = null;
     $btn('snapBtn').disabled = false;
     if (c.n < 20) {
-      setStatus(st, 'Te weinig signaal opgevangen. Speel tijdens de opname, of zet het volume van de USB-uitgang op de Stage hoger.', 'err');
+      setStatus(st, t('snap.silent'), 'err');
       return;
     }
     const avg = c.s.map((v) => 10 * Math.log10(v / c.n + 1e-12));
@@ -199,7 +200,7 @@ function snapshot(): void {
       if (traceB) traceA = traceB;
       traceB = curve;
     }
-    $('legend').textContent = traceB ? '┄ A  ·  blauw B' : '┄ A';
+    $('legend').textContent = traceB ? t('snap.legendAB') : '┄ A';
     if (frozen) draw(null);
     if (!snapA) snapA = avg;
     else if (!snapB) snapB = avg;
@@ -207,11 +208,11 @@ function snapshot(): void {
       snapA = snapB;
       snapB = avg;
     }
-    setStatus(st, 'Momentopname ' + (snapB ? 'B' : 'A') + ' opgeslagen.', 'ok');
+    setStatus(st, t('snap.saved', { which: snapB ? 'B' : 'A' }), 'ok');
     renderBands();
     $('snapNote').textContent = snapB
-      ? 'Waarden zijn het aandeel van elke band in het totaal (dB), dus onafhankelijk van hoe hard je speelt. Groen = B heeft daar meer energie, oranje = minder. Een volgende opname schuift B naar A.'
-      : 'Verander nu iets (bijvoorbeeld Treble) en neem een tweede opname om te vergelijken.';
+      ? t('snap.noteAB')
+      : t('snap.noteA');
   }, 3000);
 }
 
@@ -261,10 +262,7 @@ async function record(ms: number, skippable = false, settle = 0): Promise<FrameS
   return skipped ? null : frames;
 }
 
-const REFUSED = {
-  silence: 'Te weinig signaal: speel tijdens de opname, of zet het volume van de ingang hoger.',
-  clipping: 'De ingang stuurt over (clipping): zet het volume van de ingang of de uitgang van je apparaat lager en meet opnieuw.',
-};
+const REFUSED = { silence: 'check.silence', clipping: 'check.clipping' } as const;
 
 async function measureTone(): Promise<void> {
   const st = 'measureSt';
@@ -272,21 +270,21 @@ async function measureTone(): Promise<void> {
   $btn('measureBtn').disabled = true;
   last = null; // a refused or broken-off measurement leaves nothing to keep
   try {
-    setStatus(st, 'Speel je riff (1 van 2)… 4 seconden.');
+    setStatus(st, t('check.riff1'));
     const a = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
-    if (!a.ok) return setStatus(st, REFUSED[a.reason], 'err');
-    setStatus(st, 'Klaar voor de tweede keer…');
+    if (!a.ok) return setStatus(st, t(REFUSED[a.reason]), 'err');
+    setStatus(st, t('check.ready2'));
     await sleep(1500);
-    setStatus(st, 'Speel dezelfde riff nog een keer (2 van 2)… 4 seconden.');
+    setStatus(st, t('check.riff2'));
     const b = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
-    if (!b.ok) return setStatus(st, REFUSED[b.reason], 'err');
-    setStatus(st, 'Laat de riff uitklinken en demp de snaren… dan één noot.');
+    if (!b.ok) return setStatus(st, t(REFUSED[b.reason]), 'err');
+    setStatus(st, t('check.mute'));
     await sleep(2000);
-    setStatus(st, 'Nu: sla één noot aan, laat hem uitklinken en blijf daarna stil… 6 seconden. Of sla dit over.');
+    setStatus(st, t('check.note'));
     const tail = await record(SUSTAIN_MS, true);
     const s = tail ? sustain(tail) : null;
     last = { m: measurement(a.m, b.m, s), ctx: conditions(), tone: toneNow() };
-    setStatus(st, 'Gemeten' + (tail ? '' : ' (zonder uitklinken)') + '.', 'ok');
+    setStatus(st, t(tail ? 'check.done' : 'check.doneNoDecay'), 'ok');
     showCheck();
   } finally {
     measuring = null;
@@ -294,20 +292,17 @@ async function measureTone(): Promise<void> {
   }
 }
 
-const LABEL: Record<Metric, string> = {
-  low: 'Laag', lowmid: 'Laag-mid', mid: 'Mid', high: 'Hoog', presence: 'Presence', centroid: 'Helderheid (zwaartepunt)',
-  crest: 'Pieken boven gemiddelde', decay: 'Uitklinken (20 dB, één noot)', noise: 'Ruis in de stilte (één keer)',
-};
+const label = (m: Metric): string => t(`metric.${m}` as Key);
 const UNIT: Record<Metric, string> = { low: 'dB', lowmid: 'dB', mid: 'dB', high: 'dB', presence: 'dB', centroid: 'Hz', crest: 'dB', decay: 'ms', noise: 'dBFS' };
 const BAND_METRICS = new Set<Metric>(['low', 'lowmid', 'mid', 'high', 'presence']);
 const fmt = (m: Metric, v: number): string =>
   BAND_METRICS.has(m) && v <= BAND_FLOOR_DB
     ? `≤ ${BAND_FLOOR_DB} dB` // almost nothing in this band: the exact level would be noise
     : (m === 'centroid' || m === 'decay' ? Math.round(v) : v.toFixed(1)) + ' ' + UNIT[m];
-const guitarName = (id: string): string => (Object.hasOwn(GTR, id) ? GTR[id].name : $sel('gtr').querySelector<HTMLOptionElement>(`option[value="${CSS.escape(id)}"]`)?.textContent || 'een andere gitaar');
+const guitarName = (id: string): string => (Object.hasOwn(GTR, id) ? GTR[id].name : $sel('gtr').querySelector<HTMLOptionElement>(`option[value="${CSS.escape(id)}"]`)?.textContent || t('ref.otherGuitar'));
 const deviceName = (id: string): string => (Object.hasOwn(DEVICES, id) ? DEVICES[id as keyof typeof DEVICES].short : id);
 const describe = (r: ToneRef): string =>
-  `${r.song || 'alle nummers'} · ${guitarName(r.guitar)} · ${deviceName(r.device)} · ${r.capture === 'usb' ? 'USB-audio' : 'microfoon'} · ${new Date(r.at).toLocaleDateString('nl-NL')}`;
+  `${r.song || t('ref.allSongs')} · ${guitarName(r.guitar)} · ${deviceName(r.device)} · ${r.capture === 'usb' ? t('ref.usb') : t('ref.mic')} · ${date(r.at)}`;
 
 function showCheck(): void {
   renderRefs();
@@ -315,44 +310,46 @@ function showCheck(): void {
   $('measureOut').hidden = false;
   const { m, ctx } = last;
   const out: string[] = [];
-  if (unsteady(m)) out.push('<p class="note">Je twee opnames verschilden veel: de vergelijking is onzeker. Speel de riff zo gelijk mogelijk en meet opnieuw.</p>');
-  if (!ctx.artist) out.push('<p>Zoek eerst een nummer: een referentie hoort bij een artiest.</p>');
+  if (unsteady(m)) out.push(`<p class="note">${esc(t('check.unsteady'))}</p>`);
+  if (!ctx.artist) out.push(`<p>${esc(t('check.noSong'))}</p>`);
   else {
     const found = findRef(refs(), ctx);
     if (!found.ref) {
-      out.push(`<p>Nog geen referentie voor ${esc(ctx.artist)} met deze gitaar, dit apparaat en deze ingang. Klinkt het goed? Klik op "Onthoud voor artiest".</p>`);
-      if (found.other.length) out.push(`<p class="note">Wel ${found.other.length === 1 ? 'een referentie' : found.other.length + ' referenties'} onder andere omstandigheden, niet te vergelijken: ${found.other.map((r) => esc(describe(r))).join('; ')}.</p>`);
+      out.push(`<p>${esc(t('check.noRef', { artist: ctx.artist }))}</p>`);
+      if (found.other.length) out.push(`<p class="note">${esc(t(found.other.length === 1 ? 'check.otherOne' : 'check.otherMany', { n: found.other.length, list: found.other.map(describe).join('; ') }))}</p>`);
     } else {
       const rows = compare(m, found.ref.m);
       const { lines, tryFirst } = advice(rows);
-      out.push(`<p class="note">Referentie: ${esc(describe(found.ref))}.</p>`);
-      if (found.changed.length) out.push(`<p class="note">Anders dan bij je referentie: ${found.changed.map(esc).join(', ')}. Dat kan de verschillen verklaren.</p>`);
+      out.push(`<p class="note">${esc(t('check.ref', { ref: describe(found.ref) }))}</p>`);
+      if (found.changed.length) out.push(`<p class="note">${esc(t('check.changed', { list: found.changed.join(', ') }))}</p>`);
       out.push('<ul>' + lines.map((l) => `<li>${esc(l)}</li>`).join('') + '</ul>');
       if (tryFirst) out.push(`<p><b>${esc(tryFirst)}</b></p>`);
       out.push(
-        '<div class="bands"><table><thead><tr><th>Meting</th><th>Referentie</th><th>Nu</th><th>Verschil</th><th>Telt vanaf</th></tr></thead><tbody>' +
+        `<div class="bands"><table><thead><tr><th>${t('check.thMeasure')}</th><th>${t('check.thRef')}</th><th>${t('check.thNow')}</th><th>${t('check.thDiff')}</th><th>${t('check.thTol')}</th></tr></thead><tbody>` +
           rows.map((r) => {
             const pct = r.metric === 'centroid' || r.metric === 'decay';
             const d = (r.diff > 0 ? '+' : '') + r.diff.toFixed(1) + (pct ? ' %' : ' dB');
-            return `<tr><td>${LABEL[r.metric]}</td><td>${fmt(r.metric, r.ref)}</td><td>${fmt(r.metric, r.now)}</td><td${r.clear ? ' style="color:var(--accent2)"' : ''}>${d}</td><td>± ${r.tol.toFixed(1)}${pct ? ' %' : ' dB'}</td></tr>`;
+            return `<tr><td>${label(r.metric)}</td><td>${fmt(r.metric, r.ref)}</td><td>${fmt(r.metric, r.now)}</td><td${r.clear ? ' style="color:var(--accent2)"' : ''}>${d}</td><td>± ${r.tol.toFixed(1)}${pct ? ' %' : ' dB'}</td></tr>`;
           }).join('') + '</tbody></table></div>',
       );
     }
   }
   $('cmpRef').innerHTML = out.join('');
-  const cat = isCategory(ctx.category) ? CATS[ctx.category] : 'onbekend';
+  const cat = isCategory(ctx.category) ? CATS[ctx.category] : t('common.unknown');
   const v = m.v;
   $('cmpType').textContent =
-    `Toontype ${cat}. Hoe elk toontype hoort te meten is nog niet vastgesteld (dat vraagt opnames van beide apparaten), dus hier geen oordeel of percentage. Gemeten: ` +
-    (['centroid', 'crest', 'decay', 'noise'] as Metric[]).filter((k) => v[k] != null).map((k) => LABEL[k].toLowerCase() + ' ' + fmt(k, v[k] as number)).join(', ') + '.';
+    t('check.type', {
+      type: cat,
+      list: (['centroid', 'crest', 'decay', 'noise'] as Metric[]).filter((k) => v[k] != null).map((k) => label(k).toLowerCase() + ' ' + fmt(k, v[k] as number)).join(', '),
+    });
 }
 
 function renderRefs(): void {
   const artist = app.cur?.artist;
   const mine = artist ? refs().filter((r) => r.artist.toLowerCase() === artist.toLowerCase()) : [];
   $('refList').innerHTML = mine.length
-    ? `<h4>Referenties voor ${esc(artist as string)}</h4><ul class="reflist">` +
-      mine.map((r, i) => `<li><span>${esc(describe(r))}</span><button class="alt" data-ref="${i}" aria-label="Verwijder referentie ${esc(describe(r))}">Verwijder</button></li>`).join('') + '</ul>'
+    ? `<h4>${esc(t('ref.listTitle', { artist: artist as string }))}</h4><ul class="reflist">` +
+      mine.map((r, i) => `<li><span>${esc(describe(r))}</span><button class="alt" data-ref="${i}" aria-label="${esc(t('ref.removeLabel', { ref: describe(r) }))}">${t('common.remove')}</button></li>`).join('') + '</ul>'
     : '';
   $('refList').querySelectorAll<HTMLButtonElement>('[data-ref]').forEach((b) => {
     b.onclick = () => {
@@ -369,11 +366,11 @@ function saveRef(): void {
   const { m, ctx, tone } = last;
   if (ctx.artist !== cur.artist || ctx.song !== cur.song) return;
   if (tone !== toneNow()) {
-    $('sendStatus').textContent += ' De toonmeting is niet bewaard: de toon is veranderd sinds de meting. Meet opnieuw en klik dan nog eens.';
+    $('sendStatus').textContent += ' ' + t('ref.notSavedChanged');
     return;
   }
   if (unsteady(m)) {
-    $('sendStatus').textContent += ' De toonmeting is niet bewaard: de twee opnames verschilden te veel.';
+    $('sendStatus').textContent += ' ' + t('ref.notSavedUnsteady');
     return;
   }
   const ref: ToneRef = { ...ctx, song: $in('refSong').checked ? ctx.song : '', at: Date.now(), m };
@@ -381,7 +378,7 @@ function saveRef(): void {
   // kept for the whole artist while on this song: this song's own reference is outdated, or it would still win
   if (!ref.song) list = withoutRef(list, { ...ref, song: ctx.song });
   store.set('toneRefs', list);
-  $('sendStatus').textContent += ' De toonmeting is bewaard als referentie' + (ref.song ? ' voor dit nummer.' : '.');
+  $('sendStatus').textContent += ' ' + t(ref.song ? 'ref.savedSong' : 'ref.saved');
   showCheck();
 }
 
@@ -396,7 +393,7 @@ export function initAudio(): void {
   $('freeze').onclick = () => {
     frozen = !frozen;
     $('freeze').setAttribute('aria-pressed', String(frozen));
-    $('freeze').textContent = frozen ? 'Hervatten' : 'Beeld pauzeren';
+    $('freeze').textContent = frozen ? t('audio.resume') : t('audio.freeze');
   };
   $('audBtn').onclick = () => openAudio($sel('audSel').value);
   $('audSel').onchange = () => openAudio($sel('audSel').value);

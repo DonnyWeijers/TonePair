@@ -1,5 +1,6 @@
 // Keep the downloadable document independent of any hosting setup.
 import { $, store } from './lib/dom.ts';
+import { t } from './i18n/index.ts';
 
 export function initOffline(): void {
   const icon = document.createElement('canvas');
@@ -36,7 +37,7 @@ export function initOffline(): void {
   navigator.serviceWorker.register('./tonematch-sw.js').then(async registration => {
     if (registration.active || registration.installing || registration.waiting) {
       await navigator.serviceWorker.ready;
-      $('offlineInfo').textContent = 'Offline beschikbaar. Nieuwe nummers zoeken vereist internet.';
+      $('offlineInfo').textContent = t('offline.ready');
     }
   }).catch(() => { /* Single-file deployment or unavailable cache. */ });
 }

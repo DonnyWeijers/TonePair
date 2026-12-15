@@ -2,6 +2,7 @@
 
 import { $, $btn, $in, $sel } from '../lib/dom.ts';
 import { APP } from '../lib/env.ts';
+import { t } from '../i18n/index.ts';
 import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/index.ts';
 import { app } from '../state.ts';
 import { buildKnobs } from './knobs.ts';
@@ -18,7 +19,7 @@ export function applyDevice(): void {
   b.classList.toggle('dev-kemper', d.id !== 'fx100');
   b.classList.toggle('dev-manual', d.id === 'manual');
   $sel('devSel').value = d.id;
-  $('brandSub').textContent = 'voor ' + d.name;
+  $('brandSub').textContent = t('brand.for', { name: d.name });
   $('pillMidiT').textContent = d.pill;
   $('sendBtn').textContent = d.sendLabel;
   const ok = d.canSend();
@@ -67,9 +68,9 @@ export function initShell(): void {
   // Version from <meta name="version">, the same as the git tag
   const v = document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content || '';
   const a = $<HTMLAnchorElement>('ver');
-  a.textContent = 'ToneMatch ' + (v ? 'v' + v : '(versie onbekend)');
+  a.textContent = 'ToneMatch ' + (v ? 'v' + v : t('foot.noVersion'));
   a.href = 'https://github.com/DonnyWeijers/tonematch/' + (v ? 'releases/tag/v' + v : 'releases');
-  a.title = 'Release-notities op GitHub';
+  a.title = t('foot.releaseNotes');
 
   // In the app: no home-screen tips or offline download (web-only); the native log (devices, MIDI ports) to the pasteboard, for a bug report.
   document.documentElement.classList.toggle('in-app', APP);
@@ -79,9 +80,9 @@ export function initShell(): void {
     $('appLogBtn').onclick = async () => {
       try {
         const n = await native.postMessage({ op: 'copyLog' });
-        $('appLogStatus').textContent = `Gekopieerd (${n} regels). Plak het in je foutmelding.`;
+        $('appLogStatus').textContent = t('appLog.copied', { n: String(n) });
       } catch (e) {
-        $('appLogStatus').textContent = 'Kopiëren lukte niet: ' + (e as Error).message;
+        $('appLogStatus').textContent = t('appLog.failed', { error: (e as Error).message });
       }
     };
   }

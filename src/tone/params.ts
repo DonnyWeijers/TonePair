@@ -3,6 +3,8 @@
 // Kemper scale 0-10. Devices with fewer knobs show a subset (see devices/amplifi/fx100.ts).
 
 /** [parameter number on its page, label, default value]. */
+import { t as text } from '../i18n/index.ts';
+
 export type ParamDef = [num: number, label: string, dflt: number];
 
 /** Pages of the effect slots, chosen per group in the UI (A-D, X, MOD). */
@@ -10,8 +12,8 @@ export const SLOT = { A: 50, B: 51, C: 52, D: 53, X: 56, MOD: 58 } as const;
 export type SlotName = keyof typeof SLOT;
 
 export interface Group {
-  /** Title shown on the module. */
-  t: string;
+  /** Title shown on the module, in the page's language. */
+  readonly t: string;
   /** Fixed parameter page; otherwise the page of the chosen slot. */
   pg?: number;
   /** Default slot for blocks that can sit in any effect slot. */
@@ -25,12 +27,16 @@ export interface Group {
 
 export const G: Record<string, Group> = {
   in: {
-    t: 'Ingang',
+    get t() {
+      return text('grp.in');
+    },
     pg: 9,
     p: { gate: [3, 'Noise gate', 2], clean_sens: [4, 'Clean sense', 5], dist_sens: [5, 'Distortion sense', 5] },
   },
   amp: {
-    t: 'Versterker',
+    get t() {
+      return text('grp.amp');
+    },
     pg: 10,
     p: {
       gain: [4, 'Gain', 5],
@@ -68,7 +74,9 @@ export const G: Record<string, Group> = {
     p: { cmp_int: [18, 'Intensity', 3], cmp_att: [19, 'Attack', 5] },
   },
   mod: {
-    t: 'Modulatie',
+    get t() {
+      return text('grp.mod');
+    },
     slot: 'MOD',
     fx: 1,
     p: {

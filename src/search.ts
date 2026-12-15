@@ -1,7 +1,8 @@
 // Finding a song: Spotify oEmbed for the title, iTunes Search for title and genre, MusicBrainz as fallback and for
 // artist tags. All free and without a key.
-import { musicbrainz } from './musicbrainz.ts';
 
+import { t } from './i18n/index.ts';
+import { musicbrainz } from './musicbrainz.ts';
 export interface Track {
   trackName: string;
   artistName: string;
@@ -54,7 +55,7 @@ function jsonp<T>(url: string): Promise<T> {
     };
     const timer = setTimeout(() => {
       done();
-      reject(new Error('timeout'));
+      reject(new Error(t('search.timeout')));
     }, 10000);
     slots[cb] = (data: T) => {
       done();
@@ -62,7 +63,7 @@ function jsonp<T>(url: string): Promise<T> {
     };
     script.onerror = () => {
       done();
-      reject(new Error('niet bereikbaar'));
+      reject(new Error(t('search.unreachable')));
     };
     script.src = url + '&callback=' + cb;
     document.head.appendChild(script);
@@ -84,7 +85,7 @@ export async function spotifyTitle(url: string): Promise<string> {
 async function itunes(term: string): Promise<{ results?: unknown }> {
   const native = window.webkit?.messageHandlers?.tmApp;
   if (window.ToneMatchApp) {
-    if (!native) throw new Error('niet bereikbaar');
+    if (!native) throw new Error(t('search.unreachable'));
     return JSON.parse(String(await native.postMessage({ op: 'itunes', term }))) as { results?: unknown };
   }
   return jsonp('https://itunes.apple.com/search?entity=song&limit=8&term=' + encodeURIComponent(term));
