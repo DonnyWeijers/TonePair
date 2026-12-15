@@ -46,4 +46,6 @@ interface Window {
   readonly ToneMatchApp?: { readonly platform: string; readonly version: string };
   /** The app's message handlers (WKScriptMessageHandlerWithReply): tmApp, tmMidi and, in the sideload app, tmSerial. */
   readonly webkit?: { readonly messageHandlers?: Record<string, { postMessage(message: unknown): Promise<unknown> } | undefined> };
+  /** Set by the page in the app (src/ui/native.ts): the app's connection screen calls it with an action. */
+  ToneMatchNative?: { readonly connection: (action: import('../ui/native.ts').ConnectionAction) => boolean };
 }

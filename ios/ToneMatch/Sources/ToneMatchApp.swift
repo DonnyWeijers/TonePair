@@ -1,4 +1,5 @@
-// ToneMatch for iPhone and iPad: the ToneMatch page in a web view.
+// ToneMatch for iPhone and iPad: the ToneMatch page in a web view, with a native connection bar and screen above it
+// (ConnectionView.swift).
 // Two builds from one source (project.yml): the App Store build is the page alone (Kemper over CoreMIDI); the
 // sideload build (compilation condition FX100) adds the FX100 link over ExternalAccessory and a diagnostics tab.
 
@@ -7,6 +8,7 @@ import SwiftUI
 @main
 struct ToneMatchApp: App {
   @StateObject private var log: AppLog
+  @StateObject private var connection = ConnectionModel()
   #if FX100
     @StateObject private var link: AccessoryLink
   #endif
@@ -23,17 +25,23 @@ struct ToneMatchApp: App {
     WindowGroup {
       #if FX100
         TabView {
-          PageView(log: log, link: link)
-            .ignoresSafeArea(edges: .bottom)
-            .tabItem { Label("ToneMatch", systemImage: "guitars") }
+          VStack(spacing: 0) {
+            ConnectionBar(model: connection)
+            PageView(log: log, connection: connection, link: link)
+              .ignoresSafeArea(edges: .bottom)
+          }
+          .tabItem { Label("ToneMatch", systemImage: "guitars") }
           DiagnosticsView()
             .tabItem { Label("FX100-test", systemImage: "stethoscope") }
         }
         .environmentObject(link)
         .environmentObject(log)
       #else
-        PageView(log: log)
-          .ignoresSafeArea(edges: .bottom)
+        VStack(spacing: 0) {
+          ConnectionBar(model: connection)
+          PageView(log: log, connection: connection)
+            .ignoresSafeArea(edges: .bottom)
+        }
       #endif
     }
   }
