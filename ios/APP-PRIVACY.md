@@ -32,7 +32,9 @@ Reasoning, per data the app sends off the device:
   In the app no code from a server runs: the app itself fetches iTunes Search and the page reads the answer as data
   (on the website the same search is loaded as a script, JSONP, because iTunes sends no CORS headers).
 - No tracking, no advertising, no accounts, no analytics, no crash reporting of its own. Settings, saved tones and
-  recent songs stay in `localStorage` on the device. Audio is analysed on the device and not stored or sent.
+  recent songs stay in `localStorage` on the device. Audio is analysed on the device and not stored or sent; a tone
+  measurement the player keeps as a reference is stored as numbers only, in the same `localStorage`. Data that never
+  leaves the device is not "collected" in Apple's sense, so the answer stays "Data Not Collected".
 - The bundled fonts are inside the page (no font server).
 
 ## Open point for the owner

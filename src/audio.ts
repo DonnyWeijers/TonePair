@@ -1,18 +1,24 @@
 // Tone analysis: listens to the device's USB audio, draws the spectrum and compares two 3-second snapshots per band.
+// The tone check (#14, src/tone/measure.ts) measures a riff twice and a note dying away, and compares that with a
+// reference the player saved with "Onthoud voor artiest".
 
-import { $, $btn, $sel, esc, setStatus } from './lib/dom.ts';
-import { dev } from './devices/index.ts';
+import { $, $btn, $in, $sel, esc, setStatus, sleep, store } from './lib/dom.ts';
+import { dev, DEVICES } from './devices/index.ts';
+import { app, on, vals } from './state.ts';
+import { CATS, GTR, isCategory } from './tone/data.ts';
+import {
+  advice, BAND_FLOOR_DB, BANDS, captureOf, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
+  type Capture, type FrameStats, type Measurement, type Metric, type ToneRef,
+} from './tone/measure.ts';
 
-const BANDS: [name: string, lo: number, hi: number, knob: string][] = [
-  ['Laag', 80, 250, 'Bass'],
-  ['Laag-mid', 250, 700, 'Mid (laag)'],
-  ['Mid', 700, 2000, 'Mid'],
-  ['Hoog', 2000, 5000, 'Treble'],
-  ['Presence / lucht', 5000, 10000, 'Presence'],
-];
 let actx: AudioContext | null = null;
 let an: AnalyserNode | null = null;
 let fbuf = new Float32Array(0);
+let tbuf = new Float32Array(0);
+/** Frames of the tone check while it records. */
+let measuring: FrameStats[] | null = null;
+/** The label of the open audio input. */
+let inputLabel = '';
 let src: MediaStreamAudioSourceNode | null = null;
 let stream: MediaStream | null = null;
 let snapA: number[] | null = null;
@@ -62,11 +68,13 @@ async function openAudio(id: string): Promise<void> {
       an.fftSize = 8192;
       an.smoothingTimeConstant = 0.6;
       fbuf = new Float32Array(an.frequencyBinCount);
+      tbuf = new Float32Array(an.fftSize);
       requestAnimationFrame(frame);
     }
     $('plot').hidden = false;
     src.connect(an); // deliberately not to the speakers: no feedback
     const label = devs.find((d) => d.deviceId === curId)?.label || '';
+    inputLabel = label;
     const match = dev().audioMatch.test(label);
     setStatus(
       st,
@@ -74,6 +82,7 @@ async function openAudio(id: string): Promise<void> {
       match ? 'ok' : 'err',
     );
     $btn('snapBtn').disabled = false;
+    $btn('measureBtn').disabled = false;
   } catch (e) {
     setStatus(st, 'Audio-ingang niet te openen: ' + (e as Error).message + ' (sta de microfoon toe via het slotje in de adresbalk)', 'err');
   }
@@ -91,6 +100,10 @@ function frame(): void {
   const tot = pw.reduce((x, y) => x + y, 0);
   const lvl = 10 * Math.log10(tot + 1e-20);
   const rel = pw.map((p) => 10 * Math.log10(p / (tot || 1e-20) + 1e-12));
+  if (measuring) {
+    an.getFloatTimeDomainData(tbuf);
+    measuring.push(frameStats(performance.now(), fbuf, hz, tbuf));
+  }
   if (collecting && lvl > -70) {
     const c = collecting;
     c.n++;
@@ -202,8 +215,184 @@ function snapshot(): void {
   }, 3000);
 }
 
+// ---------- Tone check ----------
+
+const RIFF_MS = 4000;
+const SUSTAIN_MS = 6000;
+/**
+ * The start of a riff take is left out: for about 0.2 s the analyser still holds the sound from before (its smoothing
+ * and the input's delay), and the player needs a moment to start. Not for the sustained note: its attack is the peak.
+ */
+const SETTLE_MS = 400;
+let skip: (() => void) | null = null;
+/** The last measurement, the conditions it was taken in, and the tone that was set (see toneNow). */
+let last: { m: Measurement; ctx: Omit<ToneRef, 'at' | 'm'>; tone: string } | null = null;
+
+/** Everything that makes the tone on the page: song, guitar, tone type, knobs and switches, device and rig. */
+const toneNow = (): string => JSON.stringify([conditions(), vals, on]);
+
+const refs = (): ToneRef[] => cleanRefs(store.get('toneRefs', []));
+
+/** What the measurement is taken with: song, guitar, device, input, rig and tone type of this moment. */
+function conditions(): Omit<ToneRef, 'at' | 'm'> {
+  const capture: Capture = captureOf(inputLabel, dev().id, dev().audioMatch);
+  return {
+    artist: app.cur?.artist ?? '', song: app.cur?.song ?? '', guitar: $sel('gtr').value, device: dev().id, capture,
+    rig: dev().targetReady() ? dev().targetLabel() : '', category: $sel('cat').value,
+  };
+}
+
+/** Records for ms (or until skipped) and returns the frames, without the first settle ms. */
+async function record(ms: number, skippable = false, settle = 0): Promise<FrameStats[] | null> {
+  measuring = [];
+  const from = performance.now() + settle;
+  let skipped = false;
+  if (skippable) {
+    $('measureSkip').hidden = false;
+    await new Promise<void>((done) => {
+      const t = setTimeout(done, ms);
+      skip = () => { skipped = true; clearTimeout(t); done() };
+    });
+    skip = null;
+    $('measureSkip').hidden = true;
+  } else await sleep(ms);
+  const frames = measuring.filter((f) => f.t >= from);
+  measuring = null;
+  return skipped ? null : frames;
+}
+
+const REFUSED = {
+  silence: 'Te weinig signaal: speel tijdens de opname, of zet het volume van de ingang hoger.',
+  clipping: 'De ingang stuurt over (clipping): zet het volume van de ingang of de uitgang van je apparaat lager en meet opnieuw.',
+};
+
+async function measureTone(): Promise<void> {
+  const st = 'measureSt';
+  if (!an || measuring) return;
+  $btn('measureBtn').disabled = true;
+  last = null; // a refused or broken-off measurement leaves nothing to keep
+  try {
+    setStatus(st, 'Speel je riff (1 van 2)… 4 seconden.');
+    const a = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
+    if (!a.ok) return setStatus(st, REFUSED[a.reason], 'err');
+    setStatus(st, 'Klaar voor de tweede keer…');
+    await sleep(1500);
+    setStatus(st, 'Speel dezelfde riff nog een keer (2 van 2)… 4 seconden.');
+    const b = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
+    if (!b.ok) return setStatus(st, REFUSED[b.reason], 'err');
+    setStatus(st, 'Laat de riff uitklinken en demp de snaren… dan één noot.');
+    await sleep(2000);
+    setStatus(st, 'Nu: sla één noot aan, laat hem uitklinken en blijf daarna stil… 6 seconden. Of sla dit over.');
+    const tail = await record(SUSTAIN_MS, true);
+    const s = tail ? sustain(tail) : null;
+    last = { m: measurement(a.m, b.m, s), ctx: conditions(), tone: toneNow() };
+    setStatus(st, 'Gemeten' + (tail ? '' : ' (zonder uitklinken)') + '.', 'ok');
+    showCheck();
+  } finally {
+    measuring = null;
+    $btn('measureBtn').disabled = !an;
+  }
+}
+
+const LABEL: Record<Metric, string> = {
+  low: 'Laag', lowmid: 'Laag-mid', mid: 'Mid', high: 'Hoog', presence: 'Presence', centroid: 'Helderheid (zwaartepunt)',
+  crest: 'Pieken boven gemiddelde', decay: 'Uitklinken (20 dB, één noot)', noise: 'Ruis in de stilte (één keer)',
+};
+const UNIT: Record<Metric, string> = { low: 'dB', lowmid: 'dB', mid: 'dB', high: 'dB', presence: 'dB', centroid: 'Hz', crest: 'dB', decay: 'ms', noise: 'dBFS' };
+const BAND_METRICS = new Set<Metric>(['low', 'lowmid', 'mid', 'high', 'presence']);
+const fmt = (m: Metric, v: number): string =>
+  BAND_METRICS.has(m) && v <= BAND_FLOOR_DB
+    ? `≤ ${BAND_FLOOR_DB} dB` // almost nothing in this band: the exact level would be noise
+    : (m === 'centroid' || m === 'decay' ? Math.round(v) : v.toFixed(1)) + ' ' + UNIT[m];
+const guitarName = (id: string): string => (Object.hasOwn(GTR, id) ? GTR[id].name : $sel('gtr').querySelector<HTMLOptionElement>(`option[value="${CSS.escape(id)}"]`)?.textContent || 'een andere gitaar');
+const deviceName = (id: string): string => (Object.hasOwn(DEVICES, id) ? DEVICES[id as keyof typeof DEVICES].short : id);
+const describe = (r: ToneRef): string =>
+  `${r.song || 'alle nummers'} · ${guitarName(r.guitar)} · ${deviceName(r.device)} · ${r.capture === 'usb' ? 'USB-audio' : 'microfoon'} · ${new Date(r.at).toLocaleDateString('nl-NL')}`;
+
+function showCheck(): void {
+  renderRefs();
+  if (!last) return;
+  $('measureOut').hidden = false;
+  const { m, ctx } = last;
+  const out: string[] = [];
+  if (unsteady(m)) out.push('<p class="note">Je twee opnames verschilden veel: de vergelijking is onzeker. Speel de riff zo gelijk mogelijk en meet opnieuw.</p>');
+  if (!ctx.artist) out.push('<p>Zoek eerst een nummer: een referentie hoort bij een artiest.</p>');
+  else {
+    const found = findRef(refs(), ctx);
+    if (!found.ref) {
+      out.push(`<p>Nog geen referentie voor ${esc(ctx.artist)} met deze gitaar, dit apparaat en deze ingang. Klinkt het goed? Klik op "Onthoud voor artiest".</p>`);
+      if (found.other.length) out.push(`<p class="note">Wel ${found.other.length === 1 ? 'een referentie' : found.other.length + ' referenties'} onder andere omstandigheden, niet te vergelijken: ${found.other.map((r) => esc(describe(r))).join('; ')}.</p>`);
+    } else {
+      const rows = compare(m, found.ref.m);
+      const { lines, tryFirst } = advice(rows);
+      out.push(`<p class="note">Referentie: ${esc(describe(found.ref))}.</p>`);
+      if (found.changed.length) out.push(`<p class="note">Anders dan bij je referentie: ${found.changed.map(esc).join(', ')}. Dat kan de verschillen verklaren.</p>`);
+      out.push('<ul>' + lines.map((l) => `<li>${esc(l)}</li>`).join('') + '</ul>');
+      if (tryFirst) out.push(`<p><b>${esc(tryFirst)}</b></p>`);
+      out.push(
+        '<div class="bands"><table><thead><tr><th>Meting</th><th>Referentie</th><th>Nu</th><th>Verschil</th><th>Telt vanaf</th></tr></thead><tbody>' +
+          rows.map((r) => {
+            const pct = r.metric === 'centroid' || r.metric === 'decay';
+            const d = (r.diff > 0 ? '+' : '') + r.diff.toFixed(1) + (pct ? ' %' : ' dB');
+            return `<tr><td>${LABEL[r.metric]}</td><td>${fmt(r.metric, r.ref)}</td><td>${fmt(r.metric, r.now)}</td><td${r.clear ? ' style="color:var(--accent2)"' : ''}>${d}</td><td>± ${r.tol.toFixed(1)}${pct ? ' %' : ' dB'}</td></tr>`;
+          }).join('') + '</tbody></table></div>',
+      );
+    }
+  }
+  $('cmpRef').innerHTML = out.join('');
+  const cat = isCategory(ctx.category) ? CATS[ctx.category] : 'onbekend';
+  const v = m.v;
+  $('cmpType').textContent =
+    `Toontype ${cat}. Hoe elk toontype hoort te meten is nog niet vastgesteld (dat vraagt opnames van beide apparaten), dus hier geen oordeel of percentage. Gemeten: ` +
+    (['centroid', 'crest', 'decay', 'noise'] as Metric[]).filter((k) => v[k] != null).map((k) => LABEL[k].toLowerCase() + ' ' + fmt(k, v[k] as number)).join(', ') + '.';
+}
+
+function renderRefs(): void {
+  const artist = app.cur?.artist;
+  const mine = artist ? refs().filter((r) => r.artist.toLowerCase() === artist.toLowerCase()) : [];
+  $('refList').innerHTML = mine.length
+    ? `<h4>Referenties voor ${esc(artist as string)}</h4><ul class="reflist">` +
+      mine.map((r, i) => `<li><span>${esc(describe(r))}</span><button class="alt" data-ref="${i}" aria-label="Verwijder referentie ${esc(describe(r))}">Verwijder</button></li>`).join('') + '</ul>'
+    : '';
+  $('refList').querySelectorAll<HTMLButtonElement>('[data-ref]').forEach((b) => {
+    b.onclick = () => {
+      store.set('toneRefs', withoutRef(refs(), mine[Number(b.dataset.ref)]));
+      showCheck();
+    };
+  });
+}
+
+/** "Onthoud voor artiest": also keeps the last measurement as the reference, when the tone is still the one measured. */
+function saveRef(): void {
+  const cur = app.cur;
+  if (!last || !cur) return;
+  const { m, ctx, tone } = last;
+  if (ctx.artist !== cur.artist || ctx.song !== cur.song) return;
+  if (tone !== toneNow()) {
+    $('sendStatus').textContent += ' De toonmeting is niet bewaard: de toon is veranderd sinds de meting. Meet opnieuw en klik dan nog eens.';
+    return;
+  }
+  if (unsteady(m)) {
+    $('sendStatus').textContent += ' De toonmeting is niet bewaard: de twee opnames verschilden te veel.';
+    return;
+  }
+  const ref: ToneRef = { ...ctx, song: $in('refSong').checked ? ctx.song : '', at: Date.now(), m };
+  let list = withRef(refs(), ref);
+  // kept for the whole artist while on this song: this song's own reference is outdated, or it would still win
+  if (!ref.song) list = withoutRef(list, { ...ref, song: ctx.song });
+  store.set('toneRefs', list);
+  $('sendStatus').textContent += ' De toonmeting is bewaard als referentie' + (ref.song ? ' voor dit nummer.' : '.');
+  showCheck();
+}
+
 export function initAudio(): void {
   renderBands();
+  $('measureBtn').onclick = () => void measureTone();
+  $('measureSkip').onclick = () => skip?.();
+  // after the page's own handler (ui/result.ts), which saves the settings and sets the status
+  $('saveBtn').addEventListener('click', saveRef);
+  // the references shown follow the song
+  new MutationObserver(renderRefs).observe($('song'), { childList: true, characterData: true, subtree: true });
   $('freeze').onclick = () => {
     frozen = !frozen;
     $('freeze').setAttribute('aria-pressed', String(frozen));

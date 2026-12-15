@@ -214,6 +214,11 @@ span.fx-only,span.k-only{display:inline}
 .bands table{min-width:420px;overflow-wrap:normal}
 #plot{margin-top:16px}
 #plot .trace{color:#ffb444}
+.tonecheck{margin-top:18px;border-top:1px solid var(--line2);padding-top:14px}
+.tonecheck h3{margin:0 0 4px;font-size:16px}
+.tonecheck h4{margin:14px 0 4px;font-size:14px}
+.tonecheck ul{margin:4px 0;padding-left:20px}
+.reflist li{display:flex;gap:8px;align-items:center;justify-content:space-between}
 #freeze{margin-left:auto}
 @media (max-width:389px){.cover:has(img){display:block;width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}

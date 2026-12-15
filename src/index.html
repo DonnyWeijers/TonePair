@@ -132,6 +132,23 @@
  <div class="bands">
  <table><thead><tr><th>Band</th><th>Nu</th><th>A</th><th>B</th><th>B − A</th><th>Knop</th></tr></thead><tbody id="bandT"></tbody></table></div>
  <p class="note" id="snapNote"></p>
+ <div class="tonecheck">
+  <h3>Toon meten en vergelijken</h3>
+  <p class="note">Speel twee keer dezelfde korte riff, en dan één noot die uitklinkt met stilte erna. Klinkt het goed? Bewaar de meting met "Onthoud voor artiest"; een volgende keer zie je wat er anders is. Alleen de meetwaarden worden bewaard, op dit apparaat, geen geluid.</p>
+  <div class="row">
+   <button class="alt" id="measureBtn" disabled>Meet toon</button>
+   <button class="alt" id="measureSkip" hidden>Sla uitklinken over</button>
+   <label class="switch"><input type="checkbox" id="refSong"> Referentie alleen voor dit nummer</label>
+  </div>
+  <div class="status" id="measureSt" aria-live="polite"></div>
+  <div id="measureOut" hidden>
+   <h4>Ten opzichte van je referentie</h4>
+   <div id="cmpRef"></div>
+   <h4>Ten opzichte van het toontype</h4>
+   <p class="note" id="cmpType"></p>
+  </div>
+  <div id="refList"></div>
+ </div>
 </section>
 
 </div>
