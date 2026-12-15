@@ -92,7 +92,7 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   expect(hosts.has('itunes.apple.com')).toBe(false);
   await page.selectOption('#rigSel', 'current');
   await page.click('#sendBtn');
-  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
   expect(await page.evaluate(() => (window as any).__appMidi.sent)).toBeGreaterThan(150);
   await page.click('#appLogBtn');
   await expect(page.locator('#appLogStatus')).toHaveText('Gekopieerd (12 regels). Plak het in je foutmelding.');
@@ -113,7 +113,7 @@ test('iOS app: a send that CoreMIDI refuses stops the send with the reason', asy
   await page.evaluate(() => ((window as any).__appMidi.failAt = (window as any).__appMidi.sent + 20));
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('kwam niet aan: MIDI versturen mislukt (CoreMIDI -10830).');
-  await expect(text(page, 'sendStatus')).not.toContainText('39/39 bevestigd');
+  await expect(text(page, 'sendStatus')).not.toContainText('40/40 bevestigd');
 });
 
 test('iOS app: one refused NRPN selector stops the send, the rest of that change is not sent, and a new send works', async ({ page }) => {
@@ -135,7 +135,7 @@ test('iOS app: one refused NRPN selector stops the send, the rest of that change
   expect(cc.length % 4).toBe(0);
   for (let i = 0; i < cc.length; i += 4) expect(cc.slice(i, i + 4)).toEqual([99, 98, 6, 38]);
   await page.click('#sendBtn'); // the page saw the refusal: the output is resumed
-  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
   expect(errors).toEqual([]);
 });
 
