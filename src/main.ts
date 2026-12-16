@@ -1,6 +1,8 @@
-import { initOffline } from './offline.ts';
-// ToneMatch entry point: wires up the page in the same order the original single script did.
+// ToneMatch entry point: wires up the page in the same order the original single script did, after the page's own
+// texts are in its language (modules read some of them, such as the status lines they put back).
 
+import { initLang } from './i18n/index.ts';
+import { initOffline } from './offline.ts';
 import { initAudio } from './audio.ts';
 import { initDemo } from './demo.ts';
 import { initFx100 } from './devices/amplifi/fx100.ts';
@@ -9,6 +11,7 @@ import { initResult } from './ui/result.ts';
 import { initNative } from './ui/native.ts';
 import { initShell } from './ui/shell.ts';
 
+initLang();
 initOffline();
 initResult();
 initKemper();

@@ -25,9 +25,11 @@ struct PageView: UIViewRepresentable {
     // contact URL. "Mobile/15E148" is the default value, kept so the header still reads as an iPhone or iPad.
     cfg.applicationNameForUserAgent =
       "Mobile/15E148 ToneMatch/\(version) ( https://github.com/DonnyWeijers/tonematch )"
+    // The app's language (en or nl, iOS Settings per app): the page speaks it too (src/i18n).
+    let language = Bundle.main.preferredLocalizations.first?.hasPrefix("nl") == true ? "nl" : "en"
     uc.addUserScript(
       WKUserScript(
-        source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)' });",
+        source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)', language: '\(language)' });",
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
     var shims = ["midi-shim"]
     #if FX100
@@ -131,7 +133,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
       wv.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
     } else {
       wv.loadHTMLString(
-        "<p style='font:17px -apple-system;padding:2em'>ToneMatch.html ontbreekt in deze build. Draai ios/setup.sh en bouw opnieuw.</p>",
+        "<p style='font:17px -apple-system;padding:2em'>ToneMatch.html is missing from this build. Run ios/setup.sh and build again.</p>",
         baseURL: nil)
     }
   }

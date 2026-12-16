@@ -1,0 +1,11 @@
+/* The app's own screen (ConnectionView.swift), Dutch. The keys are the English texts in the code; the page has its
+   own texts (src/i18n). */
+"Connection: %@. %@" = "Verbinding: %@. %@";
+"Opens device, status and demo." = "Opent apparaat, status en demo.";
+"Device" = "Apparaat";
+"Status" = "Status";
+"Target" = "Doel";
+"Demo: a simulated Stage" = "Demo: een gesimuleerde Stage";
+"Connecting, scanning rigs, sending and reading back work, but nothing goes to a real device. The page reloads when you switch the demo on or off." = "Verbinden, rigs scannen, sturen en teruglezen werken, maar er gaat niets naar een echt apparaat. De pagina laadt opnieuw als je de demo aan- of uitzet.";
+"Connection" = "Verbinding";
+"Done" = "Klaar";

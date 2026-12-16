@@ -1,10 +1,13 @@
 // Tone suggestion: from artist and genre to a tone type and knob values. No DOM, so it can be unit-tested.
 
 import type { Song } from '../state.ts';
-import { ACOUSTIC, ARTISTS, GENRES, isCategory, PRESET, type Category, type Settings } from './data.ts';
+import { t } from '../i18n/index.ts';
+import { ACOUSTIC, artistNote, ARTISTS, GENRES, isCategory, PRESET, type Category, type Settings } from './data.ts';
 import { FX_TYPES, G, typeName } from './params.ts';
 
+/** How sure a suggestion is (the ids are Dutch; conf.* in the catalogues has the words). */
 export type Confidence = 'hoog' | 'redelijk' | 'laag';
+const sure = (c: Confidence): string => t('suggest.sure', { level: t(`conf.${c}`) });
 
 export interface Suggestion extends Song {
   category: Category | string;
@@ -103,7 +106,7 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
       ...c,
       category: own,
       params: { ...PRESET[own], ...(art && art[1] === own ? art[2] : {}) },
-      description: 'Het toontype dat je eerder zelf voor dit nummer koos. Zekerheid: hoog.',
+      description: t('suggest.own') + ' ' + sure('hoog'),
       confidence: 'hoog',
       fx: '',
     };
@@ -114,7 +117,7 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
       category: saved.category,
       params: saved.params,
       ...(saved.types ? { types: saved.types } : {}),
-      description: 'Je opgeslagen instelling voor deze artiest met deze gitaar.',
+      description: t('suggest.saved'),
       confidence: 'hoog',
       fx: '',
       saved: true,
@@ -125,7 +128,7 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
       ...c,
       category: 'clean',
       params: { ...PRESET.clean },
-      description: 'De titel zegt akoestisch of unplugged: een clean startpunt, wat de artiest verder ook speelt. Zekerheid: redelijk.',
+      description: t('suggest.acoustic') + ' ' + sure('redelijk'),
       confidence: 'redelijk',
       fx: '',
     };
@@ -135,7 +138,7 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
       ...c,
       category: art[1],
       params: { ...PRESET[art[1]], ...art[2] },
-      description: `Artiest-voorstel (${art[3]}). Genre: ${c.genre || 'onbekend'}. Zekerheid: hoog.`,
+      description: t('suggest.artist', { note: artistNote(art), genre: c.genre || t('common.unknown') }) + ' ' + sure('hoog'),
       confidence: 'hoog',
       fx: '',
     };
@@ -154,10 +157,10 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
     params,
     description:
       (verdict.category
-        ? `Voorstel op basis van genre: ${verdict.basis.join(', ')}.`
-        : `Geen bruikbaar genre gevonden (${c.genre || 'onbekend'}): dit is een gemiddeld startpunt.`) +
-      (old ? ' Opname van voor 1980: iets minder gain en meer mid.' : '') +
-      ` Zekerheid: ${verdict.confidence}. Dit is een startpunt, pas het aan op je gehoor.`,
+        ? t('suggest.genre', { genres: verdict.basis.join(', ') })
+        : t('suggest.noGenre', { genre: c.genre || t('common.unknown') })) +
+      (old ? ' ' + t('suggest.old') : '') +
+      ' ' + sure(verdict.confidence) + ' ' + t('suggest.start'),
     confidence: verdict.confidence,
     fx: '',
   };

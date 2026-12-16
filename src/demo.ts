@@ -6,6 +6,7 @@
 
 import { $, $in, demoActive, setDemo, setStatus } from './lib/dom.ts';
 import { applyDevice } from './ui/shell.ts';
+import { t } from './i18n/index.ts';
 
 const NAME = 'Kemper Profiler Stage (demo)';
 const RIGS = ['Demo Twin Clean', 'Demo AC15 Edge', 'Demo Plexi Crunch', 'Demo JCM800 Drive', 'Demo Recto Lead'];
@@ -79,7 +80,7 @@ export function initDemo(): void {
   box.onchange = () => {
     if (!setDemo(box.checked)) {
       box.checked = false;
-      setStatus('midiStatus', 'De demo kan hier niet worden gestart.', 'err');
+      setStatus('midiStatus', t('demo.cannot'), 'err');
       return;
     }
     location.reload();
@@ -91,7 +92,7 @@ export function initDemo(): void {
   } catch {
     setDemo(false);
     box.checked = false;
-    setStatus('midiStatus', 'De demo kan hier niet worden gestart.', 'err');
+    setStatus('midiStatus', t('demo.cannot'), 'err');
     return;
   }
   document.body.classList.add('demo');

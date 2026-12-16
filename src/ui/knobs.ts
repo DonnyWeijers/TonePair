@@ -2,6 +2,7 @@
 // suggestion; Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
 
 import { $, $in } from '../lib/dom.ts';
+import { t } from '../i18n/index.ts';
 import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
 import { fxChosen, fxType, on, vals } from '../state.ts';
@@ -19,13 +20,13 @@ export function buildKnobs(): void {
   $('groups').innerHTML = Object.entries(groups)
     .map(([g, d]) => {
       const slotSel = d.slot
-        ? `<label class="slotl">slot<select data-s="${g}" aria-label="${d.t}: slot">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
+        ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
         : '';
       const types = d.slot && dev().fxTypes ? FX_TYPES[g] : undefined;
       const typeSel = types
-        ? `<label class="slotl">type<select data-t="${g}" aria-label="${d.t}: effecttype"><option value="0">niet wijzigen</option>${types.map(([id, name]) => `<option value="${id}"${id === fxType[g] ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`
+        ? `<label class="slotl">${t('knob.type')}<select data-t="${g}" aria-label="${t('knob.typeLabel', { group: d.t })}"><option value="0">${t('knob.typeKeep')}</option>${types.map(([id, name]) => `<option value="${id}"${id === fxType[g] ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`
         : '';
-      const sw = d.fx ? `<label class="pwr" title="Blok aan/uit"><input type="checkbox" data-g="${g}" aria-label="${d.t} aan/uit"${on[g] ? ' checked' : ''}></label>` : '';
+      const sw = d.fx ? `<label class="pwr" title="${t('knob.onOff')}"><input type="checkbox" data-g="${g}" aria-label="${t('knob.onOffLabel', { group: d.t })}"${on[g] ? ' checked' : ''}></label>` : '';
       const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
       return (
         `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${typeSel}${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
@@ -67,7 +68,7 @@ export function buildKnobs(): void {
           event.preventDefault();
           const raw = input.value.trim().replace(',', '.');
           if (!/^\d+(?:\.\d)?$/.test(raw) || Number(raw) > 10) {
-            input.setCustomValidity('Kies een getal van 0 tot 10 met maximaal één decimaal.');
+            input.setCustomValidity(t('knob.invalid'));
             input.reportValidity();
             return;
           }
@@ -92,11 +93,11 @@ export function buildKnobs(): void {
         $('grp_' + g).classList.toggle('live', c.checked);
         // Without a choice of the user, a block switched on gets the effect type the tone type suggests, and one
         // switched off leaves the effect in its slot alone.
-        const t = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);
+        const typeSel = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);
         const cat = $in('cat').value as Category;
-        if (t && !fxChosen[g]) {
+        if (typeSel && !fxChosen[g]) {
           fxType[g] = (c.checked && REC[cat]?.types?.[g]) || 0;
-          t.value = String(fxType[g]);
+          typeSel.value = String(fxType[g]);
           if ($in('live').checked) dev().liveType?.(g);
         }
         if ($in('live').checked) dev().liveSwitch(g, c.checked);
@@ -138,10 +139,10 @@ function paintKnob(k: string): void {
   const v = vals[k];
   d.querySelector('.arc')?.setAttribute('d', arcD(v));
   d.querySelector('.ptr')?.setAttribute('transform', `rotate(${-135 + 27 * v} 32 32)`);
-  document.getElementById('k_' + k)?.setAttribute('aria-valuetext', v.toFixed(1) + ' van 10');
+  document.getElementById('k_' + k)?.setAttribute('aria-valuetext', t('knob.valueText', { v: v.toFixed(1) }));
   // the spoken name of the value button contains the value it shows
   const o = document.getElementById('o_' + k);
-  o?.setAttribute('aria-label', `${o.dataset.n} ${v.toFixed(1)}, invoeren of terugzetten`);
+  o?.setAttribute('aria-label', t('knob.valueLabel', { name: o.dataset.n ?? '', v: v.toFixed(1) }));
   d.classList.toggle('chg', Math.abs(v - (dflt[k] ?? v)) > 0.05);
 }
 

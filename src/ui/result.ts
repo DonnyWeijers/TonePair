@@ -1,6 +1,7 @@
-// Search, the suggested tone card, tone type and guitar chips, and "Onthoud voor artiest".
+// Search, the suggested tone card, tone type and guitar chips, and "Onthoud voor artiest" (remember for artist).
 
 import { $, $btn, $in, $sel, esc, setStatus, store } from '../lib/dom.ts';
+import { t } from '../i18n/index.ts';
 import { dev, noteText, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
@@ -99,10 +100,10 @@ const saved = store.get<Recent[]>('recentTracks', JSON.parse($('offlineTracks').
 let recent = Array.isArray(saved) ? saved.filter(r => r?.track?.trackName && r.track.artistName).slice(0, 6) : [];
 
 /** The song in Apple Music: its own page when the search gave one, else a search for it. */
-const storeUrl = (t: Track): string =>
-  t.trackViewUrl && /^https:\/\/(?:music|itunes)\.apple\.com\//i.test(t.trackViewUrl)
-    ? t.trackViewUrl
-    : 'https://music.apple.com/search?term=' + encodeURIComponent(t.trackName + ' ' + t.artistName);
+const storeUrl = (tr: Track): string =>
+  tr.trackViewUrl && /^https:\/\/(?:music|itunes)\.apple\.com\//i.test(tr.trackViewUrl)
+    ? tr.trackViewUrl
+    : 'https://music.apple.com/search?term=' + encodeURIComponent(tr.trackName + ' ' + tr.artistName);
 
 const outLink = (href: string, label: string): HTMLAnchorElement => {
   const a = document.createElement('a');
@@ -132,9 +133,9 @@ function artwork(container: HTMLElement, track: Track): void {
 /** Under the song: where the cover and the genre tags come from, as their terms ask. */
 function sourceNote(track: Track, tags: string | null): void {
   const groups: (Node | string)[][] = [];
-  if (navigator.onLine) groups.push([outLink(storeUrl(track), 'Bekijk in Apple Music')]);
-  if (tags) groups.push(['Genre-tags: ', outLink('https://musicbrainz.org/', 'MusicBrainz'), ' (CC BY-NC-SA 3.0)']);
-  else if (tags === null) groups.push(['Genre-tags waren niet bereikbaar: het voorstel gebruikt alleen het genre.']);
+  if (navigator.onLine) groups.push([outLink(storeUrl(track), t('src.appleMusic'))]);
+  if (tags) groups.push([t('src.tags') + ' ', outLink('https://musicbrainz.org/', 'MusicBrainz'), ' (CC BY-NC-SA 3.0)']);
+  else if (tags === null) groups.push([t('src.noTags')]);
   const note = $('srcNote');
   note.replaceChildren();
   groups.forEach((g, n) => note.append(...(n ? [' · '] : []), ...g));
@@ -157,28 +158,28 @@ function renderRecent(): void {
   }
 }
 
-async function pick(t: Track, cachedTags?: string): Promise<void> {
+async function pick(hit: Track, cachedTags?: string): Promise<void> {
   $('cands').innerHTML = '';
   $btn('goBtn').disabled = true;
-  $('aiStatus').textContent = 'Genre ophalen…';
+  $('aiStatus').textContent = t('search.genre');
   try {
-    const looked = cachedTags ?? (await artistTags(t.artistName));
+    const looked = cachedTags ?? (await artistTags(hit.artistName));
     const tags = looked ?? '';
-    const track: Track = { trackName: t.trackName, artistName: t.artistName, primaryGenreName: t.primaryGenreName, artworkUrl100: t.artworkUrl100, trackViewUrl: t.trackViewUrl, year: t.year };
+    const track: Track = { trackName: hit.trackName, artistName: hit.artistName, primaryGenreName: hit.primaryGenreName, artworkUrl100: hit.artworkUrl100, trackViewUrl: hit.trackViewUrl, year: hit.year };
     // a failed lookup is not remembered, so the next pick of this song asks again
-    recent = [looked === null ? { track } : { track, tags }, ...recent.filter(r => r.track.trackName !== t.trackName || r.track.artistName !== t.artistName)].slice(0, 6);
+    recent = [looked === null ? { track } : { track, tags }, ...recent.filter(r => r.track.trackName !== hit.trackName || r.track.artistName !== hit.artistName)].slice(0, 6);
     store.set('recentTracks', recent);
     renderRecent();
     $('art').replaceChildren();
-    artwork($('art'), t);
-    app.cur = { song: t.trackName, artist: t.artistName, genre: [t.primaryGenreName, tags].filter(Boolean).join(', '), year: t.year };
+    artwork($('art'), hit);
+    app.cur = { song: hit.trackName, artist: hit.artistName, genre: [hit.primaryGenreName, tags].filter(Boolean).join(', '), year: hit.year };
     show(analyse());
-    sourceNote(t, looked);
+    sourceNote(hit, looked);
     setStatus('aiStatus', readyText(), 'ok');
   } catch (e) {
     // whatever goes wrong, say so and leave the search usable
     console.error(e);
-    setStatus('aiStatus', 'Mislukt: ' + (e as Error).message, 'err');
+    setStatus('aiStatus', t('search.failed', { error: (e as Error).message }), 'err');
   } finally {
     $btn('goBtn').disabled = false;
   }
@@ -191,41 +192,41 @@ async function search(): Promise<void> {
   const st = 'aiStatus';
   $('cands').innerHTML = '';
   if (!query) {
-    setStatus(st, 'Vul een nummer, artiest of Spotify-link in.', 'err');
+    setStatus(st, t('search.empty'), 'err');
     return;
   }
   if (!url && /^(?:https?:\/\/|spotify:|(?:open\.spotify\.com|spotify\.link)\/)/i.test(query)) {
-    setStatus(st, 'Gebruik een Spotify-link naar één nummer of zoek op titel en artiest.', 'err');
+    setStatus(st, t('search.badLink'), 'err');
     return;
   }
   if (!navigator.onLine) {
-    setStatus(st, 'Je bent offline. Kies een nummer bij Recent gekozen.', 'err');
+    setStatus(st, t('search.offline'), 'err');
     return;
   }
   $in('term').blur();
   $btn('goBtn').disabled = true;
-  setStatus(st, 'Nummer opzoeken…');
+  setStatus(st, t('search.looking'));
   const term = url ? await spotifyTitle(url) : query;
   if (!term) {
-    setStatus(st, 'Titel niet automatisch op te halen. Zoek op titel en artiest.', 'err');
+    setStatus(st, t('search.noTitle'), 'err');
     $btn('goBtn').disabled = false;
     return;
   }
   try {
     const res = await findTracks(term);
-    if (!res.length) throw new Error('Niets gevonden voor "' + term + '". Probeer titel + artiest in het zoekveld.');
+    if (!res.length) throw new Error(t('search.none', { term }));
     if (res.length === 1) return pick(res[0]);
-    $(st).textContent = 'Welk nummer bedoel je?';
+    $(st).textContent = t('search.which');
     $('cands').innerHTML = '';
-    for (const t of res) {
+    for (const hit of res) {
       const b = document.createElement('button');
       b.className = 'alt';
-      b.textContent = `${t.trackName} – ${t.artistName}` + (t.primaryGenreName ? ` (${t.primaryGenreName})` : '');
-      b.onclick = () => pick(t);
+      b.textContent = `${hit.trackName} – ${hit.artistName}` + (hit.primaryGenreName ? ` (${hit.primaryGenreName})` : '');
+      b.onclick = () => pick(hit);
       $('cands').appendChild(b);
     }
   } catch (e) {
-    setStatus(st, 'Mislukt: ' + (e as Error).message + ' (controleer je internetverbinding of vul titel + artiest in het zoekveld in)', 'err');
+    setStatus(st, t('search.failedNet', { error: (e as Error).message }), 'err');
   }
   $btn('goBtn').disabled = false;
 }
@@ -245,7 +246,7 @@ function ownChanged(choose = $sel('gtr').value): void {
   $sel('gtr').dispatchEvent(new Event('change'));
 }
 
-const TRIMS: [number, string][] = [[-1, 'Zachter dan gemiddeld'], [0, 'Gemiddelde output'], [1, 'Harder dan gemiddeld']];
+const TRIMS = (): [number, string][] => [[-1, t('guitar.quieter')], [0, t('guitar.usual')], [1, t('guitar.louder')]];
 
 function renderOwn(): void {
   const box = $('gtrList');
@@ -256,21 +257,21 @@ function renderOwn(): void {
     const name = document.createElement('input');
     name.value = g.name;
     name.maxLength = 40;
-    name.setAttribute('aria-label', 'Naam van de gitaar');
+    name.setAttribute('aria-label', t('guitar.nameLabel'));
     name.onchange = () => {
       g.name = name.value.trim().slice(0, 40) || GTR[g.base].name;
       ownChanged();
     };
     const base = document.createElement('select');
-    base.setAttribute('aria-label', 'Type elementen van ' + g.name);
+    base.setAttribute('aria-label', t('guitar.typeLabel', { name: g.name }));
     for (const [k, v] of Object.entries(GTR)) base.add(new Option(v.name, k, false, k === g.base));
     base.onchange = () => {
       g.base = base.value;
       ownChanged();
     };
     const trim = document.createElement('select');
-    trim.setAttribute('aria-label', 'Output van ' + g.name);
-    for (const [v, label] of TRIMS) trim.add(new Option(label, String(v), false, v === g.trim));
+    trim.setAttribute('aria-label', t('guitar.outputLabel', { name: g.name }));
+    for (const [v, label] of TRIMS()) trim.add(new Option(label, String(v), false, v === g.trim));
     trim.onchange = () => {
       g.trim = +trim.value;
       ownChanged();
@@ -278,10 +279,10 @@ function renderOwn(): void {
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'alt';
-    del.textContent = 'Verwijder';
-    del.setAttribute('aria-label', 'Verwijder ' + g.name);
+    del.textContent = t('common.remove');
+    del.setAttribute('aria-label', t('guitar.removeLabel', { name: g.name }));
     del.onclick = () => {
-      if (!confirm('"' + g.name + '" verwijderen? De tonen die je met deze gitaar hebt onthouden, gaan ook weg.')) return;
+      if (!confirm(t('guitar.removeConfirm', { name: g.name }))) return;
       own = own.filter((x) => x !== g);
       store.set('artists', withoutGuitar(savedTones(), g.id));
       ownChanged();
@@ -331,14 +332,14 @@ export function initResult(): void {
     a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...vals }, ...(Object.keys(types).length ? { types } : {}) };
     store.set('artists', a);
     rememberType(null); // the remembered tone carries the tone type now
-    setStatus('sendStatus', 'Opgeslagen voor ' + cur.artist + ' met deze gitaar.', 'ok');
+    setStatus('sendStatus', t('save.done', { artist: cur.artist }), 'ok');
   };
   $('cat').addEventListener('change', () => {
     if (!app.cur || $('result').hidden) return;
     const c = $sel('cat').value;
     if (isCategory(c)) {
       rememberType(c);
-      $('desc').textContent = 'Je koos zelf ' + CATS[c] + ' voor dit nummer: dat is de volgende keer het voorstel.';
+      $('desc').textContent = t('save.ownType', { type: CATS[c] });
       fillVals(PRESET[c]);
       setOn(c);
       buildKnobs();

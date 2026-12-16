@@ -1,6 +1,9 @@
 // Tone data: tone types, genre rules, presets, artist exceptions, tips per block and guitars.
 // Plain data, so a tone tweak is a small, reviewable diff. Values use ToneMatch's 0-10 scale (the Kemper scale).
-// UI texts are Dutch on purpose: the app's interface is Dutch.
+// The texts (tips, guitar notes, artist notes) are in src/i18n/tone.*.ts, one file per language.
+
+import { tone } from '../i18n/index.ts';
+import type { GuitarText, ToneText } from '../i18n/tone.nl.ts';
 
 /** A set of knob values, keyed by parameter (see `G` in params.ts). */
 export type Settings = Record<string, number>;
@@ -99,27 +102,31 @@ export const PRESET: Record<Category, Settings> = {
   },
 };
 
-/** Artist exceptions: pattern on the lower-case artist name, tone type, changed values, note. */
+/** Artist exceptions: pattern on the lower-case artist name, tone type, changed values, and the id of its note in
+ *  the tone texts (see artistNote). */
 export type ArtistRule = [pattern: RegExp, category: Category, params: Settings, note: string];
 export const ARTISTS: ArtistRule[] = [
-  [/ac\/dc/, 'crunch', { gain: 6, mid: 6.5 }, 'Marshall-achtig rhythm'],
-  [/van halen/, 'rhythm_drive', { gain: 7.5, mid: 6 }, 'bruine sound'],
-  [/metallica|slayer|megadeth/, 'high_gain', { mid: 4 }, 'scooped high gain'],
+  [/ac\/dc/, 'crunch', { gain: 6, mid: 6.5 }, 'acdc'],
+  [/van halen/, 'rhythm_drive', { gain: 7.5, mid: 6 }, 'vanhalen'],
+  [/metallica|slayer|megadeth/, 'high_gain', { mid: 4 }, 'thrash'],
   [/nirvana|pearl jam|soundgarden/, 'rhythm_drive', { gain: 7.5 }, 'grunge'],
-  [/^u2$|the edge/, 'clean', { gain: 3, dly_mix: 6, rev_mix: 3 }, 'gedoteerde achtste delay'],
-  [/pink floyd|gilmour/, 'lead', { dly_mix: 3, rev_mix: 4 }, 'ruimtelijke lead'],
-  [/dire straits|knopfler/, 'clean', { gain: 2, treble: 6.5 }, 'strak en helder'],
+  [/^u2$|the edge/, 'clean', { gain: 3, dly_mix: 6, rev_mix: 3 }, 'u2'],
+  [/pink floyd|gilmour/, 'lead', { dly_mix: 3, rev_mix: 4 }, 'floyd'],
+  [/dire straits|knopfler/, 'clean', { gain: 2, treble: 6.5 }, 'knopfler'],
   // Artists whose genre names point somewhere else than their guitar sound.
-  [/hendrix/, 'edge', { gain: 4.5, mid: 5.5, rev_mix: 2.5 }, 'opengedraaide clean met een rand'],
-  [/stevie ray vaughan/, 'edge', { gain: 4.5, mid: 6, bass: 5.5 }, 'dikke Texas-blues'],
-  [/gary moore/, 'lead', { gain: 8, mid: 7, rev_mix: 3 }, 'zingende blueslead'],
-  [/satriani|steve vai|yngwie/, 'lead', { gain: 8, dly_mix: 3 }, 'instrumentale lead'],
-  [/\bqueen\b(?!s)/, 'crunch', { gain: 6.5, mid: 7, treble: 6 }, 'middenrijke crunch'],
-  [/the police|the smiths|the shadows/, 'clean', { gain: 2.5, mod_mix: 3, rev_mix: 3 }, 'helder met ruimte'],
-  [/red hot chili peppers/, 'clean', { gain: 3, compressor: 5 }, 'strakke funk-clean'],
-  [/black sabbath|iron maiden|judas priest/, 'rhythm_drive', { gain: 7, mid: 6 }, 'klassieke heavy metal'],
-  [/rage against the machine/, 'rhythm_drive', { gain: 7, mid: 6 }, 'droge riff-sound'],
+  [/hendrix/, 'edge', { gain: 4.5, mid: 5.5, rev_mix: 2.5 }, 'hendrix'],
+  [/stevie ray vaughan/, 'edge', { gain: 4.5, mid: 6, bass: 5.5 }, 'srv'],
+  [/gary moore/, 'lead', { gain: 8, mid: 7, rev_mix: 3 }, 'moore'],
+  [/satriani|steve vai|yngwie/, 'lead', { gain: 8, dly_mix: 3 }, 'shred'],
+  [/\bqueen\b(?!s)/, 'crunch', { gain: 6.5, mid: 7, treble: 6 }, 'queen'],
+  [/the police|the smiths|the shadows/, 'clean', { gain: 2.5, mod_mix: 3, rev_mix: 3 }, 'jangle'],
+  [/red hot chili peppers/, 'clean', { gain: 3, compressor: 5 }, 'rhcp'],
+  [/black sabbath|iron maiden|judas priest/, 'rhythm_drive', { gain: 7, mid: 6 }, 'metal'],
+  [/rage against the machine/, 'rhythm_drive', { gain: 7, mid: 6 }, 'ratm'],
 ];
+
+/** The note of an artist exception, in the page's language. */
+export const artistNote = (rule: ArtistRule): string => tone().artists[rule[3]] ?? '';
 
 /** Per tone type: which effect blocks are on, a tip per block, and the effect types the Kemper gets for the movable
  *  blocks (amp and cabinet come with the rig you choose; delay and reverb types are chosen on the device). */
@@ -129,78 +136,21 @@ export interface Recommendation {
   /** Kemper effect type per movable block (ids in FX_TYPES, params.ts); only set when the block is on. */
   types?: Record<string, number>;
 }
+/** The tips are read when shown, in the page's language. */
+const rec = (category: Category, on: string[], types: Record<string, number>): Recommendation => ({
+  on,
+  types,
+  get tips() {
+    return tone().tips[category] as Record<string, string>;
+  },
+});
 export const REC: Record<Category, Recommendation> = {
-  clean: {
-    on: ['cmp', 'rev'],
-    types: { cmp: 49, drive: 33, mod: 65 },
-    tips: {
-      amp: 'Zoek een clean profiel: Fender Twin/Deluxe Reverb of Roland JC-120. Gain 2-3.',
-      cab: '1x12 of 2x12 open back (Fender/JC-stijl). Shift ongeveer 5.',
-      cmp: 'Type: Studio Compressor, Intensity 3-5.',
-      drive: 'Optioneel: Booster of Green Scream, Drive 1-2, alleen voor een lichte duw.',
-      mod: 'Type: Vintage/Air Chorus, Rate 3-4, Depth 3-4, Mix 3-5 (alleen bij 80s/pop).',
-      dly: 'Type: Analog of Tape Delay, Mix 1-2, Feedback 2-3.',
-      rev: 'Type: Spring of Hall, Mix 2-4, Time 3-5.',
-    },
-  },
-  edge: {
-    on: ['rev'],
-    types: { drive: 33, cmp: 49 },
-    tips: {
-      amp: 'Fender Deluxe/Vox AC15-profiel, of een Plexi op laag volume. Gain 3-4.5.',
-      cab: '1x12/2x12 open back.',
-      drive: 'Type: Green Scream (Tube Screamer-achtig), Drive 3-4, Tone 5, Volume 5-6.',
-      cmp: 'Optioneel: Studio Compressor, Intensity 2-3.',
-      dly: 'Type: Analog Delay, Mix 1-2, Feedback 2-3.',
-      rev: 'Type: Spring/Plate, Mix 2-3.',
-    },
-  },
-  crunch: {
-    on: ['rev'],
-    types: { drive: 33 },
-    tips: {
-      amp: 'Marshall Plexi/JCM800 of Vox AC30-profiel. Gain 5-6.5.',
-      cab: '4x12 Greenback of 2x12 Vox. Character 5-6.',
-      drive: 'Optioneel: Green Scream, Drive 1-2, Volume +1 voor extra push.',
-      dly: 'Type: Analog Delay, Mix 1-2 (slapback: Feedback 1).',
-      rev: 'Type: Plate/Spring, Mix 1.5-2.5.',
-    },
-  },
-  rhythm_drive: {
-    on: ['cmp', 'rev'],
-    types: { drive: 33, cmp: 57 },
-    tips: {
-      amp: 'Marshall JCM800/Plexi, Mesa Mark of Soldano-profiel. Gain 6.5-8.',
-      cab: '4x12 Marshall 1960 (Greenback of V30). Low shift 4-5 voor strakkere low-end.',
-      drive: 'Optioneel: Green Scream als tight-boost, Drive 0-2, Tone 6, Volume 6-7.',
-      cmp: 'Gate 2:1, Intensity 2-4 bij brom/ruis.',
-      rev: 'Type: Plate, Mix 1-2.',
-    },
-  },
-  lead: {
-    on: ['drive', 'dly', 'rev'],
-    types: { drive: 33, mod: 81 },
-    tips: {
-      amp: 'Marshall JCM800, Soldano of Mesa Rectifier (lead/channel 2). Gain 7-8.5.',
-      cab: '4x12 Marshall met V30. Character 5-6.',
-      drive: 'Type: Green Scream of Booster als lead-boost, Drive 1-3, Tone 6, Volume 6-8.',
-      dly: 'Type: Analog/Tape Delay, Mix 2-3.5, Feedback 3-4.5 (gedoteerde achtste: stel tempo/noot op de Stage in).',
-      rev: 'Type: Plate/Hall, Mix 2-3, Time 4-5.',
-      mod: 'Optioneel: Phaser of Flanger, Rate 2-3, Depth 3-4.',
-    },
-  },
-  high_gain: {
-    on: ['drive', 'cmp'],
-    types: { drive: 33, cmp: 58 },
-    tips: {
-      amp: 'Mesa Dual/Triple Rectifier, 5150/6505, Engl of Bogner. Gain 8-9.5.',
-      cab: '4x12 Rectifier/V30. High shift 4-5 tegen scherpte.',
-      drive: 'Type: Green Scream als tight-boost, Drive 0-2, Tone 6, Volume 7-8.',
-      cmp: 'Gate 4:1, Intensity 4-6 (Noise gate bij Ingang: 4-6).',
-      dly: 'Optioneel: Digital Delay, Mix 1-2.',
-      rev: 'Type: Plate, Mix 0.5-1.5.',
-    },
-  },
+  clean: rec('clean', ['cmp', 'rev'], { cmp: 49, drive: 33, mod: 65 }),
+  edge: rec('edge', ['rev'], { drive: 33, cmp: 49 }),
+  crunch: rec('crunch', ['rev'], { drive: 33 }),
+  rhythm_drive: rec('rhythm_drive', ['cmp', 'rev'], { drive: 33, cmp: 57 }),
+  lead: rec('lead', ['drive', 'dly', 'rev'], { drive: 33, mod: 81 }),
+  high_gain: rec('high_gain', ['drive', 'cmp'], { drive: 33, cmp: 58 }),
 };
 
 /** Words in a rig name that point to the amp (and cabinet) a tone type asks for, with a weight. A rig name is split
@@ -243,83 +193,42 @@ export interface Guitar {
   pick: Record<Category, string>;
 }
 
-const PICK_HB: Record<Category, string> = {
-  clean: 'Neck-humbucker, tone 6-7, volume 7-8.',
-  edge: 'Neck of beide, tone 7-8, volume 8-9.',
-  crunch: 'Bridge, tone 8-10, volume 10.',
-  rhythm_drive: 'Bridge, tone 8-10, volume 10.',
-  lead: 'Bridge, of neck met tone 6-7 voor een zangerige lead; volume 10.',
-  high_gain: 'Bridge, tone 10, volume 10.',
-};
-const PICK_SC: Record<Category, string> = {
-  clean: 'Neck of tussenstand (neck+mid), tone 8-10.',
-  edge: 'Tussenstand of neck, volume 8-9 om op te ruimen.',
-  crunch: 'Tussenstand of bridge, tone 8-10, volume 10.',
-  rhythm_drive: 'Bridge, tone 10, volume 10.',
-  lead: 'Bridge, of neck/tussenstand voor sustain en een zangerige toon; volume 10.',
-  high_gain: 'Bridge, tone 10; zet de noise gate hoger.',
+type GuitarId = keyof ToneText['guitars'];
+/** Name, note and pickup advice are read when shown, in the page's language. */
+const guitar = (id: GuitarId, offsets: Settings): Guitar => {
+  const text = (): GuitarText => tone().guitars[id];
+  return {
+    offsets,
+    get name() {
+      return text().name;
+    },
+    get note() {
+      return text().note;
+    },
+    get pick() {
+      return text().pick;
+    },
+  };
 };
 
 export const GTR: Record<string, Guitar> = {
-  hb: {
-    name: 'Humbuckers',
-    offsets: { gain: -0.6, bass: -0.3, treble: 0.3, presence: 0.3, clean_sens: -0.5, dist_sens: -0.5 },
-    note: 'Humbuckers sturen de preamp harder aan: gain iets lager, Treble/Presence iets hoger tegen dofheid, en Clean/Distortion sense iets lager. Wil je opruimen zonder te wisselen van rig, zet dan je volumeknop op 7-8.',
-    pick: PICK_HB,
-  },
-  hb_hot: {
-    name: 'Humbuckers, hoge output',
-    offsets: { gain: -1, bass: -0.4, treble: 0.3, presence: 0.3, clean_sens: -1, dist_sens: -1 },
-    note: 'Humbuckers met veel output sturen de preamp nog harder aan: gain en Clean/Distortion sense duidelijk lager, en Bass iets terug voor een strak laag. Voor clean: volumeknop op 6-7.',
-    pick: PICK_HB,
-  },
-  sc: {
-    name: 'Single coils (vintage)',
-    offsets: { gain: 0.9, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.8, dist_sens: 0.8, gate: 1 },
-    note: 'Vintage single coils hebben weinig uitgang: meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog).',
-    pick: PICK_SC,
-  },
-  sc_hot: {
-    name: 'Single coils, iets meer output',
-    offsets: { gain: 0.7, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.5, dist_sens: 0.5, gate: 1 },
-    note: 'Single coils met iets meer output dan vintage: minder uitgang dan humbuckers, dus iets meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog) en kijk of het profiel de lage mids niet te dun maakt.',
-    pick: PICK_SC,
-  },
-  sc_bright: {
-    name: 'Single coils, fel brugelement',
-    offsets: {
-      gain: 0.6,
-      bass: 0.4,
-      mid: 0.2,
-      treble: -0.4,
-      presence: -0.3,
-      compressor: 0.5,
-      clean_sens: 0.5,
-      dist_sens: 0.5,
-      gate: 1,
-    },
-    note: 'Twee single coils met een fel brugelement: helder en twangy met een felle aanslag, minder uitgang dan humbuckers. Daarom iets meer gain en Clean/Distortion sense, en Treble/Presence iets lager tegen de scherpte. Let op brom bij veel gain (noise gate omhoog); bij high gain klinkt dit type dunner, dus geef wat meer Bass/Mid of zet een boost ervoor.',
-    pick: {
-      clean: 'Neck of tussenstand, tone 7-9; bridge voor heldere country-twang.',
-      edge: 'Tussenstand of bridge, volume 8-9 om op te ruimen.',
-      crunch: 'Bridge, tone 8-10, volume 10: de klassieke twang-crunch.',
-      rhythm_drive: 'Bridge, tone 9-10, volume 10.',
-      lead: 'Bridge voor een snijdende lead, of neck met tone 7-8 voor een ronde; volume 10.',
-      high_gain: 'Bridge, tone 10, noise gate hoger; een boost ervoor maakt hem voller.',
-    },
-  },
-  p90: {
-    name: 'Brede single coils (P90-type)',
-    offsets: { gain: 0.2, mid: 0.2, treble: -0.2, compressor: 0.3, gate: 1 },
-    note: 'Dit type zit tussen single coils en humbuckers: vol in het midden met een rauwe rand, en gevoelig voor brom. Gain ongeveer gelijk, Treble iets lager, en de noise gate omhoog bij veel gain.',
-    pick: PICK_HB,
-  },
-  active: {
-    name: 'Actieve elementen',
-    offsets: { gain: -1.2, bass: -0.3, compressor: -0.5, clean_sens: -1.2, dist_sens: -1.2 },
-    note: 'Actieve elementen geven veel en gelijkmatige output met weinig ruis: gain en Clean/Distortion sense flink lager, en de compressie iets terug. Vervormt clean te snel, draai dan Clean sense verder terug.',
-    pick: PICK_HB,
-  },
+  hb: guitar('hb', { gain: -0.6, bass: -0.3, treble: 0.3, presence: 0.3, clean_sens: -0.5, dist_sens: -0.5 }),
+  hb_hot: guitar('hb_hot', { gain: -1, bass: -0.4, treble: 0.3, presence: 0.3, clean_sens: -1, dist_sens: -1 }),
+  sc: guitar('sc', { gain: 0.9, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.8, dist_sens: 0.8, gate: 1 }),
+  sc_hot: guitar('sc_hot', { gain: 0.7, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.5, dist_sens: 0.5, gate: 1 }),
+  sc_bright: guitar('sc_bright', {
+    gain: 0.6,
+    bass: 0.4,
+    mid: 0.2,
+    treble: -0.4,
+    presence: -0.3,
+    compressor: 0.5,
+    clean_sens: 0.5,
+    dist_sens: 0.5,
+    gate: 1,
+  }),
+  p90: guitar('p90', { gain: 0.2, mid: 0.2, treble: -0.2, compressor: 0.3, gate: 1 }),
+  active: guitar('active', { gain: -1.2, bass: -0.3, compressor: -0.5, clean_sens: -1.2, dist_sens: -1.2 }),
 };
 
 /** The guitar a new user starts with. */
