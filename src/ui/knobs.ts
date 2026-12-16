@@ -5,9 +5,9 @@ import { $, $in } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
 import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
-import { on, vals } from '../state.ts';
+import { fxChosen, fxType, on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
-import type { SlotName } from '../tone/params.ts';
+import { FX_TYPES, type SlotName } from '../tone/params.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
@@ -22,10 +22,14 @@ export function buildKnobs(): void {
       const slotSel = d.slot
         ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
         : '';
+      const types = d.slot && dev().fxTypes ? FX_TYPES[g] : undefined;
+      const typeSel = types
+        ? `<label class="slotl">${t('knob.type')}<select data-t="${g}" aria-label="${t('knob.typeLabel', { group: d.t })}"><option value="0">${t('knob.typeKeep')}</option>${types.map(([id, name]) => `<option value="${id}"${id === fxType[g] ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`
+        : '';
       const sw = d.fx ? `<label class="pwr" title="${t('knob.onOff')}"><input type="checkbox" data-g="${g}" aria-label="${t('knob.onOffLabel', { group: d.t })}"${on[g] ? ' checked' : ''}></label>` : '';
       const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
       return (
-        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
+        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${typeSel}${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
         Object.entries(d.p)
           .map(
             ([k, p]) =>
@@ -87,6 +91,15 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
+        // Without a choice of the user, a block switched on gets the effect type the tone type suggests, and one
+        // switched off leaves the effect in its slot alone.
+        const typeSel = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);
+        const cat = $in('cat').value as Category;
+        if (typeSel && !fxChosen[g]) {
+          fxType[g] = (c.checked && REC[cat]?.types?.[g]) || 0;
+          typeSel.value = String(fxType[g]);
+          if ($in('live').checked) dev().liveType?.(g);
+        }
         if ($in('live').checked) dev().liveSwitch(g, c.checked);
       };
     });
@@ -94,6 +107,17 @@ export function buildKnobs(): void {
     .querySelectorAll<HTMLSelectElement>('[data-s]')
     .forEach((c) => {
       c.onchange = () => { dev().invalidateCheck(); setSlot(c.dataset.s as string, c.value as SlotName); };
+    });
+  $('groups')
+    .querySelectorAll<HTMLSelectElement>('[data-t]')
+    .forEach((c) => {
+      c.onchange = () => {
+        const g = c.dataset.t as string;
+        dev().invalidateCheck();
+        fxType[g] = +c.value;
+        fxChosen[g] = true;
+        if ($in('live').checked) dev().liveType?.(g);
+      };
     });
 }
 

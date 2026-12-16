@@ -128,25 +128,60 @@ export const ARTISTS: ArtistRule[] = [
 /** The note of an artist exception, in the page's language. */
 export const artistNote = (rule: ArtistRule): string => tone().artists[rule[3]] ?? '';
 
-/** Per tone type: which effect blocks are on, and a tip per block (amp and effect types are chosen on the device). */
+/** Per tone type: which effect blocks are on, a tip per block, and the effect types the Kemper gets for the movable
+ *  blocks (amp and cabinet come with the rig you choose; delay and reverb types are chosen on the device). */
 export interface Recommendation {
   on: string[];
   tips: Record<string, string>;
+  /** Kemper effect type per movable block (ids in FX_TYPES, params.ts); only set when the block is on. */
+  types?: Record<string, number>;
 }
 /** The tips are read when shown, in the page's language. */
-const rec = (category: Category, on: string[]): Recommendation => ({
+const rec = (category: Category, on: string[], types: Record<string, number>): Recommendation => ({
   on,
+  types,
   get tips() {
     return tone().tips[category] as Record<string, string>;
   },
 });
 export const REC: Record<Category, Recommendation> = {
-  clean: rec('clean', ['cmp', 'rev']),
-  edge: rec('edge', ['rev']),
-  crunch: rec('crunch', ['rev']),
-  rhythm_drive: rec('rhythm_drive', ['cmp', 'rev']),
-  lead: rec('lead', ['drive', 'dly', 'rev']),
-  high_gain: rec('high_gain', ['drive', 'cmp']),
+  clean: rec('clean', ['cmp', 'rev'], { cmp: 49, drive: 33, mod: 65 }),
+  edge: rec('edge', ['rev'], { drive: 33, cmp: 49 }),
+  crunch: rec('crunch', ['rev'], { drive: 33 }),
+  rhythm_drive: rec('rhythm_drive', ['cmp', 'rev'], { drive: 33, cmp: 57 }),
+  lead: rec('lead', ['drive', 'dly', 'rev'], { drive: 33, mod: 81 }),
+  high_gain: rec('high_gain', ['drive', 'cmp'], { drive: 33, cmp: 58 }),
+};
+
+/** Words in a rig name that point to the amp (and cabinet) a tone type asks for, with a weight. A rig name is split
+ *  into words: a word matches a whole word of the name, a word with a digit also inside the name without spaces
+ *  ("JCM-800" is "jcm800"), and a word of five letters or more also as the start of a word ("Rectifier" for "rectifier"). */
+export const AMP_WORDS: Record<Category, [word: string, weight: number][]> = {
+  clean: [
+    ['clean', 3], ['twin', 3], ['jc120', 3], ['jc', 2], ['roland', 2], ['blackface', 2], ['fender', 2], ['deluxe', 2],
+    ['matchless', 1], ['dumble', 1], ['1x12', 1], ['2x12', 1],
+  ],
+  edge: [
+    ['edge', 3], ['breakup', 3], ['break up', 3], ['tweed', 3], ['bassman', 3], ['deluxe', 3], ['ac15', 3], ['princeton', 2], ['ac30', 2],
+    ['vox', 2], ['blues', 2], ['fender', 1], ['plexi', 1], ['1x12', 1], ['2x12', 1],
+  ],
+  crunch: [
+    ['crunch', 3], ['plexi', 3], ['ac30', 3], ['jtm', 2], ['1959', 2], ['1987', 2], ['superlead', 2], ['super lead', 2], ['marshall', 2],
+    ['jcm800', 2], ['vox', 2], ['greenback', 1], ['4x12', 1],
+  ],
+  rhythm_drive: [
+    ['jcm800', 3], ['soldano', 3], ['slo', 3], ['drive', 2], ['rhythm', 2], ['jcm', 2], ['2203', 2], ['jcm900', 2],
+    ['mesa', 2], ['mark', 2], ['marshall', 1], ['plexi', 1], ['greenback', 1], ['v30', 1], ['4x12', 1],
+  ],
+  lead: [
+    ['lead', 3], ['solo', 3], ['soldano', 3], ['slo', 3], ['jcm800', 2], ['rectifier', 2], ['recto', 2], ['mark', 2],
+    ['dumble', 2], ['mesa', 1], ['marshall', 1], ['v30', 1], ['4x12', 1],
+  ],
+  high_gain: [
+    ['metal', 3], ['high gain', 3], ['highgain', 3], ['hi gain', 3], ['rectifier', 3], ['recto', 3], ['5150', 3], ['6505', 3], ['engl', 3],
+    ['bogner', 3], ['uberschall', 3], ['diezel', 3], ['evh', 3], ['djent', 2], ['mesa', 2], ['peavey', 2], ['v30', 1],
+    ['4x12', 1],
+  ],
 };
 
 /** Guitars by pickup type: offsets on top of the suggested values, a general note and pickup advice per tone type.

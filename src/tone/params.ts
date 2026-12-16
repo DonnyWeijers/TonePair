@@ -111,3 +111,25 @@ export const G: Record<string, Group> = {
     },
   },
 };
+
+/** Parameter number of the effect type on an effect slot's page; writing it swaps the effect in that slot. */
+export const TYPE_PARAM = 0;
+
+/** Effect types ToneMatch can put in a movable slot, per group: [Kemper type id, name]. Ids from the Kemper "Profiler
+ *  MIDI Parameter Documentation" (type list of the stomp/effect modules). Only types that use the parameters of their
+ *  group (drive/tone, intensity/attack, rate/depth/feedback/mix) are offered, so the knobs keep their meaning. */
+export const FX_TYPES: Record<string, [id: number, name: string][]> = {
+  drive: [
+    [32, 'Kemper Drive'], [33, 'Green Scream'], [34, 'Plus DS'], [35, 'One DS'], [36, 'Muffin'], [37, 'Mouse'],
+    [38, 'Kemper Fuzz'], [39, 'Metal DS'], [42, 'Full OC'],
+  ],
+  cmp: [[49, 'Compressor'], [57, 'Noise Gate 2:1'], [58, 'Noise Gate 4:1']],
+  mod: [
+    [65, 'Vintage Chorus'], [66, 'Hyper Chorus'], [67, 'Air Chorus'], [68, 'Vibrato'], [69, 'Rotary Speaker'],
+    [70, 'Tube Bias Tremolo'], [71, 'Micro Pitch'], [81, 'Phaser'], [82, 'Phaser Vibe'], [83, 'Phaser Oneway'],
+    [89, 'Flanger'], [91, 'Flanger Oneway'],
+  ],
+};
+
+/** Name of an effect type id in a group, or undefined when ToneMatch does not offer it there. */
+export const typeName = (group: string, id: number): string | undefined => FX_TYPES[group]?.find(([t]) => t === id)?.[1];

@@ -187,9 +187,10 @@
  <p class="eyebrow" data-i18n="rig.step">Stap 2</p>
  <h2 data-i18n="rig.title">Rig kiezen</h2>
  <label><span data-i18n="rig.edit">Rig om te bewerken</span><select id="rigSel"></select></label>
- <div class="row" style="margin-top:10px"><button class="alt" id="selBtn" style="flex:1" data-i18n="rig.load">Laad gekozen rig</button></div>
+ <div class="row" style="margin-top:10px"><button class="alt" id="matchBtn" style="flex:1" data-i18n="rig.match">Kies passende rig</button><button class="alt" id="selBtn" style="flex:1" data-i18n="rig.load">Laad gekozen rig</button></div>
+ <label class="switch" style="margin-top:8px"><input type="checkbox" id="autoRig"> <span data-i18n="rig.auto">Kies bij elk voorstel automatisch de rig die bij het advies past</span></label>
  <div class="status" id="scanSt"></div>
- <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. ToneMatch controleert eerst via de rignaam dat die rig actief is.</p>
+ <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. ToneMatch controleert eerst via de rignaam dat die rig actief is. Versterker en cabinet zitten in de rig zelf en zijn via MIDI niet te wisselen: de app kiest daarom de rig waarvan de naam past bij het advies (bijvoorbeeld "Plexi" of "Recto"). Scan eerst je rigs.</p>
  <details><summary id="rigCount" data-i18n="rig.notScanned">Nog niet gescand.</summary>
   <p class="note" data-i18n="rig.scanNote">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Stage in Performance mode en doe dit niet tijdens een optreden.</p>
   <div class="grid2" style="margin-top:10px;align-items:end">
