@@ -159,6 +159,79 @@ test('Kemper: the app chooses the rig that fits the advice and puts the suggeste
   expect(errors).toEqual([]);
 });
 
+const RIGS = ['Twin Clean', 'Plexi Crunch', 'Recto Metal', 'My Song'].map((name, n) => ({ perf: 0, slot: n + 1, name }));
+const typeWrites = async (page: import('@playwright/test').Page) => (await sent(page)).filter((m, i, all) => m[0] === 0xb0 && m[1] === 38 && all[i - 2][1] === 98 && all[i - 2][2] === 0)
+  .map((m) => m[2]);
+
+test('Kemper: the automatic rig choice works for the first song and after a scan, and keeps a rig chosen by hand', async ({ page }) => {
+  const errors = await open(page, { kemper: true, storage: { rigs: RIGS, autoRig: true } });
+  await search(page);
+  await expect(page.locator('#rigSel')).toHaveValue('0:1');
+  await page.selectOption('#rigSel', '0:4');
+  await page.selectOption('#gtr', { index: 1 }); // another guitar, the same song and tone type
+  await expect(page.locator('#rigSel')).toHaveValue('0:4');
+  await page.selectOption('#cat', 'high_gain');
+  await expect(page.locator('#rigSel')).toHaveValue('0:3');
+  await page.evaluate(() => { (window as any).__kemper.names = { '0:2': 'Engl Metal' }; });
+  await page.click('#midiBtn');
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 15_000 });
+  await expect(page.locator('#rigSel')).toHaveValue('0:2');
+  expect(errors).toEqual([]);
+});
+
+test('Kemper: a block switched off and "niet wijzigen" leave the effect type alone, and a chosen type is remembered', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.selectOption('#cat', 'high_gain');
+  const drive = page.locator('[data-t="drive"]');
+  const cmp = page.locator('[data-t="cmp"]');
+  await page.locator('[data-g="drive"]').uncheck();
+  await expect(drive).toHaveValue('0');
+  await page.locator('[data-g="drive"]').check();
+  await expect(drive).toHaveValue('33');
+  await page.locator('[data-g="drive"]').uncheck();
+  await cmp.selectOption('0');
+  await page.locator('[data-g="cmp"]').uncheck();
+  await page.locator('[data-g="cmp"]').check();
+  await expect(cmp).toHaveValue('0');
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
+  expect(await typeWrites(page)).toEqual([]);
+  // live: not in the slot of another block
+  await page.check('#live');
+  await page.selectOption('[data-s="cmp"]', 'A');
+  await cmp.selectOption('49');
+  await expect(text(page, 'sendStatus')).toHaveText('Kies voor elk effect een eigen geldig slot.');
+  expect(await typeWrites(page)).toEqual([]);
+  await page.selectOption('[data-s="cmp"]', 'B');
+  await cmp.selectOption('57');
+  await expect.poll(() => typeWrites(page)).toEqual([57]);
+  await page.click('#saveBtn');
+  await page.selectOption('#cat', 'clean');
+  await expect(cmp).toHaveValue('49');
+  await page.evaluate(() => localStorage.removeItem('songTypes')); // the remembered tone, not the tone type of the song
+  await page.selectOption('#gtr', { index: 1 });
+  await page.selectOption('#gtr', { index: 0 });
+  await expect(cmp).toHaveValue('57');
+  expect(errors).toEqual([]);
+});
+
+test('Kemper read-back: a retried effect type sends the settings of its slot again', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.evaluate(() => { (window as any).__kemper.mode = 'type'; });
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd. Eenmaal opnieuw gestuurd: 1.', { timeout: 10_000 });
+  expect(errors).toEqual([]);
+});
+
 for (const [mode, summary, count] of [
   ['retry', '40/40 bevestigd. Eenmaal opnieuw gestuurd: 1', 41],
   ['wrong', '39/40 bevestigd. Afwijkend: 1', 41],

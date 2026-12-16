@@ -2,10 +2,10 @@
 // ToneMatch only writes to the rig you chose, after checking by its name that it is the active rig.
 
 import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store } from '../lib/dom.ts';
-import { parameter, query, settings, to14, verify, type Result, type Setting } from './kemper-check.ts';
+import { parameter, query, settings, SLOT_ERROR, to14, verify, type Result, type Setting } from './kemper-check.ts';
 import { clearReport, hasReport, showReport } from '../ui/verification.ts';
 import { APP, IOS } from '../lib/env.ts';
-import { fxType, on, vals } from '../state.ts';
+import { app, fxType, on, vals } from '../state.ts';
 import { CATS, isCategory, type Category } from '../tone/data.ts';
 import { G, SLOT, TYPE_PARAM, type SlotName } from '../tone/params.ts';
 import { matchRigs } from '../tone/rigs.ts';
@@ -248,6 +248,8 @@ async function prepareTarget(): Promise<string> {
 
 let busy = false;
 let sending = false;
+/** A new effect type loads that effect's defaults: the Stage needs this long before its parameters follow. */
+const TYPE_MS = 150;
 let pinned: MIDIInput | undefined;
 let pinnedOut: MIDIOutput | undefined;
 let waiting: { item: Setting; finish: (value: number) => void } | undefined;
@@ -352,8 +354,7 @@ async function sendAll(): Promise<void> {
       guard();
       observed.set(address(item.page, item.num), item.expected);
       write(item.page, item.num, item.expected);
-      // a new effect type loads that effect's defaults; give the Stage time before its parameters follow
-      await sleep(item.num === TYPE_PARAM ? 150 : 15);
+      await sleep(item.num === TYPE_PARAM ? TYPE_MS : 15);
     }
     await checkRig();
     const results: Result[] = [];
@@ -369,7 +370,18 @@ async function sendAll(): Promise<void> {
       guard();
       observed.set(address(item.page, item.num), item.expected);
       write(item.page, item.num, item.expected);
-      await sleep(50);
+      if (item.num !== TYPE_PARAM) {
+        await sleep(50);
+        return;
+      }
+      // the type loaded its defaults again: send the other settings of its slot once more
+      await sleep(TYPE_MS);
+      for (const x of plan) {
+        if (x.page !== item.page || x.num === TYPE_PARAM) continue;
+        guard();
+        write(x.page, x.num, x.expected);
+        await sleep(15);
+      }
     };
     for (const item of plan) {
       setStatus('sendStatus', 'Teruglezen ' + (results.length + 1) + '/' + plan.length + ' · ' + item.label);
@@ -388,6 +400,7 @@ async function sendAll(): Promise<void> {
     sending = busy = false;
     for (const element of locked) element.inert = false;
     for (const reset of restore) reset();
+    pickPending();
   }
 }
 
@@ -401,14 +414,38 @@ const AMP_HINT: Record<Category, string> = {
   high_gain: 'Rectifier, 5150, Engl of "metal"',
 };
 
-/** Fills the rig choice. With "Kies automatisch" on, the rig whose name fits the tone type best is chosen (not loaded). */
+/** Song and tone type the rig was last chosen for, and whether the user chose the rig themselves for it. */
+let pickedFor = '';
+let handPicked = false;
+/** A suggestion or scan came in while the Stage was busy: choose the rig when it is free again. */
+let pending = false;
+
+function pickPending(): void {
+  if (!pending) return;
+  pending = false;
+  autoPick();
+}
+
+function autoPick(): void {
+  if (!$in('autoRig').checked || handPicked) return;
+  if (busy) pending = true;
+  else pickRig(false);
+}
+
+/** Fills the rig choice. With "Kies automatisch" on, the rig whose name fits the tone type best is chosen (not loaded).
+ *  A rig the user chose stays until another song or tone type. */
 export function fillRigSel(): void {
   const prev = $sel('rigSel').value;
   $('rigSel').innerHTML =
     '<option value="">— kies een rig —</option><option value="current">Huidige rig op de Stage</option>' +
     rigs.map((x) => `<option value="${x.perf}:${x.slot}">${esc(x.name)} (P${x.perf + 1}-${x.slot})</option>`).join('');
   if ([...$sel('rigSel').options].some((o) => o.value === prev)) $sel('rigSel').value = prev;
-  if ($in('autoRig').checked && !busy) pickRig(false);
+  const key = JSON.stringify([app.cur?.artist, app.cur?.song, $sel('cat').value]);
+  if (key !== pickedFor) {
+    pickedFor = key;
+    handPicked = false;
+  }
+  autoPick();
 }
 
 /** Chooses the scanned rig whose name fits the current tone type best. Loading and the name check stay with
@@ -454,6 +491,7 @@ function renderRigs(): void {
     .forEach((b) => {
       b.onclick = () => {
         $sel('rigSel').value = b.dataset.p as string;
+        handPicked = true;
         armed = false;
         invalidateCheck();
         setStatus(
@@ -486,11 +524,13 @@ async function scan(): Promise<void> {
     for (let pf = from; pf <= to; pf++) for (let sl = 1; sl <= 5; sl++) rigs.push({ perf: pf, slot: sl, name: posLabel(pf, sl) });
     store.set('rigs', rigs);
     renderRigs();
+    pending = false; // rigs without names: nothing to match
     setStatus(st, 'Je Stage geeft geen rignamen terug, dus de rigs staan op nummer in de lijst (er is niet gewisseld).', 'ok');
     return;
   }
   armed = false;
   scanning = true;
+  let failed = false;
   rigs = [];
   $(st).className = 'status';
   $('scanBtn').textContent = 'Stop scan';
@@ -514,12 +554,14 @@ async function scan(): Promise<void> {
     }
     $(st).className = 'status ok';
   } catch (e) {
+    failed = true;
     setStatus(st, (e as Error).message, 'err');
   }
   scanning = false;
   $('scanBtn').textContent = 'Scan rigs';
   store.set('rigs', rigs);
   renderRigs();
+  if (failed) pending = false; // keep the error on the page
 }
 
 // ---------- Diagnosis: walks through every possible cause and says what is wrong ----------
@@ -668,6 +710,11 @@ export const kemper: Device = {
   liveType: (g) => {
     if (!armed || busy || !fxType[g]) return;
     const page = pageOf(g);
+    // a type replaces the whole effect in the slot, so never in the slot of another block
+    if (Object.keys(G).some((x) => x !== g && pageOf(x) === page)) {
+      setStatus('sendStatus', SLOT_ERROR, 'err');
+      return;
+    }
     try {
       write(page, TYPE_PARAM, fxType[g]);
     } catch {
@@ -682,7 +729,7 @@ export const kemper: Device = {
       } catch {
         /* no output chosen */
       }
-    }, 150);
+    }, TYPE_MS);
   },
   groups: () => G,
   recText: (_g, t) => t,
@@ -739,6 +786,7 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
       busy = false;
       $btn('sendBtn').disabled = !kemper.canSend();
       $sel('devSel').disabled = false;
+      pickPending();
     }
   };
 }
@@ -753,6 +801,7 @@ export function initKemper(): void {
   for (const id of ['rigSel', 'inSel', 'outSel', 'ch', 'proto']) {
     $(id).addEventListener('change', () => { armed = false; invalidateCheck(); });
   }
+  $('rigSel').addEventListener('change', () => { handPicked = true; });
   $('midiBtn').onclick = exclusive(async () => {
     try {
       access = await navigator.requestMIDIAccess({ sysex: true });
@@ -777,11 +826,16 @@ export function initKemper(): void {
   $('proto').onchange = () => store.set('proto', $sel('proto').value);
   $('scanBtn').onclick = exclusive(scan);
   $in('autoRig').checked = store.get('autoRig', false);
+  const choose = () => {
+    if (busy) return;
+    handPicked = false;
+    pickRig(true);
+  };
   $('autoRig').onchange = () => {
     store.set('autoRig', $in('autoRig').checked);
-    if ($in('autoRig').checked && !busy) pickRig(true);
+    if ($in('autoRig').checked) choose();
   };
-  $('matchBtn').onclick = () => { if (!busy) pickRig(true); };
+  $('matchBtn').onclick = choose;
   renderRigs();
   $('testBtn').onclick = exclusive(diagnose);
 }

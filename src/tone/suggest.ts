@@ -2,7 +2,7 @@
 
 import type { Song } from '../state.ts';
 import { ACOUSTIC, ARTISTS, GENRES, isCategory, PRESET, type Category, type Settings } from './data.ts';
-import { G } from './params.ts';
+import { FX_TYPES, G, typeName } from './params.ts';
 
 export type Confidence = 'hoog' | 'redelijk' | 'laag';
 
@@ -14,6 +14,8 @@ export interface Suggestion extends Song {
   confidence: Confidence;
   fx: string;
   saved?: boolean;
+  /** Effect types the user chose themselves, from a remembered tone (0 = leave the type on the Stage). */
+  types?: Record<string, number>;
 }
 
 /** A genre string as words: lower case, "&" as "and", other punctuation as a space. */
@@ -57,20 +59,28 @@ export function classify(genre: string): GenreVerdict {
 export interface SavedTone {
   category: string;
   params: Settings;
+  /** Only the effect types the user chose themselves, per block. */
+  types?: Record<string, number>;
 }
 
 /** A remembered tone as read from storage, kept only as far as it is valid: a known tone type (else crunch) and
- *  finite values from 0 to 10 for known knobs. Undefined when it is not a tone at all. */
+ *  finite values from 0 to 10 for known knobs, and effect types offered for their block. Undefined when it is not a tone at all. */
 export function cleanSaved(raw: unknown): SavedTone | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const { category, params } = raw as { category?: unknown; params?: unknown };
+  const { category, params, types } = raw as { category?: unknown; params?: unknown; types?: unknown };
   if (!params || typeof params !== 'object') return undefined;
   const known = new Set(Object.values(G).flatMap((g) => Object.keys(g.p)));
   const out: Settings = {};
   for (const [k, v] of Object.entries(params as Record<string, unknown>)) {
     if (known.has(k) && typeof v === 'number' && Number.isFinite(v)) out[k] = Math.min(10, Math.max(0, v));
   }
-  return { category: typeof category === 'string' && Object.hasOwn(PRESET, category) ? category : 'crunch', params: out };
+  const chosen = Object.entries(types && typeof types === 'object' ? (types as Record<string, unknown>) : {})
+    .filter((e): e is [string, number] => typeof e[1] === 'number' && Object.hasOwn(FX_TYPES, e[0]) && (e[1] === 0 || !!typeName(e[0], e[1])));
+  return {
+    category: typeof category === 'string' && Object.hasOwn(PRESET, category) ? category : 'crunch',
+    params: out,
+    ...(chosen.length ? { types: Object.fromEntries(chosen) } : {}),
+  };
 }
 
 /** Key of a remembered tone: artist (lower case) and guitar. */
@@ -103,6 +113,7 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
       ...c,
       category: saved.category,
       params: saved.params,
+      ...(saved.types ? { types: saved.types } : {}),
       description: 'Je opgeslagen instelling voor deze artiest met deze gitaar.',
       confidence: 'hoog',
       fx: '',

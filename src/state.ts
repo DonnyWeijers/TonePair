@@ -21,3 +21,5 @@ export const app: { cur: Song | null } = { cur: null };
 
 /** Kemper effect type per movable block (drive, cmp, mod); 0 or missing = leave the type on the Stage as it is. */
 export const fxType: Record<string, number> = {};
+/** Blocks whose effect type the user chose themselves ("niet wijzigen" included): a suggestion never replaces it. */
+export const fxChosen: Record<string, boolean> = {};

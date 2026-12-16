@@ -10,7 +10,13 @@
   // Track NRPN and SysEx separately from the app. Faults affect just Amp.Gain.
   const values = new Map();
   let page, number, high, gainWrites = 0;
+  let typeWrites = 0;
   function set(pg, num, value) {
+    if (num === 0 && pg === 51 && K.mode === 'type') {
+      // the first type write fails, and a new type loads the defaults of its effect
+      if (++typeWrites === 1) value = 1;
+      for (const n of [3, 18, 19]) values.set(pg * 128 + n, 5);
+    }
     if (pg === 10 && num === 4) {
       gainWrites++;
       if ((K.mode === 'retry' && gainWrites === 1) || K.mode === 'wrong' || K.mode === 'rig') value = 42;

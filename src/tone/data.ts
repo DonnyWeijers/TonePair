@@ -212,11 +212,11 @@ export const AMP_WORDS: Record<Category, [word: string, weight: number][]> = {
     ['matchless', 1], ['dumble', 1], ['1x12', 1], ['2x12', 1],
   ],
   edge: [
-    ['edge', 3], ['breakup', 3], ['tweed', 3], ['bassman', 3], ['deluxe', 3], ['ac15', 3], ['princeton', 2], ['ac30', 2],
+    ['edge', 3], ['breakup', 3], ['break up', 3], ['tweed', 3], ['bassman', 3], ['deluxe', 3], ['ac15', 3], ['princeton', 2], ['ac30', 2],
     ['vox', 2], ['blues', 2], ['fender', 1], ['plexi', 1], ['1x12', 1], ['2x12', 1],
   ],
   crunch: [
-    ['crunch', 3], ['plexi', 3], ['ac30', 3], ['jtm', 2], ['1959', 2], ['1987', 2], ['superlead', 2], ['marshall', 2],
+    ['crunch', 3], ['plexi', 3], ['ac30', 3], ['jtm', 2], ['1959', 2], ['1987', 2], ['superlead', 2], ['super lead', 2], ['marshall', 2],
     ['jcm800', 2], ['vox', 2], ['greenback', 1], ['4x12', 1],
   ],
   rhythm_drive: [
@@ -228,7 +228,7 @@ export const AMP_WORDS: Record<Category, [word: string, weight: number][]> = {
     ['dumble', 2], ['mesa', 1], ['marshall', 1], ['v30', 1], ['4x12', 1],
   ],
   high_gain: [
-    ['metal', 3], ['high gain', 3], ['hi gain', 3], ['rectifier', 3], ['recto', 3], ['5150', 3], ['6505', 3], ['engl', 3],
+    ['metal', 3], ['high gain', 3], ['highgain', 3], ['hi gain', 3], ['rectifier', 3], ['recto', 3], ['5150', 3], ['6505', 3], ['engl', 3],
     ['bogner', 3], ['uberschall', 3], ['diezel', 3], ['evh', 3], ['djent', 2], ['mesa', 2], ['peavey', 2], ['v30', 1],
     ['4x12', 1],
   ],

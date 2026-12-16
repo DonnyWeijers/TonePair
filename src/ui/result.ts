@@ -5,7 +5,7 @@ import { dev, noteText, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
 import { artistTags, findTracks, normUrl, spotifyTitle, type Track } from '../search.ts';
-import { app, fxType, on, vals } from '../state.ts';
+import { app, fxChosen, fxType, on, vals } from '../state.ts';
 import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES, G } from '../tone/params.ts';
@@ -21,7 +21,10 @@ const fillVals = (src: Settings | null, useOffsets = true): void => {
 const setOn = (c: string): void => {
   for (const g in G) on[g] = isCategory(c) && REC[c].on.includes(g);
   // effect types only for blocks that are on: a block that stays off keeps whatever effect the rig has there
-  for (const g in FX_TYPES) fxType[g] = (isCategory(c) && on[g] && REC[c].types?.[g]) || 0;
+  for (const g in FX_TYPES) {
+    fxType[g] = (isCategory(c) && on[g] && REC[c].types?.[g]) || 0;
+    fxChosen[g] = false;
+  }
 };
 
 function chipsFor(sel: string, box: string): void {
@@ -62,10 +65,14 @@ function show(j: Suggestion): void {
   $('fx').textContent = noteText();
   $sel('cat').value = Object.hasOwn(CATS, j.category) ? j.category : 'crunch';
   setOn($sel('cat').value);
+  for (const [g, id] of Object.entries(j.types ?? {})) {
+    fxType[g] = id;
+    fxChosen[g] = true;
+  }
   buildKnobs();
   gtrNote();
+  $('result').hidden = false; // before fillRigSel: the automatic rig choice needs a suggestion on the page
   fillRigSel();
-  $('result').hidden = false;
 }
 
 const analyse = (): Suggestion => {
@@ -320,7 +327,8 @@ export function initResult(): void {
     const cur = app.cur;
     if (!cur) return;
     const a = savedTones();
-    a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...vals } };
+    const types = Object.fromEntries(Object.entries(fxType).filter(([g]) => fxChosen[g]));
+    a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...vals }, ...(Object.keys(types).length ? { types } : {}) };
     store.set('artists', a);
     rememberType(null); // the remembered tone carries the tone type now
     setStatus('sendStatus', 'Opgeslagen voor ' + cur.artist + ' met deze gitaar.', 'ok');

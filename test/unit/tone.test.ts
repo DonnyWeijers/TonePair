@@ -65,6 +65,11 @@ test('remembered tones from storage: only valid values survive', () => {
     { category: 'crunch', params: { bass: 10, mid: 0, treble: 4.5 } },
   );
   assert.deepEqual(cleanSaved({ category: 'lead', params: { gain: 7 } }), { category: 'lead', params: { gain: 7 } });
+  // effect types: only blocks with a choice, and only types offered there (0 = leave the Stage's type)
+  assert.deepEqual(
+    cleanSaved({ category: 'lead', params: { gain: 7 }, types: { drive: 36, cmp: 33, mod: 0, dly: 33, toString: 1 } }),
+    { category: 'lead', params: { gain: 7 }, types: { drive: 36, mod: 0 } },
+  );
   // a value that is not a number never reaches a knob
   const v = knobValues({ gain: NaN, bass: 'x' as unknown as number }, { gain: NaN });
   assert.ok(Object.values(v).every((x) => Number.isFinite(x) && x >= 0 && x <= 10));

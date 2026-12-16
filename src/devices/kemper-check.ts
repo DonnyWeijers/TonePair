@@ -17,6 +17,9 @@ export function to14(v: number): number {
   return Math.round((Math.min(10, Math.max(0, v)) / 10) * 16383);
 }
 
+/** Two blocks in one slot would overwrite each other. */
+export const SLOT_ERROR = 'Kies voor elk effect een eigen geldig slot.';
+
 /** Everything a send writes. Effect types come first: a new type resets the parameters of its slot. */
 export function settings(pageOf: (group: string) => number, vals: Record<string, number>, on: Record<string, boolean>,
   types: Record<string, number> = {}): Setting[] {
@@ -25,7 +28,7 @@ export function settings(pageOf: (group: string) => number, vals: Record<string,
   const used = new Set<number>();
   for (const [group, d] of Object.entries(G)) {
     const page = pageOf(group);
-    if (!Number.isInteger(page) || used.has(page)) throw new Error('Kies voor elk effect een eigen geldig slot.');
+    if (!Number.isInteger(page) || used.has(page)) throw new Error(SLOT_ERROR);
     used.add(page);
     const type = types[group];
     if (type) {

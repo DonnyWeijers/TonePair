@@ -75,5 +75,7 @@ test('rig choice: the rig whose name fits the tone type wins, ties keep the list
   assert.equal(best('high_gain'), 'Mesa Rectifier Metal');
   assert.deepEqual(scoreRig('JC-120 Jazz', 'clean').words, ['jc120', 'jc']);
   assert.deepEqual(matchRigs(['My Song', 'Bass DI'], 'crunch'), []);
+  assert.deepEqual(scoreRig('Super Lead', 'crunch').words, ['super lead']);
+  assert.deepEqual(scoreRig('HighGain', 'high_gain').words, ['highgain']);
   assert.deepEqual(matchRigs(['Plexi A', 'Plexi B'], 'crunch').map(m => m.index), [0, 1]);
 });

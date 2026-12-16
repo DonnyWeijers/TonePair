@@ -4,7 +4,7 @@
 import { $, $in } from '../lib/dom.ts';
 import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
-import { fxType, on, vals } from '../state.ts';
+import { fxChosen, fxType, on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
 import { FX_TYPES, type SlotName } from '../tone/params.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
@@ -90,11 +90,12 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
-        // a block switched on gets the effect type the tone type suggests, unless one was chosen
+        // Without a choice of the user, a block switched on gets the effect type the tone type suggests, and one
+        // switched off leaves the effect in its slot alone.
         const t = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);
         const cat = $in('cat').value as Category;
-        if (c.checked && t && !fxType[g] && REC[cat]?.types?.[g]) {
-          fxType[g] = REC[cat].types![g];
+        if (t && !fxChosen[g]) {
+          fxType[g] = (c.checked && REC[cat]?.types?.[g]) || 0;
           t.value = String(fxType[g]);
           if ($in('live').checked) dev().liveType?.(g);
         }
@@ -113,6 +114,7 @@ export function buildKnobs(): void {
         const g = c.dataset.t as string;
         dev().invalidateCheck();
         fxType[g] = +c.value;
+        fxChosen[g] = true;
         if ($in('live').checked) dev().liveType?.(g);
       };
     });
