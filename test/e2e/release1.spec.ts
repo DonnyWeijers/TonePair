@@ -32,7 +32,7 @@ for (const size of sizes) {
     // a focused control near the end scrolls clear of the bar
     await page.locator('#term').focus();
     const sticky = await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom);
-    expect(parseFloat(sticky)).toBeGreaterThanOrEqual(110);
+    expect(parseFloat(sticky)).toBeGreaterThanOrEqual(b!.height);
   });
 }
 
@@ -72,28 +72,41 @@ test('the knob help can be dismissed, and a broken stored value shows it again',
   expect(await page.evaluate(() => localStorage.getItem('knobHintSeen'))).toBe('true');
 });
 
-test('every control has the amber focus outline', async ({ page }) => {
+test('every control reached with the Tab key has the amber focus outline', async ({ page }) => {
   await open(page, { kemper: true });
   await search(page);
-  for (const sel of ['#goBtn', '#devSel', '#exact', '#catChips .chip', '#live', '#sendBtn', '#saveBtn', '#audBtn', '#o_gain']) {
-    await page.locator(sel).first().focus({ timeout: 2000 }).catch(() => undefined);
-  }
   await page.locator('#term').focus();
-  await page.keyboard.press('Tab'); // keyboard focus, so :focus-visible applies
-  await page.keyboard.press('Tab');
-  for (let i = 0; i < 12; i++) {
-    const style = await page.evaluate(() => {
-      const el = document.activeElement as HTMLElement;
-      if (!el || el === document.body || el.matches('input[type=range]')) return null;
-      const s = getComputedStyle(el);
-      return { outline: s.outlineStyle, width: s.outlineWidth, colour: s.outlineColor, id: el.id || el.tagName };
-    });
-    if (style) {
-      expect(style.outline, style.id).toBe('solid');
-      expect(style.colour, style.id).toBe('rgb(242, 169, 59)');
-    }
+  const seen = new Set<string>();
+  for (let i = 0; i < 170; i++) {
     await page.keyboard.press('Tab');
+    const style = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return null;
+      const s = getComputedStyle(el);
+      // a knob is a hidden range input: its drawn dial gets the outline
+      // the search box shows it on its frame
+      const target = el.matches('input[type=range]') ? (el.closest('.knob')?.querySelector('.dial') as HTMLElement) : (el.closest('.search') as HTMLElement | null) ?? el;
+      const o = getComputedStyle(target);
+      return { id: el.id || el.tagName, outline: o.outlineStyle, colour: o.outlineColor, shown: s.display !== 'none' };
+    });
+    if (!style) continue;
+    seen.add(style.id);
+    expect(style.outline, style.id).toBe('solid');
+    expect(style.colour, style.id).toBe('rgb(242, 169, 59)');
   }
+  for (const id of ['goBtn', 'devSel', 'sendBtn', 'saveBtn', 'audBtn']) expect(seen.has(id), id).toBe(true);
+});
+
+test('a long send result grows the bar and the scroll padding follows it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, { kemper: true });
+  await search(page);
+  const padding = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom));
+  const before = await padding();
+  await page.evaluate(() => { document.getElementById('sendStatus')!.textContent = 'Verstuurd. '.repeat(30); });
+  await expect.poll(padding).toBeGreaterThan(before + 40);
+  const bar = await page.locator('#result .bar').boundingBox();
+  expect(await padding()).toBeGreaterThanOrEqual(bar!.height);
 });
 
 test('results and errors are announced once, progress is not', async ({ page }) => {

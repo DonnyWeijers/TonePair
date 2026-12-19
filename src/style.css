@@ -55,8 +55,7 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .search input{border:0;background:transparent;font-size:15px;padding:10px 12px}
 .search input:focus{box-shadow:none}
 .search input:focus-visible{outline:none}
-.search:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.search:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
 #cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
 #cands button{text-align:left;white-space:normal;padding:12px 14px;font-weight:500;line-height:1.35}
 /* ---------- empty state ---------- */
@@ -111,8 +110,8 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .bar .status{margin:0 0 0 6px;flex:1}
 .bar button#sendBtn{padding:12px 22px}
 button.icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0}
-.hint{display:flex;align-items:center;gap:12px;margin-top:8px}.hint .note{margin:0;flex:1}.hint button{padding:8px 14px;font-size:12.5px}
-html{scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.hint{display:flex;align-items:center;gap:12px;margin-top:8px}.hint .note{margin:0;flex:1}.hint button{padding:8px 14px;font-size:12.5px;min-height:44px}
+html{scroll-padding-bottom:calc(var(--bar-h,100px) + 28px + env(safe-area-inset-bottom))}
 .fxnote{font-size:11.5px;color:var(--mute);margin:14px 0 0}
 /* ---------- analyzer ---------- */
 #spec{width:100%;height:190px;margin-top:14px;background:linear-gradient(180deg,#0e0f12,#0a0b0d);border:1px solid var(--line);border-radius:10px;display:block}
