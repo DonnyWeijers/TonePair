@@ -24,8 +24,8 @@ This note describes what to build, not what exists: a name marked *new* is not i
     that meaning. Views are switched with `data-view` (section 2), never by hiding `#result`.
   - Both send paths lock the search box with `$('goBtn').closest('section')`. The search box keeps a `<section>`
     around it, or the pull request that changes it gives both lock lists an id instead.
-  - `syncTop()` in `shell.ts` writes the three header pills (`ledMidi`, `pillMidiT`, `ledAudio`, `rigPillT`, `ledRig`)
-    and `emptyState`. #86 replaces the pills and rewrites `syncTop()` in the same pull request.
+  - `syncTop()` and `applyDevice()` in `shell.ts` write the three header pills (`ledMidi`, `pillMidiT`, `ledAudio`,
+    `rigPillT`, `ledRig`) and `emptyState`. #86 replaces the pills and rewrites both in the same pull request.
 - **Moved markup stays in the document.** A sheet's content is part of `src/index.html` and is shown or hidden; it is
   not created when the sheet opens. Lookups and listeners made at start-up keep working.
 - **Everything that changes the tone is locked during a send.** Today every knob, block switch, slot choice and effect
@@ -130,8 +130,9 @@ The header's three pills (MIDI, Audio, rig) become this one chip. The audio lamp
    `rigList`), and `fxReadBtn` for the FX100.
 6. **Advanced,** a closed `<details>`: ports, channel, protocol, `testBtn` (Diagnose) and the monitors and logs.
 
-The side column goes away. `fxChangeAmp` and `fxPreview` are send options, not connection: they stay in `tone`, with
-the Amp block.
+The side column goes away. `fxChangeAmp` and `fxPreview` are send options, not connection: they stay in `tone`, as
+static markup next to the fine-tune panels and outside `#groups`. `buildKnobs()` rebuilds `#groups` from a string, so
+anything placed inside it loses the listeners made at start-up, here the one that shows the amp change warning.
 
 ### What the app shows
 
@@ -177,6 +178,11 @@ text: `steps()` and `help()` (catalogue texts), `targets()`, `target()` and `cho
 them from `rigSel` and its scanned rigs; the other devices have no targets. `chooseTarget()` and the existing `device`
 and `demo` actions return `false` and change nothing while a send runs or the control is disabled: setting `rigSel`
 from script works even when it is disabled, and the send's own guard would then stop the send partway.
+
+`Device` also gains `busy()`: whether a send, scan or diagnosis runs (the Kemper's `busy`, the FX100's `sending`). It
+is the one answer to "does a send run" in #86, before the bar's `Sent` exists. `connectionAction()` and `usable()` ask
+it, and so does the page's own `demo` switch: today it is in neither send path's lock list and reloads the page, which
+would drop a running send without a word. #86 makes it refuse while `busy()`.
 
 ### To fix in #86
 
@@ -260,10 +266,12 @@ the live tone, and every send reads it again first.
   - `sendStarted()` (*new*): called once a send really starts, after the path's early returns ("connect first", "busy")
     and after its own `clearReport()`. Sets `sending`.
   - `showReport(rows, …)`: the read-back. Sets `verified` when every row that was sent matches, else `unconfirmed`.
-    Rows the device skipped on purpose (the FX100 has them) get `skipped: true`, do not count and are named on the
-    chip ("2 not on this tone").
+    Rows the device skipped on purpose get `skipped: true` (*new* field of `CheckRow`, #88), do not count and are
+    named on the chip ("2 not on this tone"). Today the FX100 marks them `matches: false`, which would make every such
+    send `unconfirmed`.
   - `sendStopped(written, total)` (*new*): called in the `catch` of the send path, after the path's own clean-up. Sets
-    `stopped`. `written` counts every write that reached the device, an FX100 amp model change included. With
+    `stopped`. `written` counts every write that went out, counted before its answer is awaited, an FX100 amp model
+    change included: a write that was sent but not confirmed may still have landed. With
     `written` 0 the bar returns to the state of `link` and shows the device's message ("nothing was sent").
   - `clearReport()`: sets `idle` only from `verified` or `unconfirmed`. It never touches `sending` or `stopped`. The
     device modules already call it through `invalidateCheck()` on every edit, new suggestion and device change, so
@@ -271,8 +279,8 @@ the live tone, and every send reads it again first.
 - Every send that called `sendStarted()` ends in exactly one `showReport()` or `sendStopped()`. A unit test in #88
   walks the orders above, and an e2e per device checks that a failed send does not leave the bar on `sending`.
 - `stopped` with `written > 0` (`lost`) is cleared only by the next `sendStarted()`, or by `sendReset()` (*new*), which
-  the device calls from `release()` and when the target changes. Turning a knob does not clear it: the device may be
-  part old, part new until then.
+  the device calls from `release()`. Nothing else clears it: not a knob, and not another rig, which the Kemper also
+  picks by itself after a send and on a new suggestion. The device may be part old, part new until a send verifies.
 
 ### Safety rules for the bar
 
@@ -369,7 +377,7 @@ Corrections to #77 and its issues:
    and #86 and #88 reuse them. If #84 splits, the guitar selector with the sheet is the second half and still lands
    before #86.
 2. **#86 adds read-only members to `Device`** (`link()`, `steps()`, `help()`, `targets()`, `target()`) and
-   `chooseTarget()`, which sets `rigSel` as the user would, and extends the native sheet in Swift. It changes no send
+   `chooseTarget()`, which sets `rigSel` as the user would, plus `busy()`, and extends the native sheet in Swift. It changes no send
    or connect code. `ios.yml` compiles the Swift; the native sheet itself needs a look on a device (#18).
 3. **#88 has one more state** (`target`) and turns "Reconnect and send all" into two presses (section 5). It adds
    `sendStarted()`, `sendStopped()` and `sendReset()` calls to both send paths; they report, and change nothing that
@@ -393,7 +401,7 @@ Corrections to #77 and its issues:
 | Issue | Changes in existing specs | New files |
 |---|---|---|
 | #84 | `app.spec.ts`: guitar and tone type steps use the new selector and previous/next; `mobile.spec.ts`: "manual tone controls fit…"; `touch.spec.ts` only if the knob markup changes | `test/unit/chain.test.ts`, `test/e2e/result.spec.ts` (with: summary and panel controls are inert during a send, on both simulators), `test/e2e/sheet.spec.ts` (focus trap, Escape, Back, Forward, reduced motion) |
-| #86 | `openDevice(page)` in `fixtures.ts`, called where a test connects, scans or starts the demo (`app`, `fx100`, `mobile`, `mobile-app`); `mobile-app.spec.ts`: native state with the sheet closed, the new fields and actions, and `target`, `device` and `demo` refused during a send | `test/e2e/device-sheet.spec.ts` (390 and 1440 px), `test/e2e/mobile-app-device.spec.ts` |
+| #86 | `openDevice(page)` in `fixtures.ts`, called where a test connects, scans or starts the demo (`app`, `fx100`, `mobile`, `mobile-app`); `mobile-app.spec.ts`: native state with the sheet closed, the new fields and actions, and `target`, `device` and `demo` refused during a send; `app.spec.ts`: the web `demo` switch cannot be used during a send | `test/e2e/device-sheet.spec.ts` (390 and 1440 px), `test/e2e/mobile-app-device.spec.ts` |
 | #88 | Send status assertions move to the bar where the text changed; `mobile.spec.ts`: "a wide verification report…" opens the `check` sheet; `tonecheck.spec.ts` opens the `listen` sheet | `test/unit/action.test.ts` (every row of both tables in section 5, and the order of the four `Sent` writers), `test/e2e/actionbar.spec.ts` (with: a failed send never leaves `sending`, per device), `test/e2e/failures.spec.ts`; failures the simulators lack go into `test/mocks/` |
 | #90 | `fixtures.ts`: `open()` starts with a returning profile, so existing tests skip the first run | `test/e2e/home.spec.ts`, `test/e2e/mobile-firstrun.spec.ts` |
 | #91 | None expected; at 390 px the layout is unchanged | `test/unit/tint.test.ts`, `test/e2e/layout.spec.ts` (390, 1180×820, 1440×900; Back) |
