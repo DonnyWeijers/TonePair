@@ -179,7 +179,8 @@ them from `rigSel` and its scanned rigs; the other devices have no targets. `cho
 and `demo` actions return `false` and change nothing while a send runs or the control is disabled: setting `rigSel`
 from script works even when it is disabled, and the send's own guard would then stop the send partway.
 
-`Device` also gains `busy()`: whether a send, scan or diagnosis runs (the Kemper's `busy`, the FX100's `sending`). It
+`Device` also gains `busy()`: whether a send, scan or diagnosis runs (the Kemper's `busy`; the FX100's `sending`, a running read of the tone and
+queued live writes, `FX.changing`). It
 is the one answer to "does a send run" in #86, before the bar's `Sent` exists. `connectionAction()` and `usable()` ask
 it, and so does the page's own `demo` switch: today it is in neither send path's lock list and reloads the page, which
 would drop a running send without a word. #86 makes it refuse while `busy()`.
@@ -380,8 +381,8 @@ Corrections to #77 and its issues:
    `chooseTarget()`, which sets `rigSel` as the user would, plus `busy()`, and extends the native sheet in Swift. It changes no send
    or connect code. `ios.yml` compiles the Swift; the native sheet itself needs a look on a device (#18).
 3. **#88 has one more state** (`target`) and turns "Reconnect and send all" into two presses (section 5). It adds
-   `sendStarted()`, `sendStopped()` and `sendReset()` calls to both send paths; they report, and change nothing that
-   is sent.
+   `sendStarted()` and `sendStopped()` calls to both send paths and `sendReset()` to `release()`; they report, and
+   change nothing that is sent.
 4. **#91:** the device sheet is a centred card on wide screens, not a pane (section 2).
 5. **#95 can start now.** It has no UI and depends on nothing in releases 2 and 3; building it next to them shortens
    the path to release 4.
