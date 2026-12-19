@@ -26,6 +26,22 @@
   <div class="row"><button id="cancelValue" type="button" class="alt" data-i18n="value.cancel">Annuleren</button><button id="resetValue" type="button" class="alt" data-i18n="value.reset">Beginwaarde</button><button data-i18n="value.apply">Toepassen</button></div>
  </form>
 </dialog>
+<dialog class="sheet" id="sheet-guitar" aria-labelledby="sheetGuitarT">
+ <div class="sheet-head"><h2 id="sheetGuitarT" data-i18n="guitar.sheet">Gitaren</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
+ <div class="sheet-body">
+  <form id="gtrForm" data-part="add">
+   <h3 data-i18n="guitar.add">Gitaar toevoegen</h3>
+   <label><span data-i18n="guitar.name">Naam</span><input id="gtrName" maxlength="40" autocomplete="off"></label>
+   <label><span data-i18n="guitar.type">Type elementen</span><select id="gtrBase"></select></label>
+   <button id="gtrSave" data-i18n="guitar.save">Voeg toe</button>
+  </form>
+  <div id="gtrMine" data-part="list" hidden>
+   <h3 data-i18n="guitar.mineTitle">Mijn gitaren</h3>
+   <p class="note" data-i18n="guitar.mineNote">Geef je eigen gitaar een naam, kies het type elementen en zeg of hij harder of zachter is dan gemiddeld. Tonen die je onthoudt, horen bij de gitaar. Alles blijft op dit apparaat.</p>
+   <div id="gtrList"></div>
+  </div>
+ </div>
+</dialog>
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -75,29 +91,30 @@
   </div>
  </div>
  <div class="controls">
-  <div>
-   <div class="ctl-title" data-i18n="ctl.type">Toontype</div>
-   <div class="chips" id="catChips"></div>
-   <select id="cat" class="sr" aria-label="Toontype" data-i18n-attr="aria-label=ctl.type"></select>
+  <div class="typepick">
+   <label class="ctl-title" for="cat" data-i18n="ctl.type">Toontype</label>
+   <div class="typenav" id="catChips">
+    <button type="button" class="alt icon" id="catPrev" aria-label="Vorig toontype" data-i18n-attr="aria-label=ctl.prev"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <select id="cat" class="typesel"></select>
+    <button type="button" class="alt icon" id="catNext" aria-label="Volgend toontype" data-i18n-attr="aria-label=ctl.next"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   </div>
   </div>
-  <label class="switch"><input type="checkbox" id="live"> <span data-i18n="ctl.live">Live bijsturen</span></label>
  </div>
- <div style="margin-top:16px">
-  <div class="ctl-title" data-i18n="ctl.guitar">Gitaar</div>
-  <div class="chips" id="gtrChips"></div>
-  <select id="gtr" class="sr" aria-label="Gitaar" data-i18n-attr="aria-label=ctl.guitar"></select>
+ <div class="gtrpick">
+  <label class="ctl-title" for="gtr" data-i18n="ctl.guitar">Gitaar</label>
+  <div class="gtrrow2" id="gtrChips">
+   <select id="gtr"></select>
+   <button type="button" class="alt" id="gtrAdd"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="guitar.add">Gitaar toevoegen</span></button>
+   <button type="button" class="alt" id="gtrEdit" data-i18n="guitar.edit" hidden>Bewerk</button>
+  </div>
  </div>
  <p class="tip" id="gtrNote"></p>
- <details id="myGtr"><summary data-i18n="guitar.mineTitle">Mijn gitaren</summary>
-  <p class="note" data-i18n="guitar.mineNote">Geef je eigen gitaar een naam, kies het type elementen en zeg of hij harder of zachter is dan gemiddeld. Tonen die je onthoudt, horen bij de gitaar. Alles blijft op dit apparaat.</p>
-  <div id="gtrList"></div>
-  <button type="button" class="alt" id="gtrAdd" data-i18n="guitar.add">Gitaar toevoegen</button>
- </details>
  <div class="hint" id="knobHint" hidden>
   <p class="note" data-i18n="knob.help">Draai aan een knop of sleep omhoog en omlaag. Tik op een waarde om die in te voeren. Tik tweemaal op een knop om de beginwaarde te herstellen.</p>
   <button type="button" class="alt" id="knobHintOk" data-i18n="knob.helpOk">Begrepen</button>
  </div>
  <div id="groups"></div>
+ <label class="switch livesw"><input type="checkbox" id="live"> <span data-i18n="ctl.live">Live bijsturen</span></label>
  <p class="fxnote" id="fx"></p>
  <div class="fx-only">
   <label class="switch"><input type="checkbox" id="fxChangeAmp" disabled> <span data-i18n="fx.changeAmp">Versterkermodel wisselen bij sturen (experimenteel)</span></label>

@@ -93,6 +93,15 @@ test('guitars: pickup types without brand names, each with advice for every tone
   assert.ok(gain('p90') < gain('sc_bright') && gain('sc_bright') < gain('sc_hot') && gain('sc_hot') < gain('sc'));
 });
 
+test('guitars: the list stored by earlier versions loads as it was, and broken entries are left out', () => {
+  // as version 13 stored it: id, name, pickup type and output, the user's own names untouched
+  const stored = [{ id: 'g1', name: 'Goudtop', base: 'hb', trim: 1 }, { id: 'tele', name: 'Mijn tele', base: 'sc_bright', trim: 0 }];
+  assert.deepEqual(cleanGuitars(JSON.parse(JSON.stringify(stored))), stored);
+  assert.deepEqual(cleanGuitars([{ id: 'g2', base: 'nope' }, { id: 'hb', base: 'hb' }, { id: 'G!', base: 'hb' }, null, 'x']), []);
+  assert.deepEqual(cleanGuitars({}), []);
+  assert.deepEqual(guitarList(stored).slice(0, 2), [['g1', 'Goudtop'], ['tele', 'Mijn tele']]); // own guitars first
+});
+
 test('guitars: the three of earlier versions continue as the user\'s own, with the same offsets and id', () => {
   assert.deepEqual(migrate([], 'hb', []), []);
   assert.deepEqual(migrate([], 'tele', ['dire straits|lp', 'u2|hb']).map((g) => [g.id, g.base]), [['lp', 'hb'], ['tele', 'sc_bright']]);
