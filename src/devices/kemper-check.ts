@@ -1,4 +1,5 @@
 // Kemper single-parameter queries. All comparisons use wire values, including 0/1 switches.
+import { t } from '../i18n/index.ts';
 import { G, TYPE_PARAM, typeName } from '../tone/params.ts';
 
 export interface Setting {
@@ -13,12 +14,12 @@ export interface Result extends Setting {
 }
 
 export function to14(v: number): number {
-  if (!Number.isFinite(v)) throw new Error('Ongeldige knopwaarde.');
+  if (!Number.isFinite(v)) throw new Error(t('kemper.badKnob'));
   return Math.round((Math.min(10, Math.max(0, v)) / 10) * 16383);
 }
 
 /** Two blocks in one slot would overwrite each other. */
-export const SLOT_ERROR = 'Kies voor elk effect een eigen geldig slot.';
+export const slotError = (): string => t('kemper.slotError');
 
 /** Everything a send writes. Effect types come first: a new type resets the parameters of its slot. */
 export function settings(pageOf: (group: string) => number, vals: Record<string, number>, on: Record<string, boolean>,
@@ -28,17 +29,17 @@ export function settings(pageOf: (group: string) => number, vals: Record<string,
   const used = new Set<number>();
   for (const [group, d] of Object.entries(G)) {
     const page = pageOf(group);
-    if (!Number.isInteger(page) || used.has(page)) throw new Error(SLOT_ERROR);
+    if (!Number.isInteger(page) || used.has(page)) throw new Error(slotError());
     used.add(page);
     const type = types[group];
     if (type) {
-      if (!d.slot || !typeName(group, type)) throw new Error('Onbekend effecttype voor ' + d.t + '.');
+      if (!d.slot || !typeName(group, type)) throw new Error(t('kemper.unknownType', { name: d.t }));
       typed.push({ page, num: TYPE_PARAM, label: d.t + ' · type ' + typeName(group, type), expected: type });
     }
     for (const [k, [num, label]] of Object.entries(d.p)) {
       result.push({ page, num, label: d.t + ' · ' + label, expected: to14(vals[k]) });
     }
-    if (d.fx) result.push({ page, num: d.sw ?? 3, label: d.t + ' · aan/uit', expected: on[group] ? 1 : 0 });
+    if (d.fx) result.push({ page, num: d.sw ?? 3, label: d.t + ' · ' + t('dev.onOff'), expected: on[group] ? 1 : 0 });
   }
   return [...typed, ...result];
 }
@@ -65,7 +66,7 @@ export async function verify(item: Setting, io: Transport): Promise<Result> {
   // Do not overwrite a moving control or act on one stray response.
   const second = await io.read(item);
   if (second !== first) {
-    if (second !== null && second !== item.expected) throw new Error('Waarde gewijzigd op de Stage: ' + item.label + '.');
+    if (second !== null && second !== item.expected) throw new Error(t('kemper.valueChanged', { label: item.label }));
     return { ...item, actual: second, retried: false };
   }
   await io.retry(item);

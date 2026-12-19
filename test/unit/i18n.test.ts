@@ -149,13 +149,13 @@ function literals(code: string): string[] {
 }
 
 /** Words that only Dutch sentences use (English has none of them as a word). */
-const DUTCH = /(?:^|[^a-zà-ÿ])(de|het|een|en|van|niet|je|voor|met|naar|bij|dat|deze|dit|geen|nog|wordt|kan|alleen|eerst|ook|maar|zijn|er|te|om|hier|als|wat|hoe|uit|nu|gitaar|apparaat|verbinding|nummer|opnieuw|klik|kies|zoek|speel)(?=$|[^a-zà-ÿ])/i;
+const DUTCH = /(?:^|[^a-zà-ÿ])(de|het|een|en|van|niet|je|voor|met|naar|bij|dat|deze|dit|geen|nog|wordt|kan|alleen|eerst|ook|maar|zijn|er|te|om|hier|als|wat|hoe|uit|nu|gitaar|apparaat|verbinding|nummer|opnieuw|klik|kies|zoek|speel|aan|uit|toon|waarden|stuur|sturen|verstuurd|bevestigd|niets|controleer|controleren|mislukt|gekozen|verbonden|verbind|wacht|lees|lezen|gelezen|gewijzigd|instelling|instellingen)(?=$|[^a-zà-ÿ])/i;
 
 /** Data that only looks Dutch: genre names. */
 const NOT_DUTCH = new Set(['nu metal']);
 
-test('code: no Dutch text outside the catalogues (src/devices follows in its own change)', () => {
-  const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && !/^(i18n|devices|types)\//.test(f));
+test('code: no Dutch text outside the catalogues', () => {
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && !/^(i18n|types)\//.test(f));
   assert.ok(files.length > 15);
   const found: string[] = [];
   for (const f of files) {
