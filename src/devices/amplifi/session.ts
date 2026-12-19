@@ -1,6 +1,7 @@
 // A session with the FX100 over Web Serial (Bluetooth SPP): sync, open the editor and librarian streams, fetch the
 // symbol table, handshake, read the live tone and set live parameters. Ported from Amplifree, see NOTICE.md.
 
+import { t } from '../../i18n/index.ts';
 import { sleep, waitFor } from '../../lib/dom.ts';
 import { ascii, concat, crc32, fmtVer, hex, le32, pad4, u32, view } from './bytes.ts';
 import { isAmpModel } from './models.ts';
@@ -48,10 +49,6 @@ export interface SetItem {
 
 /** How long a command waits for the late replies of commands that timed out before it gives up on the link. */
 const LATE_MS = 10000;
-const OPEN_FAILED =
-  'De Bluetooth-verbinding met de FX100 ging niet open. Meestal komt dat doordat (1) de FX100 nog verbonden is met een telefoon of iPad (de FX100 accepteert één bediening tegelijk): sluit daar de AMPLIFi Remote-app of zet Bluetooth op dat apparaat uit; of (2) de browser geen Bluetooth-toestemming heeft (Mac: Systeeminstellingen > Privacy en beveiliging > Bluetooth > Google Chrome aan). Zet daarna de FX100 uit en aan en probeer het opnieuw.';
-const NO_ANSWER_CHECKS =
-  'Controleer: (1) koos je in de lijst echt de FX100? (2) Is de FX100 nog verbonden met een telefoon of iPad met de AMPLIFi Remote-app? Verbreek die verbinding eerst. (3) Zet de FX100 uit en aan en probeer het opnieuw. Gebruik bij voorkeur Chrome of Edge.';
 
 export class Amplifi {
   port: SerialPort | null = null;
@@ -94,7 +91,7 @@ export class Amplifi {
   async connect(): Promise<void> {
     const serial = navigator.serial;
     if (!serial) throw new Error(this.hooks.noSerialText());
-    this.hooks.status('Kies de FX100 in de lijst van de browser…');
+    this.hooks.status(t('fx.choosePort'));
     try {
       this.port = await serial.requestPort({
         filters: [{ bluetoothServiceClassId: AF.SPP }],
@@ -104,31 +101,31 @@ export class Amplifi {
       const err = e as Error;
       throw new Error(
         err.name === 'NotFoundError'
-          ? 'Geen apparaat gekozen. Staat de FX100 aan en is hij gekoppeld in de Bluetooth-instellingen van de computer?'
+          ? t('fx.noDevice')
           : err.message,
       );
     }
     this.hooks.ui();
-    this.hooks.status('Verbinding openen…');
+    this.hooks.status(t('fx.opening'));
     const info: SerialPortInfo = this.port.getInfo?.() || {};
     this.hooks.log(
-      'Gekozen poort: ' +
+      t('fx.log.port') + ' ' +
         (Object.keys(info).length
           ? Object.entries(info)
               .map(([k, v]) => k + '=' + (typeof v === 'number' ? '0x' + v.toString(16) : v))
               .join(', ')
-          : 'geen details van de browser'),
+          : t('fx.log.noDetails')),
     );
     if (info.bluetoothServiceClassId == null && info.usbVendorId != null) {
-      this.hooks.log('Let op: dit is een USB-poort, niet de Bluetooth-verbinding van de FX100.');
+      this.hooks.log(t('fx.log.usbPort'));
     }
     for (const note of this.hooks.browserNotes()) this.hooks.log(note);
     try {
       await this.port.open({ baudRate: 115200 }); // required, but means nothing over Bluetooth
     } catch (e) {
       const err = e as Error;
-      this.hooks.log('Openen mislukt: ' + err.name + ': ' + err.message);
-      throw new Error(OPEN_FAILED);
+      this.hooks.log(t('fx.log.openFailed', { error: err.name + ': ' + err.message }));
+      throw new Error(t('fx.openFailed'));
     }
     this.writer = (this.port.writable as WritableStream<Uint8Array>).getWriter();
     this.dec = new RsmcDecoder();
@@ -147,7 +144,7 @@ export class Amplifi {
     this.rxBytes = 0;
     this.rxHead = new Uint8Array(0);
     void this.readLoop();
-    this.hooks.log('Poort geopend');
+    this.hooks.log(t('fx.log.opened'));
     // An earlier session may still be half open: end it first, then sync again
     this.raw(ascii('IAP x STOP'));
     await sleep(500);
@@ -155,18 +152,15 @@ export class Amplifi {
     await sleep(300);
     this.raw(ascii('IAP x START'));
     await sleep(600);
-    this.hooks.status('Synchroniseren…');
+    this.hooks.status(t('fx.syncing'));
     if (!(await this.sync())) {
       const txt = new TextDecoder('latin1').decode(this.rxHead).replace(/[^\x20-\x7e]/g, '.');
       this.hooks.log(
         this.rxBytes
-          ? `Ontvangen: ${this.rxBytes} bytes, maar geen geldig AMPLIFi-bericht (${this.dec.bad} met een foute controlesom). Eerste bytes: ${hex(this.rxHead)} | ${txt}`
-          : 'Ontvangen: niets. De gekozen poort gaf geen enkel antwoord.',
+          ? t('fx.log.badFrames', { n: this.rxBytes, bad: this.dec.bad, head: hex(this.rxHead), text: txt })
+          : t('fx.log.nothing'),
       );
-      throw new Error(
-        (this.rxBytes ? 'Er komt wel iets binnen, maar het is geen antwoord van een AMPLIFi. ' : 'De FX100 antwoordt niet. ') +
-          NO_ANSWER_CHECKS,
-      );
+      throw new Error([this.rxBytes ? t('fx.notAmplifi') : t('fx.noReply'), t('fx.noAnswerChecks')].join(' '));
     }
     this.keep = setInterval(() => this.keepAlive(), 1000);
     await this.session();
@@ -175,7 +169,7 @@ export class Amplifi {
   private raw(b: Uint8Array): void {
     if (this.writer) {
       this.writer.write(b).catch((e: Error) => {
-        if (this.running) this.fail('Schrijven naar de FX100 mislukt: ' + e.message);
+        if (this.running) this.fail(t('fx.writeFailed', { error: e.message }));
       });
     }
   }
@@ -193,7 +187,7 @@ export class Amplifi {
       if (await waitFor(() => this.saw, 400)) {
         this.txSeq = this.peerAck;
         this.synced = true;
-        this.hooks.log(`Gesynchroniseerd (tx ${this.txSeq}, rx ${this.rxSeq})`);
+        this.hooks.log(t('fx.log.synced', { tx: this.txSeq, rx: this.rxSeq }));
         return true;
       }
     }
@@ -213,7 +207,7 @@ export class Amplifi {
         for (const f of this.dec.push(value)) this.onFrame(f);
       }
     } catch (e) {
-      if (this.running) this.hooks.log('Lezen mislukt: ' + (e as Error).message);
+      if (this.running) this.hooks.log(t('fx.log.readFailed', { error: (e as Error).message }));
     } finally {
       try {
         r.releaseLock();
@@ -222,7 +216,7 @@ export class Amplifi {
       }
       this.released = true;
     }
-    if (this.running) this.fail('De verbinding met de FX100 is verbroken.');
+    if (this.running) this.fail(t('fx.lost'));
   }
 
   private onFrame(f: RsmcFrame): void {
@@ -249,7 +243,7 @@ export class Amplifi {
       if (!r) continue;
       if (h.type === 1 && r.flags & SEG.CLOSED && !svc.closed) {
         svc.closed = true;
-        this.hooks.log((svc === this.ed ? 'Editor' : 'Bibliotheek') + 'stroom gesloten door de FX100');
+        this.hooks.log(t(svc === this.ed ? 'fx.log.editorClosed' : 'fx.log.libraryClosed'));
       }
       if (svc.st.broken) svc.closed = true;
       if (!r.bytes || !r.bytes.length) continue;
@@ -264,7 +258,7 @@ export class Amplifi {
     if (rec.type === 1) {
       if (svc.owed > 0) {
         svc.owed--;
-        this.hooks.log('Laat antwoord van de FX100 genegeerd (hoort bij een eerdere opdracht).');
+        this.hooks.log(t('fx.log.lateIgnored'));
         return;
       }
       if (svc.waiter) {
@@ -298,7 +292,7 @@ export class Amplifi {
   /** Never more than the window of 8 frames beyond the last acknowledgement. */
   private async sendPayload(p: Uint8Array): Promise<void> {
     if (!(await waitFor(() => ((this.txSeq - this.peerAck) & 255) < AF.WIN - 1 || !this.running, 3000))) {
-      this.fail('De FX100 bevestigt niets meer.');
+      this.fail(t('fx.noAck'));
       return;
     }
     if (!this.running) return;
@@ -318,7 +312,7 @@ export class Amplifi {
         continue;
       }
       if (Date.now() > end) {
-        this.hooks.log('De FX100 geeft geen ruimte om te sturen');
+        this.hooks.log(t('fx.log.noCredit'));
         return false;
       }
       await sleep(10);
@@ -345,25 +339,25 @@ export class Amplifi {
   private call(
     svc: Service | null, cmd: number, args: Uint8Array = new Uint8Array(0), ms = 4000, ready?: () => boolean,
   ): Promise<Rec | null> {
-    if (!svc) return Promise.reject(new Error('Niet verbonden met de FX100.'));
+    if (!svc) return Promise.reject(new Error(t('fx.notConnected')));
     if (!COMMANDS_ALLOWED[svc.aux]?.has(cmd)) {
       return Promise.reject(
-        new Error('Opdracht ' + cmd + ' is geblokkeerd: ToneMatch stuurt alleen lees- en live-opdrachten.'),
+        new Error(t('fx.blocked', { cmd })),
       );
     }
     if (cmd === AF.ED_LOAD_MODEL && (svc !== this.ed || args.length !== 8 ||
         le32(args) !== this.ids.get('Amp') || !isAmpModel(this.names[le32(args, 4)] ?? ''))) {
-      return Promise.reject(new Error('Alleen een bekend versterkermodel in Amp is toegestaan.'));
+      return Promise.reject(new Error(t('fx.onlyKnownAmp')));
     }
     if (cmd === AF.ED_SET_PARAM && !this.setAllowed(svc, args)) {
-      return Promise.reject(new Error('Deze instelling stuurt ToneMatch niet: alleen Drive, EQ en de mix en aan/uit van FX1-4.'));
+      return Promise.reject(new Error(t('fx.setBlocked')));
     }
     const run = svc.lock.then(async () => {
       if (svc.closed || !this.running) return null;
       if (svc.owed > 0) {
         // Wait for the late replies; one that takes this long means the FX100 is stuck: start over.
         if (!(await waitFor(() => svc.owed === 0 || !this.running, LATE_MS))) {
-          this.fail('De FX100 antwoordt te laat. Verbind opnieuw.');
+          this.fail(t('fx.tooLate'));
           return null;
         }
         if (!this.running) return null;
@@ -373,13 +367,13 @@ export class Amplifi {
         // every wait comes before the check: room in the stream, then an empty send queue and room in the RSMC
         // window, so that nothing holds the bytes between the check and the moment they leave
         if (!(await waitFor(() => !this.running || svc.st.credit() >= msg.length, 10000))) {
-          throw new Error('De FX100 geeft geen ruimte om te sturen; niet verstuurd.');
+          throw new Error(t('fx.noRoom'));
         }
         if (!(await waitFor(() => !this.running || this.canSendNow(), 3000))) {
-          throw new Error('De FX100 bevestigt niets; niet verstuurd.');
+          throw new Error(t('fx.noConfirm'));
         }
         if (!this.running) return null;
-        if (!ready()) throw new Error('niet verstuurd: de toon is niet meer bevestigd.');
+        if (!ready()) throw new Error(t('fx.toneUnconfirmed'));
       }
       let w!: (r: Rec) => void;
       const got = new Promise<Rec>((resolve) => {
@@ -415,53 +409,53 @@ export class Amplifi {
     const ed = (this.ed = mk(AF.ED));
     const lib = (this.lib = mk(AF.LIB));
     lib.rec.skip = 4; // the librarian starts with a 4-byte version word
-    this.hooks.status('Sessie openen…');
+    this.hooks.status(t('fx.session'));
     this.enqueue(ed.st.connectSeg());
     this.enqueue(lib.st.connectSeg());
     if (!(await waitFor(() => ed.st.connected && lib.st.connected, 4000))) {
-      throw new Error('De FX100 nam de verbinding niet aan. Zet hem uit en aan en probeer het opnieuw.');
+      throw new Error(t('fx.refused'));
     }
     if (!(await this.streamWrite(lib, new Uint8Array([1, 0, 0, 0]))) || !(await waitFor(() => lib.rec.skip === 0, 4000))) {
-      throw new Error('De presetdienst van de FX100 antwoordt niet.');
+      throw new Error(t('fx.libraryNoReply'));
     }
-    if (!(await this.call(lib, AF.GET_VERSION))) throw new Error('De FX100 antwoordt niet.');
-    this.hooks.status('Symbolentabel ophalen…');
+    if (!(await this.call(lib, AF.GET_VERSION))) throw new Error(t('fx.noReply'));
+    this.hooks.status(t('fx.fetchingSymbols'));
     const sz = await this.call(lib, AF.GET_SYM_SIZE);
     const want = sz && sz.data.length >= 4 ? le32(sz.data) : 0;
-    if (want < 64 || want > 500000) throw new Error('De FX100 gaf de grootte van zijn symbolentabel niet door.');
+    if (want < 64 || want > 500000) throw new Error(t('fx.noSymbolSize'));
     const tr = await this.call(lib, AF.GET_SYM, undefined, 60000);
-    if (!tr) throw new Error('Het ophalen van de symbolentabel duurde te lang.');
+    if (!tr) throw new Error(t('fx.symbolsSlow'));
     const raw = tr.data.length === want + 4 ? tr.data.slice(4) : tr.data; // the reply may start with a result word
     if (!symValid(raw)) {
-      throw new Error(`Ongeldige symbolentabel ontvangen (${tr.data.length} bytes, verwacht ${want}).`);
+      throw new Error(t('fx.badSymbols', { n: tr.data.length, want }));
     }
     this.names = symNames(raw);
     this.ids = new Map(this.names.map((n, i) => [n, i]));
     this.loggedAmp = undefined;
     this.hooks.log(
-      'Parameters met drive/gain in de naam: ' +
+      t('fx.log.driveParams') + ' ' +
         (this.names
           .filter((n) => /drive|gain/i.test(n) && /State$/.test(n))
           .map((n) => n.replace(/State$/, ''))
-          .join(', ') || 'geen'),
+          .join(', ') || t('common.none')),
     );
     if (!this.ids.has('Amp') || !this.ids.has('GuitarProc')) {
-      throw new Error('Dit lijkt geen AMPLIFi: de symbolentabel kent geen Amp en GuitarProc.');
+      throw new Error(t('fx.notAmplifiTable'));
     }
     const crc = u32(crc32(raw));
     const lh = await this.call(lib, AF.HANDSHAKE, crc);
     if (!lh || le32(lh.data) !== 0) {
-      throw new Error('De FX100 weigerde de handshake' + (lh ? ' (' + le32(lh.data) + ')' : '') + '.');
+      throw new Error(t('fx.handshake', { code: lh ? ' (' + le32(lh.data) + ')' : '' }));
     }
     const ev = await this.call(ed, AF.GET_VERSION);
-    if (!ev || ev.data.length < 4) throw new Error('De editordienst van de FX100 antwoordt niet.');
+    if (!ev || ev.data.length < 4) throw new Error(t('fx.editorNoReply'));
     this.fw = le32(ev.data) >>> 0;
-    this.hooks.log('Firmware ' + fmtVer(this.fw) + ', ' + this.names.length + ' symbolen');
+    this.hooks.log(t('fx.log.firmware', { version: fmtVer(this.fw), n: this.names.length }));
     if (this.fw < AF.MIN_FW) {
-      throw new Error('Firmware ' + fmtVer(this.fw) + ' is te oud. Werk de FX100 eerst bij met Line 6 Updater.');
+      throw new Error(t('fx.fwOld', { version: fmtVer(this.fw) }));
     }
     const eh = await this.call(ed, AF.HANDSHAKE, crc);
-    if (!eh || le32(eh.data) !== 0) throw new Error('De editordienst van de FX100 weigerde de handshake.');
+    if (!eh || le32(eh.data) !== 0) throw new Error(t('fx.editorHandshake'));
     // read-only, as the official app does when it starts
     await this.call(ed, AF.ED_DIRTY);
     await this.call(ed, AF.ED_FBV);
@@ -471,9 +465,9 @@ export class Amplifi {
 
   /** Reads the live tone (preset -1). */
   async snapshot(): Promise<Tone> {
-    if (!this.ready) throw new Error('Niet verbonden met de FX100.');
+    if (!this.ready) throw new Error(t('fx.notConnected'));
     const r = await this.call(this.lib, AF.LIB_GET_PRESET, u32(-1), 10000);
-    if (!r || le32(r.data) !== 0 || r.data.length <= 4) throw new Error('De live toon van de FX100 kon niet gelezen worden.');
+    if (!r || le32(r.data) !== 0 || r.data.length <= 4) throw new Error(t('fx.readFailed'));
     return decodePreset(r.data.slice(4), this.names);
   }
 
@@ -481,20 +475,19 @@ export class Amplifi {
     const tone = await this.snapshot();
     this.tone = tone;
     this.hooks.log(
-      'Live toon "' + tone.name + '": ' + tone.blocks.map((b) => b.symbol + (b.flow ? ' ' + b.flow : '')).join(', '),
+      t('fx.log.liveTone', { name: tone.name, blocks: tone.blocks.map((b) => b.symbol + (b.flow ? ' ' + b.flow : '')).join(', ') }),
     );
     const amp = tone.blocks.find((b) => b.symbol === 'Amp');
     const fmt = (p: Param) =>
-      p.type === 3 ? (+(p.f as number)).toFixed(2) : p.type === 1 ? (p.i ? 'aan' : 'uit') : String(p.i);
+      p.type === 3 ? (+(p.f as number)).toFixed(2) : p.type === 1 ? (p.i ? t('common.on') : t('common.off')) : String(p.i);
     if (amp && amp.flow !== this.loggedAmp) {
       this.loggedAmp = amp.flow;
       this.hooks.log(
-        'Amp-parameters (' +
-          (amp.flow || '?') +
-          '): ' +
+        t('fx.log.ampParams', { flow: amp.flow || '?' }) +
+          ' ' +
           (Object.entries(amp.params)
             .map(([k, p]) => k.replace(/State$/, '') + ' ' + fmt(p))
-            .join(', ') || 'geen'),
+            .join(', ') || t('common.none')),
       );
     }
     this.hooks.ui();
@@ -507,19 +500,19 @@ export class Amplifi {
     const id = this.ids.get(model);
     const amp = this.tone?.blocks.find((b) => b.symbol === 'Amp');
     if (!this.ready || !amp || block == null || id == null || !isAmpModel(model)) {
-      throw new Error('Versterkermodel niet beschikbaar op deze FX100.');
+      throw new Error(t('fx.ampUnavailable'));
     }
-    if (this.draining) throw new Error('Wacht tot de laatste knopwijziging is verwerkt en probeer opnieuw.');
-    this.hooks.log('Live versterker: ' + amp.flow + ' → ' + model);
+    if (this.draining) throw new Error(t('fx.waitChange'));
+    this.hooks.log(t('fx.log.liveAmp', { from: amp.flow ?? '', to: model }));
     this.tone = null;
     const r = await this.call(this.ed, AF.ED_LOAD_MODEL, concat(u32(block), u32(id)), 5000);
     if (!r || r.data.length < 4 || le32(r.data) !== 0) {
-      throw new Error('Modelwissel niet bevestigd. Lees de toon opnieuw.');
+      throw new Error(t('fx.switchUnconfirmed'));
     }
     await sleep(350);
     const back = await this.readLive();
     if (back.blocks.find((b) => b.symbol === 'Amp')?.flow !== model) {
-      throw new Error('Ander model teruggelezen. Geen knopwaarden verstuurd.');
+      throw new Error(t('fx.otherModel'));
     }
     return back;
   }
@@ -529,7 +522,7 @@ export class Amplifi {
     const s = this.ids.get(block);
     const p = this.ids.get(param);
     if (s == null || p == null) {
-      this.hooks.log('Onbekend op deze FX100: ' + block + '.' + param);
+      this.hooks.log(t('fx.log.unknownParam', { name: block + '.' + param }));
       return false;
     }
     const a = new Uint8Array(16);
@@ -552,7 +545,7 @@ export class Amplifi {
     }
     const ok = !!r && le32(r.data) === 0;
     this.hooks.log(
-      `${block}.${param} = ${kind === 'b' ? (v ? 'aan' : 'uit') : (v as number).toFixed(3)}: ${ok ? 'ok' : r ? 'geweigerd (' + le32(r.data) + ')' : 'geen antwoord'}`,
+      `${block}.${param} = ${kind === 'b' ? (v ? t('common.on') : t('common.off')) : (v as number).toFixed(3)}: ${ok ? 'ok' : r ? t('fx.log.refused', { code: le32(r.data) }) : t('common.noAnswer')}`,
     );
     return ok;
   }
@@ -597,15 +590,15 @@ export class Amplifi {
     }
     for (const s of [this.ed, this.lib]) {
       if (s && s.owed > 0 && Date.now() - s.owedSince > LATE_MS) {
-        this.fail('De FX100 antwoordt te laat. Verbind opnieuw.');
+        this.fail(t('fx.tooLate'));
         return;
       }
     }
     const quiet = Date.now() - this.lastRx;
     if (quiet > 2500) this.hb();
     if (quiet > 10000 || (((this.txSeq - this.peerAck) & 255) > 0 && Date.now() - this.lastAckProgress > 10000)) {
-      this.fail('De FX100 antwoordt niet meer.');
-    } else if (this.ready && (this.ed?.closed || this.lib?.closed)) this.fail('De FX100 sloot de verbinding. Verbind opnieuw.');
+      this.fail(t('fx.stopped'));
+    } else if (this.ready && (this.ed?.closed || this.lib?.closed)) this.fail(t('fx.closed'));
   }
 
   private fail(msg: string): void {
@@ -647,8 +640,8 @@ export class Amplifi {
     this.port = null;
     this.writer = null;
     this.reader = null;
-    if (was && !this.hooks.statusIsError()) this.hooks.status('Verbinding verbroken.');
-    this.hooks.log('Verbinding gesloten');
+    if (was && !this.hooks.statusIsError()) this.hooks.status(t('fx.disconnected'));
+    this.hooks.log(t('fx.log.closed'));
     this.hooks.ui();
   }
 }

@@ -10,6 +10,11 @@ the normal ToneMatch page in a web view and adds both:
 
 The app only passes bytes and MIDI messages; the protocols and their safety rules stay in the page.
 
+**Connection screen.** Above the page the app shows a native bar with the device and its status; it opens a sheet
+(`Sources/ConnectionView.swift`) with the device choice, the status, connect and the demo. The page reports its state
+(`src/ui/native.ts`, message `connection` on `tmApp`) and the sheet's actions go through the page's own controls
+(`window.ToneMatchNative`), so there is one copy of the device logic.
+
 **Two apps from one source** (`project.yml`):
 
 | Scheme | For | FX100 | Diagnostics tab |

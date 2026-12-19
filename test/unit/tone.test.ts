@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setLang } from '../../src/i18n/index.ts';
 import { asTrack, normUrl } from '../../src/search.ts';
 import { GTR } from '../../src/tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, LEGACY, migrate, withoutGuitar } from '../../src/tone/guitars.ts';
@@ -65,6 +66,11 @@ test('remembered tones from storage: only valid values survive', () => {
     { category: 'crunch', params: { bass: 10, mid: 0, treble: 4.5 } },
   );
   assert.deepEqual(cleanSaved({ category: 'lead', params: { gain: 7 } }), { category: 'lead', params: { gain: 7 } });
+  // effect types: only blocks with a choice, and only types offered there (0 = leave the Stage's type)
+  assert.deepEqual(
+    cleanSaved({ category: 'lead', params: { gain: 7 }, types: { drive: 36, cmp: 33, mod: 0, dly: 33, toString: 1 } }),
+    { category: 'lead', params: { gain: 7 }, types: { drive: 36, mod: 0 } },
+  );
   // a value that is not a number never reaches a knob
   const v = knobValues({ gain: NaN, bass: 'x' as unknown as number }, { gain: NaN });
   assert.ok(Object.values(v).every((x) => Number.isFinite(x) && x >= 0 && x <= 10));
@@ -72,8 +78,12 @@ test('remembered tones from storage: only valid values survive', () => {
 
 test('guitars: pickup types without brand names, each with advice for every tone type', () => {
   const brands = /gibson|fender|squier|les paul|strat|tele|epiphone|ibanez|prs|gretsch|rickenbacker|emg|seymour/i;
+  for (const lang of ['nl', 'en'] as const) {
+    setLang(lang);
+    for (const [id, g] of Object.entries(GTR)) assert.doesNotMatch(g.name + g.note + Object.values(g.pick).join(' '), brands, lang + ' ' + id);
+  }
+  setLang('nl');
   for (const [id, g] of Object.entries(GTR)) {
-    assert.doesNotMatch(g.name + g.note + Object.values(g.pick).join(' '), brands, id);
     assert.deepEqual(Object.keys(g.pick).sort(), ['clean', 'crunch', 'edge', 'high_gain', 'lead', 'rhythm_drive'], id);
     assert.ok(Object.values(g.offsets).every((v) => Number.isFinite(v) && Math.abs(v) <= 1.5), id);
   }

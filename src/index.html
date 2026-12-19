@@ -23,52 +23,52 @@
 <dialog id="editValue" aria-labelledby="editLabel">
  <form id="editForm">
   <label><span id="editLabel"></span><input id="exact" type="text" inputmode="decimal" autocomplete="off" required autofocus></label>
-  <div class="row"><button id="cancelValue" type="button" class="alt">Annuleren</button><button id="resetValue" type="button" class="alt">Beginwaarde</button><button>Toepassen</button></div>
+  <div class="row"><button id="cancelValue" type="button" class="alt" data-i18n="value.cancel">Annuleren</button><button id="resetValue" type="button" class="alt" data-i18n="value.reset">Beginwaarde</button><button data-i18n="value.apply">Toepassen</button></div>
  </form>
 </dialog>
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div><b>ToneMatch</b><small id="brandSub">voor Kemper Profiler Stage</small></div>
+  <div><b>ToneMatch</b><small id="brandSub" data-i18n="brand.sub">voor Kemper Profiler Stage</small></div>
  </div>
  <span class="pill" id="pillMidi"><i class="led" id="ledMidi"></i><span id="pillMidiT">MIDI</span></span>
  <span class="pill"><i class="led" id="ledAudio"></i>Audio</span>
- <span class="pill" id="rigPill"><i class="led" id="ledRig"></i><span id="rigPillT">Geen rig gekozen</span></span>
+ <span class="pill" id="rigPill"><i class="led" id="ledRig"></i><span id="rigPillT" data-i18n="top.noRig">Geen rig gekozen</span></span>
 </header>
 
 <div class="shell">
 <div class="mainc">
 
 <section class="card hero">
- <h1>Vind de <em>juiste toon</em>.</h1>
- <p class="sub">Zoek een nummer of plak een Spotify-link.</p>
+ <h1 data-i18n-html="hero.title">Vind de <em>juiste toon</em>.</h1>
+ <p class="sub" data-i18n="hero.sub">Zoek een nummer of plak een Spotify-link.</p>
  <form class="search" id="searchForm" role="search">
-  <input id="term" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nummer, artiest of Spotify-link" aria-label="Nummer, artiest of Spotify-link">
-  <button type="submit" id="goBtn">Zoek toon</button>
+  <input id="term" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nummer, artiest of Spotify-link" aria-label="Nummer, artiest of Spotify-link" data-i18n-attr="placeholder=search.field;aria-label=search.field">
+  <button type="submit" id="goBtn" data-i18n="search.go">Zoek toon</button>
  </form>
  <div class="status" id="aiStatus" role="status"></div>
  <div id="cands"></div>
- <details id="history" hidden><summary>Recent gekozen</summary>
+ <details id="history" hidden><summary data-i18n="history.title">Recent gekozen</summary>
   <div id="recent" class="chips"></div>
-  <button class="alt" id="clearHistory">Geschiedenis wissen</button>
+  <button class="alt" id="clearHistory" data-i18n="history.clear">Geschiedenis wissen</button>
  </details>
- <details class="web-only"><summary>Op beginscherm en offline</summary>
-  <p class="note">Op iPhone of iPad: open in Safari, tik op Deel en kies ‘Zet op beginscherm’. Open de app één keer online vanuit het beginscherm.</p>
-  <p class="note" id="offlineInfo">Bewaar de HTML voor offline gebruik. Nieuwe nummers zoeken vereist internet.</p>
-  <a href="./" id="download" download="ToneMatch.html">Bewaar offline kopie met recente nummers</a>
+ <details class="web-only"><summary data-i18n="home.title">Op beginscherm en offline</summary>
+  <p class="note" data-i18n="home.ios">Op iPhone of iPad: open in Safari, tik op Deel en kies ‘Zet op beginscherm’. Open de app één keer online vanuit het beginscherm.</p>
+  <p class="note" id="offlineInfo" data-i18n="offline.info">Bewaar de HTML voor offline gebruik. Nieuwe nummers zoeken vereist internet.</p>
+  <a href="./" id="download" download="ToneMatch.html" data-i18n="offline.download">Bewaar offline kopie met recente nummers</a>
  </details>
 </section>
 
 <div class="empty" id="emptyState">
  <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#323741" stroke-width="4" stroke-dasharray="4 6"/><circle cx="32" cy="32" r="14" fill="#1b1e23" stroke="#f2a93b" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="21" stroke="#f2a93b" stroke-width="2.5" stroke-linecap="round"/></svg>
- <ol><li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (paneel Verbinding), of neem de waarden met de hand over</li></ol>
+ <ol data-i18n-html="empty.steps"><li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (paneel Verbinding), of neem de waarden met de hand over</li></ol>
 </div>
 
 <section class="card" id="result" hidden>
  <div class="songhead">
   <div class="cover" id="art" aria-hidden="true"></div>
   <div style="min-width:0">
-   <p class="eyebrow">Voorgestelde toon</p>
+   <p class="eyebrow" data-i18n="result.eyebrow">Voorgestelde toon</p>
    <p class="song" id="song"></p>
    <p class="sub" id="desc"></p>
    <p class="note" id="srcNote" hidden></p>
@@ -76,119 +76,138 @@
  </div>
  <div class="controls">
   <div>
-   <div class="ctl-title">Toontype</div>
+   <div class="ctl-title" data-i18n="ctl.type">Toontype</div>
    <div class="chips" id="catChips"></div>
-   <select id="cat" class="sr" aria-label="Toontype"></select>
+   <select id="cat" class="sr" aria-label="Toontype" data-i18n-attr="aria-label=ctl.type"></select>
   </div>
-  <label class="switch"><input type="checkbox" id="live"> Live bijsturen</label>
+  <label class="switch"><input type="checkbox" id="live"> <span data-i18n="ctl.live">Live bijsturen</span></label>
  </div>
  <div style="margin-top:16px">
-  <div class="ctl-title">Gitaar</div>
+  <div class="ctl-title" data-i18n="ctl.guitar">Gitaar</div>
   <div class="chips" id="gtrChips"></div>
-  <select id="gtr" class="sr" aria-label="Gitaar"></select>
+  <select id="gtr" class="sr" aria-label="Gitaar" data-i18n-attr="aria-label=ctl.guitar"></select>
  </div>
  <p class="tip" id="gtrNote"></p>
- <details id="myGtr"><summary>Mijn gitaren</summary>
-  <p class="note">Geef je eigen gitaar een naam, kies het type elementen en zeg of hij harder of zachter is dan gemiddeld. Tonen die je onthoudt, horen bij de gitaar. Alles blijft op dit apparaat.</p>
+ <details id="myGtr"><summary data-i18n="guitar.mineTitle">Mijn gitaren</summary>
+  <p class="note" data-i18n="guitar.mineNote">Geef je eigen gitaar een naam, kies het type elementen en zeg of hij harder of zachter is dan gemiddeld. Tonen die je onthoudt, horen bij de gitaar. Alles blijft op dit apparaat.</p>
   <div id="gtrList"></div>
-  <button type="button" class="alt" id="gtrAdd">Gitaar toevoegen</button>
+  <button type="button" class="alt" id="gtrAdd" data-i18n="guitar.add">Gitaar toevoegen</button>
  </details>
- <p class="note">Draai aan een knop of sleep omhoog en omlaag. Tik op een waarde om die in te voeren. Tik tweemaal op een knop om de beginwaarde te herstellen.</p>
+ <p class="note" data-i18n="knob.help">Draai aan een knop of sleep omhoog en omlaag. Tik op een waarde om die in te voeren. Tik tweemaal op een knop om de beginwaarde te herstellen.</p>
  <div id="groups"></div>
  <p class="fxnote" id="fx"></p>
  <div class="fx-only">
-  <label class="switch"><input type="checkbox" id="fxChangeAmp" disabled> Versterkermodel wisselen bij sturen (experimenteel)</label>
+  <label class="switch"><input type="checkbox" id="fxChangeAmp" disabled> <span data-i18n="fx.changeAmp">Versterkermodel wisselen bij sturen (experimenteel)</span></label>
   <p class="note" id="fxPreview" aria-live="polite"></p>
  </div>
  <div class="bar">
-  <button id="sendBtn">Stuur naar rig</button>
-  <button class="alt" id="saveBtn">Onthoud voor artiest</button>
+  <button id="sendBtn" data-i18n="send.rig">Stuur naar rig</button>
+  <button class="alt" id="saveBtn" data-i18n="save.btn">Onthoud voor artiest</button>
   <div class="status" id="sendStatus" role="status"></div>
  </div>
  <details id="verificationReport" hidden>
-  <summary>Controle per instelling</summary>
+  <summary data-i18n="verify.title">Controle per instelling</summary>
   <p class="note" id="checkNote"></p>
-  <table><thead><tr><th>Instelling</th><th>Gestuurd</th><th>Terug</th><th>Controle</th></tr></thead>
+  <table><thead><tr><th data-i18n="verify.thSetting">Instelling</th><th data-i18n="verify.thSent">Gestuurd</th><th data-i18n="verify.thBack">Terug</th><th data-i18n="verify.thCheck">Controle</th></tr></thead>
   <tbody id="checkRows"></tbody></table>
  </details>
 </section>
 
 <section class="card">
- <p class="eyebrow">Toonanalyse</p>
- <h2>Luister mee via USB-audio</h2>
- <p class="sub">Speel, neem een momentopname, draai aan een knop en neem er nog een. Zo zie je precies wat er in laag, mid en hoog verandert. <span class="k-only">Vereist Profiler OS 9 of nieuwer.</span><span class="fx-only">Sluit de FX100 met een USB-kabel aan op de computer.</span></p>
+ <p class="eyebrow" data-i18n="audio.eyebrow">Toonanalyse</p>
+ <h2 data-i18n="audio.title">Luister mee via USB-audio</h2>
+ <p class="sub"><span data-i18n="audio.sub">Speel, neem een momentopname, draai aan een knop en neem er nog een. Zo zie je precies wat er in laag, mid en hoog verandert.</span> <span class="k-only" data-i18n="audio.subKemper">Vereist Profiler OS 9 of nieuwer.</span><span class="fx-only" data-i18n="audio.subFx">Sluit de FX100 met een USB-kabel aan op de computer.</span></p>
  <div class="row" style="margin-top:16px;align-items:flex-end">
-  <button id="audBtn">Audio openen</button>
-  <label style="flex:1;min-width:200px">Ingang<select id="audSel"><option value="">eerst openen</option></select></label>
-  <button class="alt" id="snapBtn" disabled>● Momentopname (3 s)</button>
+  <button id="audBtn" data-i18n="audio.open">Audio openen</button>
+  <label style="flex:1;min-width:200px"><span data-i18n="audio.inputLabel">Ingang</span><select id="audSel"><option value="" data-i18n="audio.openFirst">eerst openen</option></select></label>
+  <button class="alt" id="snapBtn" disabled data-i18n="snap.btn">● Momentopname (3 s)</button>
  </div>
  <div class="status" id="audSt"></div>
  <div id="plot" hidden>
   <div class="row"><span class="trace">● Live</span><span id="legend"></span>
-   <button id="freeze" class="alt" aria-pressed="false">Beeld pauzeren</button></div>
-  <canvas id="spec" width="1100" height="190" role="img" aria-label="Gemeten frequentiespectrum in dB. Bandwaarden staan in de tabel."></canvas>
-  <p class="note">Frequentie in Hz · niveau in dB. De grafiek toont het gemeten volume, de tabel de relatieve verdeling.</p>
+   <button id="freeze" class="alt" aria-pressed="false" data-i18n="audio.freeze">Beeld pauzeren</button></div>
+  <canvas id="spec" width="1100" height="190" role="img" aria-label="Gemeten frequentiespectrum in dB. Bandwaarden staan in de tabel." data-i18n-attr="aria-label=audio.canvas"></canvas>
+  <p class="note" data-i18n="audio.plotNote">Frequentie in Hz · niveau in dB. De grafiek toont het gemeten volume, de tabel de relatieve verdeling.</p>
  </div>
  <div class="bands">
- <table><thead><tr><th>Band</th><th>Nu</th><th>A</th><th>B</th><th>B − A</th><th>Knop</th></tr></thead><tbody id="bandT"></tbody></table></div>
+ <table><thead><tr><th data-i18n="bands.thBand">Band</th><th data-i18n="bands.thNow">Nu</th><th>A</th><th>B</th><th>B − A</th><th data-i18n="bands.thKnob">Knop</th></tr></thead><tbody id="bandT"></tbody></table></div>
  <p class="note" id="snapNote"></p>
+ <div class="tonecheck">
+  <h3 data-i18n="check.title">Toon meten en vergelijken</h3>
+  <p class="note" data-i18n="check.help">Speel twee keer dezelfde korte riff, en dan één noot die uitklinkt met stilte erna. Klinkt het goed? Bewaar de meting met "Onthoud voor artiest"; een volgende keer zie je wat er anders is. Alleen de meetwaarden worden bewaard, op dit apparaat, geen geluid.</p>
+  <div class="row">
+   <button class="alt" id="measureBtn" disabled data-i18n="check.btn">Meet toon</button>
+   <button class="alt" id="measureSkip" hidden data-i18n="check.skip">Sla uitklinken over</button>
+   <label class="switch"><input type="checkbox" id="refSong"> <span data-i18n="check.songOnly">Referentie alleen voor dit nummer</span></label>
+  </div>
+  <div class="status" id="measureSt" aria-live="polite"></div>
+  <div id="measureOut" hidden>
+   <h4 data-i18n="check.vsRef">Ten opzichte van je referentie</h4>
+   <div id="cmpRef"></div>
+   <h4 data-i18n="check.vsType">Ten opzichte van het toontype</h4>
+   <p class="note" id="cmpType"></p>
+  </div>
+  <div id="refList"></div>
+ </div>
 </section>
 
 </div>
 
 <aside class="side">
 <section class="card">
- <p class="eyebrow">Stap 1</p>
- <h2>Verbinding</h2>
- <label class="devrow">Apparaat<select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="manual">Geen apparaat (met de hand instellen)</option></select></label>
+ <p class="eyebrow" data-i18n="conn.step">Stap 1</p>
+ <h2 data-i18n="conn.title">Verbinding</h2>
+ <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
  <div class="k-only">
- <div class="row"><button id="midiBtn" style="flex:1">Verbind MIDI</button><button class="alt" id="testBtn">Diagnose</button></div>
+ <div class="row"><button id="midiBtn" style="flex:1" data-i18n="conn.midi">Verbind MIDI</button><button class="alt" id="testBtn" data-i18n="conn.diag">Diagnose</button></div>
  <div class="grid2" style="margin-top:12px">
-  <label>Uitgang<select id="outSel"></select></label>
-  <label>Ingang<select id="inSel"></select></label>
-  <label>Kanaal<input id="ch" type="number" min="1" max="16" value="1"></label>
-  <label>Protocol<select id="proto"><option value="nrpn">NRPN</option><option value="sysex">SysEx</option></select></label>
+  <label><span data-i18n="conn.out">Uitgang</span><select id="outSel"></select></label>
+  <label><span data-i18n="conn.in">Ingang</span><select id="inSel"></select></label>
+  <label><span data-i18n="conn.channel">Kanaal</span><input id="ch" type="number" min="1" max="16" value="1"></label>
+  <label><span data-i18n="conn.protocol">Protocol</span><select id="proto"><option value="nrpn">NRPN</option><option value="sysex">SysEx</option></select></label>
  </div>
  </div>
  <div class="fx-only">
-  <div class="row"><button id="fxBtn" style="flex:1">Verbind via Bluetooth</button><button class="alt" id="fxReadBtn" disabled>Lees toon</button></div>
-  <p class="note" id="fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
+  <div class="row"><button id="fxBtn" style="flex:1" data-i18n="conn.bt">Verbind via Bluetooth</button><button class="alt" id="fxReadBtn" disabled data-i18n="conn.read">Lees toon</button></div>
+  <p class="note" id="fxNote" data-i18n="conn.fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
  </div>
- <div class="status" id="midiStatus">Nog niet verbonden. Gebruik Chrome of Edge.</div>
- <div class="status" id="fxStatus">Nog niet verbonden.</div>
+ <div class="status" id="midiStatus" data-i18n="conn.midiIdle">Nog niet verbonden. Gebruik Chrome of Edge.</div>
+ <div class="status" id="fxStatus" data-i18n="conn.idle">Nog niet verbonden.</div>
  <div class="k-only demorow">
-  <label class="switch"><input type="checkbox" id="demo"> Demo: probeer het met een gesimuleerde Stage</label>
-  <p class="note" id="demoNote">Geen apparaat bij de hand? De demo doet alsof er een Kemper Profiler Stage is aangesloten: verbinden, rigs scannen, sturen en teruglezen werken, maar er gaat niets naar een echt apparaat.</p>
+  <label class="switch"><input type="checkbox" id="demo"> <span data-i18n="demo.label">Demo: probeer het met een gesimuleerde Stage</span></label>
+  <p class="note" id="demoNote" data-i18n="demo.note">Geen apparaat bij de hand? De demo doet alsof er een Kemper Profiler Stage is aangesloten: verbinden, rigs scannen, sturen en teruglezen werken, maar er gaat niets naar een echt apparaat.</p>
  </div>
  <p class="note fx-only" id="fxInfo"></p>
- <details class="k-only" id="diagBox"><summary>Diagnose-resultaat</summary><pre id="diag" style="max-height:none;white-space:pre-wrap">Klik op "Diagnose".</pre></details>
- <details class="k-only"><summary>MIDI-monitor</summary><pre id="mon">–</pre></details>
- <details class="fx-only"><summary>Bluetooth-log</summary><pre id="fxLog" style="max-height:260px;white-space:pre-wrap">–</pre></details>
+ <details class="k-only" id="diagBox"><summary data-i18n="conn.diagTitle">Diagnose-resultaat</summary><pre id="diag" style="max-height:none;white-space:pre-wrap" data-i18n="conn.diagIdle">Klik op "Diagnose".</pre></details>
+ <details class="k-only"><summary data-i18n="conn.monitor">MIDI-monitor</summary><pre id="mon">–</pre></details>
+ <details class="fx-only"><summary data-i18n="conn.btLog">Bluetooth-log</summary><pre id="fxLog" style="max-height:260px;white-space:pre-wrap">–</pre></details>
 </section>
 
 <section class="card k-only">
- <p class="eyebrow">Stap 2</p>
- <h2>Rig kiezen</h2>
- <label>Rig om te bewerken<select id="rigSel"></select></label>
- <div class="row" style="margin-top:10px"><button class="alt" id="selBtn" style="flex:1">Laad gekozen rig</button></div>
+ <p class="eyebrow" data-i18n="rig.step">Stap 2</p>
+ <h2 data-i18n="rig.title">Rig kiezen</h2>
+ <label><span data-i18n="rig.edit">Rig om te bewerken</span><select id="rigSel"></select></label>
+ <div class="row" style="margin-top:10px"><button class="alt" id="matchBtn" style="flex:1" data-i18n="rig.match">Kies passende rig</button><button class="alt" id="selBtn" style="flex:1" data-i18n="rig.load">Laad gekozen rig</button></div>
+ <label class="switch" style="margin-top:8px"><input type="checkbox" id="autoRig"> <span data-i18n="rig.auto">Kies bij elk voorstel automatisch de rig die bij het advies past</span></label>
  <div class="status" id="scanSt"></div>
- <p class="note">Er wordt alleen naar deze rig geschreven. ToneMatch controleert eerst via de rignaam dat die rig actief is.</p>
- <details><summary id="rigCount">Nog niet gescand.</summary>
-  <p class="note">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Stage in Performance mode en doe dit niet tijdens een optreden.</p>
+ <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. ToneMatch controleert eerst via de rignaam dat die rig actief is. Versterker en cabinet zitten in de rig zelf en zijn via MIDI niet te wisselen: de app kiest daarom de rig waarvan de naam past bij het advies (bijvoorbeeld "Plexi" of "Recto"). Scan eerst je rigs.</p>
+ <details><summary id="rigCount" data-i18n="rig.notScanned">Nog niet gescand.</summary>
+  <p class="note" data-i18n="rig.scanNote">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Stage in Performance mode en doe dit niet tijdens een optreden.</p>
   <div class="grid2" style="margin-top:10px;align-items:end">
-   <label>Performance van<input id="pFrom" type="number" min="1" max="125" value="1"></label>
-   <label>tot en met<input id="pTo" type="number" min="1" max="125" value="10"></label>
+   <label><span data-i18n="rig.from">Performance van</span><input id="pFrom" type="number" min="1" max="125" value="1"></label>
+   <label><span data-i18n="rig.to">tot en met</span><input id="pTo" type="number" min="1" max="125" value="10"></label>
   </div>
-  <button id="scanBtn" class="alt" style="width:100%;margin-top:10px">Scan rigs</button>
+  <button id="scanBtn" class="alt" style="width:100%;margin-top:10px" data-i18n="rig.scan">Scan rigs</button>
   <div id="rigList" style="max-height:260px;overflow:auto;margin-top:10px"></div>
  </details>
 </section>
 </aside>
 </div>
-<p class="foot"><a id="ver" target="_blank" rel="noopener">ToneMatch</a> · ToneMatch is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</p>
-<p class="foot" id="appLogRow" hidden><button class="alt" id="appLogBtn">Kopieer app-log</button> <span id="appLogStatus" role="status">Voor een foutmelding: versie, systeem en wat de app met de apparaten deed.</span></p>
+<p class="foot"><a id="ver" target="_blank" rel="noopener">ToneMatch</a> · <span data-i18n="foot.independent">ToneMatch is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</span></p>
+<p class="foot langrow"><label><span lang="nl">Taal</span> · <span lang="en">Language</span> <select id="langSel"></select></label></p>
+<p class="foot" id="appLogRow" hidden><button class="alt" id="appLogBtn" data-i18n="appLog.btn">Kopieer app-log</button> <span id="appLogStatus" role="status" data-i18n="appLog.idle">Voor een foutmelding: versie, systeem en wat de app met de apparaten deed.</span></p>
 <details class="legal" id="privacy"><summary>Privacy</summary><pre id="privacyText"><!-- @privacy --></pre></details>
-<details class="legal"><summary>Licenties en bronvermelding</summary><pre id="notices"><!-- @notices --></pre></details>
+<details class="legal"><summary data-i18n="foot.licenses">Licenties en bronvermelding</summary><pre id="notices"><!-- @notices --></pre></details>
 
 <script>
 <!-- @script -->

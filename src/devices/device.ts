@@ -6,12 +6,13 @@ import type { Group } from '../tone/params.ts';
 export type DeviceId = 'kemper' | 'fx100' | 'manual';
 
 export interface Device {
+  // Text properties (name, short, sendTo, pill, sendLabel, audioHint) are in the page's language: implement them with t().
   readonly id: DeviceId;
-  /** Full name, shown as "voor <name>" under the logo. */
+  /** Full name, shown as "for <name>" under the logo (in the page's language). */
   readonly name: string;
-  /** Short name used in sentences ("stel deze waarden in op de <short>"). */
+  /** Short name used in sentences ("set these values by hand on the <short>"). */
   readonly short: string;
-  /** Name in "stuur naar de <sendTo>". */
+  /** Name in "send to the <sendTo>". */
   readonly sendTo: string;
   /** Label of the connection pill in the top bar. */
   readonly pill: string;
@@ -34,15 +35,19 @@ export interface Device {
   /** The tip of a group, worded for this device. */
   recText(group: string, text: string): string;
 
-  /** Sends all knobs ("Stuur naar ..."). */
+  /** Sends all knobs (the "Send to ..." button). */
   send(): Promise<void>;
   /** Discard verification after a local edit or new suggestion. */
   invalidateCheck(): void;
-  /** A knob changed while "Live bijsturen" is on. */
+  /** A knob changed while "Adjust live" is on. */
   liveKnob(group: string, key: string): void;
-  /** An effect block was switched while "Live bijsturen" is on. */
+  /** An effect block was switched while "Adjust live" is on. */
   liveSwitch(group: string, on: boolean): void;
-  /** "Live bijsturen" was switched. */
+  /** Whether the movable effect blocks get an effect type choice (Kemper: FX_TYPES in params.ts). */
+  readonly fxTypes?: boolean;
+  /** The effect type of a block changed while "Adjust live" is on. */
+  liveType?(group: string): void;
+  /** "Adjust live" was switched. */
   onLiveToggle(): void;
 
   /** Text of the target pill in the top bar (rig or live tone). */

@@ -28,6 +28,11 @@ function fakeApp(): void {
             ];
             return JSON.stringify({ resultCount: 2, results });
           }
+          if (msg.op === 'connection') {
+            // like PageBridge: the native connection screen takes the page's state
+            (w.__conn ||= []).push((msg as any).state);
+            return true;
+          }
           if (msg.op !== 'copyLog') throw new Error('unknown op ' + msg.op);
           w.__appLog++;
           return 12;
@@ -89,7 +94,7 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   expect(hosts.has('itunes.apple.com')).toBe(false);
   await page.selectOption('#rigSel', 'current');
   await page.click('#sendBtn');
-  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
   expect(await page.evaluate(() => (window as any).__appMidi.sent)).toBeGreaterThan(150);
   await page.click('#appLogBtn');
   await expect(page.locator('#appLogStatus')).toHaveText('Gekopieerd (12 regels). Plak het in je foutmelding.');
@@ -138,7 +143,7 @@ test('iOS app: a send that CoreMIDI refuses stops the send with the reason', asy
   await page.evaluate(() => ((window as any).__appMidi.failAt = (window as any).__appMidi.sent + 20));
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('kwam niet aan: MIDI versturen mislukt (CoreMIDI -10830).');
-  await expect(text(page, 'sendStatus')).not.toContainText('39/39 bevestigd');
+  await expect(text(page, 'sendStatus')).not.toContainText('40/40 bevestigd');
 });
 
 test('iOS app: one refused NRPN selector stops the send, the rest of that change is not sent, and a new send works', async ({ page }) => {
@@ -160,7 +165,7 @@ test('iOS app: one refused NRPN selector stops the send, the rest of that change
   expect(cc.length % 4).toBe(0);
   for (let i = 0; i < cc.length; i += 4) expect(cc.slice(i, i + 4)).toEqual([99, 98, 6, 38]);
   await page.click('#sendBtn'); // the page saw the refusal: the output is resumed
-  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
   expect(errors).toEqual([]);
 });
 
@@ -177,5 +182,96 @@ test('iOS app: an output held for a refusal this page never saw is resumed after
   await expect(page.locator('#testBtn')).toBeEnabled({ timeout: 15_000 });
   await page.click('#testBtn');
   await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"', { timeout: 15_000 });
+  expect(errors).toEqual([]);
+});
+
+// Only the search bridge: the App Store build has no FX100 link and WebKit has no Web Serial.
+function fakeSearchApp(): void {
+  const w = window as any;
+  w.webkit = {
+    messageHandlers: {
+      tmApp: {
+        async postMessage(msg: { op: string }) {
+          if (msg.op !== 'itunes') throw new Error('unknown op ' + msg.op);
+          const results = [
+            { trackName: 'Sultans of Swing', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
+            { trackName: 'Sultans of Swing (Live)', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
+          ];
+          return JSON.stringify({ resultCount: 2, results });
+        },
+      },
+    },
+  };
+  w.ToneMatchApp = Object.freeze({ platform: 'ios', version: 'test' });
+}
+
+test('iOS app: FX100 by hand shows the values and tips, no connection controls and no promise of control', async ({ page }) => {
+  // #29, #61
+  await page.addInitScript(fakeSearchApp);
+  const errors = await open(page);
+  expect(await page.evaluate(() => 'serial' in navigator)).toBe(false);
+  await page.selectOption('#devSel', 'fx100');
+  await expect(text(page, 'fxStatus')).toContainText('Deze versie van de app maakt geen verbinding met de FX100');
+  await search(page);
+  // the knobs the FX100 has, with values to copy and a tip per block
+  const knobs = page.locator('#groups .knob');
+  await expect(knobs).toHaveCount(7);
+  for (const label of ['Drive', 'Bass', 'Mid', 'Treble', 'Presence']) await expect(page.locator('#groups .kl', { hasText: label }).first()).toBeVisible();
+  const shown = await page.locator('#groups .value').allTextContents();
+  expect(shown).toHaveLength(7);
+  for (const v of shown) expect(v).toMatch(/^\d{1,2}\.\d$/);
+  await expect(page.locator('#grp_amp .rec')).toContainText('Kies op de FX100 een');
+  await expect(page.locator('#grp_dly .rec, #grp_rev .rec').first()).toBeVisible();
+  // nothing to connect, read or send
+  for (const id of ['fxBtn', 'fxReadBtn', 'sendBtn', 'live', 'fxChangeAmp', 'midiBtn']) await expect(page.locator('#' + id)).toBeHidden();
+  await expect(page.locator('#fxLog')).toBeHidden();
+  // no visible text that says the app controls, connects to or sends to the FX100
+  const visible = await page.evaluate(() => document.body.innerText);
+  expect(visible).not.toMatch(/Stuur naar|Verbind via|Lees toon|Live bijsturen|ToneMatch past .* aan|zet .* op de live toon/i);
+  expect(visible).not.toMatch(/Chrome|Edge \d|of Edge|Web Serial/); // browser advice ("Edge of breakup" is a tone type)
+  expect(errors).toEqual([]);
+});
+
+test('iOS app: the native connection screen gets the page state and acts through the page', async ({ page }) => {
+  // #29, guideline 4.2: device choice, status, connect and the demo are native (ConnectionView.swift)
+  await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+  await page.addInitScript(fakeApp);
+  await page.addInitScript(SHIM);
+  const errors = await open(page);
+  type State = { device: string; devices: { id: string }[]; status: string; kind: string; connect: string | null; target: string; demo: { on: boolean; available: boolean } };
+  const state = () => page.evaluate(() => (window as any).__conn.at(-1)) as Promise<State>;
+  const act = (a: unknown) => page.evaluate((a) => (window as any).ToneMatchNative.connection(a), a);
+  await expect.poll(async () => (await state())?.device).toBe('kemper');
+  let s = await state();
+  expect(s.devices.map((d) => d.id)).toEqual(['kemper', 'fx100', 'manual']);
+  expect(s.connect).toBe('Verbind MIDI');
+  expect(s.status).toContain('Sluit de Stage met een USB-kabel aan');
+  expect(s.demo).toEqual({ on: false, available: true });
+
+  expect(await act({ op: 'connect' })).toBe(true);
+  await expect.poll(async () => (await state()).status).toBe('Verbonden. Kies de Kemper-uitgang.');
+  expect((await state()).kind).toBe('ok');
+
+  // another device: the page's own choice changes with it, and the state follows
+  expect(await act({ op: 'device', id: 'fx100' })).toBe(true);
+  await expect(page.locator('#devSel')).toHaveValue('fx100');
+  await expect.poll(async () => (await state()).device).toBe('fx100');
+  s = await state();
+  expect(s.status).toContain('Deze versie van de app maakt geen verbinding met de FX100');
+  expect(s.connect).toBeNull(); // nothing to connect in the App Store app
+  expect(s.demo.available).toBe(false);
+  expect(await act({ op: 'connect' })).toBe(false);
+  expect(await act({ op: 'device', id: 'nonsense' })).toBe(false);
+  expect(await act({ op: 'demo', on: true })).toBe(false); // the demo is a Kemper
+
+  expect(await act({ op: 'device', id: 'manual' })).toBe(true);
+  await expect.poll(async () => (await state()).device).toBe('manual');
+
+  // the demo: the page reloads into the simulated Stage and reports it connected
+  expect(await act({ op: 'device', id: 'kemper' })).toBe(true);
+  await expect.poll(async () => (await state()).demo.available).toBe(true);
+  await Promise.all([page.waitForEvent('load'), act({ op: 'demo', on: true })]);
+  await expect.poll(async () => (await state())?.demo?.on).toBe(true);
+  await expect.poll(async () => (await state()).kind).toBe('ok');
   expect(errors).toEqual([]);
 });

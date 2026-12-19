@@ -2,6 +2,7 @@
 // model in FX1-3) and the reverb (FX4) in GuitarProc. Only parameters the live tone really has, holding a number
 // between 0 and 1, are sent; the rest is reported as skipped. No DOM, so it can be unit-tested.
 
+import { t as text } from '../../i18n/index.ts';
 import type { Settings } from '../../tone/data.ts';
 import type { Param, Tone } from './records.ts';
 
@@ -53,17 +54,17 @@ export function fxPlan(
     if (only && only !== key) return;
     const n = candidates.find((c) => fxParam(t, 'Amp', c));
     if (!n) {
-      skip.push(label + ' (niet in dit versterkermodel)');
+      skip.push(text('plan.notInModel', { label }));
       return;
     }
     const p = fxParam(t, 'Amp', n) as Param;
     if (p.type !== 3 || !((p.f as number) >= 0 && (p.f as number) <= 1)) {
-      skip.push(label + ' (onverwacht bereik)');
+      skip.push(text('plan.range', { label }));
       return;
     }
     const v = fxScaled(vals[key]);
     if (v === null) {
-      skip.push(label + ' (ongeldige waarde)');
+      skip.push(text('plan.invalid', { label }));
       return;
     }
     plan.push({ block: 'Amp', param: n, kind: 'f', v, label });
@@ -77,14 +78,14 @@ export function fxPlan(
   const fxSlot = (slot: string | null | undefined, key: string, group: string, label: string) => {
     if (only && only !== key) return;
     if (!slot) {
-      skip.push(label + ' (geen ' + label.toLowerCase() + 'model op deze toon)');
+      skip.push(text('plan.noModel', { label, kind: label.toLowerCase() }));
       return;
     }
     const n = slot.slice(2);
     const enable = fxParam(t, 'GuitarProc', 'FX' + n + 'Enable');
     const mix = fxParam(t, 'GuitarProc', 'FX' + n + 'Mix');
     if (enable && enable.type === 1) {
-      plan.push({ block: 'GuitarProc', param: 'FX' + n + 'Enable', kind: 'b', v: !!on[group], label: label + ' aan/uit' });
+      plan.push({ block: 'GuitarProc', param: 'FX' + n + 'Enable', kind: 'b', v: !!on[group], label: label + ' ' + text('dev.onOff') });
     }
     const v = fxScaled(vals[key]);
     if (mix && mix.type === 3 && (mix.f as number) >= 0 && (mix.f as number) <= 1 && v !== null) {

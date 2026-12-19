@@ -51,7 +51,39 @@ test('connect, send, live changes, keep-alive, disconnect and reconnect', async 
   expect(errors).toEqual([]);
 });
 
-test('real FX100 tone "Acoustic beauty": delay in FX3, chorus in FX2 untouched, Drive as Gain', async ({ page }) => {
+test('FX100 by hand: every knob value and switch the page shows is what the connected version sends', async ({ page }) => {
+  // #29: the App Store app shows the same knobs (mobile-app.spec) for the player to copy; here the same page sends them
+  const errors = await open(page, { fx100: {} });
+  await page.selectOption('#devSel', 'fx100');
+  await search(page);
+  await page.click('#fxBtn');
+  await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+  const SENT: Record<string, string> = { gain: 'Drive', bass: 'Bass', mid: 'Mid', treble: 'Treble', presence: 'Presence', dly_mix: 'FX2Mix', rev_mix: 'FX4Mix' };
+  const SWITCH: Record<string, string> = { dly: 'FX2Enable', rev: 'FX4Enable' };
+  const check = async () => {
+    const before = (await fx(page)).sets.length;
+    await page.click('#sendBtn');
+    await expect(text(page, 'sendStatus')).toContainText('instellingen staan op de FX100', { timeout: 30_000 });
+    const sets = (await fx(page)).sets.slice(before);
+    const last = (par: string) => sets.filter((x) => x.par === par).at(-1)?.v;
+    for (const [k, par] of Object.entries(SENT)) {
+      const shown = await text(page, 'o_' + k).textContent();
+      expect(((last(par) as number) * 10).toFixed(1), `${k} (${par})`).toBe(shown);
+    }
+    for (const [g, par] of Object.entries(SWITCH)) {
+      expect(last(par), `${g} (${par})`).toBe((await page.locator(`[data-g="${g}"]`).isChecked()) ? 1 : 0);
+    }
+  };
+  await check();
+  // another guitar and the delay on: other values, still the same on screen and on the amp
+  const other = await page.locator('#gtr option').evaluateAll((os, v) => (os as HTMLOptionElement[]).map((o) => o.value).find((x) => x && x !== v), await page.locator('#gtr').inputValue());
+  await page.selectOption('#gtr', other!);
+  await page.locator('[data-g="dly"]').check();
+  await check();
+  expect(errors).toEqual([]);
+});
+
+test('real FX100 tone "Acoustic beauty"": delay in FX3, chorus in FX2 untouched, Drive as Gain', async ({ page }) => {
   const errors = await open(page, { fx100: { real: true } });
   await connect(page);
   await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });

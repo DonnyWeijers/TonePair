@@ -1,6 +1,7 @@
 // The user's own guitars: a name, a pickup type from GTR and an output trim. Stored locally. No DOM, so it can be
 // unit-tested.
 
+import { t, tone } from '../i18n/index.ts';
 import { DEFAULT_GUITAR, GTR, type Guitar } from './data.ts';
 
 export interface OwnGuitar {
@@ -14,10 +15,16 @@ export interface OwnGuitar {
 
 /** Ids of the three guitars that versions before 14 shipped, and the pickup type each continues as. The offsets are
  *  the same, and the id stays, so tones remembered with it ("artist|lp") keep working. */
+const legacy = (id: 'lp' | 'st' | 'tele', base: string) => ({
+  base,
+  get name() {
+    return tone().legacy[id];
+  },
+});
 export const LEGACY: Record<string, { base: string; name: string }> = {
-  lp: { base: 'hb', name: 'Mijn gitaar met humbuckers' },
-  st: { base: 'sc_hot', name: 'Mijn gitaar met single coils' },
-  tele: { base: 'sc_bright', name: 'Mijn gitaar met fel brugelement' },
+  lp: legacy('lp', 'hb'),
+  st: legacy('st', 'sc_hot'),
+  tele: legacy('tele', 'sc_bright'),
 };
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim().slice(0, 40) : '');
@@ -65,7 +72,7 @@ export const guitarList = (own: OwnGuitar[]): [string, string][] => [
 export function addGuitar(own: OwnGuitar[], base = DEFAULT_GUITAR): OwnGuitar[] {
   let n = own.length + 1;
   while (own.some((g) => g.id === 'g' + n) || Object.hasOwn(GTR, 'g' + n)) n++;
-  return [...own, { id: 'g' + n, name: 'Mijn gitaar ' + n, base, trim: 0 }];
+  return [...own, { id: 'g' + n, name: t('guitar.mine', { n }), base, trim: 0 }];
 }
 
 /** Remembered tones without those of a removed guitar. */

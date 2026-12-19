@@ -1,5 +1,5 @@
 // Simulated Kemper Profiler Stage behind a fake navigator.requestMIDIAccess. It answers rig name ($43) and single-parameter ($41) requests
-// and switches rigs on CC47 (performance) + CC50-54 (slot). Everything sent is recorded in window.__kemper.sent.
+// and switches rigs on CC47 (performance) + CC50-54 (slot); K.names gives rigs a name by "perf:slot". Everything sent is recorded in window.__kemper.sent.
 // A rig change on the Stage itself without any message: set window.__kemper.rig.
 // Rig-name replies: K.nameDelay (ms), K.silent (no reply), K.otherName (the second input answers with this name).
 // K.mute: the Stage sends nothing back at all.
@@ -24,7 +24,13 @@
   // Track NRPN and SysEx separately from the app. Faults affect just Amp.Gain.
   const values = new Map();
   let page, number, high, gainWrites = 0;
+  let typeWrites = 0;
   function set(pg, num, value) {
+    if (num === 0 && pg === 51 && K.mode === 'type') {
+      // the first type write fails, and a new type loads the defaults of its effect
+      if (++typeWrites === 1) value = 1;
+      for (const n of [3, 18, 19]) values.set(pg * 128 + n, 5);
+    }
     if (pg === 10 && num === 4) {
       gainWrites++;
       if ((K.mode === 'retry' && gainWrites === 1) || K.mode === 'wrong' || K.mode === 'rig') value = 42;
@@ -89,7 +95,7 @@
     if ((d[0] & 0xf0) === 0xb0 && d[1] === 47 && !K.ignoreSelect) K.perf = d[2];
     if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54) log({ k: 'select' });
     if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54 && !K.ignoreSelect) {
-      K.rig = `Rig P${K.perf + 1}-${d[1] - 49}`;
+      K.rig = (K.names || {})[`${K.perf}:${d[1] - 49}`] || `Rig P${K.perf + 1}-${d[1] - 49}`;
       if (K.echo) { reply([d[0], 47, K.perf]); reply([d[0], d[1], 1]) }
     }
     // K.echoSlotOnly: the Stage stays where it is and reports only a slot, without its performance

@@ -4,7 +4,12 @@ A static web app that suggests a guitar tone for a song and sends it to a Kemper
 Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-contained HTML file; there is no backend.
 
 ## Rules
-- **UI text is Dutch, code and comments are English.** Keep new user-facing strings Dutch.
+- **UI text is Dutch and English, code and comments are English.** A user-visible text goes in both catalogues in
+  `src/i18n/` (`nl.ts` and `en.ts`; tone tips and guitar notes in `tone.nl.ts`/`tone.en.ts`) and is shown with
+  `t('key')`; page texts in `src/index.html` get a `data-i18n` attribute. `test/unit/i18n.test.ts` checks both
+  languages and fails on Dutch text in the code, the device modules (`src/devices/`) included, so the status, error and
+  log texts of a device go to the catalogues too. The iOS app's own screen: English in the Swift code, Dutch in
+  `ios/ToneMatch/Resources/nl.lproj/Localizable.strings`.
 - Keep it simple: no UI framework, no runtime dependencies, no backend. The output stays one HTML file.
 - FX100 safety: the app only sends the commands in `COMMANDS_ALLOWED` (`src/devices/amplifi/constants.ts`): read,
   and set a parameter of the live tone. Never add saving, preset loading or firmware commands without the owner's OK.
@@ -16,11 +21,15 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 - `src/devices/` the `Device` interface (`device.ts`), `kemper.ts`, `amplifi/` (FX100 protocol: bytes, frames,
   stream, records, session; `plan.ts` maps knobs to FX100 parameters; `fx100.ts` is the page side), `index.ts`
 - `src/ui/` result card, knobs, top bar; `src/audio.ts` tone analysis; `src/search.ts` song search
+- `src/i18n/` the texts per language and `t()`; the language follows the browser (the app: its iOS language), with a
+  menu in the footer
 - `src/index.html` + `src/style.css` page template; `scripts/build.mjs` writes `dist/ToneMatch.html`
 - `test/unit/` pure logic (`node --test`), `test/e2e/` Playwright with simulated devices in `test/mocks/`
 - `ios/` iPhone/iPad app: the page in a web view with `navigator.serial` bridged to the FX100 (ExternalAccessory)
   and Web MIDI bridged to the Kemper (CoreMIDI), see `ios/README.md`. The app only passes bytes: protocols and safety
   stay in the page. `APP` (`src/lib/env.ts`) tells the page it runs there.
+- `docs/ui-architecture.md` the agreed structure for the UI redesign: views, the sheet, device chip, action bar,
+  signal chain, tokens and the cut into pull requests. Read it before changing `src/ui/`, `src/index.html` or the layout.
 
 ## Commands
 `npm ci`, then `npm test` (typecheck, unit tests, build, browser tests) or `npm run build`. Without Node or browsers

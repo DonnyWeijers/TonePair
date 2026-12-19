@@ -118,10 +118,10 @@ test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page
   const before = (await sent(page)).length;
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('Verstuurd naar "Rig P1-3"');
-  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
   const out = (await sent(page)).slice(before).filter((m) => m[0] === 0xb0);
   expect(out.slice(0, 2)).toEqual([[0xb0, 47, 0], [0xb0, 52, 1]]); // selects the chosen rig again first
-  expect(out).toHaveLength(2 + 34 * 4 + 5 * 4); // then 34 knobs + 5 effect switches, 4 CCs each
+  expect(out).toHaveLength(2 + 4 + 34 * 4 + 5 * 4); // then the compressor type (clean), 34 knobs + 5 effect switches, 4 CCs each
   expect(JSON.stringify(out)).toContain(JSON.stringify(nrpn(10, 4, 1.4)).slice(1, -1)); // amp gain
   await page.check('#live');
   await page.focus('#k_gain');
@@ -228,7 +228,7 @@ test('Kemper live: a send waits for a running rig check, so their answers cannot
   await page.focus('#k_gain');
   await page.keyboard.press('ArrowUp');
   await page.click('#sendBtn');
-  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd', { timeout: 15_000 });
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd', { timeout: 15_000 });
   const t = await page.evaluate(() => ({ asked: (window as any).__kemper.asked, answered: (window as any).__kemper.answered }));
   expect(t.asked.length).toBeGreaterThan(1);
   expect(t.asked[1]).toBeGreaterThanOrEqual(t.answered[0]); // the send asked only after the live check had its answer
@@ -260,6 +260,21 @@ test('Kemper live: a fast knob drag sends a few writes, the last one with the fi
   expect(writes.length).toBeGreaterThan(1); // the drag is heard while it happens
   expect(writes.length).toBeLessThanOrEqual(10); // not one write per step: at most one per 40 ms
   for (let i = 1; i < writes.length; i++) expect(writes[i].t - writes[i - 1].t).toBeGreaterThanOrEqual(30);
+  expect(errors).toEqual([]);
+});
+
+test('Kemper live: a new effect type waits for the rig check like a knob, and stops on another rig', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  await page.selectOption('#cat', 'high_gain');
+  await page.selectOption('[data-s="cmp"]', 'B');
+  await page.evaluate(() => ((window as any).__kemper.rig = 'Footswitch Rig')); // UI to MIDI off: no message
+  await page.waitForTimeout(2200); // past the confirmation interval
+  const before = (await sent(page)).length;
+  await page.selectOption('[data-t="cmp"]', '57');
+  await expect(text(page, 'sendStatus')).toContainText('De actieve rig is nu "Footswitch Rig", niet "Clean Rig".');
+  await expect(page.locator('#live')).not.toBeChecked();
+  expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -335,7 +350,7 @@ test('Kemper: a send started during a live rig check locks its target at once', 
   // right away, while the live check still waits for its answer
   const locked = await page.evaluate(() => ['rigSel', 'devSel', 'inSel', 'outSel'].map((id) => (document.getElementById(id) as HTMLSelectElement).disabled));
   expect(locked).toEqual([true, true, true, true]);
-  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd', { timeout: 15_000 });
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd', { timeout: 15_000 });
   expect(errors).toEqual([]);
 });
 
@@ -484,12 +499,114 @@ for (const [echo, expected] of [
   });
 }
 
+test('Kemper: the app chooses the rig that fits the advice and puts the suggested effect types in the slots', async ({ page }) => {
+  const names = { '0:1': 'Twin Clean', '0:2': 'Plexi Crunch', '0:3': 'Recto Metal' };
+  const errors = await open(page, { kemper: true, storage: { rigs: Object.entries(names).map(([p, name]) => ({ perf: +p[0], slot: +p[2], name })) } });
+  await page.evaluate((n) => { (window as any).__kemper.names = n; }, names);
+  await page.click('#midiBtn');
+  await search(page);
+  await expect(page.locator('#cat')).toHaveValue('clean');
+  await page.click('#matchBtn');
+  await expect(page.locator('#rigSel')).toHaveValue('0:1');
+  await expect(text(page, 'scanSt')).toContainText('Passende rig voor Clean: "Twin Clean"');
+  await expect(page.locator('[data-t="cmp"]')).toHaveValue('49');
+  await expect(page.locator('[data-t="drive"]')).toHaveValue('0'); // drive is off for clean: its slot is left alone
+  await page.check('#autoRig');
+  await page.selectOption('#cat', 'high_gain');
+  await expect(page.locator('#rigSel')).toHaveValue('0:3');
+  await expect(page.locator('[data-t="drive"]')).toHaveValue('33');
+  await expect(page.locator('[data-t="cmp"]')).toHaveValue('58');
+  await page.selectOption('[data-t="cmp"]', '57');
+  const before = (await sent(page)).length;
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('Verstuurd naar "Recto Metal"');
+  await expect(text(page, 'sendStatus')).toContainText('41/41 bevestigd');
+  const out = (await sent(page)).slice(before).filter((m) => m[0] === 0xb0);
+  expect(out.slice(0, 2)).toEqual([[0xb0, 47, 0], [0xb0, 52, 1]]);
+  // the effect types first (slot A = page 50, slot B = page 51), then the knobs
+  expect(out.slice(2, 10)).toEqual([[0xb0, 99, 50], [0xb0, 98, 0], [0xb0, 6, 0], [0xb0, 38, 33], [0xb0, 99, 51], [0xb0, 98, 0], [0xb0, 6, 0], [0xb0, 38, 57]]);
+  expect(errors).toEqual([]);
+});
+
+const RIGS = ['Twin Clean', 'Plexi Crunch', 'Recto Metal', 'My Song'].map((name, n) => ({ perf: 0, slot: n + 1, name }));
+const typeWrites = async (page: import('@playwright/test').Page) => (await sent(page)).filter((m, i, all) => m[0] === 0xb0 && m[1] === 38 && all[i - 2][1] === 98 && all[i - 2][2] === 0)
+  .map((m) => m[2]);
+
+test('Kemper: the automatic rig choice works for the first song and after a scan, and keeps a rig chosen by hand', async ({ page }) => {
+  const errors = await open(page, { kemper: true, storage: { rigs: RIGS, autoRig: true } });
+  await search(page);
+  await expect(page.locator('#rigSel')).toHaveValue('0:1');
+  await page.selectOption('#rigSel', '0:4');
+  await page.selectOption('#gtr', { index: 1 }); // another guitar, the same song and tone type
+  await expect(page.locator('#rigSel')).toHaveValue('0:4');
+  await page.selectOption('#cat', 'high_gain');
+  await expect(page.locator('#rigSel')).toHaveValue('0:3');
+  await page.evaluate(() => { (window as any).__kemper.names = { '0:2': 'Engl Metal' }; });
+  await page.click('#midiBtn');
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 15_000 });
+  await expect(page.locator('#rigSel')).toHaveValue('0:2');
+  expect(errors).toEqual([]);
+});
+
+test('Kemper: a block switched off and "niet wijzigen" leave the effect type alone, and a chosen type is remembered', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.selectOption('#cat', 'high_gain');
+  const drive = page.locator('[data-t="drive"]');
+  const cmp = page.locator('[data-t="cmp"]');
+  await page.locator('[data-g="drive"]').uncheck();
+  await expect(drive).toHaveValue('0');
+  await page.locator('[data-g="drive"]').check();
+  await expect(drive).toHaveValue('33');
+  await page.locator('[data-g="drive"]').uncheck();
+  await cmp.selectOption('0');
+  await page.locator('[data-g="cmp"]').uncheck();
+  await page.locator('[data-g="cmp"]').check();
+  await expect(cmp).toHaveValue('0');
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('39/39 bevestigd');
+  expect(await typeWrites(page)).toEqual([]);
+  // live: not in the slot of another block
+  await page.check('#live');
+  await page.selectOption('[data-s="cmp"]', 'A');
+  await cmp.selectOption('49');
+  await expect(text(page, 'sendStatus')).toHaveText('Kies voor elk effect een eigen geldig slot.');
+  expect(await typeWrites(page)).toEqual([]);
+  await page.selectOption('[data-s="cmp"]', 'B');
+  await cmp.selectOption('57');
+  await expect.poll(() => typeWrites(page)).toEqual([57]);
+  await page.click('#saveBtn');
+  await page.selectOption('#cat', 'clean');
+  await expect(cmp).toHaveValue('49');
+  await page.evaluate(() => localStorage.removeItem('songTypes')); // the remembered tone, not the tone type of the song
+  await page.selectOption('#gtr', { index: 1 });
+  await page.selectOption('#gtr', { index: 0 });
+  await expect(cmp).toHaveValue('57');
+  expect(errors).toEqual([]);
+});
+
+test('Kemper read-back: a retried effect type sends the settings of its slot again', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.evaluate(() => { (window as any).__kemper.mode = 'type'; });
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd. Eenmaal opnieuw gestuurd: 1.', { timeout: 10_000 });
+  expect(errors).toEqual([]);
+});
+
 for (const [mode, summary, count] of [
-  ['retry', '39/39 bevestigd. Eenmaal opnieuw gestuurd: 1', 40],
-  ['wrong', '38/39 bevestigd. Afwijkend: 1', 40],
-  ['timeout', '38/39 bevestigd. Onbevestigd: 1', 39],
-  ['rig', 'actieve rig is gewijzigd', 39],
-  ['disconnect', 'MIDI-verbinding gewijzigd', 39],
+  ['retry', '40/40 bevestigd. Eenmaal opnieuw gestuurd: 1', 41],
+  ['wrong', '39/40 bevestigd. Afwijkend: 1', 41],
+  ['timeout', '39/40 bevestigd. Onbevestigd: 1', 40],
+  ['rig', 'actieve rig is gewijzigd', 40],
+  ['disconnect', 'MIDI-verbinding gewijzigd', 40],
 ] as const) {
   test('Kemper read-back: ' + mode, async ({ page }) => {
     const errors = await open(page, { kemper: true });
@@ -504,7 +621,7 @@ for (const [mode, summary, count] of [
     if (mode === 'rig' || mode === 'disconnect') {
       await expect(page.locator('#verificationReport')).toBeHidden();
     } else {
-      await expect(page.locator('#checkRows tr')).toHaveCount(39);
+      await expect(page.locator('#checkRows tr')).toHaveCount(40);
       if (mode === 'retry') {
         await page.evaluate(() => (window as any).__kemper.turn());
         await expect(text(page, 'sendStatus')).toContainText('op de Stage is gewijzigd');

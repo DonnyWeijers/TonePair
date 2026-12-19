@@ -2,11 +2,12 @@
 // suggestion; Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
 
 import { $, $in } from '../lib/dom.ts';
+import { t } from '../i18n/index.ts';
 import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
-import { on, vals } from '../state.ts';
+import { fxChosen, fxType, on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
-import type { SlotName } from '../tone/params.ts';
+import { FX_TYPES, type SlotName } from '../tone/params.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
@@ -19,12 +20,16 @@ export function buildKnobs(): void {
   $('groups').innerHTML = Object.entries(groups)
     .map(([g, d]) => {
       const slotSel = d.slot
-        ? `<label class="slotl">slot<select data-s="${g}" aria-label="${d.t}: slot">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
+        ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
         : '';
-      const sw = d.fx ? `<label class="pwr" title="Blok aan/uit"><input type="checkbox" data-g="${g}" aria-label="${d.t} aan/uit"${on[g] ? ' checked' : ''}></label>` : '';
+      const types = d.slot && dev().fxTypes ? FX_TYPES[g] : undefined;
+      const typeSel = types
+        ? `<label class="slotl">${t('knob.type')}<select data-t="${g}" aria-label="${t('knob.typeLabel', { group: d.t })}"><option value="0">${t('knob.typeKeep')}</option>${types.map(([id, name]) => `<option value="${id}"${id === fxType[g] ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`
+        : '';
+      const sw = d.fx ? `<label class="pwr" title="${t('knob.onOff')}"><input type="checkbox" data-g="${g}" aria-label="${t('knob.onOffLabel', { group: d.t })}"${on[g] ? ' checked' : ''}></label>` : '';
       const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
       return (
-        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
+        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${typeSel}${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
         Object.entries(d.p)
           .map(
             ([k, p]) =>
@@ -63,7 +68,7 @@ export function buildKnobs(): void {
           event.preventDefault();
           const raw = input.value.trim().replace(',', '.');
           if (!/^\d+(?:\.\d)?$/.test(raw) || Number(raw) > 10) {
-            input.setCustomValidity('Kies een getal van 0 tot 10 met maximaal één decimaal.');
+            input.setCustomValidity(t('knob.invalid'));
             input.reportValidity();
             return;
           }
@@ -86,6 +91,15 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
+        // Without a choice of the user, a block switched on gets the effect type the tone type suggests, and one
+        // switched off leaves the effect in its slot alone.
+        const typeSel = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);
+        const cat = $in('cat').value as Category;
+        if (typeSel && !fxChosen[g]) {
+          fxType[g] = (c.checked && REC[cat]?.types?.[g]) || 0;
+          typeSel.value = String(fxType[g]);
+          if ($in('live').checked) dev().liveType?.(g);
+        }
         if ($in('live').checked) dev().liveSwitch(g, c.checked);
       };
     });
@@ -93,6 +107,17 @@ export function buildKnobs(): void {
     .querySelectorAll<HTMLSelectElement>('[data-s]')
     .forEach((c) => {
       c.onchange = () => { dev().invalidateCheck(); setSlot(c.dataset.s as string, c.value as SlotName); };
+    });
+  $('groups')
+    .querySelectorAll<HTMLSelectElement>('[data-t]')
+    .forEach((c) => {
+      c.onchange = () => {
+        const g = c.dataset.t as string;
+        dev().invalidateCheck();
+        fxType[g] = +c.value;
+        fxChosen[g] = true;
+        if ($in('live').checked) dev().liveType?.(g);
+      };
     });
 }
 
@@ -114,10 +139,10 @@ function paintKnob(k: string): void {
   const v = vals[k];
   d.querySelector('.arc')?.setAttribute('d', arcD(v));
   d.querySelector('.ptr')?.setAttribute('transform', `rotate(${-135 + 27 * v} 32 32)`);
-  document.getElementById('k_' + k)?.setAttribute('aria-valuetext', v.toFixed(1) + ' van 10');
+  document.getElementById('k_' + k)?.setAttribute('aria-valuetext', t('knob.valueText', { v: v.toFixed(1) }));
   // the spoken name of the value button contains the value it shows
   const o = document.getElementById('o_' + k);
-  o?.setAttribute('aria-label', `${o.dataset.n} ${v.toFixed(1)}, invoeren of terugzetten`);
+  o?.setAttribute('aria-label', t('knob.valueLabel', { name: o.dataset.n ?? '', v: v.toFixed(1) }));
   d.classList.toggle('chg', Math.abs(v - (dflt[k] ?? v)) > 0.05);
 }
 
@@ -126,6 +151,9 @@ function setKnob(k: string, v: number): void {
   i.value = String(Math.round(Math.min(10, Math.max(0, v)) * 10) / 10);
   i.dispatchEvent(new Event('input'));
 }
+
+/** How long a finger rests on a knob before a move turns it instead of scrolling the page. */
+const HOLD_MS = 300;
 
 function wireDial(d: HTMLElement): void {
   const k = d.dataset.k as string;
@@ -145,11 +173,52 @@ function wireDial(d: HTMLElement): void {
   let px = 0;
   let py = 0;
   let angle = 0;
+  // A finger can also mean to scroll the page past the knobs, starting anywhere on them (on a knob's side a scroll
+  // runs along the rim, so its direction cannot tell). With touch the knob takes a gesture only after the finger was
+  // held still for HOLD_MS; a finger that moves before that is left to the page, which scrolls. The knob cancels
+  // touchmove only for a gesture it took: cancelling one before that can stop iOS from scrolling for the whole touch.
+  let held = false;
+  let touch = false;
+  let downAt = 0;
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
+  const release = () => {
+    clearTimeout(holdTimer);
+    held = false;
+    d.classList.remove('held');
+  };
+  /** The first movement past a few pixels decides what the gesture is; false: it is not the knob's. */
+  const decide = (x: number, y: number, at: number): boolean => {
+    if (moved) return drag;
+    if (Math.hypot(x - x0, y - y0) < 4) return drag;
+    moved = true;
+    mode = dragMode(x0 - cx, y0 - cy, x - x0, y - y0, radius);
+    px = x0 - cx;
+    py = y0 - cy;
+    angle = 0;
+    if (touch && !held && at - downAt < HOLD_MS) drag = false;
+    release();
+    return drag;
+  };
+  // the browser waits for this listener before it scrolls, so cancelling it keeps the page still
+  d.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (drag && t && (held || moved) && decide(t.clientX, t.clientY, e.timeStamp)) e.preventDefault();
+  }, { passive: false });
   d.onpointerdown = (e) => {
     e.preventDefault();
     if (!e.isPrimary) return;
     drag = true;
     moved = false;
+    touch = e.pointerType === 'touch';
+    downAt = e.timeStamp;
+    release();
+    if (touch) {
+      holdTimer = setTimeout(() => {
+        if (!drag || moved) return;
+        held = true;
+        d.classList.add('held');
+      }, HOLD_MS);
+    }
     x0 = e.clientX;
     try {
       d.setPointerCapture(e.pointerId);
@@ -166,14 +235,7 @@ function wireDial(d: HTMLElement): void {
   };
   d.onpointermove = (e) => {
     if (!drag || !e.isPrimary) return;
-    if (!moved) {
-      if (Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
-      moved = true;
-      mode = dragMode(x0 - cx, y0 - cy, e.clientX - x0, e.clientY - y0, radius);
-      px = x0 - cx;
-      py = y0 - cy;
-      angle = 0;
-    }
+    if (!decide(e.clientX, e.clientY, e.timeStamp) || !moved) return;
     if (mode === 'slide') {
       setKnob(k, v0 + (y0 - e.clientY) * (e.shiftKey ? 0.01 : 0.05));
       return;
@@ -192,6 +254,7 @@ function wireDial(d: HTMLElement): void {
     if (!e.isPrimary) return;
     const valid = drag && !moved && e.type === 'pointerup';
     drag = false;
+    release();
     if (valid && e.timeStamp - tap < 350) {
       tap = -Infinity;
       setKnob(k, dflt[k]);

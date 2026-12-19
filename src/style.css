@@ -94,7 +94,8 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .rec{font-size:11.5px;color:var(--mute);margin:8px 0 0;line-height:1.45}
 .knobs{display:flex;flex-wrap:wrap;gap:6px 4px;margin-top:12px}
 .knob{display:flex;flex-direction:column;align-items:center;width:70px;user-select:none}
-.dial{width:56px;height:56px;cursor:grab;touch-action:none;border-radius:50%}
+.dial{width:56px;height:56px;cursor:grab;touch-action:manipulation;border-radius:50%;-webkit-user-select:none;user-select:none}
+.dial.held .cap{stroke:var(--accent);stroke-width:2}
 .knob:has(input[type=range]:focus-visible) .dial{outline:2px solid var(--accent);outline-offset:0}
 .dial svg{width:100%;height:100%;overflow:visible}
 .dial .trk{fill:none;stroke:#2a2e35;stroke-width:4;stroke-linecap:round}
@@ -118,6 +119,7 @@ td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 .rigrow span:first-child{font-family:var(--mono);color:var(--accent)}
 .rigrow button{padding:5px 10px;font-size:11.5px}
 .foot{text-align:center;color:var(--mute);font-size:11px;padding:20px}.foot a{color:inherit}.foot a:hover{color:#9aa0a8}
+.langrow{padding-top:0}.langrow label{display:inline-flex;flex-direction:row;align-items:center;gap:8px;font-size:11px}.langrow select{width:auto;padding:5px 26px 5px 10px;font-size:12px}
 .legal{max-width:760px;margin:0 auto 110px;padding:10px 20px 0;border-top:0}.legal summary{justify-content:center;gap:8px;color:var(--mute);font-weight:500;font-size:11px}.legal pre{max-height:340px;white-space:pre-wrap;overflow-wrap:anywhere}#privacy{margin-bottom:0}
 /* ---------- iPhone / iPad ---------- */
 @media (pointer:coarse){input:not([type=checkbox]):not([type=range]),select{font-size:16px!important}} /* iOS zoomt in op velden onder 16px */
@@ -213,6 +215,11 @@ span.fx-only,span.k-only{display:inline}
 .bands table{min-width:420px;overflow-wrap:normal}
 #plot{margin-top:16px}
 #plot .trace{color:#ffb444}
+.tonecheck{margin-top:18px;border-top:1px solid var(--line2);padding-top:14px}
+.tonecheck h3{margin:0 0 4px;font-size:16px}
+.tonecheck h4{margin:14px 0 4px;font-size:14px}
+.tonecheck ul{margin:4px 0;padding-left:20px}
+.reflist li{display:flex;gap:8px;align-items:center;justify-content:space-between}
 #freeze{margin-left:auto}
 @media (max-width:389px){.cover:has(img){display:block;width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}

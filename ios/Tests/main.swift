@@ -1,5 +1,5 @@
-// Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift) and the text helpers (Sources/AppText.swift) without
-// a device; no CoreMIDI needed. CI runs:
+// Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift) and the helpers in Sources/AppText.swift (text, the
+// page's connection state) without a device; no CoreMIDI needed. CI runs:
 //   swiftc -swift-version 5 -o miditest ios/ToneMatch/Sources/MIDIParsing.swift ios/ToneMatch/Sources/AppText.swift \
 //     ios/Tests/main.swift && ./miditest
 
@@ -77,5 +77,29 @@ same(
   itunesSearchURL(term: "+44 Beyoncé & Co")?.absoluteString,
   "https://itunes.apple.com/search?entity=song&limit=8&term=%2B44%20Beyonc%C3%A9%20%26%20Co")
 same("iTunes URL: overlong term refused", itunesSearchURL(term: String(repeating: "a", count: 201))?.absoluteString, nil)
+
+let pageState: [String: Any] = [
+  "device": "kemper",
+  "devices": [["id": "kemper", "name": "Kemper Profiler Stage"], ["id": "fx100", "name": "Line 6 AMPLIFi FX100"], ["bad": 1]] as [[String: Any]],
+  "status": "Verbonden. Kies de Kemper-uitgang.", "kind": "ok", "connect": NSNull(), "target": "Clean Rig",
+  "targetReady": true, "demo": ["on": false, "available": true],
+]
+let conn = PageConnection(pageState)
+same("connection state: device", conn?.device, "kemper")
+same("connection state: devices without a name are dropped", conn?.devices.map(\.id).joined(separator: ","), "kemper,fx100")
+same("connection state: kind", conn?.kind.rawValue, "ok")
+same("connection state: no connect button", conn?.connect, nil)
+same("connection state: demo available", conn.map { "\($0.demoOn) \($0.demoAvailable)" }, "false true")
+same("connection state: unknown kind is neutral", PageConnection(pageState.merging(["kind": "x"]) { $1 })?.kind.rawValue, "")
+same("connection bar: the rig once it is known", conn?.line, "Clean Rig")
+same(
+  "connection bar: the status while no rig is known",
+  PageConnection(pageState.merging(["targetReady": false, "target": "Geen rig gekozen", "status": "MIDI geweigerd."]) { $1 })?.line,
+  "MIDI geweigerd.")
+same("connection state: not a state", PageConnection(["op": "connection"]).map { _ in "state" }, nil)
+same(
+  "connection action: JSON argument",
+  connectionScript(["op": "device", "id": "fx100\"); alert(1); (\""]),
+  "window.ToneMatchNative && window.ToneMatchNative.connection({\"id\":\"fx100\\\"); alert(1); (\\\"\",\"op\":\"device\"})")
 
 exit(failed == 0 ? 0 : 1)
