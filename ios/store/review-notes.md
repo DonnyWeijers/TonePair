@@ -12,7 +12,7 @@ How to try it without the hardware:
    "Live bijsturen" work as with the real device. Nothing is sent outside the app.
 3. "Toonanalyse" asks for the microphone; the sound is analysed on the device and not stored or sent.
 
-The interface is in Dutch. Network use: Apple's iTunes Search API for song search and artwork, MusicBrainz for
+The interface is in English and Dutch (it follows the device language). Network use: Apple's iTunes Search API for song search and artwork, MusicBrainz for
 genre tags, and Spotify's oEmbed endpoint only when a Spotify link is pasted. The privacy policy is in the app at
 the bottom of the page ("Privacy").
 

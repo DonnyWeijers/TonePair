@@ -1,5 +1,6 @@
 // The devices ToneMatch can send to, and which one is chosen.
 
+import { t } from '../i18n/index.ts';
 import { store } from '../lib/dom.ts';
 import { fx100 } from './amplifi/fx100.ts';
 import type { Device, DeviceId } from './device.ts';
@@ -25,14 +26,14 @@ export function chooseDevice(id: string): void {
 /** Status line after a song was found. */
 export const readyText = (): string =>
   dev().canSend()
-    ? 'Klaar. Pas aan waar nodig en stuur naar de ' + dev().sendTo + '.'
+    ? t('ready.send', { to: dev().sendTo })
     : dev().id === 'manual'
-      ? 'Klaar. Pas aan waar nodig en neem de waarden over op je versterker.'
-      : 'Klaar. Pas aan waar nodig en stel deze waarden met de hand in op de ' + dev().short + '.';
+      ? t('ready.manual')
+      : t('ready.hand', { device: dev().short });
 
 /** Note under the knobs. Without a connection nothing is sent, so the device's own note (what ToneMatch sets and
  *  reads back) would promise control that is not there. */
 export const noteText = (): string =>
   dev().canSend()
     ? dev().noteText()
-    : 'Neem deze waarden met de hand over (0 = dicht, 10 = helemaal open). Versterker, cab en effecttypes kies je zelf; de tips per blok zeggen wat past.';
+    : t('ready.noteManual');
