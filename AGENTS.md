@@ -28,6 +28,8 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 - `ios/` iPhone/iPad app: the page in a web view with `navigator.serial` bridged to the FX100 (ExternalAccessory)
   and Web MIDI bridged to the Kemper (CoreMIDI), see `ios/README.md`. The app only passes bytes: protocols and safety
   stay in the page. `APP` (`src/lib/env.ts`) tells the page it runs there.
+- `docs/ui-architecture.md` the agreed structure for the UI redesign: views, the sheet, device chip, action bar,
+  signal chain, tokens and the cut into pull requests. Read it before changing `src/ui/`, `src/index.html` or the layout.
 
 ## Commands
 `npm ci`, then `npm test` (typecheck, unit tests, build, browser tests) or `npm run build`. Without Node or browsers
