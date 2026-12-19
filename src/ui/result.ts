@@ -11,7 +11,7 @@ import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } fro
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES, G } from '../tone/params.ts';
 import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
-import { buildKnobs } from './knobs.ts';
+import { buildKnobs, initKnobHint } from './knobs.ts';
 
 /** The user's own guitars (see guitars.ts). */
 let own: OwnGuitar[] = [];
@@ -293,6 +293,7 @@ function renderOwn(): void {
 }
 
 export function initResult(): void {
+  initKnobHint();
   renderRecent();
   $('clearHistory').onclick = () => {
     recent = [];

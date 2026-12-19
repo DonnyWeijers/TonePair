@@ -7,11 +7,21 @@ export const $btn = (id: string): HTMLButtonElement => $<HTMLButtonElement>(id);
 
 export type StatusKind = '' | 'ok' | 'err';
 
-/** Sets a `.status` line: its text and its colour class. */
+/** Says a result or an error to a screen reader, once: the status lines on the page are not live regions themselves,
+ *  because they also show progress and would repeat every step. Empty first, so the same text can be said again. */
+export function announce(text: string, urgent = false): void {
+  const el = document.getElementById(urgent ? 'announceErr' : 'announceOk');
+  if (!el) return;
+  el.textContent = '';
+  if (text) setTimeout(() => { el.textContent = text }, 60);
+}
+
+/** Sets a `.status` line: its text and its colour class. A result (ok) or an error is also announced. */
 export function setStatus(id: string, text: string, kind: StatusKind = ''): void {
   const el = $(id);
   el.textContent = text;
   el.className = 'status' + (kind ? ' ' + kind : '');
+  if (kind && text) announce(text, kind === 'err');
 }
 
 /** The demo device is on in this tab (kept for reloads, gone when the tab closes). */

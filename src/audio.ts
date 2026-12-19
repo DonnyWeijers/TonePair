@@ -2,7 +2,7 @@
 // The tone check (#14, src/tone/measure.ts) measures a riff twice and a note dying away, and compares that with a
 // reference the player saved with "Onthoud voor artiest".
 
-import { $, $btn, $in, $sel, esc, setStatus, sleep, store } from './lib/dom.ts';
+import { $, $btn, $in, $sel, announce, esc, setStatus, sleep, store } from './lib/dom.ts';
 import { dev, DEVICES } from './devices/index.ts';
 import { date, t, type Key } from './i18n/index.ts';
 import { app, on, vals } from './state.ts';
@@ -73,6 +73,7 @@ async function openAudio(id: string): Promise<void> {
       requestAnimationFrame(frame);
     }
     $('plot').hidden = false;
+    $('audTools').hidden = false;
     src.connect(an); // deliberately not to the speakers: no feedback
     const label = devs.find((d) => d.deviceId === curId)?.label || '';
     inputLabel = label;
@@ -359,6 +360,12 @@ function renderRefs(): void {
   });
 }
 
+/** Adds a sentence to the send status and says it. */
+function addToSend(text: string, urgent = false): void {
+  $('sendStatus').textContent += ' ' + text;
+  announce(text, urgent);
+}
+
 /** "Onthoud voor artiest": also keeps the last measurement as the reference, when the tone is still the one measured. */
 function saveRef(): void {
   const cur = app.cur;
@@ -366,11 +373,11 @@ function saveRef(): void {
   const { m, ctx, tone } = last;
   if (ctx.artist !== cur.artist || ctx.song !== cur.song) return;
   if (tone !== toneNow()) {
-    $('sendStatus').textContent += ' ' + t('ref.notSavedChanged');
+    addToSend(t('ref.notSavedChanged'), true);
     return;
   }
   if (unsteady(m)) {
-    $('sendStatus').textContent += ' ' + t('ref.notSavedUnsteady');
+    addToSend(t('ref.notSavedUnsteady'), true);
     return;
   }
   const ref: ToneRef = { ...ctx, song: $in('refSong').checked ? ctx.song : '', at: Date.now(), m };
@@ -378,7 +385,7 @@ function saveRef(): void {
   // kept for the whole artist while on this song: this song's own reference is outdated, or it would still win
   if (!ref.song) list = withoutRef(list, { ...ref, song: ctx.song });
   store.set('toneRefs', list);
-  $('sendStatus').textContent += ' ' + t(ref.song ? 'ref.savedSong' : 'ref.saved');
+  addToSend(t(ref.song ? 'ref.savedSong' : 'ref.saved'));
   showCheck();
 }
 

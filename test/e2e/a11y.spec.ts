@@ -27,8 +27,10 @@ test('knobs: one named slider each, adjustable from the keyboard, with a reset i
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Shift+ArrowUp');
   await page.keyboard.press('PageUp');
-  await expect(gain).toHaveAttribute('aria-valuetext', '3.0 van 10');
-  await expect(gain).toHaveValue('3');
+  await expect(gain).toHaveAttribute('aria-valuetext', '3.5 van 10'); // 0.1, Shift 1, Page Up 1
+  await expect(gain).toHaveValue('3.5');
+  await page.keyboard.press('Home');
+  await expect(page.locator('#o_gain')).toHaveText('0.0');
   await page.keyboard.press('End');
   await expect(page.locator('#o_gain')).toHaveText('10.0');
   await page.getByRole('button', { name: 'Versterker: Gain 10.0, invoeren of terugzetten' }).click();
