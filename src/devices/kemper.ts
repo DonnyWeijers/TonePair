@@ -452,7 +452,7 @@ export function fillRigSel(): void {
 }
 
 /** Chooses the scanned rig whose name fits the current tone type best. Loading and the name check stay with
- *  "Laad gekozen rig" and "Stuur naar rig" (prepareTarget). */
+ *  "Load chosen rig" and "Send to rig" (prepareTarget). */
 function pickRig(asked: boolean): void {
   const cat = $sel('cat').value;
   if (!isCategory(cat) || $('result').hidden) {

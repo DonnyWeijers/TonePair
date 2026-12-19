@@ -149,7 +149,7 @@ function literals(code: string): string[] {
 }
 
 /** Words that only Dutch sentences use (English has none of them as a word). */
-const DUTCH = /(?:^|[^a-zà-ÿ])(de|het|een|en|van|niet|je|voor|met|naar|bij|dat|deze|dit|geen|nog|wordt|kan|alleen|eerst|ook|maar|zijn|er|te|om|hier|als|wat|hoe|uit|nu|gitaar|apparaat|verbinding|nummer|opnieuw|klik|kies|zoek|speel|aan|uit|toon|waarden|stuur|sturen|verstuurd|bevestigd|niets|controleer|controleren|mislukt|gekozen|verbonden|verbind|wacht|lees|lezen|gelezen|gewijzigd|instelling|instellingen)(?=$|[^a-zà-ÿ])/i;
+const DUTCH = /(?:^|[^a-zà-ÿ])(de|het|een|en|van|niet|je|voor|met|naar|bij|dat|deze|dit|geen|nog|wordt|kan|alleen|eerst|ook|maar|zijn|er|te|om|hier|als|wat|hoe|uit|nu|gitaar|apparaat|verbinding|nummer|opnieuw|klik|kies|zoek|speel|aan|toon|waarden|stuur|sturen|verstuurd|bevestigd|niets|controleer|controleren|mislukt|gekozen|verbonden|verbind|wacht|lees|lezen|gelezen|gewijzigd|instelling|instellingen)(?=$|[^a-zà-ÿ])/i;
 
 /** Data that only looks Dutch: genre names. */
 const NOT_DUTCH = new Set(['nu metal']);

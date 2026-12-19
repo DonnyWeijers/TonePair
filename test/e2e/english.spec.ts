@@ -70,7 +70,7 @@ test('in the app: the app language decides and the page has no language menu', a
 // ---------- The devices in English (#32 part 2) ----------
 
 /** Words that only Dutch uses; none of them is English. */
-const DUTCH = /\b(de|het|een|niet|geen|naar|voor|met|je|nog|stuur|sturen|verbind|kies|controleer|gewijzigd|antwoord|uitgang|ingang|verbonden|mislukt|gelezen|instellingen|toon|rig gekozen)\b/i;
+const DUTCH = /\b(aan|uit|de|het|een|niet|geen|naar|voor|met|je|nog|stuur|sturen|verbind|kies|controleer|gewijzigd|antwoord|uitgang|ingang|verbonden|mislukt|gelezen|instellingen|toon|rig gekozen)\b/i;
 /** Every place where a device writes text for the player. */
 const SHOWN = ['midiStatus', 'scanSt', 'sendStatus', 'rigCount', 'rigSel', 'diag', 'fxStatus', 'fxLog', 'fxInfo', 'fxPreview', 'fxBtn', 'fxNote', 'fx', 'aiStatus',
   'sendBtn', 'scanBtn', 'rigPillT', 'pillMidiT', 'brandSub', 'checkRows', 'rigList', 'verificationReport', 'audSt'];
@@ -180,7 +180,7 @@ test.describe('English devices', () => {
     await expect(text(page, 'sendStatus')).toContainText('9 of 9 settings are on the FX100 (read back).', { timeout: 30_000 });
     await expect(text(page, 'sendStatus')).toContainText('Only the live tone has changed: you save on the FX100 itself.');
     await page.click('#fxBtn');
-    await expect(text(page, 'fxStatus')).toHaveText('Connection lost.');
+    await expect(text(page, 'fxStatus')).toHaveText('Disconnected.');
     expect(await dutchLeft(page)).toEqual([]);
     expect(errors).toEqual([]);
   });
