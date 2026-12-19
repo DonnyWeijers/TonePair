@@ -36,7 +36,7 @@ PRIVATE BY DESIGN
 No account, no ads, no tracking. Song lookups go to Apple's iTunes Search, MusicBrainz and, when you paste a link,
 Spotify; nothing goes to us.
 
-The app is in Dutch.
+The app is in English and Dutch: it follows the language of your iPhone or iPad.
 
 ToneMatch is an independent tool and is not affiliated with, endorsed by or sponsored by Kemper GmbH or Spotify.
 

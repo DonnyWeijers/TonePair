@@ -1,6 +1,7 @@
 // "No device": the suggestion for any amp or modeler, set by hand. It has no connection and sends nothing, so it
 // needs no permission and works in every browser. The knobs are the ones nearly every amp has, on the same 0-10 scale.
 
+import { t } from '../i18n/index.ts';
 import { G, type Group } from '../tone/params.ts';
 import type { Device } from './device.ts';
 
@@ -18,20 +19,24 @@ const nothing = (): void => {};
 
 export const manual: Device = {
   id: 'manual',
-  name: 'elke versterker',
-  short: 'versterker',
-  sendTo: 'versterker',
-  pill: 'Met de hand',
-  sendLabel: 'Sturen',
+  get name() { return t('dev.manual.name'); },
+  get short() { return t('dev.manual.short'); },
+  get sendTo() { return t('dev.manual.short'); },
+  get pill() { return t('dev.manual.pill'); },
+  get sendLabel() { return t('dev.manual.send'); },
   statusId: 'midiStatus',
   audioMatch: /./,
   audioHint: '',
   canSend: () => false,
   noSendText: () =>
-    'Geen apparaat gekozen: je neemt de waarden zelf over op je versterker of modeler. De schaal loopt van 0 (dicht) tot 10 (helemaal open). Heb je een apparaat uit de lijst, kies het dan hierboven om de toon te sturen.',
+    t('dev.manual.noSend'),
   noteText: () => '',
   groups: () => GROUPS,
-  recText: (g, t) => (g === 'amp' ? t.replace(/^Zoek een /, 'Kies een ').replace(/-profiel/g, '').replace(/profiel/g, 'versterker') : t),
+  // the amp tip names a profile: with no device it names an amp (the tip's own opening phrase is replaced)
+  recText: (g, text) =>
+    g === 'amp'
+      ? text.replace(new RegExp('^' + t('tip.ampLead')), t('tip.manualLead')).replace(/-profiel/g, '').replace(new RegExp(t('tip.profile'), 'g'), t('dev.manual.short'))
+      : text,
   send: async () => {},
   invalidateCheck: nothing,
   liveKnob: nothing,

@@ -4,8 +4,7 @@
 
 A single-page web app for guitar multi-effects processors and profilers: paste a Spotify link or search by title
 and artist, and ToneMatch suggests a tone for your guitar and sends it to your device. The interface is in Dutch and
-English: it follows your browser's language, and the menu at the bottom of the page switches it. The device status
-messages are still Dutch only.
+English: it follows your browser's language, and the menu at the bottom of the page switches it.
 
 ## Features
 

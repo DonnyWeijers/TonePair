@@ -7,8 +7,8 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 - **UI text is Dutch and English, code and comments are English.** A user-visible text goes in both catalogues in
   `src/i18n/` (`nl.ts` and `en.ts`; tone tips and guitar notes in `tone.nl.ts`/`tone.en.ts`) and is shown with
   `t('key')`; page texts in `src/index.html` get a `data-i18n` attribute. `test/unit/i18n.test.ts` checks both
-  languages and fails on Dutch text in the code. The device modules (`src/devices/`) still have Dutch texts: they
-  move to the catalogues in a change of their own. The iOS app's own screen: English in the Swift code, Dutch in
+  languages and fails on Dutch text in the code, the device modules (`src/devices/`) included, so the status, error and
+  log texts of a device go to the catalogues too. The iOS app's own screen: English in the Swift code, Dutch in
   `ios/ToneMatch/Resources/nl.lproj/Localizable.strings`.
 - Keep it simple: no UI framework, no runtime dependencies, no backend. The output stays one HTML file.
 - FX100 safety: the app only sends the commands in `COMMANDS_ALLOWED` (`src/devices/amplifi/constants.ts`): read,
