@@ -87,6 +87,11 @@ export function initShell(): void {
     };
   }
 
+  // The send bar grows with a long result on a phone: what it covers is kept clear when the page scrolls to a focused control.
+  const bar = document.querySelector('#result .bar');
+  if (bar && typeof ResizeObserver !== 'undefined')
+    new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', Math.ceil(bar.getBoundingClientRect().height) + 'px')).observe(bar);
+
   new MutationObserver(syncTop).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   document.addEventListener('tonematch:top', syncTop);
   $('rigSel').addEventListener('change', syncTop);

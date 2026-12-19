@@ -1,7 +1,7 @@
-// The knob modules: rotary knobs per group (turn them or drag up/down, scroll or arrow keys on the focused knob; double-click = back to the
+// The knob modules: rotary knobs per group (turn them or drag up/down, scroll or arrow keys on the focused knob (0.1, Shift or Page Up/Down 1, Home/End); double-click = back to the
 // suggestion; Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
 
-import { $, $in } from '../lib/dom.ts';
+import { $, $in, store } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
 import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
@@ -46,6 +46,7 @@ export function buildKnobs(): void {
     for (const k in groups[g].p) {
       $in('k_' + k).oninput = (e) => {
         dev().invalidateCheck();
+        hideHint();
         vals[k] = +(e.target as HTMLInputElement).value;
         $('o_' + k).textContent = vals[k].toFixed(1);
         paintKnob(k);
@@ -119,6 +120,43 @@ export function buildKnobs(): void {
         if ($in('live').checked) dev().liveType?.(g);
       };
     });
+}
+
+const HINT_KEY = 'knobHintSeen';
+let hintTimer: ReturnType<typeof setTimeout> | undefined;
+let pointerDown = false;
+
+/** The help line for the knobs shows until the first knob is changed or the line is dismissed; that is remembered on
+ *  this device. Only `true` counts as seen: anything else in the store (an edited or older value) shows the line. */
+export function initKnobHint(): void {
+  $('knobHint').hidden = store.get<unknown>(HINT_KEY, false) === true;
+  $('knobHintOk').onclick = () => {
+    store.set(HINT_KEY, true);
+    $('knobHint').hidden = true;
+  };
+  // the knobs move up when the line goes: not while a finger or the pointer is still turning one
+  addEventListener('pointerdown', () => { pointerDown = true }, true);
+  for (const type of ['pointerup', 'pointercancel'])
+    addEventListener(type, () => {
+      pointerDown = false;
+      if (hintTimer) hideHintSoon();
+    }, true);
+}
+
+/** First change of a knob: remembered now, the line itself goes a moment after the last change. */
+function hideHint(): void {
+  if ($('knobHint').hidden) return;
+  store.set(HINT_KEY, true);
+  hideHintSoon();
+}
+
+function hideHintSoon(): void {
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => {
+    if (pointerDown) return;
+    hintTimer = undefined;
+    $('knobHint').hidden = true;
+  }, 1200);
 }
 
 /** SVG arc of a knob at value v (0-10, 270 degrees). */
@@ -276,7 +314,7 @@ function wireDial(d: HTMLElement): void {
     setKnob(k, vals[k] + step);
   };
   input.onkeydown = (e) => {
-    const s = e.shiftKey ? 0.5 : 0.1;
+    const s = e.shiftKey ? 1 : 0.1;
     const m = ({ ArrowUp: s, ArrowRight: s, ArrowDown: -s, ArrowLeft: -s, PageUp: 1, PageDown: -1 } as Record<string, number>)[e.key];
     const to = m != null ? vals[k] + m : e.key === 'Home' ? 0 : e.key === 'End' ? 10 : null;
     if (to == null) return;

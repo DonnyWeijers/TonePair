@@ -23,7 +23,7 @@ test.describe('English browser', () => {
     await expect(page.locator('#grp_amp .ghead b')).toHaveText('Amplifier');
     await expect(page.locator('#k_gain')).toHaveAttribute('aria-label', 'Amplifier: Gain');
     await expect(page.locator('#k_gain')).toHaveAttribute('aria-valuetext', /^\d\.\d of 10$/);
-    await expect(page.locator('#saveBtn')).toHaveText('Remember for artist');
+    await expect(page.locator('#saveBtn')).toHaveAttribute('aria-label', 'Remember for artist');
     await page.click('#saveBtn');
     await expect(text(page, 'sendStatus')).toHaveText('Saved for Dire Straits with this guitar.');
     await expect(page.locator('#bandT tr').first()).toContainText('Low 80–250 Hz');

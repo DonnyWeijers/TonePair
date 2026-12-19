@@ -46,7 +46,7 @@
   <input id="term" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nummer, artiest of Spotify-link" aria-label="Nummer, artiest of Spotify-link" data-i18n-attr="placeholder=search.field;aria-label=search.field">
   <button type="submit" id="goBtn" data-i18n="search.go">Zoek toon</button>
  </form>
- <div class="status" id="aiStatus" role="status"></div>
+ <div class="status" id="aiStatus"></div>
  <div id="cands"></div>
  <details id="history" hidden><summary data-i18n="history.title">Recent gekozen</summary>
   <div id="recent" class="chips"></div>
@@ -93,7 +93,10 @@
   <div id="gtrList"></div>
   <button type="button" class="alt" id="gtrAdd" data-i18n="guitar.add">Gitaar toevoegen</button>
  </details>
- <p class="note" data-i18n="knob.help">Draai aan een knop of sleep omhoog en omlaag. Tik op een waarde om die in te voeren. Tik tweemaal op een knop om de beginwaarde te herstellen.</p>
+ <div class="hint" id="knobHint" hidden>
+  <p class="note" data-i18n="knob.help">Draai aan een knop of sleep omhoog en omlaag. Tik op een waarde om die in te voeren. Tik tweemaal op een knop om de beginwaarde te herstellen.</p>
+  <button type="button" class="alt" id="knobHintOk" data-i18n="knob.helpOk">Begrepen</button>
+ </div>
  <div id="groups"></div>
  <p class="fxnote" id="fx"></p>
  <div class="fx-only">
@@ -102,8 +105,8 @@
  </div>
  <div class="bar">
   <button id="sendBtn" data-i18n="send.rig">Stuur naar rig</button>
-  <button class="alt" id="saveBtn" data-i18n="save.btn">Onthoud voor artiest</button>
-  <div class="status" id="sendStatus" role="status"></div>
+  <button class="alt icon" id="saveBtn" type="button" aria-label="Onthoud voor artiest" title="Onthoud voor artiest" data-i18n-attr="aria-label=save.btn;title=save.btn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+  <div class="status" id="sendStatus"></div>
  </div>
  <details id="verificationReport" hidden>
   <summary data-i18n="verify.title">Controle per instelling</summary>
@@ -117,12 +120,13 @@
  <p class="eyebrow" data-i18n="audio.eyebrow">Toonanalyse</p>
  <h2 data-i18n="audio.title">Luister mee via USB-audio</h2>
  <p class="sub"><span data-i18n="audio.sub">Speel, neem een momentopname, draai aan een knop en neem er nog een. Zo zie je precies wat er in laag, mid en hoog verandert.</span> <span class="k-only" data-i18n="audio.subKemper">Vereist Profiler OS 9 of nieuwer.</span><span class="fx-only" data-i18n="audio.subFx">Sluit de FX100 met een USB-kabel aan op de computer.</span></p>
- <div class="row" style="margin-top:16px;align-items:flex-end">
-  <button id="audBtn" data-i18n="audio.open">Audio openen</button>
+ <div class="row" style="margin-top:16px"><button id="audBtn" data-i18n="audio.open">Luister mee</button></div>
+ <div class="status" id="audSt"></div>
+ <div id="audTools" hidden>
+ <div class="row" style="align-items:flex-end">
   <label style="flex:1;min-width:200px"><span data-i18n="audio.inputLabel">Ingang</span><select id="audSel"><option value="" data-i18n="audio.openFirst">eerst openen</option></select></label>
   <button class="alt" id="snapBtn" disabled data-i18n="snap.btn">● Momentopname (3 s)</button>
  </div>
- <div class="status" id="audSt"></div>
  <div id="plot" hidden>
   <div class="row"><span class="trace">● Live</span><span id="legend"></span>
    <button id="freeze" class="alt" aria-pressed="false" data-i18n="audio.freeze">Beeld pauzeren</button></div>
@@ -148,6 +152,7 @@
    <p class="note" id="cmpType"></p>
   </div>
   <div id="refList"></div>
+ </div>
  </div>
 </section>
 
@@ -208,6 +213,9 @@
 <p class="foot" id="appLogRow" hidden><button class="alt" id="appLogBtn" data-i18n="appLog.btn">Kopieer app-log</button> <span id="appLogStatus" role="status" data-i18n="appLog.idle">Voor een foutmelding: versie, systeem en wat de app met de apparaten deed.</span></p>
 <details class="legal" id="privacy"><summary>Privacy</summary><pre id="privacyText"><!-- @privacy --></pre></details>
 <details class="legal"><summary data-i18n="foot.licenses">Licenties en bronvermelding</summary><pre id="notices"><!-- @notices --></pre></details>
+
+<div class="sr" id="announceOk" role="status" aria-live="polite"></div>
+<div class="sr" id="announceErr" role="alert"></div>
 
 <script>
 <!-- @script -->
