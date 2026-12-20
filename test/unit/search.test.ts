@@ -62,7 +62,7 @@ test('normUrl: every track link form becomes the plain track link', () => {
     `open.spotify.com/track/${id}`,
     `https://open.spotify.com/intl-nl/track/${id}`,
     `https://open.spotify.com/embed/track/${id}`,
-    `https://open.spotify.com/embed/intl-nl/track/${id}`.replace('embed/intl-nl', 'intl-nl/embed'),
+    `https://open.spotify.com/intl-nl/embed/track/${id}`,
     `spotify:track:${id}`,
     `  spotify:track:${id}\n`,
   ]) {
