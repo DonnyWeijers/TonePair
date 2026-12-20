@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ToneMatch first run, iPad</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0e}
+a{color:#f2a93b;text-decoration:none}a:hover{color:#ffcf7a}
+button{font:inherit;cursor:pointer}
+:root{--t-fast:150ms;--t-base:240ms;--t-slow:420ms;--t-dial:600ms;--ease:cubic-bezier(.2,0,0,1);--ease-in:cubic-bezier(.22,1,.36,1);--ease-over:cubic-bezier(.34,1.56,.64,1)}
+.knob{cursor:ns-resize;border-radius:50%}.knob line{transition:transform var(--t-dial) var(--ease-over)}
+button,a{transition:background-color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.knob:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffcf7a;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</helmet>
+<div style="width: 1180px; height: 820px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: radial-gradient(700px 420px at 85% -10%, rgba(242,169,59,.12), transparent 60%), #0b0c0e; color: #eceae6; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5"><div style="width: 520px; height: 770px; box-sizing: border-box; padding: 24px 28px 26px; display: flex; flex-direction: column; border-radius: 24px; background: #101114; border: 1px solid #262a31; box-shadow: 0 30px 80px -30px rgba(0,0,0,.9)">
+ <div style="display: flex; align-items: center; gap: 12px">
+  <button type="button" onClick="{{back}}" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: #15171b; color: #eceae6; visibility: {{backVis}}">
+   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+  </button>
+  <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px" aria-label="{{progress}}">
+   <span style="height: 5px; border-radius: 3px; background: #f2a93b"></span>
+   <span style="height: 5px; border-radius: 3px; background: {{bar2}}"></span>
+  </div>
+  <a href="IPadMain.dc.html" style="min-height: 44px; display: flex; align-items: center; color: #a2a6ad; font-size: 13px">Skip</a>
+ </div>
+
+ <p style="margin: 28px 0 0; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #f2a93b">{{eyebrow}}</p>
+ <h1 style="margin: 6px 0 0; font: 700 28px/1.1 'Space Grotesk', sans-serif; letter-spacing: -.02em">{{question}}</h1>
+ <p style="margin: 8px 0 0; color: #a2a6ad">{{hint}}</p>
+
+ <div role="radiogroup" aria-label="{{question}}" style="margin-top: 22px; display: flex; flex-direction: column; gap: 10px">
+  <sc-for list="{{options}}" as="o" hint-placeholder-count="4">
+   <button type="button" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 12px 14px; border-radius: 16px; border: 1.5px solid {{o.border}}; background: {{o.bg}}; color: #eceae6; text-align: left">
+    <span style="width: 44px; height: 44px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #0b0c0e; border: 1px solid #323741; font: 600 12px 'JetBrains Mono', monospace; color: #ffcf7a">{{o.badge}}</span>
+    <span style="flex: 1"><b style="display: block; font-size: 15px">{{o.title}}</b><span style="display: block; font-size: 13px; color: #a2a6ad">{{o.body}}</span></span>
+    <span style="width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid {{o.border}}; box-sizing: border-box; background: {{o.dot}}"></span>
+   </button>
+  </sc-for>
+ </div>
+
+ <sc-if value="{{isGuitar}}" hint-placeholder-val="{{ false }}">
+  <label style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #a2a6ad">Give it a name (optional)
+   <input type="text" value="My Les Paul" style="min-height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; border: 1px solid #323741; background: #101114; color: #eceae6; font: inherit; font-size: 15px">
+  </label>
+ </sc-if>
+
+ <div style="margin-top: auto">
+  <sc-if value="{{isDevice}}" hint-placeholder-val="{{ true }}">
+   <button type="button" onClick="{{next}}" style="width: 100%; min-height: 54px; border: 0; border-radius: 14px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px">Continue</button>
+  </sc-if>
+  <sc-if value="{{isGuitar}}" hint-placeholder-val="{{ false }}">
+   <a href="IPadMain.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 54px; border-radius: 14px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px">Find a song</a>
+  </sc-if>
+  <p style="margin: 10px 0 0; text-align: center; font-size: 12px; color: #a2a6ad">You can change both later. Everything stays on this device.</p>
+ </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0, dev: 0, gtr: 0 }; }
+  renderVals() {
+    var s = this.state, self = this, dev = s.step === 0;
+    var list = dev
+      ? [['MIDI', 'Kemper Profiler Stage', 'USB MIDI. Sends the tone to a rig.'], ['BT', 'Line 6 AMPLIFi FX100', 'Bluetooth. Changes the live tone.'], ['0–10', 'No device', 'See the values and set any amp by hand.']]
+      : [['HB', 'Humbuckers', 'Les Paul, SG, most PRS'], ['SC', 'Single coils', 'Strat, Telecaster'], ['P90', 'Wide single coils (P90)', 'Les Paul Junior, some SGs'], ['ACT', 'Active pickups', 'EMG and similar']];
+    var cur = dev ? s.dev : s.gtr;
+    var options = list.map(function (o, i) { var on = i === cur; return { badge: o[0], title: o[1], body: o[2], on: on ? 'true' : 'false', border: on ? '#f2a93b' : '#323741', bg: on ? 'rgba(242,169,59,.10)' : '#15171b', dot: on ? '#f2a93b' : 'transparent', pick: function () { self.setState(dev ? { dev: i } : { gtr: i }); } }; });
+    return {
+      options: options, isDevice: dev, isGuitar: !dev,
+      eyebrow: dev ? 'Step 1 of 2' : 'Step 2 of 2', progress: dev ? 'Step 1 of 2' : 'Step 2 of 2',
+      question: dev ? 'What do you play through?' : 'Which guitar do you play?',
+      hint: dev ? 'ToneMatch sends the tone there, or shows it for any amp.' : 'The pickups change how much gain and treble a song needs.',
+      bar2: dev ? '#262a31' : '#f2a93b', backVis: dev ? 'hidden' : 'visible',
+      next: function () { self.setState({ step: 1 }); }, back: function () { self.setState({ step: 0 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ToneMatch device sheet, iPad</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0e}
+a{color:#f2a93b;text-decoration:none}a:hover{color:#ffcf7a}
+button{font:inherit;cursor:pointer}
+@keyframes pulse{from{transform:scale(.6);opacity:.9}to{transform:scale(1.6);opacity:0}}
+.ring{animation:pulse 1.6s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.ring{animation:none}}
+:root{--t-fast:150ms;--t-base:240ms;--t-slow:420ms;--t-dial:600ms;--ease:cubic-bezier(.2,0,0,1);--ease-in:cubic-bezier(.22,1,.36,1);--ease-over:cubic-bezier(.34,1.56,.64,1)}
+.knob{cursor:ns-resize;border-radius:50%}.knob line{transition:transform var(--t-dial) var(--ease-over)}
+button,a{transition:background-color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.knob:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffcf7a;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</helmet>
+<div style="width: 1180px; height: 820px; box-sizing: border-box; position: relative; overflow: hidden; background: #0b0c0e; color: #eceae6; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+ <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(420px 320px at 50% 10%, rgba(217,134,43,.35), transparent 70%); opacity: .5"></div>
+ <a href="IPadMain.dc.html" aria-label="Close device settings" style="position: absolute; inset: 0"></a>
+ <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,.55)"></div>
+ <div aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 340px; background: #101114; border-right: 1px solid #262a31; opacity: .35"></div>
+
+ <div role="dialog" aria-label="Your device" style="position: absolute; left: 320px; top: 30px; width: 540px; height: 760px; box-sizing: border-box; padding: 18px 26px 22px; border-radius: 22px; background: #15171b; border: 1px solid #323741; box-shadow: 0 30px 80px rgba(0,0,0,.75); display: flex; flex-direction: column; overflow-y: auto">
+    <div style="display: flex; align-items: center; margin-top: 10px">
+   <h1 style="margin: 0; font: 700 22px 'Space Grotesk', sans-serif; letter-spacing: -.02em; margin-right: auto">Your device</h1>
+   <a href="IPadMain.dc.html" style="min-height: 44px; display: flex; align-items: center; font-weight: 600">Done</a>
+  </div>
+
+  <div role="radiogroup" aria-label="Device" style="margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #0b0c0e; border: 1px solid #262a31">
+   <sc-for list="{{devices}}" as="d" hint-placeholder-count="3">
+    <button type="button" role="radio" aria-checked="{{d.on}}" onClick="{{d.pick}}" style="min-height: 44px; border: 0; border-radius: 9px; background: {{d.bg}}; color: {{d.color}}; font-weight: 600; font-size: 13px; line-height: 1.2">{{d.name}}</button>
+   </sc-for>
+  </div>
+
+  <sc-if value="{{isKemper}}" hint-placeholder-val="{{ true }}">
+   <div style="margin-top: 18px; display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 14px; background: #1b1e23; border: 1px solid #262a31">
+    <div style="position: relative; width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center">
+     <span style="position: absolute; inset: 0; border-radius: 50%; border: 2px dashed #3a3d44"></span>
+     <span style="width: 14px; height: 14px; border-radius: 50%; background: #3a3d44"></span>
+    </div>
+    <div style="flex: 1"><b style="display: block">Not connected yet</b><span style="font-size: 12px; color: #a2a6ad">Plug in your Stage and press Connect</span></div>
+   </div>
+
+   <ol style="list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+    <sc-for list="{{steps}}" as="st" hint-placeholder-count="3">
+     <li style="display: flex; gap: 12px">
+      <span style="width: 26px; height: 26px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 12px 'JetBrains Mono', monospace; background: {{st.bg}}; color: {{st.color}}">{{st.n}}</span>
+      <span><b style="display: block">{{st.title}}</b><span style="font-size: 13px; color: #a2a6ad">{{st.body}}</span></span>
+     </li>
+    </sc-for>
+   </ol>
+
+   <button type="button" style="margin-top: 20px; min-height: 52px; border: 0; border-radius: 12px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px">Connect</button>
+   <button type="button" onClick="{{toggleHelp}}" aria-expanded="{{helpOpen}}" style="margin-top: 8px; min-height: 44px; border: 0; background: none; color: #f2a93b; font-weight: 600; font-size: 13px">Don’t see your Stage?</button>
+   <sc-if value="{{showHelp}}" hint-placeholder-val="{{ false }}">
+    <ul style="margin: 0; padding: 12px 14px 12px 32px; border-radius: 12px; background: #0b0c0e; border: 1px solid #262a31; font-size: 13px; color: #c9c6c0; display: flex; flex-direction: column; gap: 4px">
+     <li>Use Chrome or Edge on a computer.</li>
+     <li>Use the USB cable to the computer, not a MIDI interface.</li>
+     <li>Allow MIDI devices (SysEx) when the browser asks.</li>
+     <li>Close other apps that use the Stage’s MIDI port.</li>
+    </ul>
+   </sc-if>
+   <details style="margin-top: 10px; border-top: 1px solid #262a31; padding-top: 10px">
+    <summary style="min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 13px">Advanced: ports, channel, protocol</summary>
+    <p style="margin: 4px 0 0; font-size: 12px; color: #a2a6ad">Output, input, MIDI channel (1) and NRPN or SysEx. Diagnose and the MIDI monitor live here too.</p>
+   </details>
+  </sc-if>
+
+  <sc-if value="{{isFx}}" hint-placeholder-val="{{ false }}">
+   <ol style="list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+    <li style="display: flex; gap: 12px"><span style="width: 26px; height: 26px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 12px 'JetBrains Mono', monospace; background: #f2a93b; color: #1a1206">1</span><span><b style="display: block">Update the FX100</b><span style="font-size: 13px; color: #a2a6ad">Firmware 1.0.4 or newer, with Line 6 Updater.</span></span></li>
+    <li style="display: flex; gap: 12px"><span style="width: 26px; height: 26px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 12px 'JetBrains Mono', monospace; background: #262a31; color: #c9c6c0">2</span><span><b style="display: block">Pair it in Bluetooth settings</b><span style="font-size: 13px; color: #a2a6ad">On the computer, before you connect here.</span></span></li>
+    <li style="display: flex; gap: 12px"><span style="width: 26px; height: 26px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 12px 'JetBrains Mono', monospace; background: #262a31; color: #c9c6c0">3</span><span><b style="display: block">Connect and read the tone</b><span style="font-size: 13px; color: #a2a6ad">ToneMatch only changes the live tone. Save on the FX100 itself.</span></span></li>
+   </ol>
+   <button type="button" style="margin-top: 20px; min-height: 52px; border: 0; border-radius: 12px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px">Connect via Bluetooth</button>
+  </sc-if>
+
+  <sc-if value="{{isManual}}" hint-placeholder-val="{{ false }}">
+   <p style="margin: 18px 0 0; color: #c9c6c0">No device needed. ToneMatch shows the values for any amp, and you set the knobs by hand.</p>
+   <a href="IPadMain.dc.html" style="margin-top: 20px; min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px">Show the values</a>
+  </sc-if>
+
+  <div style="margin-top: auto; padding-top: 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #262a31">
+   <span style="flex: 1; font-size: 13px; color: #a2a6ad">No amp at hand? The demo acts like a Stage. Nothing goes to a real device.</span>
+   <a href="IPadMain.dc.html" style="min-height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; border: 1px solid #323741; color: #eceae6; font-weight: 600; font-size: 13px">Try demo</a>
+  </div>
+ </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dev: 0, help: false }; }
+  renderVals() {
+    var s = this.state, self = this;
+    var names = ['Kemper Stage', 'FX100', 'No device'];
+    var devices = names.map(function (n, i) { var on = i === s.dev; return { name: n, on: on ? 'true' : 'false', bg: on ? '#2a2d33' : 'transparent', color: on ? '#eceae6' : '#8b8f97', pick: function () { self.setState({ dev: i }); } }; });
+    var steps = [
+      ['1', 'Plug in the Stage', 'USB cable to the computer. Chrome or Edge.'],
+      ['2', 'Allow MIDI access', 'Say yes when the browser asks for MIDI devices.'],
+      ['3', 'Pick the rig to edit', 'ToneMatch only writes to that rig, after checking its name.']
+    ].map(function (x, i) { return { n: x[0], title: x[1], body: x[2], bg: i === 0 ? '#f2a93b' : '#262a31', color: i === 0 ? '#1a1206' : '#c9c6c0' }; });
+    return {
+      devices: devices, steps: steps, isKemper: s.dev === 0, isFx: s.dev === 1, isManual: s.dev === 2,
+      showHelp: s.help, helpOpen: s.help ? 'true' : 'false',
+      toggleHelp: function () { self.setState({ help: !s.help }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

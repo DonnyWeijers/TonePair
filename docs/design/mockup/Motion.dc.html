@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ToneMatch motion specimens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0e}
+@keyframes art{0%,12%{transform:translate(-118px,58px) scale(.34)}42%,88%{transform:none}100%{transform:translate(-118px,58px) scale(.34)}}
+@keyframes fadeup{0%,30%{opacity:0;transform:translateY(8px)}50%,88%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes dial{0%,10%{transform:rotate(-135deg)}40%,90%{transform:rotate(var(--to))}100%{transform:rotate(-135deg)}}
+@keyframes led{0%,8%{background:#3a3d44;box-shadow:none}14%,85%{background:#f2a93b;box-shadow:0 0 10px #f2a93b}100%{background:#3a3d44;box-shadow:none}}
+@keyframes travel{0%,10%{transform:translateX(0);opacity:1}55%{transform:translateX(300px);opacity:1}60%,100%{transform:translateX(300px);opacity:0}}
+@keyframes chipok{0%,55%{background:#3a3d44;box-shadow:none}62%,92%{background:#43d68a;box-shadow:0 0 12px #43d68a}100%{background:#3a3d44}}
+@keyframes pop{0%,60%{opacity:0;transform:scale(.8)}68%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes tick{0%,6%{background:#30343c;box-shadow:none}10%,88%{background:#43d68a;box-shadow:0 0 6px #43d68a}100%{background:#30343c}}
+@keyframes glow{0%,55%{box-shadow:0 0 0 rgba(67,214,138,0)}65%{box-shadow:0 0 50px rgba(67,214,138,.55)}80%,100%{box-shadow:0 0 0 rgba(67,214,138,0)}}
+@keyframes sheet{0%,10%{transform:translateY(100%)}30%,75%{transform:none}90%,100%{transform:translateY(100%)}}
+@keyframes shade{0%,10%{opacity:0}26%,78%{opacity:1}90%,100%{opacity:0}}
+.a-art{animation:art 3.2s cubic-bezier(.22,1,.36,1) infinite}.a-up{animation:fadeup 3.2s cubic-bezier(.2,0,0,1) infinite}
+.a-dial{animation:dial 3s cubic-bezier(.34,1.56,.64,1) infinite}.a-led{animation:led 3s linear infinite}
+.a-travel{animation:travel 3.4s cubic-bezier(.65,0,.35,1) infinite}.a-chip{animation:chipok 3.4s linear infinite}.a-pop{animation:pop 3.4s cubic-bezier(.34,1.56,.64,1) infinite}
+.a-tick{animation:tick 3.6s linear infinite}.a-glow{animation:glow 3.6s ease-out infinite}
+.a-sheet{animation:sheet 3.4s cubic-bezier(.22,1,.36,1) infinite}.a-shade{animation:shade 3.4s linear infinite}
+@media (prefers-reduced-motion: reduce){[class^="a-"],[class*=" a-"]{animation:none!important}}
+:root{--t-fast:150ms;--t-base:240ms;--t-slow:420ms;--t-dial:600ms;--ease:cubic-bezier(.2,0,0,1);--ease-in:cubic-bezier(.22,1,.36,1);--ease-over:cubic-bezier(.34,1.56,.64,1)}
+.knob{cursor:ns-resize;border-radius:50%}.knob line{transition:transform var(--t-dial) var(--ease-over)}
+button,a{transition:background-color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.knob:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffcf7a;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1220px; box-sizing: border-box; padding: 56px 64px; background: #0b0c0e; color: #eceae6; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+ <h1 style="margin: 0; font: 700 34px 'Space Grotesk', sans-serif; letter-spacing: -.02em">Motion: feel the signal move</h1>
+ <p style="margin: 8px 0 0; max-width: 900px; color: #a9a6a0">Motion in ToneMatch follows the guitar signal: things light up from input to output, knobs turn like real knobs, and every send visibly travels to the device and comes back verified. Nothing moves just to decorate.</p>
+
+ <div style="margin-top: 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+  <div style="padding: 14px 16px; border-radius: 12px; background: #15171b; border: 1px solid #262a31"><b style="font: 500 13px 'JetBrains Mono', monospace; color: #ffcf7a">fast · 150 ms</b><p style="margin: 4px 0 0; font-size: 12px; color: #a9a6a0">Press, hover, chip select, value change</p></div>
+  <div style="padding: 14px 16px; border-radius: 12px; background: #15171b; border: 1px solid #262a31"><b style="font: 500 13px 'JetBrains Mono', monospace; color: #ffcf7a">base · 240 ms</b><p style="margin: 4px 0 0; font-size: 12px; color: #a9a6a0">Crossfades, block switch, sheet close</p></div>
+  <div style="padding: 14px 16px; border-radius: 12px; background: #15171b; border: 1px solid #262a31"><b style="font: 500 13px 'JetBrains Mono', monospace; color: #ffcf7a">slow · 420 ms</b><p style="margin: 4px 0 0; font-size: 12px; color: #a9a6a0">Screen changes, sheet open, song header</p></div>
+  <div style="padding: 14px 16px; border-radius: 12px; background: #15171b; border: 1px solid #262a31"><b style="font: 500 13px 'JetBrains Mono', monospace; color: #ffcf7a">dial · 600 ms</b><p style="margin: 4px 0 0; font-size: 12px; color: #a9a6a0">Knobs and the match ring settling on a value</p></div>
+ </div>
+ <p style="margin: 10px 0 0; font: 500 12px 'JetBrains Mono', monospace; color: #a2a6ad">Easing: standard cubic-bezier(.2,0,0,1) · enter cubic-bezier(.22,1,.36,1) · knob overshoot cubic-bezier(.34,1.56,.64,1), knobs only · Stagger 40–70 ms in signal order</p>
+
+ <div style="margin-top: 26px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+
+  <div style="border-radius: 16px; background: #101114; border: 1px solid #262a31; overflow: hidden">
+   <div style="position: relative; height: 230px; overflow: hidden; background: radial-gradient(260px 180px at 50% 40%, rgba(217,134,43,.28), transparent 70%), #0b0c0e">
+    <div class="a-art" style="position: absolute; left: 160px; top: 34px; width: 104px; height: 104px; border-radius: 12px; background: linear-gradient(135deg,#7a1f1a,#d9862b)"></div>
+    <div class="a-up" style="position: absolute; left: 0; right: 0; top: 152px; text-align: center"><b style="font: 700 20px 'Space Grotesk', sans-serif">Sultans of Swing</b><br><span style="color: #f2a93b; font-weight: 600">Clean</span><span style="color: #c9c6c0"> · tight and clear</span></div>
+   </div>
+   <div style="padding: 16px 18px"><b>1 · Song to tone</b><p style="margin: 4px 0 0; font-size: 13px; color: #a9a6a0">The cover grows from the search row into the header, then the title and tone type rise in. The glow takes the cover's colour.</p><p style="margin: 6px 0 0; font: 500 12px 'JetBrains Mono', monospace; color: #a2a6ad">slow 420 ms · enter · text +120 ms</p></div>
+  </div>
+
+  <div style="border-radius: 16px; background: #101114; border: 1px solid #262a31; overflow: hidden">
+   <div style="height: 230px; display: flex; align-items: center; justify-content: center; gap: 14px; background: #0b0c0e">
+    <sc-for list="{{knobs}}" as="k" hint-placeholder-count="5">
+     <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+      <div style="position: relative; width: 56px; height: 56px; border-radius: 50%; background: #23262b; border: 1px solid #323741; box-shadow: 0 0 0 4px #15171b, 0 0 0 5px #262a31">
+       <div class="a-dial" style="--to: {{k.to}}; position: absolute; inset: 0; transform: rotate({{k.to}}); animation-delay: {{k.delay}}"><span style="position: absolute; left: 26px; top: 6px; width: 3px; height: 16px; border-radius: 2px; background: #f2a93b"></span></div>
+      </div>
+      <span style="font-size: 11px; color: #a9a6a0">{{k.label}}</span>
+     </div>
+    </sc-for>
+   </div>
+   <div style="padding: 16px 18px"><b>2 · Knobs dial in</b><p style="margin: 4px 0 0; font-size: 13px; color: #a9a6a0">On a new suggestion or tone type, each knob turns from its last value to the new one with a small overshoot, left to right.</p><p style="margin: 6px 0 0; font: 500 12px 'JetBrains Mono', monospace; color: #a2a6ad">dial 600 ms · overshoot · stagger 60 ms</p></div>
+  </div>
+
+  <div style="border-radius: 16px; background: #101114; border: 1px solid #262a31; overflow: hidden">
+   <div style="height: 230px; display: flex; align-items: center; justify-content: center; background: #0b0c0e">
+    <sc-for list="{{leds}}" as="l" hint-placeholder-count="9">
+     <div style="display: flex; align-items: center">
+      <div style="width: 34px; height: 46px; border-radius: 8px; border: 1px solid #323741; background: #15171b; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px">
+       <span class="{{l.cls}}" style="width: 7px; height: 7px; border-radius: 50%; background: {{l.bg}}; box-shadow: {{l.glow}}; animation-delay: {{l.delay}}"></span>
+       <span style="font: 500 8px 'JetBrains Mono', monospace; color: #a9a6a0">{{l.id}}</span>
+      </div>
+      <span style="width: 6px; height: 2px; background: #323741"></span>
+     </div>
+    </sc-for>
+   </div>
+   <div style="padding: 16px 18px"><b>3 · Signal chain lights up</b><p style="margin: 4px 0 0; font-size: 13px; color: #a9a6a0">When a tone loads, the blocks that are on light up from guitar to output. Off blocks stay dark, so you see the chain at a glance.</p><p style="margin: 6px 0 0; font: 500 12px 'JetBrains Mono', monospace; color: #a2a6ad">fast 150 ms each · stagger 70 ms</p></div>
+  </div>
+
+  <div style="border-radius: 16px; background: #101114; border: 1px solid #262a31; overflow: hidden">
+   <div style="position: relative; height: 230px; background: #0b0c0e">
+    <div style="position: absolute; left: 40px; top: 92px; width: 96px; height: 44px; border-radius: 10px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: center">Send</div>
+    <span style="position: absolute; left: 136px; top: 113px; width: 200px; height: 2px; background: #323741"></span>
+    <span class="a-travel" style="position: absolute; left: 36px; top: 108px; width: 12px; height: 12px; border-radius: 50%; background: #ffcf7a; box-shadow: 0 0 14px #f2a93b; opacity: 0; transform: translateX(300px)"></span>
+    <div style="position: absolute; left: 336px; top: 92px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid #323741; background: #15171b; font: 500 11px 'JetBrains Mono', monospace"><span class="a-chip" style="width: 8px; height: 8px; border-radius: 50%; background: #43d68a; box-shadow: 0 0 12px #43d68a"></span>Rig 3</div>
+    <div class="a-pop" style="position: absolute; left: 0; right: 0; top: 160px; text-align: center; color: #43d68a; font-weight: 600">Sent · all 27 settings verified</div>
+   </div>
+   <div style="padding: 16px 18px"><b>4 · Send and verify</b><p style="margin: 4px 0 0; font-size: 13px; color: #a9a6a0">A pulse travels from Send to the device chip. When the read-back matches, the chip turns green and the bar says so. A mismatch stops amber.</p><p style="margin: 6px 0 0; font: 500 12px 'JetBrains Mono', monospace; color: #a2a6ad">pulse lasts as long as the real send · then slow 420 ms</p></div>
+  </div>
+
+  <div style="border-radius: 16px; background: #101114; border: 1px solid #262a31; overflow: hidden">
+   <div style="height: 230px; display: flex; align-items: center; justify-content: center; background: #0b0c0e">
+    <div class="a-glow" style="position: relative; width: 170px; height: 170px; border-radius: 50%">
+     <sc-for list="{{ticks}}" as="t" hint-placeholder-count="40">
+      <span class="a-tick" style="position: absolute; left: 83.5px; top: 0; width: 3px; height: 14px; border-radius: 2px; background: #43d68a; box-shadow: 0 0 6px #43d68a; transform-origin: 1.5px 85px; transform: {{t.rot}}; animation-delay: {{t.delay}}"></span>
+     </sc-for>
+     <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 40px 'Space Grotesk', sans-serif; color: #43d68a">96<span style="font-size: 18px">%</span></span>
+    </div>
+   </div>
+   <div style="padding: 16px 18px"><b>5 · Tone match settles</b><p style="margin: 4px 0 0; font-size: 13px; color: #a9a6a0">The ring fills tick by tick as it listens, then settles. Crossing the goal gives one soft glow and a light haptic on iPhone and iPad, never a loop.</p><p style="margin: 6px 0 0; font-size: 12px; font-family: 'JetBrains Mono', monospace; color: #a2a6ad">dial 600 ms · ticks 20 ms apart · glow once</p></div>
+  </div>
+
+  <div style="border-radius: 16px; background: #101114; border: 1px solid #262a31; overflow: hidden">
+   <div style="position: relative; height: 230px; overflow: hidden; background: #0b0c0e">
+    <div style="position: absolute; left: 24px; right: 24px; top: 20px; height: 18px; border-radius: 6px; background: #1b1e23"></div>
+    <div style="position: absolute; left: 24px; width: 180px; top: 48px; height: 12px; border-radius: 6px; background: #1b1e23"></div>
+    <div class="a-shade" style="position: absolute; inset: 0; background: rgba(0,0,0,.55)"></div>
+    <div class="a-sheet" style="position: absolute; left: 0; right: 0; bottom: 0; height: 150px; border-radius: 18px 18px 0 0; background: #15171b; border-top: 1px solid #323741; padding: 10px 20px; box-sizing: border-box">
+     <div style="width: 36px; height: 4px; border-radius: 2px; background: #3a3d44; margin: 0 auto"></div>
+     <b style="display: block; margin-top: 10px; font: 700 17px 'Space Grotesk', sans-serif">Your device</b>
+     <div style="margin-top: 10px; height: 36px; border-radius: 10px; background: #0b0c0e; border: 1px solid #262a31"></div>
+     <div style="margin-top: 10px; height: 40px; border-radius: 10px; background: linear-gradient(180deg,#ffcf7a,#f2a93b)"></div>
+    </div>
+   </div>
+   <div style="padding: 16px 18px"><b>6 · Sheets</b><p style="margin: 4px 0 0; font-size: 13px; color: #a9a6a0">The device sheet slides up over a dimmed screen and follows the finger when dragged. On iPad and web it is a centred card that fades and scales from 96%.</p><p style="margin: 6px 0 0; font: 500 12px 'JetBrains Mono', monospace; color: #a2a6ad">open slow 420 ms · close base 240 ms</p></div>
+  </div>
+ </div>
+
+ <div style="margin-top: 24px; padding: 16px 20px; border-radius: 14px; background: #15171b; border: 1px solid #262a31; display: flex; gap: 16px; align-items: center">
+  <b style="flex: none; font: 500 13px 'JetBrains Mono', monospace; color: #ffcf7a">Reduce Motion</b>
+  <span style="font-size: 13px; color: #c9c6c0">Every movement above becomes a 150 ms crossfade: knobs jump to their value, the chain lights at once, the send pulse is replaced by the status text, and the match ring shows its value without filling. Sound and haptics stay as they are.</span>
+ </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1220}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var knobs = [['Gain', 1.4], ['Bass', 4.5], ['Mid', 5.5], ['Treble', 6], ['Presence', 5.5]].map(function (k, i) {
+      return { label: k[0], to: (-135 + k[1] / 10 * 270).toFixed(0) + 'deg', delay: (i * 60) + 'ms' };
+    });
+    var leds = ['GATE', 'COMP', 'DRIVE', 'AMP', 'EQ', 'CAB', 'MOD', 'DLY', 'REV'].map(function (id, i) {
+      var on = ['DRIVE', 'MOD', 'DLY'].indexOf(id) < 0; return { id: id, delay: (i * 70) + 'ms', cls: on ? 'a-led' : '', bg: on ? '#f2a93b' : '#3a3d44', glow: on ? '0 0 10px #f2a93b' : 'none' };
+    });
+    var ticks = [];
+    for (var i = 0; i < 40; i++) ticks.push({ rot: 'rotate(' + (-150 + i * (300 / 39)).toFixed(1) + 'deg)', delay: (i * 20) + 'ms' });
+    return { knobs: knobs, leds: leds, ticks: ticks };
+  }
+}
+</script>
+</body>
+</html>

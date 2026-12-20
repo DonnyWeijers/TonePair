@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ToneMatch suggested tone, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0e}
+@keyframes blink{from{opacity:1}to{opacity:.25}}
+.live{animation:blink .9s ease-in-out infinite alternate}
+@media (prefers-reduced-motion: reduce){.live{animation:none}}
+a{color:#f2a93b;text-decoration:none}a:hover{color:#ffcf7a}
+button{font:inherit;cursor:pointer}
+input::placeholder{color:#a2a6ad}
+:root{--t-fast:150ms;--t-base:240ms;--t-slow:420ms;--t-dial:600ms;--ease:cubic-bezier(.2,0,0,1);--ease-in:cubic-bezier(.22,1,.36,1);--ease-over:cubic-bezier(.34,1.56,.64,1)}
+.knob{cursor:ns-resize;border-radius:50%}.knob line{transition:transform var(--t-dial) var(--ease-over)}
+button,a{transition:background-color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.knob:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffcf7a;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; position: relative; overflow: hidden; background: #0b0c0e; color: #eceae6; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+ <div style="display: flex; align-items: center; gap: 24px; padding: 14px 32px; border-bottom: 1px solid #262a31">
+  <div style="display: flex; align-items: center; gap: 10px; width: 360px">
+   <svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"></rect><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+   <b style="font: 700 20px/1 'Space Grotesk', sans-serif; letter-spacing: -.02em">ToneMatch</b>
+  </div>
+  <label style="flex: 1; max-width: 560px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; box-sizing: border-box; background: #101114; border: 1px solid #323741; border-radius: 12px">
+   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b8f97" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+   <input type="search" placeholder="Search another song or paste a Spotify link" aria-label="Song, artist or Spotify link" style="flex: 1; border: 0; background: none; color: #eceae6; font: inherit; outline: none">
+   <span style="font: 500 11px 'JetBrains Mono', monospace; color: #a2a6ad; border: 1px solid #323741; border-radius: 6px; padding: 1px 6px">/</span>
+  </label>
+  <span style="margin-left: auto"></span>
+  <a href="Device.dc.html" aria-label="Device: Kemper Stage, Rig 3 Clean Twin. Open device settings" style="display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 16px; border: 1px solid #323741; border-radius: 999px; background: #15171b; color: #eceae6; font: 500 12px 'JetBrains Mono', monospace">
+   <span style="width: 8px; height: 8px; border-radius: 50%; background: #43d68a; box-shadow: 0 0 8px #43d68a"></span>Kemper Stage · Rig 3 Clean Twin
+  </a>
+ </div>
+
+ <div style="display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 28px; padding: 24px 32px 0">
+  <div style="padding: 28px 24px 24px; border-radius: 18px; border: 1px solid #262a31; background: radial-gradient(380px 300px at 50% 12%, rgba(217,134,43,.40), rgba(122,31,26,.20) 50%, transparent 80%), #15171b">
+   <div style="display: flex; flex-direction: column; align-items: center; text-align: center">
+    <div style="width: 180px; height: 180px; border-radius: 16px; background: linear-gradient(135deg,#7a1f1a,#d9862b); box-shadow: 0 24px 60px -18px rgba(217,134,43,.7)"></div>
+    <p style="margin: 18px 0 0; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #ffcf7a">Suggested tone</p>
+    <h1 style="margin: 4px 0 0; font: 700 30px/1.1 'Space Grotesk', sans-serif; letter-spacing: -.02em">Sultans of Swing</h1>
+    <p style="margin: 4px 0 0; color: #c9c6c0">Dire Straits · 1978</p>
+    <p style="margin: 12px 0 0; font: 600 20px 'Space Grotesk', sans-serif; color: #f2a93b">{{typeName}} <span style="color: #eceae6; font-weight: 500">· {{typeDesc}}</span></p>
+    <p style="margin: 6px 0 0; font-size: 12px; color: #a9a6a0">Genre: rock · High confidence · <a href="#" style="color: #a9a6a0; text-decoration: underline">Why?</a></p>
+   </div>
+   <div role="radiogroup" aria-label="Tone type" style="margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px">
+    <sc-for list="{{types}}" as="t" hint-placeholder-count="6">
+     <button type="button" role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.color}}; font-weight: 500; font-size: 13px">{{t.name}}</button>
+    </sc-for>
+   </div>
+   <button type="button" style="margin-top: 18px; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid #323741; background: #101114; color: #eceae6; text-align: left">
+    <span style="flex: 1"><span style="display: block; font-weight: 600">My Les Paul</span><span style="display: block; font-size: 12px; color: #a2a6ad">Humbuckers</span></span>
+    <span style="font-size: 13px; color: #a2a6ad">Change</span>
+   </button>
+   <div style="margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(242,169,59,.08); border: 1px solid rgba(242,169,59,.28); font-size: 13px; color: #e6dccb">
+    <b style="color: #ffcf7a">On your guitar:</b> neck pickup, tone 6–7, volume 7–8. To clean up without changing rigs, roll the volume to 7–8.
+   </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 20px; min-width: 0">
+   <sc-if value="{{toneView}}" hint-placeholder-val="{{ true }}">
+   <div style="display: flex; flex-direction: column; gap: 20px">
+   <div>
+    <div style="display: flex; align-items: baseline; gap: 12px"><h2 style="margin: 0; font: 600 18px 'Space Grotesk', sans-serif">The core</h2><span style="font-size: 12px; color: #a2a6ad">Amp and EQ. Drag a knob or use the arrow keys. Tap a value to type it, double-click to reset.</span></div>
+    <div style="margin-top: 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 18px 12px; border-radius: 16px; background: linear-gradient(180deg,#1b1e23,#15171b); border: 1px solid #262a31">
+     <sc-for list="{{core}}" as="k" hint-placeholder-count="5">
+      <div style="display: flex; flex-direction: column; align-items: center">
+       <svg width="76" height="76" viewBox="0 0 56 56" class="knob" role="slider" tabindex="0" focusable="true" aria-label="{{k.label}}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="{{k.v}}" aria-valuetext="{{k.vt}}" onKeyDown="{{k.key}}">
+        <circle cx="28" cy="28" r="24" fill="none" stroke="#262a31" stroke-width="3.5" stroke-dasharray="113.1 200" transform="rotate(135 28 28)" stroke-linecap="round"></circle>
+        <circle cx="28" cy="28" r="24" fill="none" stroke="#f2a93b" stroke-width="3.5" stroke-dasharray="{{k.dash}}" transform="rotate(135 28 28)" stroke-linecap="round"></circle>
+        <circle cx="28" cy="28" r="17" fill="#23262b" stroke="#323741"></circle>
+        <line x1="28" y1="28" x2="28" y2="15" stroke="#eceae6" stroke-width="2.2" stroke-linecap="round" style="transform: {{k.rotCss}}; transform-origin: 28px 28px"></line>
+       </svg>
+       <span style="font: 500 16px 'JetBrains Mono', monospace; color: #ffcf7a">{{k.v}}</span>
+       <span style="font-size: 12px; color: #a9a6a0">{{k.label}}</span>
+      </div>
+     </sc-for>
+    </div>
+   </div>
+
+   <div>
+    <div style="display: flex; align-items: baseline; gap: 12px"><h2 style="margin: 0; font: 600 18px 'Space Grotesk', sans-serif">Signal chain</h2><span style="font-size: 12px; color: #a2a6ad">Guitar to speaker. Click a block to fine-tune it.</span></div>
+    <div style="margin-top: 12px; display: flex; align-items: center">
+     <span style="font: 500 11px 'JetBrains Mono', monospace; color: #a2a6ad; margin-right: 8px">GTR</span>
+     <sc-for list="{{chain}}" as="c" hint-placeholder-count="9">
+      <span style="flex: 1; height: 2px; min-width: 8px; background: #323741"></span>
+      <button type="button" aria-pressed="{{c.sel}}" aria-label="{{c.aria}}" onClick="{{c.pick}}" style="width: 70px; height: 70px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; border: 1.5px solid {{c.border}}; background: {{c.bg}}; color: {{c.color}}; padding: 0">
+       <span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.led}}; box-shadow: {{c.glow}}"></span>
+       <span style="font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .04em">{{c.short}}</span>
+      </button>
+     </sc-for>
+     <span style="flex: 1; height: 2px; min-width: 8px; background: #323741"></span>
+     <span style="font: 500 11px 'JetBrains Mono', monospace; color: #a2a6ad; margin-left: 8px">OUT</span>
+    </div>
+    <div style="margin-top: 12px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(180deg,#1b1e23,#15171b); border: 1px solid #262a31; border-top: 2px solid #f2a93b; display: flex; align-items: center; gap: 24px">
+     <div style="width: 260px; flex: none">
+      <b style="font: 600 13px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase">{{block.name}}</b>
+      <p style="margin: 6px 0 0; font-size: 13px; color: #a2a6ad">{{block.tip}}</p>
+     </div>
+     <div style="flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{block.knobs}}" as="k" hint-placeholder-count="4">
+       <div style="display: flex; flex-direction: column; align-items: center">
+        <svg width="56" height="56" viewBox="0 0 56 56" class="knob" role="slider" tabindex="0" focusable="true" aria-label="{{k.label}}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="{{k.v}}" aria-valuetext="{{k.vt}}" onKeyDown="{{k.key}}">
+         <circle cx="28" cy="28" r="24" fill="none" stroke="#262a31" stroke-width="4" stroke-dasharray="113.1 200" transform="rotate(135 28 28)" stroke-linecap="round"></circle>
+         <circle cx="28" cy="28" r="24" fill="none" stroke="{{k.arc}}" stroke-width="4" stroke-dasharray="{{k.dash}}" transform="rotate(135 28 28)" stroke-linecap="round"></circle>
+         <circle cx="28" cy="28" r="17" fill="#23262b" stroke="#323741"></circle>
+         <line x1="28" y1="28" x2="28" y2="15" stroke="#eceae6" stroke-width="2.4" stroke-linecap="round" style="transform: {{k.rotCss}}; transform-origin: 28px 28px"></line>
+        </svg>
+        <span style="font: 500 13px 'JetBrains Mono', monospace; color: #ffcf7a">{{k.v}}</span>
+        <span style="font-size: 11px; color: #a9a6a0">{{k.label}}</span>
+       </div>
+      </sc-for>
+     </div>
+    </div>
+   </div>
+
+   <div style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; background: #15171b; border: 1px solid #323741">
+    <sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">
+     <button type="button" onClick="{{send}}" style="min-height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px; white-space: nowrap">Send to Rig 3</button>
+     <span style="font-size: 13px; color: #a2a6ad">Writes only to Rig 3, after checking its name.</span>
+    </sc-if>
+    <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+     <button type="button" onClick="{{openMatch}}" style="min-height: 48px; padding: 0 28px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 12px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px; white-space: nowrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h2M8 8v8M12 5v14M16 8v8M20 12h0"></path></svg>Check my tone</button>
+     <button type="button" onClick="{{reset}}" aria-label="Sent to Rig 3, all 27 settings read back and verified. Show details" style="display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px; border: 1px solid rgba(67,214,138,.4); border-radius: 12px; background: rgba(67,214,138,.1); color: #eceae6; text-align: left; white-space: nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#43d68a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg><span><b style="display: block; font-size: 13px; line-height: 1.2">Sent</b><span style="display: block; font-size: 11px; line-height: 1.2; color: #a2a6ad">27 verified</span></span></button>
+    </sc-if>
+    <span style="margin-left: auto"></span>
+    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #c9c6c0; white-space: nowrap"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #f2a93b">Adjust live</label>
+    <button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid #323741; background: #101114; color: #eceae6; font-weight: 600; white-space: nowrap">Remember for artist</button>
+   </div>
+
+   </div>
+   </sc-if>
+   <sc-if value="{{matchView}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; align-items: center; gap: 12px">
+     <button type="button" onClick="{{closeMatch}}" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 999px; border: 1px solid #323741; background: #15171b; color: #eceae6; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Back to the tone</button>
+     <span style="margin-right: auto; font: 600 18px 'Space Grotesk', sans-serif">Tone match · Sultans of Swing</span>
+     <span style="display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: #0b0c0e; border: 1px solid #323741; font: 500 12px 'JetBrains Mono', monospace; white-space: nowrap"><span class="live" style="width: 8px; height: 8px; border-radius: 50%; background: #ff5f4f; box-shadow: 0 0 8px #ff5f4f"></span>Listening · USB</span>
+    </div>
+    <div style="margin-top: 18px; display: flex; gap: 28px; align-items: flex-start; padding: 26px; border-radius: 20px; border: 1px solid #262a31; background: radial-gradient(420px 360px at 22% 45%, {{m.glow}}, transparent 70%), #101114">
+     <div style="flex: none; display: flex; flex-direction: column; align-items: center; gap: 14px">
+      <button type="button" onClick="{{m.cycle}}" aria-label="{{m.aria}}" style="position: relative; width: 270px; height: 270px; flex: none; padding: 0; border: 0; background: none; color: inherit; display: block"><sc-for list="{{m.ticks}}" as="tk" hint-placeholder-count="60"><span style="position: absolute; left: 133.5px; top: 0; width: 3px; height: 20px; border-radius: 2px; background: {{tk.color}}; box-shadow: {{tk.glow}}; transform-origin: 1.5px 135.0px; transform: {{tk.rot}}"></span></sc-for><span style="position: absolute; left: 133.0px; top: -9px; width: 4px; height: 31px; border-radius: 2px; background: #eceae6; transform-origin: 2px 144.0px; transform: rotate(120deg)"></span><span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font: 700 64px/1 'Space Grotesk', sans-serif; letter-spacing: -.04em; color: {{m.accent}}">{{m.pct}}<span style="font-size: 27px">%</span></span><span style="margin-top: 5px; font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: #a2a6ad">Goal 90</span></span></button>
+      <div style="text-align: center"><div style="display: flex; align-items: center; justify-content: center; gap: 8px"><sc-if value="{{m.isX}}" hint-placeholder-val="{{ false }}"><svg width="25.2" height="25.2" viewBox="0 0 24 24" fill="none" stroke="{{m.accent}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if><sc-if value="{{m.isTilde}}" hint-placeholder-val="{{ true }}"><svg width="25.2" height="25.2" viewBox="0 0 24 24" fill="none" stroke="{{m.accent}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14c2.5-4 5.5-4 8 0s5.5 4 8 0"></path></svg></sc-if><sc-if value="{{m.isCheck}}" hint-placeholder-val="{{ false }}"><svg width="25.2" height="25.2" viewBox="0 0 24 24" fill="none" stroke="{{m.accent}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><h2 style="margin: 0; font: 700 28px/1.05 'Space Grotesk', sans-serif; letter-spacing: -.02em; color: {{m.accent}}">{{m.word}}</h2></div><p style="margin: 4px 0 0; color: #c9c6c0">{{m.detail}}</p><p style="margin: 2px 0 0; font-size: 12px; color: #a2a6ad">Compared with your saved tone for Dire Straits</p></div>
+     </div>
+     <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+      <div style="padding: 14px 10px 10px; border-radius: 16px; background: #15171b; border: 1px solid #262a31"><div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><sc-for list="{{m.bands}}" as="b" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center"><div style="position: relative; width: 28px; height: 66px; border-radius: 7px; background: #101114; border: 1px solid #262a31"><span style="position: absolute; left: -4px; right: -4px; top: 32px; height: 2px; background: #6b6f77"></span><span style="position: absolute; left: 5px; right: 5px; top: {{b.top}}; height: {{b.h}}; border-radius: 3px; background: {{b.color}}; box-shadow: {{b.glow}}"></span></div><span style="font-size: 11px; color: #c9c6c0">{{b.name}}</span><span style="font: 500 12px 'JetBrains Mono', monospace; color: {{b.color}}">{{b.d}} dB</span><span style="font-size: 11px; line-height: 1.2; color: {{b.wcolor}}">{{b.word}}</span></div></sc-for></div><p style="margin: 8px 0 0; text-align: center; font-size: 11px; color: #a2a6ad">Line = your saved tone · bar = what you play now</p></div>
+      <sc-if value="{{m.hasTip}}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 14px; background: #15171b; border: 1px solid #323741; border-left: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{m.accent}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 12l3-5"></path></svg><span style="flex: 1"><span style="display: block; font-size: 12px; color: #a2a6ad">Try first · {{m.tryLabel}}</span><b style="display: block; font-size: 15px">{{m.tip}}</b></span><button type="button" onClick="{{m.recheck}}" style="min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid {{m.accent}}; background: transparent; color: #eceae6; font-weight: 600; white-space: nowrap">Recheck</button></div></sc-if><sc-if value="{{m.matched}}" hint-placeholder-val="{{ false }}"><a href="#" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; background: #43d68a; color: #06140c; font-weight: 700; font-size: 15px">Remember this tone for Dire Straits</a></sc-if><sc-if value="{{m.stuck}}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Not matched after 3 tries" style="padding: 14px; border-radius: 14px; background: #15171b; border: 1px solid #323741"><b style="display: block; font-size: 15px">Still {{m.pct}}% after 3 tries</b><span style="display: block; margin-top: 2px; font-size: 13px; color: #c9c6c0">Guitars and rooms differ, and that is fine.</span><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px"><button type="button" onClick="{{closeMatch}}" style="min-height: 44px; border-radius: 12px; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 0; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; grid-column: 1 / -1">Keep this tone</button><button type="button" style="min-height: 44px; border-radius: 12px; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px solid #323741; background: #101114; color: #eceae6">Save as mine</button><button type="button" onClick="{{closeMatch}}" style="min-height: 44px; border-radius: 12px; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px solid #323741; background: #101114; color: #eceae6">Other tone type</button></div><button type="button" onClick="{{m.again}}" style="margin-top: 4px; width: 100%; min-height: 36px; border: 0; background: none; color: #ffcf7a; font-size: 13px; font-weight: 600">Try 3 more times</button></div></sc-if>
+      <p style="margin: 0; font-size: 12px; color: #a2a6ad">Play the riff the same way each time. Only measurements are kept, never sound.</p>
+     </div>
+    </div>
+   </sc-if>
+  </div>
+ </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { ms: 0, tries: 0, view: 'tone', type: 0, block: 'AMP', sent: false }; }
+  knob(label, v, on) {
+    var self = this, kv = this.state.kv || {};
+    if (kv[label] != null) v = kv[label];
+    var f = Math.max(0, Math.min(10, v)) / 10;
+    var key = function (e) {
+      var k = e.key, st = e.shiftKey ? 1 : 0.1, n;
+      if (k === 'ArrowUp' || k === 'ArrowRight') n = v + st; else if (k === 'ArrowDown' || k === 'ArrowLeft') n = v - st;
+      else if (k === 'PageUp') n = v + 1; else if (k === 'PageDown') n = v - 1; else if (k === 'Home') n = 0; else if (k === 'End') n = 10; else return;
+      e.preventDefault();
+      var o = {}; for (var x in kv) o[x] = kv[x]; o[label] = Math.round(Math.max(0, Math.min(10, n)) * 10) / 10;
+      self.setState({ kv: o });
+    };
+    return { label: label, v: v.toFixed(1), dash: (f * 113.1).toFixed(1) + ' 200', ang: (-135 + f * 270).toFixed(1), rotCss: 'rotate(' + (-135 + f * 270).toFixed(1) + 'deg)', arc: on === false ? '#5b5f66' : '#f2a93b', aria: label + ' ' + v.toFixed(1), vt: v.toFixed(1) + ' of 10' + (on === false ? ', block off' : ''), key: key };
+  }
+
+  meterVals(s, onCycle, onRecheck, tries, onAgain) {
+    tries = tries || 0;
+    var S = [
+      { pct: 54, word: 'Not there yet', icon: 'x', detail: 'Darker and thinner than your saved tone', accent: '#ff6a55', glow: 'rgba(255,95,79,.22)', tip: 'Turn Treble up 2 and Presence up 1', d: [3.5, 1.2, -1.4, -4.2, -3.1] },
+      { pct: 82, word: 'Close', icon: 'tilde', detail: 'A little bright on top', accent: '#f2a93b', glow: 'rgba(242,169,59,.26)', tip: 'Turn Treble down 1', d: [0.4, -0.3, 0.6, 2.4, 1.1] },
+      { pct: 96, word: 'Matched', icon: 'check', detail: 'Within your own playing’s variation', accent: '#43d68a', glow: 'rgba(67,214,138,.24)', tip: '', d: [0.3, -0.2, 0.4, 0.5, -0.3] }
+    ];
+    var cur = S[s];
+    var lit = Math.round(cur.pct / 100 * 60), ticks = [];
+    for (var i = 0; i < 60; i++) {
+      var on = i < lit;
+      ticks.push({ rot: 'rotate(' + (-150 + i * (300 / 59)).toFixed(2) + 'deg)', color: on ? cur.accent : '#30343c', glow: on ? '0 0 6px ' + cur.accent : 'none' });
+    }
+    var names = ['Low', 'Low mid', 'Mid', 'High', 'Presence'];
+    var up = ['boomy', 'muddy', 'honky', 'bright', 'harsh'], down = ['thin', 'hollow', 'scooped', 'dull', 'dark'];
+    var bands = cur.d.map(function (d, i) {
+      var px = Math.max(3, Math.min(30, Math.round(Math.abs(d) / 6 * 30)));
+      var off = Math.abs(d) > 1;
+      var col = off ? cur.accent : '#c9c6c0';
+      return { name: names[i], d: (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1), word: off ? (d > 0 ? 'too ' + up[i] : 'too ' + down[i]) : 'on target', h: px + 'px', top: (d >= 0 ? 33 - px : 33) + 'px', color: col, wcolor: off ? cur.accent : '#a2a6ad', glow: off ? '0 0 8px ' + col : 'none' };
+    });
+    return {
+      ticks: ticks, bands: bands, pct: cur.pct, word: cur.word, detail: cur.detail, accent: cur.accent, glow: cur.glow,
+      tip: cur.tip, hasTip: !!cur.tip && tries < 3, matched: !cur.tip, stuck: !!cur.tip && tries >= 3, tryLabel: 'try ' + Math.min(tries + 1, 3) + ' of 3', again: onAgain,
+      isX: cur.icon === 'x', isTilde: cur.icon === 'tilde', isCheck: cur.icon === 'check',
+      aria: 'Tone match ' + cur.pct + ' per cent, ' + cur.word + '. Goal: 90 per cent.',
+      cycle: onCycle, recheck: onRecheck
+    };
+  }
+  renderVals() {
+    var s = this.state, self = this;
+    var TYPES = [['Clean', 'tight and clear'], ['Edge of breakup', 'just starting to bite'], ['Crunch', 'open chords that growl'], ['Rhythm drive', 'thick and tight'], ['Lead / sustain', 'singing notes'], ['High gain', 'saturated and compressed']];
+    var types = TYPES.map(function (t, i) { var on = i === s.type; return { name: t[0], on: on ? 'true' : 'false', border: on ? '#f2a93b' : '#323741', bg: on ? 'rgba(242,169,59,.16)' : '#15171b', color: on ? '#ffcf7a' : '#c9c6c0', pick: function () { self.setState({ type: i, sent: false }); } }; });
+    var B = {
+      GATE: { name: 'Input', on: true, tip: 'Noise gate and how hard the guitar hits the amp.', k: [['Noise gate', 2], ['Clean sense', 4.5], ['Distortion sense', 4.5]] },
+      COMP: { name: 'Compressor', on: true, tip: 'Studio Compressor, intensity 3–5.', k: [['Intensity', 3], ['Attack', 5]] },
+      DRIVE: { name: 'Drive / boost', on: false, tip: 'Optional: Green Scream, drive 1–2, for a light push.', k: [['Drive', 3], ['Tone', 5], ['Volume', 5]] },
+      AMP: { name: 'Amplifier', on: true, tip: 'Look for a clean profile: Fender Twin, Deluxe Reverb or Roland JC-120. Gain 2–3.', k: [['Gain', 1.4], ['Definition', 5], ['Clarity', 5], ['Power sag', 4], ['Compressor', 4]] },
+      EQ: { name: 'EQ', on: true, tip: 'Set on the core knobs above; fine steps here.', k: [['Bass', 4.5], ['Mid', 5.5], ['Treble', 6], ['Presence', 5.5]] },
+      CAB: { name: 'Cabinet', on: true, tip: '1×12 or 2×12 open back (Fender/JC style). Shift about 5.', k: [['Volume', 5], ['High shift', 5], ['Low shift', 5], ['Character', 5]] },
+      MOD: { name: 'Modulation', on: false, tip: 'Vintage or Air Chorus, rate 3–4, depth 3–4 (only for 80s or pop).', k: [['Rate', 4], ['Depth', 4], ['Feedback', 3], ['Mix', 3]] },
+      DLY: { name: 'Delay', on: false, tip: 'Analog or Tape Delay, mix 1–2, feedback 2–3.', k: [['Mix', 0], ['Feedback', 3], ['Low cut', 3], ['High cut', 6], ['Modulation', 2]] },
+      REV: { name: 'Reverb', on: true, tip: 'Spring or Hall, mix 2–4, time 3–5.', k: [['Mix', 3], ['Time', 4], ['Damping', 5], ['Pre-delay', 2]] }
+    };
+    var order = ['GATE', 'COMP', 'DRIVE', 'AMP', 'EQ', 'CAB', 'MOD', 'DLY', 'REV'];
+    var chain = order.map(function (id) { var b = B[id], sel = id === s.block; return { short: id, sel: sel ? 'true' : 'false', aria: b.name + (b.on ? ', on' : ', off'), border: sel ? '#f2a93b' : '#323741', bg: sel ? 'rgba(242,169,59,.14)' : '#15171b', color: b.on ? '#eceae6' : '#a2a6ad', led: b.on ? '#f2a93b' : '#3a3d44', glow: b.on ? '0 0 8px #f2a93b' : 'none', pick: function () { self.setState({ block: id }); } }; });
+    var cur = B[s.block];
+    var block = { name: cur.name, on: cur.on ? 'true' : 'false', tip: cur.tip, trackBg: cur.on ? '#f2a93b' : '#3a3d44', knobLeft: cur.on ? '21px' : '3px', knobs: cur.k.map(function (k) { return self.knob(k[0], k[1], cur.on); }) };
+    var core = [['Gain', 1.4], ['Bass', 4.5], ['Mid', 5.5], ['Treble', 6], ['Presence', 5.5]].map(function (k) { return self.knob(k[0], k[1]); });
+    return {
+      types: types, typeName: TYPES[s.type][0], typeDesc: TYPES[s.type][1], core: core, chain: chain, block: block,
+      m: self.meterVals(s.ms, function () { var n = (s.ms + 1) % 3; self.setState({ ms: n, tries: n === 0 ? 0 : s.tries }); }, function () { self.setState({ ms: 1, tries: s.tries + 1 }); }, s.tries, function () { self.setState({ tries: 0 }); }),
+      toneView: s.view === 'tone', matchView: s.view === 'match',
+      openMatch: function () { self.setState({ view: 'match' }); }, closeMatch: function () { self.setState({ view: 'tone' }); },
+      sent: s.sent, notSent: !s.sent,
+      send: function () { self.setState({ sent: true }); }, reset: function () { self.setState({ sent: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
