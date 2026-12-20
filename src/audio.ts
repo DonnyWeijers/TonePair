@@ -46,7 +46,8 @@ function spectrum(hz: number): number[] {
 }
 let lastRel: number[] | null = null;
 
-async function openAudio(id: string): Promise<void> {
+/** Opens the audio input; null when it is open, else why not. */
+async function openAudio(id: string): Promise<string | null> {
   const st = 'audSt';
   try {
     actx = actx || new AudioContext();
@@ -85,10 +86,21 @@ async function openAudio(id: string): Promise<void> {
     );
     $btn('snapBtn').disabled = false;
     $btn('measureBtn').disabled = false;
+    return null;
   } catch (e) {
     setStatus(st, t('audio.cannotOpen', { error: (e as Error).message }), 'err');
+    return (e as Error).message;
   }
 }
+
+/** The tone match listens through the input that is open, or opens the chosen one (inside a click: iOS wants that). */
+export const listen = (): Promise<string | null> => (stream?.active && an ? Promise.resolve(null) : openAudio($sel('audSel').value));
+
+/** The band shares (0 to 1, null in silence) of every analyser frame go to the watcher, while the tone match is open. */
+let watcher: ((shares: number[] | null) => void) | null = null;
+export const watchBands = (cb: typeof watcher): void => {
+  watcher = cb;
+};
 
 function frame(): void {
   if (!an || !actx) return;
@@ -102,6 +114,7 @@ function frame(): void {
   const tot = pw.reduce((x, y) => x + y, 0);
   const lvl = 10 * Math.log10(tot + 1e-20);
   const rel = pw.map((p) => 10 * Math.log10(p / (tot || 1e-20) + 1e-12));
+  watcher?.(lvl > -70 ? pw.map((p) => p / tot) : null);
   if (measuring) {
     an.getFloatTimeDomainData(tbuf);
     measuring.push(frameStats(performance.now(), fbuf, hz, tbuf));
@@ -233,10 +246,10 @@ let last: { m: Measurement; ctx: Omit<ToneRef, 'at' | 'm'>; tone: string } | nul
 /** Everything that makes the tone on the page: song, guitar, tone type, knobs and switches, device and rig. */
 const toneNow = (): string => JSON.stringify([conditions(), vals, on]);
 
-const refs = (): ToneRef[] => cleanRefs(store.get('toneRefs', []));
+export const refs = (): ToneRef[] => cleanRefs(store.get('toneRefs', []));
 
 /** What the measurement is taken with: song, guitar, device, input, rig and tone type of this moment. */
-function conditions(): Omit<ToneRef, 'at' | 'm'> {
+export function conditions(): Omit<ToneRef, 'at' | 'm'> {
   const capture: Capture = captureOf(inputLabel, dev().id, dev().audioMatch);
   return {
     artist: app.cur?.artist ?? '', song: app.cur?.song ?? '', guitar: $sel('gtr').value, device: dev().id, capture,
@@ -302,7 +315,7 @@ const fmt = (m: Metric, v: number): string =>
     : (m === 'centroid' || m === 'decay' ? Math.round(v) : v.toFixed(1)) + ' ' + UNIT[m];
 const guitarName = (id: string): string => (Object.hasOwn(GTR, id) ? GTR[id].name : $sel('gtr').querySelector<HTMLOptionElement>(`option[value="${CSS.escape(id)}"]`)?.textContent || t('ref.otherGuitar'));
 const deviceName = (id: string): string => (Object.hasOwn(DEVICES, id) ? DEVICES[id as keyof typeof DEVICES].short : id);
-const describe = (r: ToneRef): string =>
+export const describe = (r: ToneRef): string =>
   `${r.song || t('ref.allSongs')} · ${guitarName(r.guitar)} · ${deviceName(r.device)} · ${r.capture === 'usb' ? t('ref.usb') : t('ref.mic')} · ${date(r.at)}`;
 
 function showCheck(): void {

@@ -26,6 +26,37 @@
   <div class="row"><button id="cancelValue" type="button" class="alt" data-i18n="value.cancel">Annuleren</button><button id="resetValue" type="button" class="alt" data-i18n="value.reset">Beginwaarde</button><button data-i18n="value.apply">Toepassen</button></div>
  </form>
 </dialog>
+
+<dialog id="matchView" class="matchview" aria-labelledby="mvTitle" data-state="wait">
+ <div class="mvhead">
+  <button type="button" class="alt icon" id="mvBack" aria-label="Terug naar de toon" data-i18n-attr="aria-label=match.back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="mvsong"><b id="mvSong"></b><span><span id="mvTitle" data-i18n="match.title">Toonmatch</span> · <span id="mvType"></span></span></div>
+  <span class="pill"><i class="led on"></i><span data-i18n="match.listening">Luistert</span></span>
+ </div>
+ <div id="mvMsg" hidden>
+  <p id="mvMsgText"></p>
+  <button type="button" id="mvMsgBtn"></button>
+ </div>
+ <div id="mvMeter">
+  <div class="mvring"><div class="mvticks" id="mvTicks" aria-hidden="true"></div><div class="mvart" id="mvArt" aria-hidden="true"></div><div class="mvpct"><b id="mvPct">–</b><small id="mvGoal"></small></div></div>
+  <h2 class="mvstate"><svg viewBox="0 0 24 24" width="27" height="27" aria-hidden="true"><path id="mvIcon" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="mvWord"></span></h2>
+  <p class="mvdetail" id="mvDetail"></p>
+  <p class="note" id="mvVs"></p>
+  <div class="mvbands" id="mvBands"></div>
+  <p class="note" data-i18n="match.legend">Lijn = je bewaarde toon · balk = wat je nu speelt</p>
+  <div class="mvact">
+   <div id="mvTry" hidden><button type="button" class="alt" id="mvTryBtn"></button><span class="note" id="mvTryN"></span></div>
+   <button type="button" id="mvRemember" class="ok" hidden data-i18n="match.remember">Onthoud deze toon</button>
+   <div id="mvStuck" role="group" aria-labelledby="mvStuckT" hidden>
+    <b id="mvStuckT"></b><p class="note" data-i18n="match.stuckNote">Gitaren en ruimtes verschillen, en dat is prima.</p>
+    <div class="mvexit"><button type="button" id="mvKeep" data-i18n="match.keep">Houd deze toon</button><button type="button" class="alt" id="mvMine" data-i18n="match.saveMine">Bewaar als mijn toon</button><button type="button" class="alt" id="mvOther" data-i18n="match.otherType">Ander toontype</button></div>
+    <button type="button" class="alt" id="mvAgain" data-i18n="match.again">Nog 3 keer proberen</button>
+   </div>
+  </div>
+  <p class="note" data-i18n="match.privacy">Speel de riff elke keer hetzelfde. Alleen meetwaarden worden bewaard, nooit geluid.</p>
+ </div>
+ <div class="sr" id="mvSay" role="status"></div>
+</dialog>
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -106,6 +137,7 @@
  <div class="bar">
   <button id="sendBtn" data-i18n="send.rig">Stuur naar rig</button>
   <button class="alt icon" id="saveBtn" type="button" aria-label="Onthoud voor artiest" title="Onthoud voor artiest" data-i18n-attr="aria-label=save.btn;title=save.btn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+  <button class="alt" id="checkBtn" type="button" data-i18n="match.btn">Check mijn toon</button>
   <div class="status" id="sendStatus"></div>
  </div>
  <details id="verificationReport" hidden>
