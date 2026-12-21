@@ -66,6 +66,7 @@ export const helix: Device = {
   },
   invalidateCheck: () => setStatus('sendStatus', ''),
   liveKnob: nothing,
+  livePending: () => false,
   liveSwitch: nothing,
   onLiveToggle: nothing,
   targetLabel: () => '',
