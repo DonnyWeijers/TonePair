@@ -21,7 +21,7 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
   the tone check (`measure.ts`, `score.ts`) and its closed loop that turns the tone knobs (`tune.ts`)
 - `src/devices/` the `Device` interface (`device.ts`), `kemper.ts`, `amplifi/` (FX100 protocol: bytes, frames,
   stream, records, session; `plan.ts` maps knobs to FX100 parameters; `fx100.ts` is the page side), `index.ts`
-- `src/ui/` result card, knobs, top bar; `src/audio.ts` tone analysis; `src/search.ts` song search
+- `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`); `src/audio.ts` tone analysis; `src/search.ts` song search
 - `src/i18n/` the texts per language and `t()`; the language follows the browser (the app: its iOS language), with a
   menu in the footer
 - `src/index.html` + `src/style.css` page template; `scripts/build.mjs` writes `dist/ToneMatch.html`

@@ -48,7 +48,8 @@ function spectrum(hz: number): number[] {
 }
 let lastRel: number[] | null = null;
 
-async function openAudio(id: string): Promise<void> {
+/** Opens the audio input; null when it is open, else why not. */
+async function openAudio(id: string): Promise<string | null> {
   const st = 'audSt';
   try {
     actx = actx || new AudioContext();
@@ -87,10 +88,21 @@ async function openAudio(id: string): Promise<void> {
     $btn('snapBtn').disabled = false;
     $btn('measureBtn').disabled = false;
     $btn('tuneBtn').disabled = false;
+    return null;
   } catch (e) {
     setStatus(st, t('audio.cannotOpen', { error: (e as Error).message }), 'err');
+    return (e as Error).message;
   }
 }
+
+/** The tone match listens through the input that is open, or opens the chosen one (inside a click: iOS wants that). */
+export const listen = (): Promise<string | null> => (stream?.active && an ? Promise.resolve(null) : openAudio($sel('audSel').value));
+
+/** Every analyser frame goes to the watcher too, while the tone match is open. */
+let watcher: ((frame: FrameStats) => void) | null = null;
+export const watchFrames = (cb: typeof watcher): void => {
+  watcher = cb;
+};
 
 function listInputs(devs: MediaDeviceInfo[], curId: string | undefined): void {
   $('audSel').innerHTML = devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || t('audio.input'))}</option>`).join('');
@@ -104,7 +116,10 @@ async function inputsChanged(): Promise<void> {
   const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
   const curId = stream.getAudioTracks()[0]?.getSettings().deviceId;
   const k = devs.find((d) => dev().audioMatch.test(d.label));
-  if (k && k.deviceId !== curId && !dev().audioMatch.test(inputLabel)) return openAudio(k.deviceId);
+  if (k && k.deviceId !== curId && !dev().audioMatch.test(inputLabel)) {
+    await openAudio(k.deviceId);
+    return;
+  }
   listInputs(devs, curId);
 }
 
@@ -120,9 +135,11 @@ function frame(): void {
   const tot = pw.reduce((x, y) => x + y, 0);
   const lvl = 10 * Math.log10(tot + 1e-20);
   const rel = pw.map((p) => 10 * Math.log10(p / (tot || 1e-20) + 1e-12));
-  if (measuring) {
+  if (measuring || watcher) {
     an.getFloatTimeDomainData(tbuf);
-    measuring.push(frameStats(performance.now(), fbuf, hz, tbuf));
+    const stats = frameStats(performance.now(), fbuf, hz, tbuf);
+    measuring?.push(stats);
+    watcher?.(stats);
   }
   if (collecting && lvl > -70) {
     const c = collecting;
@@ -251,10 +268,10 @@ let last: { m: Measurement; ctx: Omit<ToneRef, 'at' | 'm'>; tone: string } | nul
 /** Everything that makes the tone on the page: song, guitar, tone type, knobs and switches, device and rig. */
 const toneNow = (): string => JSON.stringify([conditions(), vals, on]);
 
-const refs = (): ToneRef[] => cleanRefs(store.get('toneRefs', []));
+export const refs = (): ToneRef[] => cleanRefs(store.get('toneRefs', []));
 
 /** What the measurement is taken with: song, guitar, device, input, rig and tone type of this moment. */
-function conditions(): Omit<ToneRef, 'at' | 'm'> {
+export function conditions(): Omit<ToneRef, 'at' | 'm'> {
   const capture: Capture = captureOf(inputLabel, dev().id, dev().audioMatch);
   return {
     artist: app.cur?.artist ?? '', song: app.cur?.song ?? '', guitar: $sel('gtr').value, device: dev().id, capture,
@@ -281,12 +298,12 @@ async function record(ms: number, skippable = false, settle = 0): Promise<FrameS
   return skipped ? null : frames;
 }
 
-const REFUSED = { silence: 'check.silence', clipping: 'check.clipping' } as const;
+export const REFUSED = { silence: 'check.silence', clipping: 'check.clipping' } as const;
 
 async function measureTone(): Promise<void> {
   const st = 'measureSt';
   if (!an || measuring || tuning) return;
-  $btn('measureBtn').disabled = true;
+  $btn('measureBtn').disabled = $btn('checkBtn').disabled = true;
   last = null; // a refused or broken-off measurement leaves nothing to keep
   try {
     setStatus(st, t('check.riff1'));
@@ -308,6 +325,7 @@ async function measureTone(): Promise<void> {
   } finally {
     measuring = null;
     $btn('measureBtn').disabled = !an;
+    $btn('checkBtn').disabled = false;
   }
 }
 
@@ -320,7 +338,7 @@ const fmt = (m: Metric, v: number): string =>
     : (m === 'centroid' || m === 'decay' ? Math.round(v) : v.toFixed(1)) + ' ' + UNIT[m];
 const guitarName = (id: string): string => (Object.hasOwn(GTR, id) ? GTR[id].name : $sel('gtr').querySelector<HTMLOptionElement>(`option[value="${CSS.escape(id)}"]`)?.textContent || t('ref.otherGuitar'));
 const deviceName = (id: string): string => (Object.hasOwn(DEVICES, id) ? DEVICES[id as keyof typeof DEVICES].short : id);
-const describe = (r: ToneRef): string =>
+export const describe = (r: ToneRef): string =>
   r.capture === 'file' ? `${r.song || t('ref.allSongs')} · ${t('ref.file')} · ${date(r.at)}` :
   `${r.song || t('ref.allSongs')} · ${guitarName(r.guitar)} · ${deviceName(r.device)} · ${r.capture === 'usb' ? t('ref.usb') : t('ref.mic')} · ${date(r.at)}`;
 
@@ -494,7 +512,7 @@ function setKnobs(knobs: Knobs): void {
 }
 
 /** The knob's name as the device shows it. */
-function knobName(k: string): string {
+export function knobName(k: string): string {
   for (const g of Object.values(dev().groups())) if (g.p[k]) return g.p[k][1];
   return k;
 }
@@ -513,7 +531,7 @@ async function autoTune(): Promise<void> {
   tuning = true;
   tuneStopped = false;
   $btn('tuneBtn').disabled = true;
-  $btn('measureBtn').disabled = true;
+  $btn('measureBtn').disabled = $btn('checkBtn').disabled = true;
   $('tuneStop').hidden = false;
   $('tuneLog').textContent = '';
   let state = startTune(knobs);
@@ -553,6 +571,7 @@ async function autoTune(): Promise<void> {
     $('tuneStop').hidden = true;
     $btn('tuneBtn').disabled = !an;
     $btn('measureBtn').disabled = !an;
+    $btn('checkBtn').disabled = false;
   }
 }
 
