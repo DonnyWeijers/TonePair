@@ -117,7 +117,7 @@ test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page
   await expect(text(page, 'rigPillT')).toHaveText('Rig P1-3 (P1-3)');
   const before = (await sent(page)).length;
   await page.click('#sendBtn');
-  await expect(text(page, 'sendStatus')).toContainText('Verstuurd naar "Rig P1-3"');
+  await expect(text(page, 'sendStatus')).toContainText('Verstuurd naar "Rig P1-3" (gecontroleerd via rignaam)');
   await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
   const out = (await sent(page)).slice(before).filter((m) => m[0] === 0xb0);
   expect(out.slice(0, 2)).toEqual([[0xb0, 47, 0], [0xb0, 52, 1]]); // selects the chosen rig again first

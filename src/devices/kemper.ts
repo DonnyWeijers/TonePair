@@ -510,7 +510,7 @@ function showResults(results: Result[], target: string): void {
     matches: r.actual === r.expected, retried: r.retried,
   })), t('kemper.rawNote'));
   setStatus('sendStatus', [
-    t('kemper.sent', { rig: target, ok, total: results.length }),
+    t('kemper.sent', { rig: target, via: confirmed?.level ?? '', ok, total: results.length }),
     wrong ? t('kemper.differs', { n: wrong }) : '',
     unknown ? t('kemper.unconfirmed', { n: unknown }) : '',
     retries ? t('dev.retried', { n: retries }) : '',
@@ -954,6 +954,7 @@ export const kemper: Device = {
       /* not a valid value: nothing is sent */
     }
   },
+  livePending: () => confirmingLive || heldWrites.size > 0,
   liveSwitch: (g, isOn) => {
     if (!armed || busy) return;
     liveWrite(pageOf(g), G[g].sw || 3, isOn ? 1 : 0);

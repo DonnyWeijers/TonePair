@@ -2,7 +2,7 @@
 // The tone check (#14, src/tone/measure.ts) measures a riff twice and a note dying away, and compares that with a
 // reference the player saved with "Onthoud voor artiest".
 
-import { $, $btn, $in, $sel, announce, esc, setStatus, sleep, store } from './lib/dom.ts';
+import { $, $btn, $in, $sel, announce, esc, setStatus, sleep, store, waitFor } from './lib/dom.ts';
 import { dev, DEVICES } from './devices/index.ts';
 import { date, t, type Key } from './i18n/index.ts';
 import { app, on, vals } from './state.ts';
@@ -499,6 +499,14 @@ function knobName(k: string): string {
   return k;
 }
 
+/** Whether a turned knob still reaches the device: its safety checks can switch live editing off at any moment. */
+const canTune = (): boolean => $in('live').checked && dev().targetReady();
+
+/** Waits until the device has the last turn, so that the next take measures it; false when it did not get there. */
+async function landed(): Promise<boolean> {
+  return (await waitFor(() => !canTune() || !dev().livePending(), 8000)) && canTune();
+}
+
 async function autoTune(): Promise<void> {
   const st = 'tuneSt';
   if (!an || measuring || tuning) return;
@@ -506,7 +514,7 @@ async function autoTune(): Promise<void> {
   if (!ctx.artist) return setStatus(st, t('tune.noSong'), 'err');
   const ref = findRef(refs(), ctx).ref;
   if (!ref) return setStatus(st, t('tune.noRef', { artist: ctx.artist }), 'err');
-  if (dev().id === 'manual' || !$in('live').checked || !dev().targetReady()) return setStatus(st, t('tune.noLive'), 'err');
+  if (dev().id === 'manual' || !canTune()) return setStatus(st, t('tune.noLive'), 'err');
   const knobs = Object.values(dev().groups()).flatMap((g) => Object.keys(g.p)).filter((k) => k in TUNE_KNOBS && k in vals);
   if (!knobs.length) return setStatus(st, t('tune.noKnobs'), 'err');
 
@@ -517,18 +525,23 @@ async function autoTune(): Promise<void> {
   $('tuneStop').hidden = false;
   $('tuneLog').textContent = '';
   let state = startTune(knobs);
+  // the page's knobs are no longer the device's: turn nothing more and claim no result
+  const lost = () => setStatus(st, t('tune.lostLive'), 'err');
   try {
     for (let n = 1; ; n++) {
       setStatus(st, t('tune.round', { n, max: MAX_ROUNDS }));
+      if (!(await landed())) return lost();
       await sleep(TUNE_SETTLE_MS);
       if (tuneStopped) break;
       const now: Knobs = Object.fromEntries(knobs.map((k) => [k, vals[k]]));
       const a = take((await record(TUNE_TAKE_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
       const b = a.ok ? take((await record(TUNE_TAKE_MS)) ?? []) : a;
+      if (!canTune()) return lost();
       if (tuneStopped) break;
       if (!a.ok || !b.ok) {
-        setStatus(st, t(REFUSED[(!a.ok ? a : b as { reason: 'silence' | 'clipping' }).reason]), 'err');
         if (state.best) setKnobs(state.best.knobs);
+        if (!(await landed())) return lost();
+        setStatus(st, t(REFUSED[(!a.ok ? a : b as { reason: 'silence' | 'clipping' }).reason]), 'err');
         return;
       }
       const out = tuneStep(state, now, compare(measurement(a.m, b.m), ref.m));
@@ -537,6 +550,7 @@ async function autoTune(): Promise<void> {
       const { next } = out;
       if (next.kind === 'done') {
         setKnobs(next.knobs);
+        if (!(await landed())) return lost();
         const key = next.why === 'matched' ? 'tune.matched' : next.why === 'converged' ? 'tune.converged' : 'tune.rounds';
         setStatus(st, t(key, { score: next.percent, max: MAX_ROUNDS }), next.why === 'rounds' ? undefined : 'ok');
         return;
@@ -545,7 +559,9 @@ async function autoTune(): Promise<void> {
       setKnobs(next.knobs);
     }
     // stopped by the player: back to the best tone measured
+    if (!canTune()) return lost();
     if (state.best) setKnobs(state.best.knobs);
+    if (!(await landed())) return lost();
     setStatus(st, t('tune.stopped'));
   } finally {
     tuning = false;

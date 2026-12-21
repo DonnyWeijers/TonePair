@@ -467,6 +467,7 @@ export const fx100: Device = {
     if (monitored) clearReport();
   },
   liveKnob: (_g, key) => fxLive(key),
+  livePending: () => confirming || heldKeys.size > 0 || FX.changing,
   liveSwitch: (g) => fxLive(g === 'dly' ? 'dly_mix' : 'rev_mix'),
   onLiveToggle: () => {
     if (interrupted && $in('live').checked) {

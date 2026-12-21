@@ -115,7 +115,7 @@ test.describe('English devices', () => {
     await expect(text(page, 'scanSt')).toHaveText('Rig loaded and checked: "Rig P1-3" (via rig name). Nothing has been overwritten yet.');
     const before = (await sent(page)).length;
     await page.click('#sendBtn');
-    await expect(text(page, 'sendStatus')).toContainText('Sent to "Rig P1-3". 40/40 confirmed. You save on the Stage itself.');
+    await expect(text(page, 'sendStatus')).toContainText('Sent to "Rig P1-3" (checked by rig name). 40/40 confirmed. You save on the Stage itself.');
     expect((await sent(page)).length).toBeGreaterThan(before);
     await page.click('#matchBtn');
     await expect(text(page, 'scanSt')).toHaveText('None of your rig names fit Clean (such as Twin, JC-120 or "clean"). Choose a rig yourself.');
