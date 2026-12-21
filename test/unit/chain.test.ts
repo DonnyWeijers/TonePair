@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CATS, REC } from '../../src/tone/data.ts';
-import { blocksOn, CHAIN, chainOf, CORE, coreOf, panelKnobs } from '../../src/tone/chain.ts';
+import { CHAIN, chainOf, CORE, coreOf, panelKnobs } from '../../src/tone/chain.ts';
 import { G } from '../../src/tone/params.ts';
 import { cleanGuitars, guitarList } from '../../src/tone/guitars.ts';
 
@@ -28,12 +28,12 @@ test('chain: the core knobs are in the summary, a block panel keeps the others',
 });
 
 test('chain: blocks on per tone type; blocks without a switch are always on', () => {
-  const on = (c: keyof typeof CATS) => blocksOn(G, Object.fromEntries(Object.keys(G).map((g) => [g, REC[c].on.includes(g)])));
+  const on = (c: keyof typeof CATS) => chainOf(G).filter((id) => !G[id].fx || REC[c].on.includes(id));
   assert.deepEqual(on('clean'), ['in', 'cmp', 'amp', 'eq', 'cab', 'rev']);
   assert.deepEqual(on('crunch'), ['in', 'amp', 'eq', 'cab', 'rev']);
   assert.deepEqual(on('lead'), ['in', 'drive', 'amp', 'eq', 'cab', 'dly', 'rev']);
   assert.deepEqual(on('high_gain'), ['in', 'cmp', 'drive', 'amp', 'eq', 'cab']);
-  for (const c of Object.keys(CATS) as (keyof typeof CATS)[]) for (const id of ['in', 'amp', 'eq', 'cab']) assert.ok(on(c).includes(id), c + id);
+  for (const c of Object.keys(CATS) as (keyof typeof CATS)[]) for (const id of ['in', 'amp', 'eq', 'cab'] as const) assert.ok(on(c).includes(id), c + id);
 });
 
 test('guitars saved by earlier versions load and are listed first', () => {

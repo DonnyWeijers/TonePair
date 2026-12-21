@@ -31,8 +31,6 @@ export function closeSheet(): void {
   if (current) back();
 }
 
-export const openedSheet = (): SheetId | null => current;
-
 export function initSheets(): void {
   onNav(({ sheet }) => {
     if (current && sheet !== current) {

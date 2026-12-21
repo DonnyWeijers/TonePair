@@ -17,7 +17,3 @@ export const coreOf = (groups: Record<string, Group>): string[] => CORE.filter((
 
 /** The knobs a block's panel shows: all but the core knobs, which are in the summary. */
 export const panelKnobs = (group: Group): string[] => Object.keys(group.p).filter((k) => !CORE.includes(k));
-
-/** The blocks that are on, in signal order. A block without a switch is always on. */
-export const blocksOn = (groups: Record<string, Group>, on: Record<string, boolean>): BlockId[] =>
-  chainOf(groups).filter((id) => !groups[id].fx || on[id]);

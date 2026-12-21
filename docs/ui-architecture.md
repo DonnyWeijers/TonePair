@@ -84,7 +84,6 @@ export type SheetId = 'device' | 'guitar' | 'check' | 'listen';
 /** Opens the sheet; another open sheet closes first. `at` scrolls to and focuses a part of it. */
 export function openSheet(id: SheetId, at?: string): void;
 export function closeSheet(): void;
-export function openedSheet(): SheetId | null;
 ```
 
 Markup, one per sheet: `<dialog class="sheet" id="sheet-<id>" aria-labelledby="…">` with a heading, a "Done" button
