@@ -1,19 +1,16 @@
 // "No device": the suggestion for any amp or modeler, set by hand. It has no connection and sends nothing, so it
-// needs no permission and works in every browser. The knobs are the ones nearly every amp has, on the same 0-10 scale.
+// needs no permission and works in every browser. The knobs are those of the player's own amp (tone/amps.ts), or the
+// ones nearly every amp has on a 0-10 scale.
 
 import { t } from '../i18n/index.ts';
-import { G, type Group } from '../tone/params.ts';
+import { vals } from '../state.ts';
+import { effectsChain, foldInto, foldTips, GENERIC, groupsFor, type OwnAmp } from '../tone/amps.ts';
 import type { Device } from './device.ts';
 
-const KEEP: Record<string, string[]> = {
-  amp: ['gain'],
-  eq: ['bass', 'mid', 'treble', 'presence'],
-  dly: ['dly_mix', 'dly_fb'],
-  rev: ['rev_mix', 'rev_time'],
-};
-const GROUPS: Record<string, Group> = Object.fromEntries(
-  Object.entries(KEEP).map(([g, keys]) => [g, { ...G[g], p: Object.fromEntries(keys.map((k) => [k, G[g].p[k]])) } as Group]),
-);
+/** The player's own amp; without one, the knobs nearly every amp has. */
+let amp: OwnAmp | undefined;
+export const setAmp = (a: OwnAmp | undefined): void => { amp = a; };
+const layout = () => amp ?? GENERIC;
 
 const nothing = (): void => {};
 
@@ -30,13 +27,19 @@ export const manual: Device = {
   canSend: () => false,
   noSendText: () =>
     t('dev.manual.noSend'),
-  noteText: () => '',
-  groups: () => GROUPS,
+  noteText: () => (amp ? t('ready.noteAmp', { scale: t(`amp.range.${amp.scale}`) }) : ''),
+  groups: () => groupsFor(layout()),
+  scale: () => amp?.scale,
+  adapts: () => !!amp,
+  fold: (v, saved) => { if (amp) foldInto(v, amp, saved); },
+  chain: (category) => effectsChain(category, layout(), vals),
   // the amp tip names a profile: with no device it names an amp (the tip's own opening phrase is replaced)
-  recText: (g, text) =>
-    g === 'amp'
-      ? text.replace(new RegExp('^' + t('tip.ampLead')), t('tip.manualLead')).replace(/-profiel/g, '').replace(new RegExp(t('tip.profile'), 'g'), t('dev.manual.short'))
-      : text,
+  recText: (g, text) => {
+    const lead = g === 'amp' ? text.replace(new RegExp('^' + t('tip.ampLead')), t('tip.manualLead')).replace(/-profiel/g, '').replace(new RegExp(t('tip.profile'), 'g'), t('dev.manual.short')) : text;
+    // what the fold rules did, and what the amp has to do without
+    const tips = g === 'amp' || g === 'eq' ? foldTips(vals, layout()).filter((k) => (k === 'amp.tip.master') === (g === 'amp')) : [];
+    return [lead, ...tips.map((k) => t(k))].filter(Boolean).join(' ');
+  },
   send: async () => {},
   invalidateCheck: nothing,
   liveKnob: nothing,

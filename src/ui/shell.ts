@@ -10,6 +10,8 @@ import { buildKnobs } from './knobs.ts';
 /** Status texts as the page has them before a device says why it cannot send: put back when it can again. */
 const idle: Record<string, string> = {};
 const shown: Record<string, string> = {};
+/** Whether the values on the page are shaped for the player's own amp (a device's `fold`). */
+let shaped = false;
 
 /** Applies the chosen device. Also called when what the browser can do changed (the demo device). */
 export function applyDevice(): void {
@@ -33,11 +35,15 @@ export function applyDevice(): void {
     status.className = 'status';
     status.textContent = shown[d.statusId] = d.noSendText();
   } else if (status.textContent === shown[d.statusId]) status.textContent = idle[d.statusId];
+  const adapts = !!d.adapts?.();
   if (app.cur && !$('result').hidden) {
-    buildKnobs();
+    // shaped values are worked out again when the device (and so the shaping) changes; others only get new knobs
+    if (adapts || shaped) document.dispatchEvent(new Event('tonematch:refill'));
+    else buildKnobs();
     $('fx').textContent = noteText();
     $('aiStatus').textContent = readyText();
   }
+  shaped = adapts;
   syncTop();
 }
 

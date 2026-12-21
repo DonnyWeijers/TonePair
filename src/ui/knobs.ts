@@ -6,12 +6,21 @@ import { t } from '../i18n/index.ts';
 import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
 import { fxChosen, fxType, on, vals } from '../state.ts';
+import { parseShown, showValue } from '../tone/amps.ts';
 import { REC, type Category } from '../tone/data.ts';
 import { FX_TYPES, type SlotName } from '../tone/params.ts';
+import { renderChain } from './chain.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
 const dflt: Record<string, number> = {};
+
+/** A value as the device's knobs show it: 0-10, or the scale of the player's own amp. */
+function fmt(v: number): string {
+  const scale = dev().scale?.();
+  const shown = showValue(v, scale);
+  return scale === 'clock' ? t('amp.clock', { h: shown }) : shown;
+}
 
 export function buildKnobs(): void {
   dev().invalidateCheck();
@@ -35,7 +44,7 @@ export function buildKnobs(): void {
             ([k, p]) =>
               // The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native
               // slider with a swipe up or down); the drawn dial is for the pointer and is hidden from them.
-              `<div class="knob"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`,
+              `<div class="knob"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${fmt(+vals[k])}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`,
           )
           .join('') +
         '</div></div>'
@@ -48,15 +57,16 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         hideHint();
         vals[k] = +(e.target as HTMLInputElement).value;
-        $('o_' + k).textContent = vals[k].toFixed(1);
+        $('o_' + k).textContent = fmt(vals[k]);
         paintKnob(k);
         if ($in('live').checked) dev().liveKnob(g, k);
       };
       $('o_' + k).onclick = () => {
         const dialog = $<HTMLDialogElement>('editValue');
         const input = $in('exact');
-        $('editLabel').textContent = groups[g].p[k][1] + ' (0–10)';
-        input.value = vals[k].toFixed(1);
+        const scale = dev().scale?.();
+        $('editLabel').textContent = groups[g].p[k][1] + ' (' + (scale ? t(`amp.range.${scale}`) : '0–10') + ')';
+        input.value = showValue(vals[k], scale);
         input.setCustomValidity('');
         input.oninput = () => input.setCustomValidity('');
         $('cancelValue').onclick = () => dialog.close();
@@ -67,14 +77,14 @@ export function buildKnobs(): void {
         };
         $('editForm').onsubmit = (event) => {
           event.preventDefault();
-          const raw = input.value.trim().replace(',', '.');
-          if (!/^\d+(?:\.\d)?$/.test(raw) || Number(raw) > 10) {
-            input.setCustomValidity(t('knob.invalid'));
+          const typed = parseShown(input.value, scale);
+          if (typed === undefined) {
+            input.setCustomValidity(scale ? t('amp.invalid', { range: t(`amp.range.${scale}`) }) : t('knob.invalid'));
             input.reportValidity();
             return;
           }
           dialog.close();
-          setKnob(k, Number(raw));
+          setKnob(k, typed);
         };
         dialog.showModal();
         input.select();
@@ -120,6 +130,7 @@ export function buildKnobs(): void {
         if ($in('live').checked) dev().liveType?.(g);
       };
     });
+  renderChain();
 }
 
 const HINT_KEY = 'knobHintSeen';
@@ -177,10 +188,11 @@ function paintKnob(k: string): void {
   const v = vals[k];
   d.querySelector('.arc')?.setAttribute('d', arcD(v));
   d.querySelector('.ptr')?.setAttribute('transform', `rotate(${-135 + 27 * v} 32 32)`);
-  document.getElementById('k_' + k)?.setAttribute('aria-valuetext', t('knob.valueText', { v: v.toFixed(1) }));
+  const own = dev().scale?.();
+  document.getElementById('k_' + k)?.setAttribute('aria-valuetext', own ? fmt(v) : t('knob.valueText', { v: v.toFixed(1) }));
   // the spoken name of the value button contains the value it shows
   const o = document.getElementById('o_' + k);
-  o?.setAttribute('aria-label', t('knob.valueLabel', { name: o.dataset.n ?? '', v: v.toFixed(1) }));
+  o?.setAttribute('aria-label', t('knob.valueLabel', { name: o.dataset.n ?? '', v: fmt(v) }));
   d.classList.toggle('chg', Math.abs(v - (dflt[k] ?? v)) > 0.05);
 }
 

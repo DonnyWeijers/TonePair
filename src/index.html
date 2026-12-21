@@ -93,11 +93,25 @@
   <div id="gtrList"></div>
   <button type="button" class="alt" id="gtrAdd" data-i18n="guitar.add">Gitaar toevoegen</button>
  </details>
+ <div id="ampBox" style="margin-top:16px">
+  <label class="ctl-title" for="ampSel" data-i18n="amp.title">Versterker</label>
+  <select id="ampSel"></select>
+  <details id="myAmps"><summary data-i18n="amp.mineTitle">Mijn versterkers</summary>
+   <p class="note" data-i18n="amp.mineNote">Zeg welke knoppen je versterker heeft en hoe de schaal loopt. De waarden komen dan op jouw knoppen uit. Alles blijft op dit apparaat.</p>
+   <div id="ampList"></div>
+   <button type="button" class="alt" id="ampAdd" data-i18n="amp.add">Versterker toevoegen</button>
+  </details>
+ </div>
  <div class="hint" id="knobHint" hidden>
   <p class="note" data-i18n="knob.help">Draai aan een knop of sleep omhoog en omlaag. Tik op een waarde om die in te voeren. Tik tweemaal op een knop om de beginwaarde te herstellen.</p>
   <button type="button" class="alt" id="knobHintOk" data-i18n="knob.helpOk">Begrepen</button>
  </div>
  <div id="groups"></div>
+ <section class="grp live" id="chain" aria-labelledby="chainTitle" hidden>
+  <div class="ghead"><b id="chainTitle" data-i18n="chain.title">Effectketen</b></div>
+  <p class="rec" data-i18n="chain.note">In signaalvolgorde, van gitaar naar versterker en verder. Stand van de knoppen als cijfer en als klokstand (0 = 7 uur, 10 = 5 uur).</p>
+  <ol id="chainList"></ol>
+ </section>
  <p class="fxnote" id="fx"></p>
  <div class="fx-only">
   <label class="switch"><input type="checkbox" id="fxChangeAmp" disabled> <span data-i18n="fx.changeAmp">Versterkermodel wisselen bij sturen (experimenteel)</span></label>
