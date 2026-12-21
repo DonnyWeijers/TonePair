@@ -1,8 +1,9 @@
-// Tone match score (#96): live band levels against a saved measurement.
+// Tone match score: live band levels against a saved measurement (#96), and the score of compare() rows (#95).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Measurement } from '../../src/tone/measure.ts';
-import { GOAL, matchScore, tryFirst } from '../../src/tone/score.ts';
+import { compare, measurement, type Measurement } from '../../src/tone/measure.ts';
+import { GOAL, matchScore, score, tryFirst } from '../../src/tone/score.ts';
+import { takeOf, type Sound } from './audio-fixtures.ts';
 
 const ref = (bands: number[], spread = 0.2): Measurement => ({
   v: { low: bands[0], lowmid: bands[1], mid: bands[2], high: bands[3], presence: bands[4] },
@@ -49,4 +50,30 @@ test('try first: skips a knob the device lacks or that cannot move, and says not
   assert.deepEqual(tryFirst(s, (k) => (k === 'treble' ? 9.8 : 10)), { knob: 'treble', delta: -1 });
   assert.equal(tryFirst(s, () => undefined), null);
   assert.equal(tryFirst(matchScore(saved, ref(saved)), () => 5), null);
+});
+
+// Tone match score (#95) on the synthesized riffs of the tone check tests.
+
+const measure = (o: Sound, seeds = [1, 2]) => measurement(takeOf({ ...o, seed: seeds[0] }), takeOf({ ...o, seed: seeds[1] }));
+const base = measure({ gain: 0.2 });
+// the gain stays low enough for the bass not to clip
+const scoreOf = (o: Sound) => score(compare(measure({ gain: 0.2, ...o }, [3, 4]), base));
+
+test('score: the same riff played again is a full match', () => {
+  assert.deepEqual(scoreOf({}), { percent: 100, level: 'matched' });
+});
+
+test('score: the more bass is added, the lower the score', () => {
+  const s = [0.2, 0.5, 1, 4].map((bass) => scoreOf({ bass, gain: bass > 2 ? 0.1 : 0.2 }));
+  const p = s.map((x) => x?.percent ?? NaN);
+  assert.ok(p[0] > p[1] && p[1] > p[2] && p[2] > p[3], JSON.stringify(s));
+});
+
+test('score: a little too much bass is close, a lot is far; neither is a match', () => {
+  assert.equal(scoreOf({ bass: 0.2 })?.level, 'close');
+  assert.equal(scoreOf({ bass: 1 })?.level, 'far');
+});
+
+test('score: with nothing to compare there is no score', () => {
+  assert.equal(score([]), null);
 });

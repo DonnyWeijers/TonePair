@@ -6,9 +6,11 @@ import { $, $btn, $in, $sel, announce, esc, setStatus, sleep, store } from './li
 import { dev, DEVICES } from './devices/index.ts';
 import { date, t, type Key } from './i18n/index.ts';
 import { app, on, vals } from './state.ts';
+import { setKnob } from './ui/knobs.ts';
+import { startTune, tuneStep, MAX_ROUNDS, TUNE_KNOBS, type Knobs } from './tone/tune.ts';
 import { CATS, GTR, isCategory } from './tone/data.ts';
 import {
-  advice, BAND_FLOOR_DB, BANDS, captureOf, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
+  advice, BAND_FLOOR_DB, BANDS, captureOf, cleanRefs, compare, findRef, frameStats, fromRecording, measurement, sustain, take, unsteady, withoutRef, withRef,
   type Capture, type FrameStats, type Measurement, type Metric, type ToneRef,
 } from './tone/measure.ts';
 
@@ -86,6 +88,7 @@ async function openAudio(id: string): Promise<string | null> {
     );
     $btn('snapBtn').disabled = false;
     $btn('measureBtn').disabled = false;
+    $btn('tuneBtn').disabled = false;
     return null;
   } catch (e) {
     setStatus(st, t('audio.cannotOpen', { error: (e as Error).message }), 'err');
@@ -280,7 +283,7 @@ const REFUSED = { silence: 'check.silence', clipping: 'check.clipping' } as cons
 
 async function measureTone(): Promise<void> {
   const st = 'measureSt';
-  if (!an || measuring) return;
+  if (!an || measuring || tuning) return;
   $btn('measureBtn').disabled = true;
   last = null; // a refused or broken-off measurement leaves nothing to keep
   try {
@@ -316,6 +319,7 @@ const fmt = (m: Metric, v: number): string =>
 const guitarName = (id: string): string => (Object.hasOwn(GTR, id) ? GTR[id].name : $sel('gtr').querySelector<HTMLOptionElement>(`option[value="${CSS.escape(id)}"]`)?.textContent || t('ref.otherGuitar'));
 const deviceName = (id: string): string => (Object.hasOwn(DEVICES, id) ? DEVICES[id as keyof typeof DEVICES].short : id);
 export const describe = (r: ToneRef): string =>
+  r.capture === 'file' ? `${r.song || t('ref.allSongs')} · ${t('ref.file')} · ${date(r.at)}` :
   `${r.song || t('ref.allSongs')} · ${guitarName(r.guitar)} · ${deviceName(r.device)} · ${r.capture === 'usb' ? t('ref.usb') : t('ref.mic')} · ${date(r.at)}`;
 
 function showCheck(): void {
@@ -402,10 +406,165 @@ function saveRef(): void {
   showCheck();
 }
 
+// ---------- Reference from an audio file ----------
+
+/** At most this much of a recording is measured (from its start). */
+const FILE_MAX_S = 90;
+/** One analyser frame per this many samples: about the frame rate of the live analysis at 48 kHz. */
+const FILE_HOP = 1024;
+
+/**
+ * The frames of a recording, as the live analysis would see them: the same analyser settings, played into an offline
+ * context that stops every hop to read it. The level is raised or lowered so the loudest sample is at 0.9: a mastered
+ * recording sits at full scale, which is not clipping here, and loudness does not count in the comparison anyway.
+ */
+async function fileFrames(file: File): Promise<FrameStats[]> {
+  // an offline context decodes without opening the sound output
+  const decoded = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await file.arrayBuffer());
+  const rate = decoded.sampleRate;
+  const length = Math.min(decoded.length, Math.round(FILE_MAX_S * rate));
+  const ctx = new OfflineAudioContext(1, length, rate);
+  const source = new AudioBufferSourceNode(ctx, { buffer: decoded });
+  let peak = 0;
+  for (let c = 0; c < decoded.numberOfChannels; c++) {
+    const d = decoded.getChannelData(c);
+    for (let i = 0; i < length; i++) peak = Math.max(peak, Math.abs(d[i]));
+  }
+  const analyser = new AnalyserNode(ctx, { fftSize: 8192, smoothingTimeConstant: 0.6 });
+  source.connect(new GainNode(ctx, { gain: peak > 0 ? 0.9 / peak : 1 })).connect(analyser).connect(ctx.destination);
+  const fb = new Float32Array(analyser.frequencyBinCount);
+  const tb = new Float32Array(analyser.fftSize);
+  const frames: FrameStats[] = [];
+  const hz = rate / analyser.fftSize;
+  for (let i = analyser.fftSize; i < length - 128; i += FILE_HOP) {
+    const at = i / rate;
+    ctx.suspend(at).then(() => {
+      analyser.getFloatFrequencyData(fb);
+      analyser.getFloatTimeDomainData(tb);
+      frames.push(frameStats(at * 1000, fb, hz, tb));
+      return ctx.resume();
+    }).catch(() => {});
+  }
+  source.start();
+  await ctx.startRendering();
+  return frames;
+}
+
+/** "Referentie uit audiobestand": measures the chosen recording and keeps it as the reference for this song. Only the
+ *  measured values are kept, as with a played reference; the sound itself stays where it is. */
+async function refFromFile(file: File): Promise<void> {
+  const st = 'measureSt';
+  const cur = app.cur;
+  if (!cur) return setStatus(st, t('check.noSong'), 'err');
+  setStatus(st, t('file.reading', { name: file.name }));
+  let frames: FrameStats[];
+  try {
+    frames = await fileFrames(file);
+  } catch {
+    return setStatus(st, t('file.unreadable', { name: file.name }), 'err');
+  }
+  const r = fromRecording(frames);
+  if (!r.ok) return setStatus(st, t(r.reason === 'silence' ? 'file.silence' : 'file.clipping'), 'err');
+  const ref: ToneRef = { artist: cur.artist, song: cur.song, guitar: '', device: '', capture: 'file', rig: '', category: '', at: Date.now(), m: r.m };
+  store.set('toneRefs', withRef(refs(), ref));
+  setStatus(st, t('file.saved', { name: file.name, song: cur.song }), 'ok');
+  showCheck();
+}
+
+// ---------- Auto-tune (closed loop) ----------
+
+/** One round of the loop: after a turn the device needs a moment, then two short takes of the riff the player keeps
+ *  playing (no pause in between, no sustained note: decay and noise are not compared). */
+const TUNE_SETTLE_MS = 800;
+const TUNE_TAKE_MS = 3000;
+let tuning = false;
+let tuneStopped = false;
+
+function tuneLog(text: string): void {
+  const li = document.createElement('li');
+  li.textContent = text;
+  $('tuneLog').append(li);
+}
+
+/** Puts these knobs on the page and, with "Adjust live" on, on the device. */
+function setKnobs(knobs: Knobs): void {
+  for (const [k, v] of Object.entries(knobs)) if (vals[k] !== v) setKnob(k, v);
+}
+
+/** The knob's name as the device shows it. */
+function knobName(k: string): string {
+  for (const g of Object.values(dev().groups())) if (g.p[k]) return g.p[k][1];
+  return k;
+}
+
+async function autoTune(): Promise<void> {
+  const st = 'tuneSt';
+  if (!an || measuring || tuning) return;
+  const ctx = conditions();
+  if (!ctx.artist) return setStatus(st, t('tune.noSong'), 'err');
+  const ref = findRef(refs(), ctx).ref;
+  if (!ref) return setStatus(st, t('tune.noRef', { artist: ctx.artist }), 'err');
+  if (dev().id === 'manual' || !$in('live').checked || !dev().targetReady()) return setStatus(st, t('tune.noLive'), 'err');
+  const knobs = Object.values(dev().groups()).flatMap((g) => Object.keys(g.p)).filter((k) => k in TUNE_KNOBS && k in vals);
+  if (!knobs.length) return setStatus(st, t('tune.noKnobs'), 'err');
+
+  tuning = true;
+  tuneStopped = false;
+  $btn('tuneBtn').disabled = true;
+  $btn('measureBtn').disabled = true;
+  $('tuneStop').hidden = false;
+  $('tuneLog').textContent = '';
+  let state = startTune(knobs);
+  try {
+    for (let n = 1; ; n++) {
+      setStatus(st, t('tune.round', { n, max: MAX_ROUNDS }));
+      await sleep(TUNE_SETTLE_MS);
+      if (tuneStopped) break;
+      const now: Knobs = Object.fromEntries(knobs.map((k) => [k, vals[k]]));
+      const a = take((await record(TUNE_TAKE_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
+      const b = a.ok ? take((await record(TUNE_TAKE_MS)) ?? []) : a;
+      if (tuneStopped) break;
+      if (!a.ok || !b.ok) {
+        setStatus(st, t(REFUSED[(!a.ok ? a : b as { reason: 'silence' | 'clipping' }).reason]), 'err');
+        if (state.best) setKnobs(state.best.knobs);
+        return;
+      }
+      const out = tuneStep(state, now, compare(measurement(a.m, b.m), ref.m));
+      if (!out) return;
+      state = out.state;
+      const { next } = out;
+      if (next.kind === 'done') {
+        setKnobs(next.knobs);
+        const key = next.why === 'matched' ? 'tune.matched' : next.why === 'converged' ? 'tune.converged' : 'tune.rounds';
+        setStatus(st, t(key, { score: next.percent, max: MAX_ROUNDS }), next.why === 'rounds' ? undefined : 'ok');
+        return;
+      }
+      tuneLog(t('tune.turn', { n, score: next.percent, knob: knobName(next.knob), from: next.from.toFixed(1), to: next.to.toFixed(1) }));
+      setKnobs(next.knobs);
+    }
+    // stopped by the player: back to the best tone measured
+    if (state.best) setKnobs(state.best.knobs);
+    setStatus(st, t('tune.stopped'));
+  } finally {
+    tuning = false;
+    measuring = null;
+    $('tuneStop').hidden = true;
+    $btn('tuneBtn').disabled = !an;
+    $btn('measureBtn').disabled = !an;
+  }
+}
+
 export function initAudio(): void {
   renderBands();
   $('measureBtn').onclick = () => void measureTone();
   $('measureSkip').onclick = () => skip?.();
+  $('tuneBtn').onclick = () => void autoTune();
+  $in('refFile').onchange = () => {
+    const f = $in('refFile').files?.[0];
+    $in('refFile').value = ''; // the same file again is a new choice
+    if (f) void refFromFile(f);
+  };
+  $('tuneStop').onclick = () => { tuneStopped = true; };
   // after the page's own handler (ui/result.ts), which saves the settings and sets the status
   $('saveBtn').addEventListener('click', saveRef);
   // the references shown follow the song
