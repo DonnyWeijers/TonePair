@@ -278,6 +278,29 @@ test('Kemper live: a new effect type waits for the rig check like a knob, and st
   expect(errors).toEqual([]);
 });
 
+test('Kemper live: on the confirmed rig a new effect type goes first, and the settings of its slot follow', async ({ page }) => {
+  const errors = await open(page, { kemper: true });
+  await liveOnCurrentRig(page);
+  await page.selectOption('#cat', 'high_gain');
+  await page.selectOption('[data-s="cmp"]', 'B');
+  await page.waitForTimeout(2200); // past the confirmation interval: the rig name is asked first
+  const t0 = await page.evaluate(() => Date.now());
+  await page.selectOption('[data-t="cmp"]', '57');
+  type W = { k: string; t: number; pg: number; num: number; v: number };
+  const trace = async () => ((await page.evaluate(() => (window as any).__kemper.trace)) as W[]).filter((e) => e.t >= t0);
+  const writes = async () => (await trace()).filter((e) => e.k === 'write');
+  await expect.poll(async () => (await writes()).length).toBeGreaterThan(1);
+  const all = await writes();
+  expect(all[0]).toMatchObject({ pg: 51, num: 0, v: 57 }); // slot B, the type
+  expect(all.every((e) => e.pg === 51)).toBe(true);
+  expect(all.filter((e) => e.num === 0)).toHaveLength(1);
+  // the type loads its own defaults first: the other settings wait for that
+  for (const e of all.slice(1)) expect(e.t - all[0].t).toBeGreaterThanOrEqual(140);
+  expect((await trace()).findIndex((e) => e.k === 'reply')).toBeLessThan((await trace()).findIndex((e) => e.k === 'write'));
+  await expect(page.locator('#live')).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
 test('Kemper live: a refused MIDI message stops live editing', async ({ page }) => {
   await open(page, { kemper: true });
   await liveOnCurrentRig(page);

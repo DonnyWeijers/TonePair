@@ -35,13 +35,13 @@ export function fxParam(t: Tone | null, block: string, name: string): Param | un
   return b && (b.params[name + 'State'] || b.params[name]);
 }
 
-/** The settings to send for the current knobs; `only` limits it to one ToneMatch key (live changes). */
 /** A ToneMatch knob (0-10) as an FX100 value (0-1); null when the knob holds no finite number in that range, so a
  *  damaged saved tone never becomes NaN on the device. */
 export function fxScaled(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 10 ? Math.round(v * 100) / 1000 : null;
 }
 
+/** The settings to send for the current knobs; `only` limits it to one ToneMatch key (live changes). */
 export function fxPlan(
   t: Tone | null,
   vals: Settings,
