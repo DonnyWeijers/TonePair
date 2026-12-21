@@ -47,3 +47,17 @@ Unchanged: easing values only; the reduced-motion rule still ends all animations
   screen-reader label of `.tonetype` is not text. Added `:` to `NEUTRAL` (like `·`); no text was exempted.
 - Unit tests and typecheck pass. Playwright e2e could not run here (no browsers installed); CI must run `npm test`.
 - Accessibility: no new UI; nothing changed by the merge.
+
+---
+
+# Review fix: reading order below 900 px (WCAG 2.4.3)
+
+- `src/index.html`: removed `.pane-list`; the DOM is now hero → `.mainc` → `.side`. `src/style.css`: no `order`/`display:contents`;
+  one column follows the DOM. From 900 px the grid places hero and `.side` in the left column, `.mainc` in the right one
+  (`grid-column`/`grid-row`).
+- New test in `twopanes.spec.ts`: on-screen order equals DOM order at 390 px.
+- Deliberate, 900 px and wider: tab order is search → tone → connection, on screen the left column (search, connection)
+  comes before the right one (tone). The sequence keeps meaning and operability (the workflow order, the same as on a
+  phone), which is what 2.4.3 asks for; the alternative would break the phone order.
+- Verification: typecheck, unit tests and build run here. Playwright browsers are not installed in this sandbox, so
+  `twopanes.spec.ts` (new test, cover tint, CORS, `Clean`) has still not run red or green here; CI must pass it before merge.

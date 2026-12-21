@@ -64,6 +64,20 @@ test('one column below 900 px: the tone under the search, the list gone after a 
   expect((await box(page, '#result')).x).toBeLessThan(hero.x + 4);
 });
 
+test('one column: the DOM (tab and screen-reader) order is the order on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, { kemper: true });
+  await find(page);
+  await page.locator('#cands button').first().click();
+  await expect(page.locator('#result')).toBeVisible();
+  const sels = ['.hero', '#result', '.side'];
+  const ys = [];
+  for (const sel of sels) ys.push((await box(page, sel)).y);
+  expect(ys).toEqual([...ys].sort((a, b) => a - b));
+  const dom = await page.evaluate((s) => s.map((q) => document.querySelector(q)!).map((e, i, a) => (i && a[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0)), sels);
+  expect(dom).toEqual([0, 1, 1]);
+});
+
 test('phone: the cover stays small and the connection comes after the tone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, { kemper: true });
