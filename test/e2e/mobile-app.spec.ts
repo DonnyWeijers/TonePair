@@ -190,6 +190,7 @@ test('iOS app: FX100 by hand shows the values and tips, no connection controls a
   const shown = await page.locator('#groups .value').allTextContents();
   expect(shown).toHaveLength(7);
   for (const v of shown) expect(v).toMatch(/^\d{1,2}\.\d$/);
+  await expect(page.locator('#grp_amp .rec')).toBeVisible();
   await expect(page.locator('#grp_amp .rec')).toContainText('Kies op de FX100 een');
   await openBlock(page, 'dly');
   await expect(page.locator('#grp_dly .rec, #grp_rev .rec').first()).toBeVisible();

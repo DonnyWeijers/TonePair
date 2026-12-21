@@ -196,6 +196,10 @@ test('guitar selector: own guitars first, add one in the sheet, choose it, and t
   await page.selectOption('#gtr', { label: 'Mijn strat' });
   await expect(text(page, 'gtrNote')).toContainText('Mijn strat:');
   await expect(page.locator('#gtrEdit')).toBeVisible();
+  // the form in the sheet starts from the guitar chosen now, also through Edit
+  await page.click('#gtrEdit');
+  await expect(page.locator('#gtrBase')).toHaveValue('sc');
+  await page.keyboard.press('Escape');
   expect(await page.evaluate(() => JSON.parse(localStorage.guitars))).toEqual([{ id: 'g1', name: 'Mijn strat', base: 'sc', trim: 0 }]);
   expect(errors).toEqual([]);
 });
@@ -224,6 +228,12 @@ test('no device: the summary shows the values to set by hand, and the strip only
   for (const v of await page.locator('.core .value').allTextContents()) expect(v).toMatch(/^\d{1,2}\.\d$/);
   await expect(text(page, 'o_gain')).toHaveText('1.4');
   await expect(tabs(page)).toHaveText(['Amp', 'EQ', 'Delay', 'Galm']);
+  // by hand the section starts open: the advice for the amp and the other values are in it; closing it is kept
+  await expect(page.locator('#grp_amp .rec')).toBeVisible();
+  await page.locator('#fineTune summary').click();
+  await page.selectOption('#cat', 'crunch');
+  await expect(page.locator('#grp_amp')).toBeHidden();
+  await page.selectOption('#cat', 'clean');
   await page.locator('#fineTune summary').click();
   await page.click('#tab_amp'); // the amp's one knob is in the summary
   await expect(page.locator('#k_gain')).toBeFocused();

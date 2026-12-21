@@ -8,6 +8,8 @@ const KEY = 'toneMatch';
 let count = 0;
 /** The entry pushed for the open sheet, or 0. */
 let sheetEntry = 0;
+/** Back was asked for and its popstate is still to come: a second close must not go back twice. */
+let closing = false;
 let onBack: (() => void) | null = null;
 
 const state = (): Entry | null => {
@@ -22,6 +24,7 @@ export function initNav(closeSheet: () => void): void {
   // a reload starts at home with no sheet; a state left by an earlier page load is replaced
   history.replaceState({ ...(history.state as object | null), [KEY]: { view: 'home', sheet: null, n: 0 } }, '');
   addEventListener('popstate', () => {
+    closing = false;
     // any entry other than the one pushed for the open sheet closes it: Back, and also Forward onto a stale entry
     if (sheetEntry && state()?.n !== sheetEntry) {
       sheetEntry = 0;
@@ -35,6 +38,7 @@ export function pushSheet(sheet: string): void {
   const cur = state();
   const replace = !!sheetEntry && cur?.n === sheetEntry;
   sheetEntry = ++count;
+  closing = false;
   const entry = { [KEY]: { view: cur?.view ?? 'home', sheet, n: sheetEntry } };
   if (replace) history.replaceState(entry, '');
   else history.pushState(entry, '');
@@ -43,10 +47,12 @@ export function pushSheet(sheet: string): void {
 /** Called to close the open sheet: through Back when its entry is the current one, so entries do not pile up.
  *  Returns false when there is no such entry and the caller closes the sheet itself. */
 export function popSheet(): boolean {
+  if (closing) return true;
   if (!sheetEntry || state()?.n !== sheetEntry) {
     sheetEntry = 0;
     return false;
   }
+  closing = true;
   history.back();
   return true;
 }

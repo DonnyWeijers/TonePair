@@ -333,14 +333,15 @@ export function initResult(): void {
   renderOwn();
   // Add guitar: a sheet with a name and a pickup type, starting from the guitar chosen now
   for (const [k, v] of Object.entries(GTR)) $sel('gtrBase').add(new Option(v.name, k));
-  $('gtrAdd').onclick = () => {
+  const openGuitars = (part: 'add' | 'list') => {
     const chosen = $sel('gtr').value;
     $sel('gtrBase').value = own.find((g) => g.id === chosen)?.base ?? (Object.hasOwn(GTR, chosen) ? chosen : DEFAULT_GUITAR);
     $in('gtrName').value = '';
     $in('gtrName').placeholder = addGuitar(own).at(-1)?.name ?? '';
-    openSheet('guitar', 'add');
+    openSheet('guitar', part);
   };
-  $('gtrEdit').onclick = () => openSheet('guitar', 'list');
+  $('gtrAdd').onclick = () => openGuitars('add');
+  $('gtrEdit').onclick = () => openGuitars('list');
   $('gtrForm').onsubmit = (event) => {
     event.preventDefault();
     if (sending()) return;

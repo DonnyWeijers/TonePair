@@ -39,6 +39,10 @@ test('sheet: Done and the backdrop close it without leaving history entries behi
   await expect(sheet(page)).toBeHidden();
   await page.click('#gtrAdd');
   expect(await depth(page)).toBe(start + 1);
+  // two taps on Done before the history moved go back once
+  await page.evaluate(() => { for (const _ of [1, 2]) document.querySelector<HTMLElement>('#sheet-guitar [data-close]')!.click() });
+  await expect(sheet(page)).toBeHidden();
+  await page.waitForTimeout(200);
   expect(await page.evaluate(() => location.href)).toBe('https://tonematch.test/');
 });
 

@@ -15,9 +15,10 @@ import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
 const dflt: Record<string, number> = {};
 
-/** The block whose panel is open in the fine-tune section, and whether that section is open; kept across rebuilds. */
+/** The block whose panel is open in the fine-tune section, and whether the player opened or closed that section; kept across
+ *  rebuilds. Until then it is open only where the values are set by hand, because they and the advice are all in it. */
 let selected: BlockId = 'amp';
-let fineOpen = false;
+let fineOpen: boolean | null = null;
 
 const knobHtml = (d: Group, k: string, p: ParamDef, i: number): string =>
   // The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native slider with a
@@ -67,10 +68,11 @@ export function buildKnobs(): void {
     .join('');
   $('groups').innerHTML =
     `<section class="core" aria-labelledby="coreT"><h3 id="coreT">${t('result.core')}</h3><div class="knobs">${core.join('')}</div></section>` +
-    `<details class="fine" id="fineTune"${fineOpen ? ' open' : ''}><summary>${t('result.fine')}</summary>` +
+    `<details class="fine" id="fineTune"${fineOpen ?? !dev().canSend() ? ' open' : ''}><summary>${t('result.fine')}</summary>` +
     `<div class="chain" role="tablist" aria-label="${t('chain.label')}">${tabs}</div>${panels}</details>`;
   const fine = $<HTMLDetailsElement>('fineTune');
-  fine.ontoggle = () => { fineOpen = fine.open };
+  // a click on the summary (Enter and Space too) comes before the section toggles
+  (fine.firstElementChild as HTMLElement).onclick = () => { fineOpen = !fine.open };
   wireChain();
   for (const g in groups) {
     for (const k in groups[g].p) {
