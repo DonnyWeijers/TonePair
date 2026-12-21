@@ -186,7 +186,8 @@ function paintKnob(k: string): void {
   d.classList.toggle('chg', Math.abs(v - (dflt[k] ?? v)) > 0.05);
 }
 
-function setKnob(k: string, v: number): void {
+/** Sets a knob as if the player turned it: the page, the highlight and, with "Adjust live" on, the device. */
+export function setKnob(k: string, v: number): void {
   const i = $in('k_' + k);
   i.value = String(Math.round(Math.min(10, Math.max(0, v)) * 10) / 10);
   i.dispatchEvent(new Event('input'));

@@ -152,6 +152,10 @@
    <button class="alt" id="measureSkip" hidden data-i18n="check.skip">Sla uitklinken over</button>
    <label class="switch"><input type="checkbox" id="refSong"> <span data-i18n="check.songOnly">Referentie alleen voor dit nummer</span></label>
   </div>
+  <div class="row">
+   <label for="refFile" data-i18n="file.label">Of kies een opname van de toon die je wilt (bijvoorbeeld een losse gitaarpartij):</label>
+   <input type="file" id="refFile" accept="audio/*">
+  </div>
   <div class="status" id="measureSt" aria-live="polite"></div>
   <div id="measureOut" hidden>
    <h4 data-i18n="check.vsRef">Ten opzichte van je referentie</h4>
@@ -160,6 +164,14 @@
    <p class="note" id="cmpType"></p>
   </div>
   <div id="refList"></div>
+  <h4 data-i18n="tune.title">Automatisch bijregelen</h4>
+  <p class="note" data-i18n="tune.help">Speel je riff steeds opnieuw. ToneMatch meet, vergelijkt met je referentie, draait één toonknop (Bass, Mid, Treble of Presence) en meet weer, tot de toon past of geen knop meer helpt. Zet eerst "Live bijsturen" aan.</p>
+  <div class="row">
+   <button class="alt" id="tuneBtn" disabled data-i18n="tune.btn">Regel automatisch bij</button>
+   <button class="alt" id="tuneStop" hidden data-i18n="tune.stop">Stop</button>
+  </div>
+  <div class="status" id="tuneSt" aria-live="polite"></div>
+  <ol id="tuneLog" class="note"></ol>
  </div>
  </div>
 </section>
