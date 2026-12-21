@@ -160,6 +160,7 @@ function renderRecent(): void {
   $('recent').replaceChildren();
   for (const { track, tags } of recent) {
     const li = document.createElement('li');
+    li.className = 'recent';
     const cover = document.createElement('span');
     cover.className = 'cover';
     artwork(cover, track);
