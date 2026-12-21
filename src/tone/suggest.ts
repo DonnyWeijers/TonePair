@@ -19,6 +19,8 @@ export interface Suggestion extends Song {
   saved?: boolean;
   /** What was played on the recording, for a known song that has such facts. */
   gear?: Gear;
+  /** Nothing pointed to the tone type (no artist rule, no known genre): crunch is a starting point, not a verdict. */
+  fallback?: boolean;
   /** Effect types the user chose themselves, from a remembered tone (0 = leave the type on the Stage). */
   types?: Record<string, number>;
 }
@@ -198,6 +200,7 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
       ' ' + sure(verdict.confidence) + ' ' + t('suggest.start'),
     confidence: verdict.confidence,
     fx: '',
+    ...(verdict.category ? {} : { fallback: true }),
   };
 }
 

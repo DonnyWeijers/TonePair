@@ -40,6 +40,7 @@ export const helix: Device = {
   get short() { return t('dev.helix.short'); },
   get sendTo() { return t('dev.helix.short'); },
   get pill() { return t('dev.helix.pill'); },
+  get blurb() { return t('dev.helix.blurb'); },
   get sendLabel() { return t('dev.helix.send'); },
   statusId: 'fileNote', // the note about the file: this device has no connection status
   audioMatch: /./,

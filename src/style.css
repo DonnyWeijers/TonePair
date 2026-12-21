@@ -203,9 +203,9 @@ span.fx-only,span.k-only{display:inline}
  .empty ol{line-height:1.55}
  .search{margin-top:16px;gap:4px;flex-direction:column}
  .search button{padding-inline:12px;min-height:44px}
- /* the glow runs to the edges of the card; the texts stay where they are */
- .songhead{gap:12px;margin:-15px -15px 0;padding:15px 15px 0;border:0;border-radius:var(--r) var(--r) 0 0;align-items:flex-start}
- .tonetype{display:none}
+ /* the glow runs to the edges of the card, behind the Back button; the texts stay where they are */
+ .songhead{gap:12px;margin:-61px -15px 0;padding:61px 15px 0;border:0;border-radius:var(--r) var(--r) 0 0;align-items:flex-start}
+ .tonetype,.songhead .eyebrow{display:none}
  .cover{width:48px;height:48px}
  .cover::after{inset:18px}
  .song{font-size:21px}
@@ -231,8 +231,50 @@ span.fx-only,span.k-only{display:inline}
 .cover img{display:block;width:100%;height:100%;border-radius:inherit;position:relative;z-index:1}
 .cover a{display:block;width:100%;height:100%;border-radius:inherit;position:relative;z-index:1}
 #srcNote{margin-top:6px}#srcNote a{color:inherit}
-#recent{margin:10px 0}
-#recent button{white-space:normal;overflow-wrap:anywhere}
+#examples,#history{margin-top:18px}
+#history .ctl-title{margin:0}#examples .ctl-title{margin:0 0 8px}
+.histhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.histhead button{padding:6px 12px;font-size:12.5px}
+#recent{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+#recent li{display:flex;align-items:center;gap:12px;min-width:0}
+#recent .cover{display:block;width:44px;height:44px;border-radius:8px;box-shadow:none}
+#recent .cover::after{inset:16px}
+#recent .store{flex:none;display:flex;align-items:center;min-height:44px;font-size:12px;color:var(--mute)}#recent li:not(:has(.cover img)) .store{display:none}
+#recent button{white-space:normal;overflow-wrap:anywhere;flex:1;min-width:0;text-align:left;border-radius:12px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.3;padding:8px 14px}
+#recent button b,#cands button b{color:var(--ink);font-weight:600}
+#cands button{flex-direction:column;align-items:flex-start;gap:1px}
+.row2{font-size:12px;color:var(--mute);font-weight:400}
+/* ---------- views: one at a time in one column, home and the tone side by side from 900 px ---------- */
+#firstRun{display:none}
+[data-view=first-run] .shell>:not(#firstRun),[data-view=first-run] .top .pill{display:none}
+[data-view=first-run] .shell{display:block}
+[data-view=first-run] #firstRun{display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+#homeT:focus,#song:focus,#firstT:focus{outline:none}
+#backBtn{display:none}
+@media (max-width:899px){
+ [data-view=home] #result,[data-view=tone] .hero{display:none}
+ #backBtn{display:inline-flex;position:relative;z-index:1;align-items:center;gap:4px;min-height:44px;margin:-6px 0 8px -6px;padding:0 14px 0 8px;background:none;border-color:transparent;color:var(--mute)}
+ #cands:not(:empty)~#history{display:none}
+}
+#cands:not(:empty)~#examples{display:none}
+/* ---------- first run ---------- */
+.firsthead{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.steps{display:flex;gap:6px;flex:1}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line2)}
+.steps i.on{background:var(--accent)}
+#firstRun h2{font:700 clamp(26px,3.2vw,32px)/1.1 var(--disp);letter-spacing:-.03em;margin:0 0 8px}
+#firstRun .cards{display:grid;gap:10px;margin:22px 0}
+#firstRun .cards label{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:center;padding:14px 16px;background:var(--bg2);border:1px solid var(--line2);border-radius:12px;cursor:pointer;color:var(--mute);font-size:13px;min-height:44px}
+#firstRun .cards label b::first-letter{text-transform:uppercase}
+#firstRun .cards label b{color:var(--ink);font-size:15px;grid-column:1}
+#firstRun .cards label span{grid-column:1}
+#firstRun .cards label::after{content:"";grid-column:2;grid-row:1/3;width:20px;height:20px;border-radius:50%;border:2px solid var(--line2)}
+#firstRun .cards label:has(input:checked){border-color:var(--accent);background:rgba(242,169,59,.14)}
+#firstRun .cards label:has(input:checked)::after{border-color:var(--accent);background:var(--accent)}
+#firstRun .cards label:has(input:focus-visible){outline:2px solid var(--focus,var(--accent));outline-offset:2px}
+#firstRun .cards input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#firstGo{min-height:50px;position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1}
+#firstRun>.note{text-align:center;margin-top:12px}
 #download{display:inline-block;padding:12px 0;color:var(--accent)}
 .knob .value{transition:color var(--t-fast);background:none;box-shadow:none;padding:0;min-width:48px;min-height:44px;color:var(--accent2);font:500 14px var(--mono);touch-action:manipulation}
 .knob .value:hover{background:var(--bg)}

@@ -65,16 +65,15 @@ for (const [width, height] of [[1180, 820], [1440, 900]]) {
   });
 }
 
-test('one column below 900 px: the tone under the search, the list gone after a pick', async ({ page }) => {
+test('one column below 900 px: the tone replaces the search, the list gone after a pick', async ({ page }) => {
   await page.setViewportSize({ width: 899, height: 820 });
   await open(page, { kemper: true });
   await find(page);
   await page.locator('#cands button').first().click();
   await expect(page.locator('#result')).toBeVisible();
   await expect(page.locator('#cands button')).toHaveCount(0);
-  const hero = await box(page, '.hero');
-  expect((await box(page, '#result')).y).toBeGreaterThan(hero.y + hero.height);
-  expect((await box(page, '#result')).x).toBeLessThan(hero.x + 4);
+  await expect(page.locator('.hero')).toBeHidden();
+  expect((await box(page, '#result')).width).toBeGreaterThan(800);
 });
 
 test('one column: the DOM (tab and screen-reader) order is the order on screen', async ({ page }) => {
@@ -83,7 +82,7 @@ test('one column: the DOM (tab and screen-reader) order is the order on screen',
   await find(page);
   await page.locator('#cands button').first().click();
   await expect(page.locator('#result')).toBeVisible();
-  const sels = ['.hero', '#result', '.side'];
+  const sels = ['#backBtn', '#result .bar', '.side'];
   const ys = [];
   for (const sel of sels) ys.push((await box(page, sel)).y);
   expect(ys).toEqual([...ys].sort((a, b) => a - b));

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setLang } from '../../src/i18n/index.ts';
 import { asTrack, normUrl } from '../../src/search.ts';
-import { GTR } from '../../src/tone/data.ts';
+import { EXAMPLES, GTR } from '../../src/tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, LEGACY, migrate, withoutGuitar } from '../../src/tone/guitars.ts';
 import { classify, cleanSaved, genreList, knobValues, pickupNote, recordingGear, songKey, suggest } from '../../src/tone/suggest.ts';
 
@@ -15,6 +15,20 @@ test('tone type: artist exceptions first, then the genre names, else crunch', ()
   assert.equal(suggest(song('X', 'blues')).category, 'edge');
   assert.equal(suggest(song('X', '')).category, 'crunch');
   assert.equal(suggest(song('X', 'pop'), { category: 'lead', params: { gain: 9 } }).saved, true);
+});
+
+test('tone type: only a guess when no rule or genre pointed to it', () => {
+  assert.equal(suggest(song('X', 'pop')).fallback, undefined);
+  assert.equal(suggest(song('Dire Straits', '')).fallback, undefined);
+  assert.equal(suggest(song('X', 'Unknown genre')).fallback, true);
+  assert.equal(suggest(song('X', '')).fallback, true);
+});
+
+test('examples: a short list that gives different tone types', () => {
+  assert.ok(EXAMPLES.length >= 4 && EXAMPLES.length <= 8);
+  const types = EXAMPLES.map((e) => suggest(e).category);
+  assert.ok(new Set(types).size >= 4, types.join());
+  assert.ok(EXAMPLES.every((e) => !suggest(e).fallback));
 });
 
 test('knob values: guitar offsets, defaults, clamped to 0-10', () => {
