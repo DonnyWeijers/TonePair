@@ -32,6 +32,7 @@ export const manual: Device = {
     t('dev.manual.noSend'),
   noteText: () => '',
   groups: () => GROUPS,
+  get raiseText() { return t('part.raise.manual'); },
   // the amp tip names a profile: with no device it names an amp (the tip's own opening phrase is replaced)
   recText: (g, text) =>
     g === 'amp'

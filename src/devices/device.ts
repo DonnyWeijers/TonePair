@@ -32,6 +32,8 @@ export interface Device {
   noteText(): string;
   /** The knob groups this device has. */
   groups(): Record<string, Group>;
+  /** What to raise for a solo, worded for this device (advice only: ToneMatch sets no volume for it). */
+  readonly raiseText: string;
   /** The tip of a group, worded for this device. */
   recText(group: string, text: string): string;
 
