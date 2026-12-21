@@ -1,8 +1,8 @@
 :root{
- /* Surfaces and text: the flat charcoal greys of Kemper Rig Manager and the Native plugins */
- --bg:#141414;--bg2:#1b1b1b;--panel:#222;--panel2:#272727;--ink:#ededed;--mute:#ababab;--line:#333;--line2:#424242;
- /* Accent: Rig Manager is monochrome; colour comes from the effect categories below and the status LEDs */
- --accent:#e6e6e6;--accent2:#fff;--on-accent:#111;--hot:#ff4d42;--ok:#3ccf5a;--glow:rgba(255,255,255,.16);
+ /* Surfaces and text: the green-tinted dark greys of Kemper Rig Manager and the Native plugins */
+ --bg:#111513;--bg2:#171c19;--panel:#1d2320;--panel2:#232a26;--ink:#e9eeeb;--mute:#a9b3ad;--line:#2e3732;--line2:#3c4640;
+ /* Accent: Kemper red for buttons, selection and focus; more colour comes from the effect categories and LEDs */
+ --accent:#d71f27;--accent2:#ff5a5f;--on-accent:#fff;--hot:#ff6b5e;--ok:#3ccf5a;--glow:rgba(215,31,39,.35);
  /* Effect categories, the colour code of the Profiler's stomp LEDs */
  --fx-wah:#ff8a1f;--fx-dist:#ff3b30;--fx-eq:#f5d02c;--fx-dyn:#2fd3e0;--fx-mod:#3d8bff;--fx-phase:#a45bff;--fx-time:#3ccf5a;--fx-stack:#d9d9d9;
  --r:8px;--disp:Inter,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace
@@ -14,7 +14,7 @@ body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.5 Inter,"Segoe UI",s
  background:var(--bg)}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* ---------- top bar ---------- */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:14px 28px;background:rgba(20,20,20,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:14px 28px;background:rgba(17,21,19,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
 .brand svg{width:34px;height:34px}
 .brand b{font:700 20px/1 var(--disp);letter-spacing:-.02em}
@@ -28,7 +28,7 @@ body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.5 Inter,"Segoe UI",s
 .side{display:flex;flex-direction:column;gap:18px}
 .mainc{display:flex;flex-direction:column;gap:18px;min-width:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
-.eyebrow{font:600 11px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+.eyebrow{font:600 11px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--accent2);margin:0 0 6px}
 h2{font:600 17px/1.2 var(--disp);margin:0 0 14px;letter-spacing:-.01em}
 .sub{color:var(--mute);margin:0}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -68,19 +68,19 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .empty b{color:var(--ink)}
 /* ---------- result ---------- */
 .songhead{display:flex;align-items:flex-start;gap:18px}
-.cover{width:78px;height:78px;border-radius:6px;flex:none;background:conic-gradient(from 210deg,#1a1a1a,#8a8a8a,#2b2b2b,#0d0d0d,#cfcfcf,#1a1a1a);position:relative}
+.cover{width:78px;height:78px;border-radius:6px;flex:none;background:conic-gradient(from 210deg,#1a201d,#d71f27,#2b332e,#0d100e,#ff5a5f,#1a201d);position:relative}
 .cover::after{content:"";position:absolute;inset:30px;border-radius:50%;background:var(--panel)}
 .song{font:700 24px/1.15 var(--disp);margin:2px 0 6px;letter-spacing:-.02em}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--bg2);color:var(--mute);border:1px solid var(--line2);border-radius:5px;padding:7px 14px;font-weight:500;box-shadow:none}
 .chip:hover{color:var(--ink);filter:none}
-.chip.on{background:#3a3a3a;border-color:var(--accent);color:var(--accent2)}
+.chip.on{background:rgba(215,31,39,.18);border-color:var(--accent);color:#fff}
 .controls{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
 .ctl-title{font:600 11px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
 .switch{display:flex;flex-direction:row;align-items:center;gap:10px;cursor:pointer;color:var(--ink);font-size:13px}
 .switch input{appearance:none;width:38px;height:22px;border-radius:999px;background:var(--line2);position:relative;padding:0;border:0;cursor:pointer;flex:none}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#cfcfcf;transition:.2s}
-.switch input:checked{background:var(--ok)}.switch input:checked::after{left:19px;background:#fff}
+.switch input:checked{background:var(--accent)}.switch input:checked::after{left:19px;background:#fff}
 .tip{display:flex;gap:10px;margin-top:16px;padding:12px 14px;border-radius:5px;background:var(--bg2);border:1px solid var(--line2);border-left:3px solid var(--accent);font-size:12.5px;color:var(--ink)}
 .tip::before{content:"♪";color:var(--accent);font-weight:700}
 /* ---------- rack modules: Rig Manager blocks ---------- */
@@ -89,14 +89,14 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 #grp_drive{--c:var(--fx-dist)}#grp_cmp{--c:var(--fx-dyn)}#grp_mod{--c:var(--fx-mod)}#grp_dly,#grp_rev{--c:var(--fx-time)}
 #groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:18px}
 .grp{--c:var(--accent);background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:0 14px 14px;position:relative;overflow:hidden}
-.ghead{display:flex;align-items:center;gap:10px;margin:0 -14px;padding:8px 14px;background:#1d1d1d;border-bottom:1px solid var(--line);border-left:4px solid #555}
-.grp.live .ghead{border-left-color:var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,#1d1d1d),#1d1d1d 70%)}
+.ghead{display:flex;align-items:center;gap:10px;margin:0 -14px;padding:8px 14px;background:#1a201d;border-bottom:1px solid var(--line);border-left:4px solid #56605a}
+.grp.live .ghead{border-left-color:var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,#1a201d),#1a201d 70%)}
 .ghead b{font:700 12.5px var(--disp);letter-spacing:.08em;text-transform:uppercase;margin-right:auto}
 .grp:not(.live) .ghead b{color:var(--mute)}
 .ghead select{width:auto;padding:4px 24px 4px 8px;font:500 11px var(--mono);border-radius:4px;background-position:calc(100% - 12px) 55%,calc(100% - 8px) 55%}
 .slotl{flex-direction:row;align-items:center;gap:6px;font:600 10px var(--disp);letter-spacing:.1em;text-transform:uppercase}
 .pwr{flex-direction:row;align-items:center;gap:6px;cursor:pointer;font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase}
-.pwr input{appearance:none;width:22px;height:22px;border-radius:4px;padding:0;border:1px solid var(--line2);background:#161616;cursor:pointer;position:relative}
+.pwr input{appearance:none;width:22px;height:22px;border-radius:4px;padding:0;border:1px solid var(--line2);background:#141916;cursor:pointer;position:relative}
 .pwr input::after{content:"";position:absolute;inset:5px;border-radius:2px;background:#444}
 .pwr input:checked{border-color:var(--c)}.pwr input:checked::after{background:var(--c);box-shadow:0 0 8px var(--c)}
 .rec{font-size:11.5px;color:var(--mute);margin:10px 0 0;line-height:1.45}
@@ -106,7 +106,7 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .dial.held .cap{stroke:var(--c);stroke-width:2}
 .knob:has(input[type=range]:focus-visible) .dial{outline:2px solid var(--accent);outline-offset:0}
 .dial svg{width:100%;height:100%;overflow:visible}
-.dial .trk{fill:none;stroke:#3a3a3a;stroke-width:4;stroke-linecap:butt}
+.dial .trk{fill:none;stroke:#36403a;stroke-width:4;stroke-linecap:butt}
 .dial .arc{fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:butt}
 .grp:not(.live) .dial .arc{stroke:#8a8a8a}
 .dial .cap{fill:url(#capG);stroke:#0a0a0a;stroke-width:1}
@@ -114,7 +114,7 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .dial.chg .arc{stroke:var(--accent2)}
 .kl{font-size:10.5px;color:var(--mute);text-align:center;line-height:1.2;margin-top:1px}
 /* ---------- action bar ---------- */
-.bar{position:sticky;bottom:16px;z-index:10;display:flex;align-items:center;gap:12px;margin-top:20px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r);background:rgba(34,34,34,.94);backdrop-filter:blur(12px);box-shadow:0 20px 50px -20px #000}
+.bar{position:sticky;bottom:16px;z-index:10;display:flex;align-items:center;gap:12px;margin-top:20px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r);background:rgba(29,35,32,.94);backdrop-filter:blur(12px);box-shadow:0 20px 50px -20px #000}
 .bar .status{margin:0 0 0 6px;flex:1}
 .bar button#sendBtn{padding:12px 22px}
 button.icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0}
