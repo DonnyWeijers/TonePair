@@ -1,7 +1,7 @@
 // The devices ToneMatch can send to, and which one is chosen.
 
 import { t } from '../i18n/index.ts';
-import { store } from '../lib/dom.ts';
+import { $, store } from '../lib/dom.ts';
 import { fx100 } from './amplifi/fx100.ts';
 import type { Device, DeviceId } from './device.ts';
 import { kemper } from './kemper.ts';
@@ -26,7 +26,7 @@ export function chooseDevice(id: string): void {
 /** Status line after a song was found. */
 export const readyText = (): string =>
   dev().canSend()
-    ? t('ready.send', { to: dev().sendTo })
+    ? t($(dev().statusId).classList.contains('ok') ? 'ready.send' : 'ready.connect', { to: dev().sendTo })
     : dev().id === 'manual'
       ? t('ready.manual')
       : t('ready.hand', { device: dev().short });

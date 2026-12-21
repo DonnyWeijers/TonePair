@@ -142,7 +142,7 @@ export const en: Messages = {
   'conf.redelijk': 'fair',
   'conf.laag': 'low',
   'suggest.sure': 'Confidence: {level}.',
-  'suggest.own': 'The tone type you chose yourself for this song before.',
+  'suggest.own': 'The tone type you sent for this song before.',
   'suggest.saved': 'Your saved setting for this artist with this guitar.',
   'suggest.acoustic': 'The title says acoustic or unplugged: a clean starting point, whatever else the artist plays.',
   'suggest.song': 'Known song: {note}.',
@@ -161,7 +161,7 @@ export const en: Messages = {
   'suggest.old': 'Recorded before 1980: a little less gain and more mid.',
   'suggest.start': 'This is a starting point, adjust it by ear.',
   'save.done': 'Saved for {artist} with this guitar.',
-  'save.ownType': 'You chose {type} for this song yourself: that is the suggestion next time.',
+  'save.trying': 'You are trying {type}. The suggestion stays as it was.',
 
   // ---- guitars (src/ui/result.ts, src/tone/guitars.ts) ----
   'guitar.mine': 'My guitar {n}',
@@ -308,6 +308,7 @@ export const en: Messages = {
   'dev.onOff': 'on/off',
   'dev.retried': 'Sent again once: {n}.',
   'ready.send': 'Done. Adjust where needed and send to the {to}.',
+  'ready.connect': 'Done. Adjust where needed. Connect your {to} to send it.',
   'ready.manual': 'Done. Adjust where needed and copy the values to your amp.',
   'ready.hand': 'Done. Adjust where needed and set these values by hand on the {device}.',
   'ready.noteManual': 'Copy these values by hand (0 = closed, 10 = fully open). You choose the amp, cab and effect types yourself; the tips per block say what fits.',
