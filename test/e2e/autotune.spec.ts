@@ -63,3 +63,50 @@ test('auto-tune: turns Treble and Presence on the device until the tone matches 
   await expect(page.locator('#tuneBtn')).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+/** A WAV file of a guitar-like tone: a sawtooth through a one-pole low-pass, mono 16 bit. */
+function wav(seconds: number, cutoff: number, rate = 48000): Buffer {
+  const n = Math.round(seconds * rate);
+  const out = Buffer.alloc(44 + n * 2);
+  const a = 1 - Math.exp((-2 * Math.PI * cutoff) / rate);
+  let y = 0;
+  for (let i = 0; i < n; i++) {
+    const x = ((i * 196) / rate) % 1 * 2 - 1;
+    y += a * (x - y);
+    out.writeInt16LE(Math.round(y * 0.95 * 32767), 44 + i * 2); // near full scale, like a mastered recording
+  }
+  out.write('RIFF', 0); out.writeUInt32LE(36 + n * 2, 4); out.write('WAVEfmt ', 8);
+  out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(rate, 24);
+  out.writeUInt32LE(rate * 2, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34);
+  out.write('data', 36); out.writeUInt32LE(n * 2, 40);
+  return out;
+}
+
+test('reference from an audio file: measured in the page, kept for the song, compared with what is played', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(fakeAmp);
+  const errors = await open(page);
+  await search(page);
+  await page.click('#audBtn');
+  await expect(text(page, 'audSt')).toContainText('Luistert');
+
+  await page.setInputFiles('#refFile', { name: 'notes.txt', mimeType: 'audio/wav', buffer: Buffer.from('no sound here') });
+  await expect(text(page, 'measureSt')).toHaveText('notes.txt kan niet als audio worden gelezen. Probeer MP3, WAV, AAC of M4A.');
+  await page.setInputFiles('#refFile', { name: 'stem.wav', mimeType: 'audio/wav', buffer: wav(1, 2000).fill(0, 44) });
+  await expect(text(page, 'measureSt')).toHaveText('In de opname is te weinig te horen om te meten.');
+
+  await page.setInputFiles('#refFile', { name: 'stem.wav', mimeType: 'audio/wav', buffer: wav(8, 2000) });
+  await expect(text(page, 'measureSt')).toHaveText('De toon van stem.wav is bewaard als referentie voor Sultans of Swing. Alleen de meetwaarden, geen geluid.', { timeout: 30_000 });
+  await expect(text(page, 'refList')).toContainText('Sultans of Swing · opname uit bestand');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('toneRefs')!));
+  expect(stored).toHaveLength(1);
+  expect(stored[0]).toMatchObject({ capture: 'file', song: 'Sultans of Swing', guitar: '', device: '' });
+  for (const v of Object.values(stored[0].m.v)) expect(typeof v).toBe('number');
+
+  // what is played is compared with the recording, with no device and whatever the input
+  await page.click('#measureBtn');
+  await page.locator('#measureSkip').click({ timeout: 20_000 });
+  await expect(text(page, 'measureSt')).toHaveText('Gemeten (zonder uitklinken).', { timeout: 20_000 });
+  await expect(text(page, 'cmpRef')).toContainText('Referentie: Sultans of Swing · opname uit bestand');
+  expect(errors).toEqual([]);
+});
