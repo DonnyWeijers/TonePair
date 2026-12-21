@@ -157,7 +157,7 @@ export const nl = {
   'grp.amp': 'Versterker',
   'grp.mod': 'Modulatie',
   'knob.chain': 'Signaalketen',
-  'knob.chainHint': 'Sleep Drive, Compressor of Modulatie naar voor of achter de versterker: dat kiest het slot op de Stage (A–D ervoor, X en MOD erna). Klik op een blok om ernaartoe te gaan.',
+  'knob.chainHint': 'Sleep Drive, Compressor of Modulatie naar voor of achter de versterker: dat kiest het slot op de Stage (A–D ervoor, X en MOD erna). Klik op een effectblok om het aan of uit te zetten.',
   'knob.chainPre': '{group} kan niet vóór de versterker: daar zijn alleen de slots A–D, en Modulatie gebruikt X of MOD.',
   'knob.chainPost': 'Na de versterker is alleen plaats voor X en MOD: {group} past daar niet meer bij.',
   'knob.chainMoved': '{group} staat nu in slot {slot}. Stuur naar de rig om het op de Stage te zetten.',

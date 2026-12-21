@@ -31,7 +31,9 @@ export function buildKnobs(): void {
       .map((g) => {
         const d = groups[g];
         const drag = blocks.find((b) => b.key === g)?.slot ? ' draggable="true"' : '';
-        return `<button type="button" class="blk${!d.fx || on[g] ? ' live' : ''}" data-j="${g}"${drag}><i aria-hidden="true"></i>${d.t}</button>`;
+        // An effect block's tile switches it on and off, like its power switch; a fixed block's tile goes to its panel.
+        const pressed = d.fx ? ` aria-pressed="${on[g] ? 'true' : 'false'}" title="${t('knob.onOff')}"` : '';
+        return `<button type="button" class="blk${!d.fx || on[g] ? ' live' : ''}" data-j="${g}"${pressed}${drag}><i aria-hidden="true"></i>${d.t}</button>`;
       })
       .join('') +
     '</nav></div>';
@@ -108,6 +110,11 @@ export function buildKnobs(): void {
     .querySelectorAll<HTMLButtonElement>('.blk')
     .forEach((b) => {
       b.onclick = () => {
+        const power = $('groups').querySelector<HTMLInputElement>(`[data-g="${b.dataset.j}"]`);
+        if (power) {
+          power.click(); // runs the switch's own change handler, live editing included
+          return;
+        }
         $('groups').querySelectorAll('.blk.sel').forEach((x) => x.classList.remove('sel'));
         b.classList.add('sel');
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -122,7 +129,9 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
-        $('groups').querySelector(`.blk[data-j="${g}"]`)?.classList.toggle('live', c.checked);
+        const tile = $('groups').querySelector(`.blk[data-j="${g}"]`);
+        tile?.classList.toggle('live', c.checked);
+        tile?.setAttribute('aria-pressed', String(c.checked));
         // Without a choice of the user, a block switched on gets the effect type the tone type suggests, and one
         // switched off leaves the effect in its slot alone.
         const typeSel = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);

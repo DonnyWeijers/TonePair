@@ -30,3 +30,25 @@ test('the chain shows the Kemper order and a dragged stomp gets the slot of its 
   await page.selectOption('[data-s="drive"]', 'C');
   expect(await order(page)).toEqual(['in', 'cmp', 'drive', 'amp', 'eq', 'cab', 'mod', 'dly', 'rev']);
 });
+
+test('clicking an effect block in the chain switches it on and off', async ({ page }) => {
+  await open(page, { kemper: true });
+  await search(page);
+  const tile = page.locator('.blk[data-j="drive"]');
+  const power = page.locator('[data-g="drive"]');
+  await expect(tile).toHaveAttribute('aria-pressed', 'false');
+  await expect(power).not.toBeChecked();
+  await tile.click();
+  await expect(power).toBeChecked();
+  await expect(tile).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile).toHaveClass(/live/);
+  await expect(page.locator('#grp_drive')).toHaveClass(/live/);
+  await tile.click();
+  await expect(power).not.toBeChecked();
+  await expect(tile).not.toHaveClass(/live/);
+  // the power switch in the panel updates the tile too
+  await power.click();
+  await expect(tile).toHaveAttribute('aria-pressed', 'true');
+  // a fixed block has no on/off: its tile is no toggle
+  await expect(page.locator('.blk[data-j="amp"]')).not.toHaveAttribute('aria-pressed');
+});

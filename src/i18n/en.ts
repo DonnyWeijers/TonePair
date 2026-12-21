@@ -157,7 +157,7 @@ export const en: Messages = {
   'grp.amp': 'Amplifier',
   'grp.mod': 'Modulation',
   'knob.chain': 'Signal chain',
-  'knob.chainHint': 'Drag Drive, Compressor or Modulation before or after the amplifier: that picks its slot on the Stage (A–D before it, X and MOD after it). Click a block to go to it.',
+  'knob.chainHint': 'Drag Drive, Compressor or Modulation before or after the amplifier: that picks its slot on the Stage (A–D before it, X and MOD after it). Click an effect block to switch it on or off.',
   'knob.chainPre': '{group} cannot go before the amplifier: only slots A–D are there, and Modulation uses X or MOD.',
   'knob.chainPost': 'After the amplifier there is only room for X and MOD: {group} does not fit there as well.',
   'knob.chainMoved': '{group} is now in slot {slot}. Send to the rig to set it on the Stage.',
