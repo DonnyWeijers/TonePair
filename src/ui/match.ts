@@ -1,10 +1,10 @@
-// The tone match (#96): a full-screen meter that compares what is played now with the player's saved tone (a
+// The tone match (#96): a meter that compares what is played now with the player's saved tone (a
 // reference from the tone check). A ring of 60 ticks fills to the score, five meters show each band against the saved
 // tone, and one button names the knob to try first. The comparison, the score and the choice of knob are those of the
 // tone check and the auto-tune (compare(), score(), firstTurn()). Only measurements are kept, never sound.
 //
-// Until the two panes of #91 exist it is a full-screen modal dialog on every screen (the browser gives it focus
-// handling, Escape and the inert page behind it).
+// It is a modal dialog (the browser gives it focus handling, Escape and the inert page behind it): full screen in one
+// column, over the tone in the right pane from 900 px (#91, style.css).
 
 import { $, $btn, $in, $sel, esc } from '../lib/dom.ts';
 import { t, type Key } from '../i18n/index.ts';

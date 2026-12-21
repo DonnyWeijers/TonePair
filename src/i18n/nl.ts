@@ -151,7 +151,7 @@ export const nl = {
   'appLog.idle': 'Voor een foutmelding: versie, systeem en wat de app met de apparaten deed.',
   'foot.licenses': 'Licenties en bronvermelding',
   'hero.title': 'Vind de <em>juiste toon</em>.',
-  'empty.steps': '<li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (paneel Verbinding), of neem de waarden met de hand over</li>',
+  'empty.steps': '<li><b>Zoek</b> een nummer</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (paneel Verbinding), of neem de waarden met de hand over</li>',
   'search.field': 'Nummer, artiest of Spotify-link',
   'audio.canvas': 'Gemeten frequentiespectrum in dB. Bandwaarden staan in de tabel.',
 
