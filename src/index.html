@@ -37,7 +37,7 @@
 </header>
 
 <div class="shell">
-<div class="mainc">
+<div class="pane-list">
 
 <section class="card hero">
  <h1 data-i18n-html="hero.title">Vind de <em>juiste toon</em>.</h1>
@@ -59,17 +59,71 @@
  </details>
 </section>
 
+<aside class="side">
+<section class="card">
+ <p class="eyebrow" data-i18n="conn.step">Stap 1</p>
+ <h2 data-i18n="conn.title">Verbinding</h2>
+ <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
+ <div class="k-only">
+ <div class="row"><button id="midiBtn" style="flex:1" data-i18n="conn.midi">Verbind MIDI</button><button class="alt" id="testBtn" data-i18n="conn.diag">Diagnose</button></div>
+ <div class="grid2" style="margin-top:12px">
+  <label><span data-i18n="conn.out">Uitgang</span><select id="outSel"></select></label>
+  <label><span data-i18n="conn.in">Ingang</span><select id="inSel"></select></label>
+  <label><span data-i18n="conn.channel">Kanaal</span><input id="ch" type="number" min="1" max="16" value="1"></label>
+  <label><span data-i18n="conn.protocol">Protocol</span><select id="proto"><option value="nrpn">NRPN</option><option value="sysex">SysEx</option></select></label>
+ </div>
+ </div>
+ <div class="fx-only">
+  <div class="row"><button id="fxBtn" style="flex:1" data-i18n="conn.bt">Verbind via Bluetooth</button><button class="alt" id="fxReadBtn" disabled data-i18n="conn.read">Lees toon</button></div>
+  <p class="note" id="fxNote" data-i18n="conn.fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
+ </div>
+ <div class="status" id="midiStatus" data-i18n="conn.midiIdle">Nog niet verbonden. Gebruik Chrome of Edge.</div>
+ <div class="status" id="fxStatus" data-i18n="conn.idle">Nog niet verbonden.</div>
+ <div class="k-only demorow">
+  <label class="switch"><input type="checkbox" id="demo"> <span data-i18n="demo.label">Demo: probeer het met een gesimuleerde Stage</span></label>
+  <p class="note" id="demoNote" data-i18n="demo.note">Geen apparaat bij de hand? De demo doet alsof er een Kemper Profiler Stage is aangesloten: verbinden, rigs scannen, sturen en teruglezen werken, maar er gaat niets naar een echt apparaat.</p>
+ </div>
+ <p class="note fx-only" id="fxInfo"></p>
+ <details class="k-only" id="diagBox"><summary data-i18n="conn.diagTitle">Diagnose-resultaat</summary><pre id="diag" style="max-height:none;white-space:pre-wrap" data-i18n="conn.diagIdle">Klik op "Diagnose".</pre></details>
+ <details class="k-only"><summary data-i18n="conn.monitor">MIDI-monitor</summary><pre id="mon">–</pre></details>
+ <details class="fx-only"><summary data-i18n="conn.btLog">Bluetooth-log</summary><pre id="fxLog" style="max-height:260px;white-space:pre-wrap">–</pre></details>
+</section>
+
+<section class="card k-only">
+ <p class="eyebrow" data-i18n="rig.step">Stap 2</p>
+ <h2 data-i18n="rig.title">Rig kiezen</h2>
+ <label><span data-i18n="rig.edit">Rig om te bewerken</span><select id="rigSel"></select></label>
+ <div class="row" style="margin-top:10px"><button class="alt" id="matchBtn" style="flex:1" data-i18n="rig.match">Kies passende rig</button><button class="alt" id="selBtn" style="flex:1" data-i18n="rig.load">Laad gekozen rig</button></div>
+ <label class="switch" style="margin-top:8px"><input type="checkbox" id="autoRig"> <span data-i18n="rig.auto">Kies bij elk voorstel automatisch de rig die bij het advies past</span></label>
+ <div class="status" id="scanSt"></div>
+ <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. ToneMatch controleert eerst via de rignaam dat die rig actief is. Versterker en cabinet zitten in de rig zelf en zijn via MIDI niet te wisselen: de app kiest daarom de rig waarvan de naam past bij het advies (bijvoorbeeld "Plexi" of "Recto"). Scan eerst je rigs.</p>
+ <details><summary id="rigCount" data-i18n="rig.notScanned">Nog niet gescand.</summary>
+  <p class="note" data-i18n="rig.scanNote">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Stage in Performance mode en doe dit niet tijdens een optreden.</p>
+  <div class="grid2" style="margin-top:10px;align-items:end">
+   <label><span data-i18n="rig.from">Performance van</span><input id="pFrom" type="number" min="1" max="125" value="1"></label>
+   <label><span data-i18n="rig.to">tot en met</span><input id="pTo" type="number" min="1" max="125" value="10"></label>
+  </div>
+  <button id="scanBtn" class="alt" style="width:100%;margin-top:10px" data-i18n="rig.scan">Scan rigs</button>
+  <div id="rigList" style="max-height:260px;overflow:auto;margin-top:10px"></div>
+ </details>
+</section>
+</aside>
+</div>
+
+<div class="mainc">
+
 <div class="empty" id="emptyState">
  <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#323741" stroke-width="4" stroke-dasharray="4 6"/><circle cx="32" cy="32" r="14" fill="#1b1e23" stroke="#f2a93b" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="21" stroke="#f2a93b" stroke-width="2.5" stroke-linecap="round"/></svg>
  <ol data-i18n-html="empty.steps"><li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (paneel Verbinding), of neem de waarden met de hand over</li></ol>
 </div>
 
 <section class="card" id="result" hidden>
- <div class="songhead">
+ <div class="songhead" id="songhead">
   <div class="cover" id="art" aria-hidden="true"></div>
   <div style="min-width:0">
    <p class="eyebrow" data-i18n="result.eyebrow">Voorgestelde toon</p>
-   <p class="song" id="song"></p>
+   <p class="song" id="song"><span id="songTitle"></span><span class="sr"> – </span><span id="songArtist"></span></p>
+   <p class="tonetype"><span class="sr"><span data-i18n="ctl.type">Toontype</span>: </span><span id="toneType"></span></p>
    <p class="sub" id="desc"></p>
    <p class="note" id="srcNote" hidden></p>
   </div>
@@ -158,55 +212,6 @@
 
 </div>
 
-<aside class="side">
-<section class="card">
- <p class="eyebrow" data-i18n="conn.step">Stap 1</p>
- <h2 data-i18n="conn.title">Verbinding</h2>
- <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
- <div class="k-only">
- <div class="row"><button id="midiBtn" style="flex:1" data-i18n="conn.midi">Verbind MIDI</button><button class="alt" id="testBtn" data-i18n="conn.diag">Diagnose</button></div>
- <div class="grid2" style="margin-top:12px">
-  <label><span data-i18n="conn.out">Uitgang</span><select id="outSel"></select></label>
-  <label><span data-i18n="conn.in">Ingang</span><select id="inSel"></select></label>
-  <label><span data-i18n="conn.channel">Kanaal</span><input id="ch" type="number" min="1" max="16" value="1"></label>
-  <label><span data-i18n="conn.protocol">Protocol</span><select id="proto"><option value="nrpn">NRPN</option><option value="sysex">SysEx</option></select></label>
- </div>
- </div>
- <div class="fx-only">
-  <div class="row"><button id="fxBtn" style="flex:1" data-i18n="conn.bt">Verbind via Bluetooth</button><button class="alt" id="fxReadBtn" disabled data-i18n="conn.read">Lees toon</button></div>
-  <p class="note" id="fxNote" data-i18n="conn.fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
- </div>
- <div class="status" id="midiStatus" data-i18n="conn.midiIdle">Nog niet verbonden. Gebruik Chrome of Edge.</div>
- <div class="status" id="fxStatus" data-i18n="conn.idle">Nog niet verbonden.</div>
- <div class="k-only demorow">
-  <label class="switch"><input type="checkbox" id="demo"> <span data-i18n="demo.label">Demo: probeer het met een gesimuleerde Stage</span></label>
-  <p class="note" id="demoNote" data-i18n="demo.note">Geen apparaat bij de hand? De demo doet alsof er een Kemper Profiler Stage is aangesloten: verbinden, rigs scannen, sturen en teruglezen werken, maar er gaat niets naar een echt apparaat.</p>
- </div>
- <p class="note fx-only" id="fxInfo"></p>
- <details class="k-only" id="diagBox"><summary data-i18n="conn.diagTitle">Diagnose-resultaat</summary><pre id="diag" style="max-height:none;white-space:pre-wrap" data-i18n="conn.diagIdle">Klik op "Diagnose".</pre></details>
- <details class="k-only"><summary data-i18n="conn.monitor">MIDI-monitor</summary><pre id="mon">–</pre></details>
- <details class="fx-only"><summary data-i18n="conn.btLog">Bluetooth-log</summary><pre id="fxLog" style="max-height:260px;white-space:pre-wrap">–</pre></details>
-</section>
-
-<section class="card k-only">
- <p class="eyebrow" data-i18n="rig.step">Stap 2</p>
- <h2 data-i18n="rig.title">Rig kiezen</h2>
- <label><span data-i18n="rig.edit">Rig om te bewerken</span><select id="rigSel"></select></label>
- <div class="row" style="margin-top:10px"><button class="alt" id="matchBtn" style="flex:1" data-i18n="rig.match">Kies passende rig</button><button class="alt" id="selBtn" style="flex:1" data-i18n="rig.load">Laad gekozen rig</button></div>
- <label class="switch" style="margin-top:8px"><input type="checkbox" id="autoRig"> <span data-i18n="rig.auto">Kies bij elk voorstel automatisch de rig die bij het advies past</span></label>
- <div class="status" id="scanSt"></div>
- <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. ToneMatch controleert eerst via de rignaam dat die rig actief is. Versterker en cabinet zitten in de rig zelf en zijn via MIDI niet te wisselen: de app kiest daarom de rig waarvan de naam past bij het advies (bijvoorbeeld "Plexi" of "Recto"). Scan eerst je rigs.</p>
- <details><summary id="rigCount" data-i18n="rig.notScanned">Nog niet gescand.</summary>
-  <p class="note" data-i18n="rig.scanNote">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Stage in Performance mode en doe dit niet tijdens een optreden.</p>
-  <div class="grid2" style="margin-top:10px;align-items:end">
-   <label><span data-i18n="rig.from">Performance van</span><input id="pFrom" type="number" min="1" max="125" value="1"></label>
-   <label><span data-i18n="rig.to">tot en met</span><input id="pTo" type="number" min="1" max="125" value="10"></label>
-  </div>
-  <button id="scanBtn" class="alt" style="width:100%;margin-top:10px" data-i18n="rig.scan">Scan rigs</button>
-  <div id="rigList" style="max-height:260px;overflow:auto;margin-top:10px"></div>
- </details>
-</section>
-</aside>
 </div>
 <p class="foot"><a id="ver" target="_blank" rel="noopener">ToneMatch</a> · <span data-i18n="foot.independent">ToneMatch is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</span></p>
 <p class="foot langrow"><label><span lang="nl">Taal</span> · <span lang="en">Language</span> <select id="langSel"></select></label></p>

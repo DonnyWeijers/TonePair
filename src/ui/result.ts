@@ -12,6 +12,8 @@ import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, 
 import { FX_TYPES, G } from '../tone/params.ts';
 import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs, initKnobHint } from './knobs.ts';
+import { tintFromCover } from './tint.ts';
+import { wide } from './view.ts';
 
 /** The user's own guitars (see guitars.ts). */
 let own: OwnGuitar[] = [];
@@ -61,11 +63,13 @@ const savedTones = (): Record<string, SavedTone> => {
 
 function show(j: Suggestion): void {
   fillVals(j.params, !j.saved);
-  $('song').textContent = `${j.song || '?'} – ${j.artist || '?'}`;
+  $('songTitle').textContent = j.song || '?';
+  $('songArtist').textContent = j.artist || '?';
   $('desc').textContent = j.description || '';
   $('fx').textContent = noteText();
   $sel('cat').value = Object.hasOwn(CATS, j.category) ? j.category : 'crunch';
   setOn($sel('cat').value);
+  toneType();
   for (const [g, id] of Object.entries(j.types ?? {})) {
     fxType[g] = id;
     fxChosen[g] = true;
@@ -75,6 +79,12 @@ function show(j: Suggestion): void {
   $('result').hidden = false; // before fillRigSel: the automatic rig choice needs a suggestion on the page
   fillRigSel();
 }
+
+/** The tone type in the header. */
+const toneType = (): void => {
+  const c = $sel('cat').value;
+  $('toneType').textContent = isCategory(c) ? CATS[c] : '';
+};
 
 const analyse = (): Suggestion => {
   const cur = app.cur as NonNullable<typeof app.cur>;
@@ -116,7 +126,7 @@ const outLink = (href: string, label: string): HTMLAnchorElement => {
 
 /** The cover of the chosen song. Apple's terms for search artwork ask for a link to the store next to it, so the
  *  cover is that link and sourceNote() adds a text link; the list of candidates shows no artwork. */
-function artwork(container: HTMLElement, track: Track): void {
+function artwork(container: HTMLElement, track: Track): string | undefined {
   const url = track.artworkUrl100;
   if (!url || !/^https:\/\/is[0-9]+(?:-ssl)?\.mzstatic\.com\//i.test(url) || !navigator.onLine) return;
   const img = new Image();
@@ -125,9 +135,10 @@ function artwork(container: HTMLElement, track: Track): void {
   const link = outLink(storeUrl(track), '');
   link.tabIndex = -1;
   img.onerror = () => link.remove();
-  img.src = url;
+  img.src = url.replace('/100x100bb.', '/300x300bb.'); // the header shows it larger than the search result's size
   link.append(img);
   container.prepend(link);
+  return url;
 }
 
 /** Under the song: where the cover and the genre tags come from, as their terms ask. */
@@ -151,6 +162,7 @@ function renderRecent(): void {
     b.textContent = track.trackName + ' – ' + track.artistName;
     b.onclick = () => {
       if ($btn('goBtn').disabled) return;
+      markCand(null);
       $in('term').value = b.textContent || '';
       void pick(track, tags);
     };
@@ -158,8 +170,13 @@ function renderRecent(): void {
   }
 }
 
+/** Marks the candidate that is on screen, or none. */
+const markCand = (chosen: Element | null): void => {
+  for (const b of $('cands').children) b.toggleAttribute('aria-current', b === chosen);
+};
+
 async function pick(hit: Track, cachedTags?: string): Promise<void> {
-  $('cands').innerHTML = '';
+  if (!wide()) $('cands').innerHTML = ''; // two panes keep the list next to the tone
   $btn('goBtn').disabled = true;
   $('aiStatus').textContent = t('search.genre');
   try {
@@ -171,8 +188,10 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
     store.set('recentTracks', recent);
     renderRecent();
     $('art').replaceChildren();
-    artwork($('art'), hit);
+    const shown = artwork($('art'), hit);
     app.cur = { song: hit.trackName, artist: hit.artistName, genre: [hit.primaryGenreName, tags].filter(Boolean).join(', '), year: hit.year };
+    const cur = app.cur;
+    tintFromCover($('songhead'), shown, () => app.cur === cur);
     show(analyse());
     sourceNote(hit, looked);
     setStatus('aiStatus', readyText(), 'ok');
@@ -222,7 +241,11 @@ async function search(): Promise<void> {
       const b = document.createElement('button');
       b.className = 'alt';
       b.textContent = `${hit.trackName} – ${hit.artistName}` + (hit.primaryGenreName ? ` (${hit.primaryGenreName})` : '');
-      b.onclick = () => pick(hit);
+      b.onclick = () => {
+        if ($btn('goBtn').disabled) return;
+        markCand(b);
+        return pick(hit);
+      };
       $('cands').appendChild(b);
     }
   } catch (e) {
@@ -343,6 +366,7 @@ export function initResult(): void {
       $('desc').textContent = t('save.ownType', { type: CATS[c] });
       fillVals(PRESET[c]);
       setOn(c);
+      toneType();
       buildKnobs();
       gtrNote();
       fillRigSel();
