@@ -7,7 +7,8 @@ import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
 import { fxChosen, fxType, on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
-import { FX_TYPES, type SlotName } from '../tone/params.ts';
+import { chainOrder, placeSlots, type ChainBlock } from '../tone/chain.ts';
+import { FX_TYPES, type Group, type SlotName } from '../tone/params.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
@@ -17,14 +18,25 @@ export function buildKnobs(): void {
   dev().invalidateCheck();
   const tips = REC[$in('cat').value as Category]?.tips || {};
   const groups = dev().groups();
-  // The signal chain strip, as in Rig Manager: a tile per block that shows whether it is on and jumps to its panel.
+  // Blocks in the Kemper's signal order. The chain strip, as in Rig Manager: a tile per block that shows whether it is
+  // on, jumps to its panel, and for a stomp can be dragged before or after the stack, which picks its slot.
+  const blocks = chainBlocks(groups);
+  const order = chainOrder(blocks);
+  const movable = blocks.some((b) => b.slot);
   const chain =
-    `<nav class="chain" aria-label="${t('knob.chain')}">` +
-    Object.entries(groups)
-      .map(([g, d]) => `<button type="button" class="blk${!d.fx || on[g] ? ' live' : ''}" data-j="${g}"><i aria-hidden="true"></i>${d.t}</button>`)
+    `<div class="chainbox"><h3 class="ctl-title" id="chainTitle">${t('knob.chain')}</h3>` +
+    (movable ? `<p class="note" id="chainNote" role="status">${t('knob.chainHint')}</p>` : '') +
+    `<nav class="chain" aria-labelledby="chainTitle">` +
+    order
+      .map((g) => {
+        const d = groups[g];
+        const drag = blocks.find((b) => b.key === g)?.slot ? ' draggable="true"' : '';
+        return `<button type="button" class="blk${!d.fx || on[g] ? ' live' : ''}" data-j="${g}"${drag}><i aria-hidden="true"></i>${d.t}</button>`;
+      })
       .join('') +
-    '</nav>';
-  $('groups').innerHTML = chain + Object.entries(groups)
+    '</nav></div>';
+  $('groups').innerHTML = chain + order
+    .map((g) => [g, groups[g]] as const)
     .map(([g, d]) => {
       const slotSel = d.slot
         ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
@@ -91,6 +103,7 @@ export function buildKnobs(): void {
     }
   }
   $('groups').querySelectorAll<HTMLElement>('.dial').forEach(wireDial);
+  wireChain(blocks, order);
   $('groups')
     .querySelectorAll<HTMLButtonElement>('.blk')
     .forEach((b) => {
@@ -125,7 +138,13 @@ export function buildKnobs(): void {
   $('groups')
     .querySelectorAll<HTMLSelectElement>('[data-s]')
     .forEach((c) => {
-      c.onchange = () => { dev().invalidateCheck(); setSlot(c.dataset.s as string, c.value as SlotName); };
+      c.onchange = () => {
+        const g = c.dataset.s as string;
+        dev().invalidateCheck();
+        setSlot(g, c.value as SlotName);
+        buildKnobs(); // the chain shows the block in its new place
+        document.querySelector<HTMLSelectElement>(`[data-s="${g}"]`)?.focus();
+      };
     });
   $('groups')
     .querySelectorAll<HTMLSelectElement>('[data-t]')
@@ -138,6 +157,62 @@ export function buildKnobs(): void {
         if ($in('live').checked) dev().liveType?.(g);
       };
     });
+}
+
+/** The groups as chain blocks: a block with a slot can move (the modulation block only between X and MOD). */
+function chainBlocks(groups: Record<string, Group>): ChainBlock[] {
+  return Object.entries(groups).map(([g, d]) => ({
+    key: g,
+    slot: d.slot ? slotOf(g) : undefined,
+    fx: !!d.fx,
+    slots: g === 'mod' ? (['MOD', 'X'] as const) : undefined,
+  }));
+}
+
+/** Dragging a stomp tile onto another tile puts it before or after that tile, and so in another slot. */
+function wireChain(blocks: ChainBlock[], order: string[]): void {
+  const stack = blocks.filter((b) => !b.slot && !b.fx)[1]?.key;
+  if (!stack) return;
+  let dragged = '';
+  const tiles = $('groups').querySelectorAll<HTMLButtonElement>('.blk');
+  const clear = () => tiles.forEach((x) => x.classList.remove('drop-before', 'drop-after', 'dragging'));
+  const after = (e: DragEvent, el: HTMLElement) => e.clientX > el.getBoundingClientRect().left + el.offsetWidth / 2;
+  tiles.forEach((tile) => {
+    tile.ondragstart = (e) => {
+      dragged = tile.dataset.j as string;
+      tile.classList.add('dragging');
+      e.dataTransfer?.setData('text/plain', dragged);
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    };
+    tile.ondragend = () => { dragged = ''; clear(); };
+    tile.ondragover = (e) => {
+      if (!dragged || tile.dataset.j === dragged) return;
+      e.preventDefault();
+      const a = after(e, tile);
+      tile.classList.toggle('drop-after', a);
+      tile.classList.toggle('drop-before', !a);
+    };
+    tile.ondragleave = () => tile.classList.remove('drop-before', 'drop-after');
+    tile.ondrop = (e) => {
+      e.preventDefault();
+      const target = tile.dataset.j as string;
+      const moved = dragged;
+      clear();
+      if (!moved || target === moved) return;
+      const next = order.filter((k) => k !== moved);
+      next.splice(next.indexOf(target) + (after(e, tile) ? 1 : 0), 0, moved);
+      const r = placeSlots(next, blocks, stack);
+      if (!r.ok) {
+        $('chainNote').textContent = t(r.reason === 'pre' ? 'knob.chainPre' : 'knob.chainPost', { group: dev().groups()[moved].t });
+        return;
+      }
+      dev().invalidateCheck();
+      for (const [k, s] of Object.entries(r.slots)) if (s !== slotOf(k)) setSlot(k, s);
+      buildKnobs();
+      $('chainNote').textContent = t('knob.chainMoved', { group: dev().groups()[moved].t, slot: r.slots[moved] });
+      $('groups').querySelector<HTMLElement>(`.blk[data-j="${moved}"]`)?.focus();
+    };
+  });
 }
 
 const HINT_KEY = 'knobHintSeen';
