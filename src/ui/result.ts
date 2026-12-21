@@ -14,6 +14,7 @@ import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, typ
 import { buildKnobs, initKnobHint } from './knobs.ts';
 import { tintFromCover } from './tint.ts';
 import { wide } from './view.ts';
+import { replay } from './motion.ts';
 
 /** The user's own guitars (see guitars.ts). */
 let own: OwnGuitar[] = [];
@@ -193,6 +194,7 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
     const cur = app.cur;
     tintFromCover($('songhead'), shown, () => app.cur === cur);
     show(analyse());
+    replay($('result'), 'enter');
     sourceNote(hit, looked);
     setStatus('aiStatus', readyText(), 'ok');
   } catch (e) {

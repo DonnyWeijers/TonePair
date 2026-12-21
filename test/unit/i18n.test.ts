@@ -66,7 +66,7 @@ const page = readFileSync('src/index.html', 'utf8');
 const decode = (s: string): string =>
   s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 /** Texts that are the same in both languages: names, symbols, the language menu's own label. */
-const NEUTRAL = new Set(['ToneMatch', 'MIDI', 'Audio', 'A', 'B', 'B − A', 'NRPN', 'SysEx', '–', 'Privacy', 'Kemper Profiler Stage (USB-MIDI)', 'Line 6 AMPLIFi FX100 (Bluetooth)', 'Taal', '·', 'Language', '● Live']);
+const NEUTRAL = new Set(['ToneMatch', 'MIDI', 'Audio', 'A', 'B', 'B − A', 'NRPN', 'SysEx', '–', 'Privacy', 'Kemper Profiler Stage (USB-MIDI)', 'Line 6 AMPLIFi FX100 (Bluetooth)', 'Taal', '·', ':', 'Language', '● Live']);
 
 test('page: the Dutch in src/index.html is the Dutch catalogue, and every text has a key', () => {
   const seen = new Set<string>();
