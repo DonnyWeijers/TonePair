@@ -6,6 +6,7 @@ import { t } from '../i18n/index.ts';
 import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/index.ts';
 import { app } from '../state.ts';
 import { buildKnobs } from './knobs.ts';
+import { paintPart } from './part.ts';
 
 /** Status texts as the page has them before a device says why it cannot send: put back when it can again. */
 const idle: Record<string, string> = {};
@@ -35,6 +36,7 @@ export function applyDevice(): void {
   } else if (status.textContent === shown[d.statusId]) status.textContent = idle[d.statusId];
   if (app.cur && !$('result').hidden) {
     buildKnobs();
+    paintPart();
     $('fx').textContent = noteText();
     $('aiStatus').textContent = readyText();
   }
