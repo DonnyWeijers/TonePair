@@ -32,7 +32,7 @@ loads, model changes, the tuner and preset scanning were left out.
 
 ## Trademarks
 
-AMPLIFi, Line 6, Yamaha, Kemper and Spotify are trademarks of their respective owners. ToneMatch is not affiliated
+AMPLIFi, Helix, HX Stomp, HX Edit, Line 6, Yamaha, Kemper and Spotify are trademarks of their respective owners. ToneMatch is not affiliated
 with, endorsed by or sponsored by them; the names only identify the hardware and services it works with.
 
 ## Data sources
@@ -44,3 +44,11 @@ with, endorsed by or sponsored by them; the names only identify the hardware and
   as a link to that song in Apple Music.
 - `test/fixtures/reference-songs.json` (test data, not part of the page) contains MusicBrainz artist tags under the
   same CC BY-NC-SA 3.0 license.
+
+## Helix preset files
+
+The `.hlx` preset file of the Line 6 Helix family is not documented by Line 6. ToneMatch writes it from the structure
+that files exported by HX Edit and community tools show (see `docs/helix-export.md`). The model ids and the parameter
+defaults in `src/devices/helix/hlx.ts` identify Line 6's models so the editor can read the file; no code, artwork or
+model data of Line 6 is included. The names of Line 6's models are shown in the page only to say which model a preset
+uses.

@@ -1,9 +1,16 @@
-// What the page needs from a device. Kemper Profiler Stage (Web MIDI), Line 6 AMPLIFi FX100 (Web Serial) and "no
-// device" (set by hand, manual.ts) implement it; the UI asks the current device instead of checking which one it is.
+// What the page needs from a device. Kemper Profiler Stage (Web MIDI), Line 6 AMPLIFi FX100 (Web Serial), Line 6 Helix / HX
+// (a preset file, helix/helix.ts) and "no device" (set by hand, manual.ts) implement it; the UI asks the current device
+// instead of checking which one it is.
 
 import type { Group } from '../tone/params.ts';
 
-export type DeviceId = 'kemper' | 'fx100' | 'manual';
+export type DeviceId = 'kemper' | 'fx100' | 'helix' | 'manual';
+
+/** A preset file made in the page, for the vendor's editor. */
+export interface PresetFile {
+  name: string;
+  text: string;
+}
 
 export interface Device {
   // Text properties (name, short, sendTo, pill, sendLabel, audioHint) are in the page's language: implement them with t().
@@ -35,8 +42,11 @@ export interface Device {
   /** The tip of a group, worded for this device. */
   recText(group: string, text: string): string;
 
-  /** Sends all knobs (the "Send to ..." button). */
+  /** Sends all knobs (the "Send to ..." button). A device with `preset` hands the user a file instead. */
   send(): Promise<void>;
+  /** For a device without a connection that imports a preset file (the user imports it with the vendor's editor): the
+   *  file for the current knobs. The page then shows a download button, no connection and no live adjusting. */
+  preset?(): PresetFile;
   /** Discard verification after a local edit or new suggestion. */
   invalidateCheck(): void;
   /** A knob changed while "Adjust live" is on. */

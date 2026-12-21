@@ -17,8 +17,8 @@ English: it follows your browser's language, and the menu at the bottom of the p
   resets), with a tip per block on which amp, cab or effect type fits.
 - **Send** the tone to the device, or turn on **Live bijsturen** to send every knob change as you make it.
 - **Onthoud voor artiest**: keeps your adjusted tone for that artist and guitar.
-- **Device choice**: Kemper Profiler Stage, Line 6 AMPLIFi FX100, or no device: the values for any amp, to set by
-  hand. Remembered in the browser.
+- **Device choice**: Kemper Profiler Stage, Line 6 AMPLIFi FX100, Line 6 Helix / HX (a preset file to import with HX
+  Edit), or no device: the values for any amp, to set by hand. Remembered in the browser.
 - **Demo**: a simulated Stage in the connection panel, to try connecting, scanning and sending without hardware.
 - **Safe writes.** On the Kemper only to the rig you picked, after checking by name that it is active. On the
   FX100 only to the live tone, read back afterwards to confirm. Nothing is saved to a stored preset.
@@ -34,6 +34,7 @@ English: it follows your browser's language, and the menu at the bottom of the p
 |---|---|---|
 | Kemper Profiler Stage (MK1) | Works | USB MIDI (NRPN or SysEx) via Web MIDI |
 | Line 6 AMPLIFi FX100 | New in v13.0.0; tested against a simulated FX100, not yet on the device | Bluetooth (SPP) via Web Serial |
+| Line 6 Helix / HX | Preset file (`.hlx`) made in the page; structure not yet checked against the editor, see [docs/helix-export.md](docs/helix-export.md) | None: you import the file with HX Edit |
 
 ## Guitars
 

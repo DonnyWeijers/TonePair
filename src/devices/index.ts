@@ -4,10 +4,11 @@ import { t } from '../i18n/index.ts';
 import { store } from '../lib/dom.ts';
 import { fx100 } from './amplifi/fx100.ts';
 import type { Device, DeviceId } from './device.ts';
+import { helix } from './helix/helix.ts';
 import { kemper } from './kemper.ts';
 import { manual } from './manual.ts';
 
-export const DEVICES: Record<DeviceId, Device> = { kemper, fx100, manual };
+export const DEVICES: Record<DeviceId, Device> = { kemper, fx100, helix, manual };
 
 /** Without a stored choice: the Kemper where this browser or app can send to it, else "no device", so a first visit
  *  on a phone starts with a usable suggestion instead of an explanation of what the browser cannot do. */
@@ -25,11 +26,13 @@ export function chooseDevice(id: string): void {
 
 /** Status line after a song was found. */
 export const readyText = (): string =>
-  dev().canSend()
-    ? t('ready.send', { to: dev().sendTo })
-    : dev().id === 'manual'
-      ? t('ready.manual')
-      : t('ready.hand', { device: dev().short });
+  dev().preset
+    ? t('ready.file', { device: dev().short })
+    : dev().canSend()
+      ? t('ready.send', { to: dev().sendTo })
+      : dev().id === 'manual'
+        ? t('ready.manual')
+        : t('ready.hand', { device: dev().short });
 
 /** Note under the knobs. Without a connection nothing is sent, so the device's own note (what ToneMatch sets and
  *  reads back) would promise control that is not there. */

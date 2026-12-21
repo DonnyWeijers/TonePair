@@ -36,3 +36,33 @@ Unchanged: easing values only; the reduced-motion rule still ends all animations
   `open.spotify.com/track/<id>`, or any text containing `spotify.link/`, is accepted (e.g. `https://example.com/?u=spotify.link/x`
   is returned as is). Output is only used as a Spotify oEmbed query, so the impact looks low. Not pinned by a test.
 - Accessibility: not applicable (no UI change).
+
+---
+
+# #75 Preset file export (Helix / HX)
+
+Design and notes: `docs/helix-export.md` (format source, what is written, open questions, editor checklist).
+
+- `Device.preset?()` (device.ts): a device with it gets a download button instead of a connection. `shell.ts` sets `dev-file` on
+  `body` (CSS hides connection status, MIDI/rig pills, live adjusting); `readyText` and `audio.ts` check `preset`, not the id.
+- `src/devices/helix/hlx.ts`: pure generator; `MODELS` per tone type (amp, cab), same drive/delay/reverb for all, `KNOBS` map 0-10 to
+  0-1, everything else the model's default. `helix.ts`: page side. `src/lib/download.ts`: download, or share sheet in the app.
+- Tests: `test/unit/helix.test.ts` (8, written first, failed on the missing module): structure against
+  `test/fixtures/helix-reference.hlx`, block flags, layout/snapshots, value mapping, off effects, models, names.
+  `test/e2e/helix.spec.ts` + helix added to the a11y loop.
+- Version bumped to 13.6.0 (feature) in both package files.
+
+## For the owner (acceptance criteria not met from here)
+- The fixture is **assembled from community files, not exported by HX Edit**: replace it with a real export (no personal data).
+  The "imports in HX Edit, values match" checklist is in the doc and has **not** been run. Format/trademark review is open
+  (the file says `"application": "HX Edit"`, copied from community generators). Discuss before release.
+- The share sheet in the iOS app is untried (`navigator.share` with a file in a web view); a native handler may be needed.
+- Playwright could not run here (no `libglib` for Chromium, no root): e2e specs are written but **not run**. Typecheck, 91 unit tests
+  and build pass. CI must run `npm test`.
+- Model picks (amp/cab per tone type) are a first guess from `AMP_WORDS`; the models exist in the community catalogue of 677 models.
+- The file uses the HX Stomp device id; other Helix family devices are unchecked.
+
+## Accessibility
+- Download button is the existing `#sendBtn` (label per device). Status of the download goes through `setStatus` (announced).
+- Hidden connection UI is `display:none`, so it is out of the tab order and the accessibility tree. The axe loop covers `helix`
+  (not run here). Deferred: nothing known.

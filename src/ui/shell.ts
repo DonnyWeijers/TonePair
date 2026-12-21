@@ -18,6 +18,7 @@ export function applyDevice(): void {
   b.classList.toggle('dev-fx100', d.id === 'fx100');
   b.classList.toggle('dev-kemper', d.id !== 'fx100');
   b.classList.toggle('dev-manual', d.id === 'manual');
+  b.classList.toggle('dev-file', !!d.preset);
   $sel('devSel').value = d.id;
   $('brandSub').textContent = t('brand.for', { name: d.name });
   $('pillMidiT').textContent = d.pill;
@@ -25,7 +26,7 @@ export function applyDevice(): void {
   const ok = d.canSend();
   b.classList.toggle('nomidi', !ok);
   $btn('sendBtn').disabled = !ok;
-  $in('live').disabled = !ok;
+  $in('live').disabled = !ok || !!d.preset;
   for (const x of Object.values(DEVICES)) x.buttons(ok);
   const status = $(d.statusId);
   idle[d.statusId] ??= status.textContent || '';

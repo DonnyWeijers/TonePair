@@ -174,7 +174,7 @@
 <section class="card">
  <p class="eyebrow" data-i18n="conn.step">Stap 1</p>
  <h2 data-i18n="conn.title">Verbinding</h2>
- <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
+ <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="helix" data-i18n="dev.helix.name">Line 6 Helix / HX (presetbestand)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
  <div class="k-only">
  <div class="row"><button id="midiBtn" style="flex:1" data-i18n="conn.midi">Verbind MIDI</button><button class="alt" id="testBtn" data-i18n="conn.diag">Diagnose</button></div>
  <div class="grid2" style="margin-top:12px">
@@ -188,6 +188,7 @@
   <div class="row"><button id="fxBtn" style="flex:1" data-i18n="conn.bt">Verbind via Bluetooth</button><button class="alt" id="fxReadBtn" disabled data-i18n="conn.read">Lees toon</button></div>
   <p class="note" id="fxNote" data-i18n="conn.fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
  </div>
+ <p class="note file-only" id="fileNote" data-i18n="conn.fileNote">Er is niets verbonden: ToneMatch maakt een presetbestand dat je zelf importeert met de editor van het apparaat.</p>
  <div class="status" id="midiStatus" data-i18n="conn.midiIdle">Nog niet verbonden. Gebruik Chrome of Edge.</div>
  <div class="status" id="fxStatus" data-i18n="conn.idle">Nog niet verbonden.</div>
  <div class="k-only demorow">

@@ -236,7 +236,7 @@ const MIC = /micro|\bmic\b|built-?in|ingebouwd|airpods|headset|webcam|camera/i;
  * ("Geen apparaat" matches any input) the input's name decides: a microphone, or else a line or USB input.
  */
 export function captureOf(label: string, device: string, own: RegExp): Capture {
-  if (device === 'manual') return MIC.test(label) ? 'mic' : 'usb';
+  if (device === 'manual' || device === 'helix') return MIC.test(label) ? 'mic' : 'usb';
   return own.test(label) ? 'usb' : 'mic';
 }
 

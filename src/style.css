@@ -151,6 +151,10 @@ span.fx-only,span.k-only{display:inline}
 .nomidi .controls{grid-template-columns:minmax(0,1fr)}
 .nomidi #result .switch{display:none}
 .dev-manual .k-only{display:none!important}
+/* Presetbestand (Helix): geen verbinding, dus geen verbindingsstatus, MIDI- en rigbalk of live bijsturen */
+.file-only{display:none}
+.dev-file .file-only{display:block}
+.dev-file .k-only,.dev-file #midiStatus,.dev-file #pillMidi,.dev-file #rigPill,.dev-file #result .switch{display:none!important}
 .gtrrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .gtrrow input{flex:2 1 150px;min-width:0}.gtrrow select{flex:1 1 130px;min-width:0}.gtrrow button{padding:7px 12px}
 #gtrAdd{margin-top:10px}
