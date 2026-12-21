@@ -27,7 +27,7 @@ export function buildKnobs(): void {
   const tips = REC[$in('cat').value as Category]?.tips || {};
   const groups = dev().groups();
   $('groups').innerHTML = Object.entries(groups)
-    .map(([g, d]) => {
+    .map(([g, d], gi) => {
       const slotSel = d.slot
         ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
         : '';
@@ -38,13 +38,13 @@ export function buildKnobs(): void {
       const sw = d.fx ? `<label class="pwr" title="${t('knob.onOff')}"><input type="checkbox" data-g="${g}" aria-label="${t('knob.onOffLabel', { group: d.t })}"${on[g] ? ' checked' : ''}></label>` : '';
       const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
       return (
-        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${typeSel}${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
+        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}" style="--g:${gi}"><div class="ghead"><b>${d.t}</b>${typeSel}${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
         Object.entries(d.p)
           .map(
-            ([k, p]) =>
+            ([k, p], i) =>
               // The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native
               // slider with a swipe up or down); the drawn dial is for the pointer and is hidden from them.
-              `<div class="knob"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${fmt(+vals[k])}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`,
+              `<div class="knob" style="--i:${i}"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc" pathLength="1"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${fmt(+vals[k])}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`,
           )
           .join('') +
         '</div></div>'
@@ -56,6 +56,7 @@ export function buildKnobs(): void {
       $in('k_' + k).oninput = (e) => {
         dev().invalidateCheck();
         hideHint();
+        $('groups').classList.remove('dialin'); // a turn ends the dial-in: every dial is at its value
         vals[k] = +(e.target as HTMLInputElement).value;
         $('o_' + k).textContent = fmt(vals[k]);
         paintKnob(k);
@@ -94,6 +95,7 @@ export function buildKnobs(): void {
     }
   }
   $('groups').querySelectorAll<HTMLElement>('.dial').forEach(wireDial);
+  $('groups').classList.add('dialin');
   $('groups')
     .querySelectorAll<HTMLInputElement>('[data-g]')
     .forEach((c) => {
@@ -187,7 +189,7 @@ function paintKnob(k: string): void {
   if (!d) return;
   const v = vals[k];
   d.querySelector('.arc')?.setAttribute('d', arcD(v));
-  d.querySelector('.ptr')?.setAttribute('transform', `rotate(${-135 + 27 * v} 32 32)`);
+  (d as HTMLElement).style.setProperty('--a', `${-135 + 27 * v}deg`);
   const own = dev().scale?.();
   document.getElementById('k_' + k)?.setAttribute('aria-valuetext', own ? fmt(v) : t('knob.valueText', { v: v.toFixed(1) }));
   // the spoken name of the value button contains the value it shows
