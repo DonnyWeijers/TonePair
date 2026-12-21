@@ -142,7 +142,7 @@ export const nl = {
   'conf.redelijk': 'redelijk',
   'conf.laag': 'laag',
   'suggest.sure': 'Zekerheid: {level}.',
-  'suggest.own': 'Het toontype dat je eerder zelf voor dit nummer koos.',
+  'suggest.own': 'Het toontype dat je eerder voor dit nummer stuurde.',
   'suggest.saved': 'Je opgeslagen instelling voor deze artiest met deze gitaar.',
   'suggest.acoustic': 'De titel zegt akoestisch of unplugged: een clean startpunt, wat de artiest verder ook speelt.',
   'suggest.song': 'Bekend nummer: {note}.',
@@ -161,7 +161,7 @@ export const nl = {
   'suggest.old': 'Opname van voor 1980: iets minder gain en meer mid.',
   'suggest.start': 'Dit is een startpunt, pas het aan op je gehoor.',
   'save.done': 'Opgeslagen voor {artist} met deze gitaar.',
-  'save.ownType': 'Je koos zelf {type} voor dit nummer: dat is de volgende keer het voorstel.',
+  'save.trying': 'Je probeert {type}. Het wordt pas bewaard als je het stuurt of onthoudt.',
 
   // ---- guitars (src/ui/result.ts, src/tone/guitars.ts) ----
   'guitar.mine': 'Mijn gitaar {n}',
@@ -308,6 +308,7 @@ export const nl = {
   'dev.onOff': 'aan/uit',
   'dev.retried': 'Eenmaal opnieuw gestuurd: {n}.',
   'ready.send': 'Klaar. Pas aan waar nodig en stuur naar de {to}.',
+  'ready.connect': 'Klaar. Pas aan waar nodig. Verbind je {to} om te versturen.',
   'ready.manual': 'Klaar. Pas aan waar nodig en neem de waarden over op je versterker.',
   'ready.hand': 'Klaar. Pas aan waar nodig en stel deze waarden met de hand in op de {device}.',
   'ready.noteManual': 'Neem deze waarden met de hand over (0 = dicht, 10 = helemaal open). Versterker, cab en effecttypes kies je zelf; de tips per blok zeggen wat past.',
