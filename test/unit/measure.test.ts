@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  advice, captureOf, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
+  advice, captureOf, cleanRefs, compare, findRef, frameStats, fromRecording, measurement, sustain, take, unsteady, withoutRef, withRef,
   type FrameStats, type ToneRef,
 } from '../../src/tone/measure.ts';
 import { frames, N, riff, rng, SR, takeOf, type Sound } from './audio-fixtures.ts';
@@ -200,4 +200,25 @@ test('tone check references: replacing, deleting, and what storage may hold', ()
   // the saved settings per artist ("artists") are another key and another shape: never taken for references
   assert.deepEqual(cleanRefs({ 'dire straits|sc': { category: 'clean', params: { gain: 2 } } }), []);
   assert.deepEqual(cleanRefs([null, 3, { artist: 'x' }, { ...a, capture: 'line' }, { ...a, m: { v: { low: 'a' }, spread: {} } }]), []);
+});
+
+test('tone check references: a recording from a file is the target for that song, whatever guitar, device or input', () => {
+  const played = ref({ song: 'Sultans of Swing', at: 2 });
+  const file = ref({ song: 'Sultans of Swing', guitar: '', device: '', capture: 'file', rig: '', category: '', at: 3 });
+  const now = { ...base, song: 'Sultans of Swing', capture: 'mic' as const, guitar: 'hb', device: 'fx100' };
+  const found = findRef([file, played], now);
+  assert.equal(found.ref, file);
+  assert.deepEqual(found.changed, []);
+  assert.equal(findRef([played, file], { ...base, song: 'Sultans of Swing' }).ref, file, 'before a played reference');
+  assert.equal(findRef([file], { ...base, song: 'Walk of Life' }).ref, undefined, 'only for its own song');
+  assert.deepEqual(cleanRefs(JSON.parse(JSON.stringify([file]))), [file]);
+});
+
+test('tone check: a recording is measured as two halves, and refused when silent', () => {
+  const f = [...frames(riff({ seed: 1 })), ...frames(riff({ seed: 2 }))];
+  const r = fromRecording(f);
+  assert.ok(r.ok);
+  assert.ok(!unsteady(r.m));
+  assert.deepEqual(compare(measure({}), r.m).filter((x) => x.clear), []);
+  assert.deepEqual(fromRecording(f.map((x) => ({ ...x, level: -90, rms: 0 }))), { ok: false, reason: 'silence' });
 });

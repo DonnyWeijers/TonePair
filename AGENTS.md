@@ -17,7 +17,8 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 - No personal data in this public repo (names, hostnames, serial numbers).
 
 ## Layout
-- `src/tone/` tone data (`data.ts`: presets, genre rules, artists, tips, guitars), knob map (`params.ts`), `suggest.ts`
+- `src/tone/` tone data (`data.ts`: presets, genre rules, artists, tips, guitars), knob map (`params.ts`), `suggest.ts`,
+  the tone check (`measure.ts`, `score.ts`) and its closed loop that turns the tone knobs (`tune.ts`)
 - `src/devices/` the `Device` interface (`device.ts`), `kemper.ts`, `amplifi/` (FX100 protocol: bytes, frames,
   stream, records, session; `plan.ts` maps knobs to FX100 parameters; `fx100.ts` is the page side), `index.ts`
 - `src/ui/` result card, knobs, top bar; `src/audio.ts` tone analysis; `src/search.ts` song search
