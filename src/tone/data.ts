@@ -1,6 +1,6 @@
-// Tone data: tone types, genre rules, presets, artist exceptions, tips per block and guitars.
+// Tone data: tone types, genre rules, presets, artist exceptions, song entries, tips per block and guitars.
 // Plain data, so a tone tweak is a small, reviewable diff. Values use ToneMatch's 0-10 scale (the Kemper scale).
-// The texts (tips, guitar notes, artist notes) are in src/i18n/tone.*.ts, one file per language.
+// The texts (tips, guitar notes, artist and song notes) are in src/i18n/tone.*.ts, one file per language.
 
 import { tone } from '../i18n/index.ts';
 import type { GuitarText, ToneText } from '../i18n/tone.nl.ts';
@@ -128,6 +128,84 @@ export const ARTISTS: ArtistRule[] = [
 /** The note of an artist exception, in the page's language. */
 export const artistNote = (rule: ArtistRule): string => tone().artists[rule[3]] ?? '';
 
+/** What a source says was played on a recording. Every field is optional; the card only shows what is here.
+ *  `pedals` are product names, in signal order when the source gives one, else in the order it names them. */
+export type Pickup = 'sc' | 'hb' | 'p90';
+export interface Gear {
+  guitar?: string;
+  /** Pickup type of the guitar on the recording: from the source, or the standard pickups of the model it names. */
+  pickup?: Pickup;
+  amp?: string;
+  pedals?: string[];
+}
+
+/** Song entries: pattern on the lower-case artist name, pattern on the normalised title (see normTitle in suggest.ts:
+ *  lower case, no punctuation, no remaster/live/feat. suffix), tone type, changed values, the id of its note in the
+ *  tone texts, and optional gear facts. A song entry comes before the artist exceptions and the genre names.
+ *  Product names only say what was played. The source of every entry is in the comment above it. */
+export type SongRule = [artist: RegExp, title: RegExp, category: Category, params: Settings, note: string, gear?: Gear];
+export const SONGS: SongRule[] = [
+  // https://en.wikipedia.org/wiki/Comfortably_Numb: "He used a Big Muff distortion and delay effects on the solos."
+  [/pink floyd/, /^comfortably numb$/, 'lead', { dly_mix: 3, rev_mix: 4 }, 'numb', { pedals: ['Big Muff', 'delay'] }],
+  // https://en.wikipedia.org/wiki/Shine_On_You_Crazy_Diamond: the solo "played by Gilmour on a Fender Stratocaster (neck
+  // pickup) using a heavily compressed sound and reverb".
+  [/pink floyd/, /^shine on you crazy diamond/, 'lead', { compressor: 6.5, rev_mix: 4 }, 'shine', { guitar: 'Fender Stratocaster', pickup: 'sc' }],
+  // https://en.wikipedia.org/wiki/Another_Brick_in_the_Wall: "Gilmour recorded his guitar solo using a 1955 Gibson Les
+  // Paul Gold Top guitar with P-90 pickups."
+  [/pink floyd/, /^another brick in the wall (pt|part) (2|ii)$/, 'crunch', {}, 'brick', { guitar: 'Gibson Les Paul Gold Top (1955)', pickup: 'p90' }],
+  // https://en.wikipedia.org/wiki/Smells_Like_Teen_Spirit: "During the verses, Cobain used a Small Clone effect pedal to
+  // add a chorus effect."
+  [/nirvana/, /^smells like teen spirit$/, 'rhythm_drive', { gain: 7.5 }, 'teenspirit', { pedals: ['Small Clone'] }],
+  // https://en.wikipedia.org/wiki/Supersonic_(Oasis_song): "Noel played an Epiphone Les Paul guitar through a Watkins
+  // Dominator MKIII combo amp." The model's standard pickups are humbuckers.
+  [/oasis/, /^supersonic$/, 'crunch', {}, 'supersonic', { guitar: 'Epiphone Les Paul', pickup: 'hb', amp: 'Watkins Dominator MKIII' }],
+  // https://en.wikipedia.org/wiki/Smoke_on_the_Water: "The riff, played on a Fender Stratocaster electric guitar by Blackmore".
+  [/deep purple/, /^smoke on the water$/, 'crunch', {}, 'smoke', { guitar: 'Fender Stratocaster', pickup: 'sc' }],
+  // https://en.wikipedia.org/wiki/Seven_Nation_Army: "Jack connected a semi-acoustic guitar to a DigiTech Whammy pedal
+  // (a pitch shift effect), lowering the pitch by an octave."
+  [/white stripes/, /^seven nation army$/, 'crunch', {}, 'army', { pedals: ['DigiTech Whammy'] }],
+  // https://en.wikipedia.org/wiki/Killing_in_the_Name: "Morello recorded his part on a Fender Telecaster and played the
+  // solo with a Whammy pedal."
+  [/rage against the machine/, /^killing in the name$/, 'rhythm_drive', { gain: 7, mid: 6 }, 'killing', { guitar: 'Fender Telecaster', pedals: ['Whammy'] }],
+  // https://en.wikipedia.org/wiki/Surfing_with_the_Alien_(song): "He plugged a wah-wah pedal and a Tubedriver into his
+  // 100-watt Marshall".
+  [/satriani/, /^surfing with the alien$/, 'lead', { gain: 8, dly_mix: 3 }, 'surfing', { amp: 'Marshall 100 W', pedals: ['wah-wah', 'Tubedriver'] }],
+  // https://en.wikipedia.org/wiki/This_Charming_Man: Johnny Marr: "People thought the main guitar part was a Rickenbacker,
+  // but it's really a '54 Tele." A Telecaster has single coils.
+  [/the smiths/, /^this charming man$/, 'clean', { gain: 2.5, mod_mix: 3, rev_mix: 3 }, 'charming', { guitar: 'Fender Telecaster (1954)', pickup: 'sc' }],
+  // https://en.wikipedia.org/wiki/Eruption_(instrumental): "played on the Frankenstrat, with an MXR Phase 90, an
+  // Echoplex, a Univox echo unit and a 1968 Marshall 1959 Super Lead tube amp."
+  [/van halen/, /^eruption$/, 'lead', { gain: 7.5, mid: 6, dly_mix: 3 }, 'eruption', { guitar: 'Frankenstrat', amp: 'Marshall 1959 Super Lead (1968)', pedals: ['MXR Phase 90', 'Echoplex', 'Univox echo unit'] }],
+  // https://en.wikipedia.org/wiki/Purple_Haze: the solo "introduces the Octavia, coupled with a Fuzz Face distortion unit".
+  [/hendrix/, /^purple haze$/, 'crunch', { gain: 6.5, mid: 6 }, 'haze', { pedals: ['Fuzz Face', 'Octavia'] }],
+  // https://en.wikipedia.org/wiki/Little_Wing: "for the lead, Kramer later fed the guitar signal through a makeshift Leslie speaker".
+  [/hendrix/, /^little wing$/, 'edge', { gain: 4.5, mid: 5.5, rev_mix: 2.5 }, 'wing', { amp: 'Leslie speaker' }],
+  // https://en.wikipedia.org/wiki/(I_Can%27t_Get_No)_Satisfaction: the second recording had "the Maestro fuzzbox adding
+  // sustain to the sound of the guitar riff".
+  [/rolling stones/, /^(i cant get no )?satisfaction$/, 'rhythm_drive', {}, 'satisfaction', { pedals: ['Maestro fuzzbox'] }],
+  // https://en.wikipedia.org/wiki/You_Really_Got_Me: Dave Davies slit the speaker cone of "little green", an Elpico
+  // amplifier "linked to a Vox AC-30".
+  [/the kinks/, /^you really got me$/, 'rhythm_drive', { gain: 7.5, mid: 6.5 }, 'kinks', { amp: 'Elpico "Little Green" and Vox AC30' }],
+  // https://en.wikipedia.org/wiki/Sunshine_of_Your_Love: "a 1964 Gibson SG, known as 'the Fool'", and the band's "concert
+  // setup of multiple Marshall amplifiers (each 100 watts)". The model's standard pickups are humbuckers.
+  [/^cream$/, /^sunshine of your love$/, 'crunch', { gain: 6.5, mid: 6.5 }, 'sunshine', { guitar: 'Gibson SG (1964)', pickup: 'hb', amp: 'Marshall 100 W' }],
+  // https://en.wikipedia.org/wiki/American_Idiot_(song): "Armstrong plays a 1956 Les Paul Junior on the song, switching to
+  // a reissued 1959 flame-top Les Paul for the double-tracked guitar solo." A 1956 Junior has one P-90.
+  [/green day/, /^american idiot$/, 'crunch', { gain: 6.5 }, 'idiot', { guitar: 'Gibson Les Paul Junior (1956)', pickup: 'p90' }],
+  // https://en.wikipedia.org/wiki/With_or_Without_You: the Edge's "prototype of the Infinite Guitar", plugged "into a Mesa
+  // Boogie guitar amplifier and then miked".
+  [/^u2$/, /^with or without you$/, 'clean', { gain: 3, dly_mix: 6, rev_mix: 3 }, 'wowy', { guitar: 'Infinite Guitar (prototype)', amp: 'Mesa/Boogie' }],
+  // https://en.wikipedia.org/wiki/Master_of_Puppets (the album): it "was recorded with the following equipment: ...
+  // Hetfield used a Jackson King V played through a Mesa/Boogie Mark IIC+ amplifier modified as a pre-amp".
+  [/metallica/, /^master of puppets$/, 'high_gain', { mid: 4 }, 'puppets', { guitar: 'Jackson King V', amp: 'Mesa/Boogie Mark IIC+' }],
+  // https://en.wikipedia.org/wiki/Apache_(instrumental): Hank Marvin "developed a distinctive sound using [an Italian-built
+  // tape echo unit] and the whammy bar of his Fender Stratocaster".
+  [/the shadows/, /^apache$/, 'clean', { gain: 2.5, dly_mix: 4, rev_mix: 2 }, 'apache', { guitar: 'Fender Stratocaster', pickup: 'sc', pedals: ['tape echo unit'] }],
+];
+
+/** The note of a song entry, in the page's language. */
+export const songNote = (rule: SongRule): string => tone().songs[rule[4]] ?? '';
+
 /** Per tone type: which effect blocks are on, a tip per block, and the effect types the Kemper gets for the movable
  *  blocks (amp and cabinet come with the rig you choose; delay and reverb types are chosen on the device). */
 export interface Recommendation {
@@ -188,6 +266,8 @@ export const AMP_WORDS: Record<Category, [word: string, weight: number][]> = {
  *  No instrument brands or models: a user's own guitars (guitars.ts) take one of these as their base. */
 export interface Guitar {
   name: string;
+  /** The pickup family, to compare with the pickups on a recording. */
+  pickup: Pickup | 'active';
   offsets: Settings;
   note: string;
   pick: Record<Category, string>;
@@ -195,9 +275,10 @@ export interface Guitar {
 
 type GuitarId = keyof ToneText['guitars'];
 /** Name, note and pickup advice are read when shown, in the page's language. */
-const guitar = (id: GuitarId, offsets: Settings): Guitar => {
+const guitar = (id: GuitarId, pickup: Guitar['pickup'], offsets: Settings): Guitar => {
   const text = (): GuitarText => tone().guitars[id];
   return {
+    pickup,
     offsets,
     get name() {
       return text().name;
@@ -212,11 +293,11 @@ const guitar = (id: GuitarId, offsets: Settings): Guitar => {
 };
 
 export const GTR: Record<string, Guitar> = {
-  hb: guitar('hb', { gain: -0.6, bass: -0.3, treble: 0.3, presence: 0.3, clean_sens: -0.5, dist_sens: -0.5 }),
-  hb_hot: guitar('hb_hot', { gain: -1, bass: -0.4, treble: 0.3, presence: 0.3, clean_sens: -1, dist_sens: -1 }),
-  sc: guitar('sc', { gain: 0.9, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.8, dist_sens: 0.8, gate: 1 }),
-  sc_hot: guitar('sc_hot', { gain: 0.7, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.5, dist_sens: 0.5, gate: 1 }),
-  sc_bright: guitar('sc_bright', {
+  hb: guitar('hb', 'hb', { gain: -0.6, bass: -0.3, treble: 0.3, presence: 0.3, clean_sens: -0.5, dist_sens: -0.5 }),
+  hb_hot: guitar('hb_hot', 'hb', { gain: -1, bass: -0.4, treble: 0.3, presence: 0.3, clean_sens: -1, dist_sens: -1 }),
+  sc: guitar('sc', 'sc', { gain: 0.9, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.8, dist_sens: 0.8, gate: 1 }),
+  sc_hot: guitar('sc_hot', 'sc', { gain: 0.7, bass: 0.3, mid: 0.3, compressor: 0.5, clean_sens: 0.5, dist_sens: 0.5, gate: 1 }),
+  sc_bright: guitar('sc_bright', 'sc', {
     gain: 0.6,
     bass: 0.4,
     mid: 0.2,
@@ -227,8 +308,8 @@ export const GTR: Record<string, Guitar> = {
     dist_sens: 0.5,
     gate: 1,
   }),
-  p90: guitar('p90', { gain: 0.2, mid: 0.2, treble: -0.2, compressor: 0.3, gate: 1 }),
-  active: guitar('active', { gain: -1.2, bass: -0.3, compressor: -0.5, clean_sens: -1.2, dist_sens: -1.2 }),
+  p90: guitar('p90', 'p90', { gain: 0.2, mid: 0.2, treble: -0.2, compressor: 0.3, gate: 1 }),
+  active: guitar('active', 'active', { gain: -1.2, bass: -0.3, compressor: -0.5, clean_sens: -1.2, dist_sens: -1.2 }),
 };
 
 /** The guitar a new user starts with. */

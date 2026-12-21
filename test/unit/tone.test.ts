@@ -4,7 +4,7 @@ import { setLang } from '../../src/i18n/index.ts';
 import { asTrack, normUrl } from '../../src/search.ts';
 import { GTR } from '../../src/tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, LEGACY, migrate, withoutGuitar } from '../../src/tone/guitars.ts';
-import { classify, cleanSaved, knobValues, songKey, suggest } from '../../src/tone/suggest.ts';
+import { classify, cleanSaved, knobValues, pickupNote, recordingGear, songKey, suggest } from '../../src/tone/suggest.ts';
 
 const song = (artist: string, genre: string) => ({ song: 'x', artist, genre });
 
@@ -169,4 +169,58 @@ test('suggestion: says what it is based on; title, year and own choice count', (
   assert.equal(suggest({ song: 'x', artist: 'AC/DC', genre: '' }, undefined, 'crunch').params.gain, 6); // the artist's values when it is their type
   assert.equal(suggest({ song: 'x', artist: 'X', genre: 'jazz' }, undefined, 'nonsense').category, 'clean');
   assert.equal(songKey({ song: 'Back In Black', artist: 'AC/DC', genre: '' }), 'ac/dc|back in black');
+});
+
+test('known songs: an entry beats the artist and genre rules and loses to the user\'s own choice and remembered tone', () => {
+  const haze = { song: 'Purple Haze', artist: 'Jimi Hendrix', genre: 'Rock' };
+  assert.equal(suggest({ song: 'Foxy Lady', artist: 'Jimi Hendrix', genre: 'Rock' }).category, 'edge'); // only the artist rule
+  const s = suggest(haze);
+  assert.deepEqual([s.category, s.confidence, s.params.gain], ['crunch', 'hoog', 6.5]);
+  assert.match(s.description, /^Bekend nummer: .+ Zekerheid: hoog\.$/);
+  assert.deepEqual(s.gear?.pedals, ['Fuzz Face', 'Octavia']);
+  assert.equal(suggest({ song: 'This Charming Man', artist: 'The Smiths', genre: 'Metal' }).category, 'clean'); // not the genre
+  assert.equal(suggest(haze, undefined, 'lead').category, 'lead');
+  assert.equal(suggest(haze, undefined, 'lead').gear, undefined);
+  const saved = suggest(haze, { category: 'edge', params: { gain: 4 } });
+  assert.deepEqual([saved.category, saved.saved, saved.gear], ['edge', true, undefined]);
+});
+
+test('known songs: title variants match, other songs and other artists do not', () => {
+  const by = (song: string, artist = 'Jimi Hendrix') => suggest({ song, artist, genre: 'Rock' }).category;
+  for (const title of ['Purple Haze', 'purple haze', 'Purple Haze (Remastered 2010)', 'Purple Haze - Live at Winterland', 'Purple Haze - 2010 Remaster', 'Purple Haze (Radio Edit)', 'Purple Haze [feat. Someone]', 'Purple Haze feat. Someone']) {
+    assert.equal(by(title), 'crunch', title);
+  }
+  assert.equal(by('Purple Haze (Acoustic)'), 'clean'); // not the recording: the acoustic check
+  assert.equal(by('Purple Haze Part 2'), 'edge'); // another song: the artist rule
+  // another artist: no entry, so no gear
+  assert.equal(suggest({ song: 'Purple Haze', artist: 'Phish', genre: 'Rock' }).gear, undefined);
+  assert.equal(suggest({ song: '(I Can\'t Get No) Satisfaction', artist: 'The Rolling Stones', genre: 'Rock' }).category, 'rhythm_drive');
+  assert.equal(suggest({ song: 'Another Brick in the Wall, Pt. 2', artist: 'Pink Floyd', genre: 'Rock' }).gear?.pickup, 'p90');
+  assert.equal(suggest({ song: 'Another Brick in the Wall, Pt. 1', artist: 'Pink Floyd', genre: 'Rock' }).gear, undefined);
+});
+
+test('known songs: the gear line and the pickup sentence only appear with facts to show', () => {
+  const smoke = suggest({ song: 'Smoke on the Water', artist: 'Deep Purple', genre: 'Hard Rock' });
+  assert.equal(smoke.category, 'crunch');
+  assert.equal(recordingGear(smoke.gear), 'Gitaar: Fender Stratocaster, single coils.');
+  assert.match(pickupNote(smoke.gear, GTR.hb), /^De opname is gespeeld op single coils; je gitaar heeft humbuckers\./);
+  assert.match(pickupNote(smoke.gear, GTR.active), /actieve elementen/);
+  assert.equal(pickupNote(smoke.gear, GTR.sc), '');
+  assert.equal(pickupNote(smoke.gear, GTR.sc_hot), ''); // same family
+  // no pickup type known: no sentence, but the line is still there
+  const army = suggest({ song: 'Seven Nation Army', artist: 'The White Stripes', genre: 'Rock' });
+  assert.equal(recordingGear(army.gear), 'Pedalen: DigiTech Whammy.');
+  assert.equal(pickupNote(army.gear, GTR.hb), '');
+  // no gear facts: nothing at all
+  assert.equal(recordingGear(undefined), '');
+  assert.equal(recordingGear({}), '');
+  assert.equal(recordingGear({ pedals: [] }), '');
+  assert.equal(pickupNote(undefined, GTR.hb), '');
+  assert.equal(suggest({ song: 'x', artist: 'Deep Purple', genre: 'Rock' }).gear, undefined);
+  setLang('en');
+  try {
+    assert.equal(recordingGear(suggest({ song: 'Supersonic', artist: 'Oasis', genre: 'Rock' }).gear), 'Guitar: Epiphone Les Paul, humbuckers. Amp: Watkins Dominator MKIII.');
+  } finally {
+    setLang('nl');
+  }
 });
