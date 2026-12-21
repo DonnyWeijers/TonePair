@@ -314,7 +314,7 @@ async function fxSend(): Promise<void> {
   clearReport();
   interrupted = false;
   resetGuard();
-  const locked = [$('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!];
   for (const element of locked) element.inert = true;
   for (const id of ['cat', 'gtr', 'live', 'saveBtn']) $in(id).disabled = true;
   const target = $in('fxChangeAmp').checked ? suggestedAmp($sel('cat').value, FX.ids) : undefined;
@@ -446,6 +446,7 @@ export const fx100: Device = {
   name: 'Line 6 AMPLIFi FX100',
   short: 'FX100',
   sendTo: 'FX100',
+  get blurb() { return t('dev.fx100.blurb'); },
   pill: 'Bluetooth',
   get sendLabel() { return t('fx.send'); },
   statusId: 'fxStatus',

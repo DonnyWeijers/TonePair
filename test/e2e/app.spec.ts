@@ -695,7 +695,6 @@ test('sources are credited, and a failed tag lookup is asked again instead of re
   expect(asked).toBe(2); // one retry
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('recentTracks') || '[]')[0].tags)).toBeUndefined();
   fail = false;
-  await page.locator('#history summary').click();
   await page.locator('#recent .chip').first().click();
   await expect(note).toContainText('Genre-tags: MusicBrainz (CC BY-NC-SA 3.0)');
   expect(asked).toBe(3);

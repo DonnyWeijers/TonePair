@@ -22,6 +22,7 @@ export const manual: Device = {
   get name() { return t('dev.manual.name'); },
   get short() { return t('dev.manual.short'); },
   get sendTo() { return t('dev.manual.short'); },
+  get blurb() { return t('dev.manual.blurb'); },
   get pill() { return t('dev.manual.pill'); },
   get sendLabel() { return t('dev.manual.send'); },
   statusId: 'midiStatus',

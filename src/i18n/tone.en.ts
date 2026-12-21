@@ -73,26 +73,31 @@ export const toneEn: ToneText = {
   guitars: {
     hb: {
       name: 'Humbuckers',
+      blurb: 'Warm and thick, with a full low end',
       note: 'Humbuckers drive the preamp harder: gain a little lower, Treble/Presence a little higher against dullness, and Clean/Distortion sense a little lower. To clean up without changing rigs, set your volume knob to 7-8.',
       pick: PICK_HB,
     },
     hb_hot: {
       name: 'Humbuckers, high output',
+      blurb: 'Humbuckers with a hot, tight output',
       note: 'High-output humbuckers drive the preamp even harder: gain and Clean/Distortion sense clearly lower, and Bass back a little for a tight low end. For clean: volume knob at 6-7.',
       pick: PICK_HB,
     },
     sc: {
       name: 'Single coils (vintage)',
+      blurb: 'Bright and clear, with a lively top end',
       note: 'Vintage single coils have little output: more gain and Clean/Distortion sense. Watch for 50/60 Hz hum at high gain (noise gate up).',
       pick: PICK_SC,
     },
     sc_hot: {
       name: 'Single coils, a little more output',
+      blurb: 'Single coils with a bit more bite',
       note: 'Single coils with a little more output than vintage: less output than humbuckers, so a little more gain and Clean/Distortion sense. Watch for 50/60 Hz hum at high gain (noise gate up) and check that the profile does not thin out the low mids.',
       pick: PICK_SC,
     },
     sc_bright: {
       name: 'Single coils, bright bridge pickup',
+      blurb: 'Twangy and cutting, with a sharp attack',
       note: 'Two single coils with a bright bridge pickup: clear and twangy with a sharp attack, less output than humbuckers. So a little more gain and Clean/Distortion sense, and Treble/Presence a little lower against harshness. Watch for hum at high gain (noise gate up); at high gain this type sounds thinner, so add some Bass/Mid or put a boost in front.',
       pick: {
         clean: 'Neck or in-between, tone 7-9; bridge for a bright country twang.',
@@ -105,11 +110,13 @@ export const toneEn: ToneText = {
     },
     p90: {
       name: 'Wide single coils (P90 type)',
+      blurb: 'Between single coil and humbucker: raw mids',
       note: 'This type sits between single coils and humbuckers: full in the mids with a raw edge, and prone to hum. Gain about the same, Treble a little lower, and the noise gate up at high gain.',
       pick: PICK_HB,
     },
     active: {
       name: 'Active pickups',
+      blurb: 'Strong, even output with little noise',
       note: 'Active pickups give strong, even output with little noise: gain and Clean/Distortion sense well down, and the compression back a little. If clean breaks up too soon, turn Clean sense down further.',
       pick: PICK_HB,
     },

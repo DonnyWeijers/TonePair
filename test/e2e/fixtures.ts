@@ -18,12 +18,15 @@ export interface Options {
   storage?: Record<string, unknown>;
   /** What the iTunes search returns (default: two Dire Straits songs). */
   tracks?: { trackName: string; artistName: string; primaryGenreName: string }[];
+  /** A first visit: without it the profile counts as one that went through the first run already. */
+  fresh?: boolean;
 }
 
 export async function open(page: Page, o: Options = {}): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  if (o.storage) await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)) }, o.storage);
+  const storage = o.fresh ? o.storage : { onboarded: true, ...o.storage };
+  if (storage) await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)) }, storage);
   if (o.fx100 !== undefined && o.fx100 !== false) {
     await page.addInitScript((cfg) => { (window as unknown as { __fxcfg: unknown }).__fxcfg = cfg }, o.fx100);
     await page.addInitScript(mock('fx100'));
@@ -43,6 +46,8 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
 
 /** Searches "Sultans of Swing Dire Straits" and picks the first candidate (Dire Straits: tone type clean, gain 2). */
 export async function search(page: Page): Promise<void> {
+  // in one column the tone replaces the songs: go back to them first
+  if (await page.locator('#backBtn').isVisible()) await page.click('#backBtn');
   await page.fill('#term', 'Sultans of Swing Dire Straits');
   await page.click('#goBtn');
   await page.locator('#cands button').first().click();

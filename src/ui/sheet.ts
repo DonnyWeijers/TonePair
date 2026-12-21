@@ -3,7 +3,8 @@
 // backdrop or Back (nav.ts). Its markup is part of src/index.html: <dialog class="sheet" id="sheet-<id>">, shown and
 // hidden, never created when it opens. An open sheet neither pauses nor cancels a send.
 
-import { initNav, popSheet, pushSheet } from './nav.ts';
+import { popSheet, pushSheet } from './nav.ts';
+import { initView } from './view.ts';
 
 export type SheetId = 'device' | 'guitar' | 'check' | 'listen';
 
@@ -43,7 +44,7 @@ export function closeSheet(): void {
 export const openedSheet = (): SheetId | null => opened;
 
 export function initSheets(): void {
-  initNav(shut);
+  initView(shut);
   for (const d of document.querySelectorAll<HTMLDialogElement>('dialog.sheet')) {
     // Escape: closed by the page, so the history follows
     d.addEventListener('cancel', (e) => {
