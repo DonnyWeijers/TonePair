@@ -224,8 +224,9 @@ export function advice(rows: Row[]): { lines: string[]; tryFirst: string | null 
 
 // ---------- References ----------
 
-/** How the sound reached the page: the device's own USB audio, or a microphone (or any other input). */
-export type Capture = 'usb' | 'mic';
+/** How the sound reached the page: the device's own USB audio, a microphone (or any other input), or an audio file
+ *  the player chose (a recording of the tone they want, such as an isolated guitar track). */
+export type Capture = 'usb' | 'mic' | 'file';
 
 /** Names of inputs that are a microphone: built in, a headset, a webcam. */
 const MIC = /micro|\bmic\b|built-?in|ingebouwd|airpods|headset|webcam|camera/i;
@@ -253,9 +254,10 @@ export interface ToneRef {
   m: Measurement;
 }
 
-/** The conditions a reference must share with a new measurement to be compared at all. */
+/** The conditions a reference must share with a new measurement to be compared at all. A recording from a file was
+ *  made with another guitar and chain anyway: it is the target, whatever the player plays it with. */
 export const sameKind = (a: Pick<ToneRef, 'guitar' | 'device' | 'capture'>, b: Pick<ToneRef, 'guitar' | 'device' | 'capture'>): boolean =>
-  a.guitar === b.guitar && a.device === b.device && a.capture === b.capture;
+  a.capture === 'file' || b.capture === 'file' || (a.guitar === b.guitar && a.device === b.device && a.capture === b.capture);
 
 const refId = (r: ToneRef): string => [r.artist.toLowerCase(), r.song.toLowerCase(), r.guitar, r.device, r.capture].join('|');
 
@@ -280,10 +282,11 @@ export function cleanRefs(raw: unknown): ToneRef[] {
     const v = cleanValues(m?.v);
     const spread = cleanValues(m?.spread);
     const capture = s('capture');
-    if (!s('artist') || s('guitar') == null || !s('device') || (capture !== 'usb' && capture !== 'mic') || !v || !spread || !num(r.at)) return [];
+    if (capture !== 'usb' && capture !== 'mic' && capture !== 'file') return [];
+    if (!s('artist') || s('guitar') == null || (!s('device') && capture !== 'file') || !v || !spread || !num(r.at)) return [];
     if (!METRICS.slice(0, 5).every((k) => num(v[k]))) return [];
     return [{
-      artist: s('artist') as string, song: s('song') ?? '', guitar: s('guitar') as string, device: s('device') as string,
+      artist: s('artist') as string, song: s('song') ?? '', guitar: s('guitar') as string, device: s('device') ?? '',
       capture, rig: s('rig') ?? '', category: s('category') ?? '', at: r.at as number, m: { v, spread },
     }];
   });
@@ -297,7 +300,8 @@ export function withRef(refs: ToneRef[], ref: ToneRef): ToneRef[] {
 export const withoutRef = (refs: ToneRef[], ref: ToneRef): ToneRef[] => refs.filter((r) => refId(r) !== refId(ref));
 
 export interface Found {
-  /** The reference to compare with: this song's, else the artist's, with the same guitar, device and capture. */
+  /** The reference to compare with: a recording chosen for this song, else this song's, else the artist's, with the
+   *  same guitar, device and capture. */
   ref?: ToneRef;
   /** Conditions that changed since the reference: rig and tone type. */
   changed: string[];
@@ -308,9 +312,22 @@ export interface Found {
 export function findRef(refs: ToneRef[], now: Omit<ToneRef, 'at' | 'm'>): Found {
   const mine = refs.filter((r) => r.artist.toLowerCase() === now.artist.toLowerCase());
   const fits = mine.filter((r) => sameKind(r, now) && (r.song === '' || r.song.toLowerCase() === now.song.toLowerCase()));
-  const ref = fits.find((r) => r.song !== '') ?? fits.find((r) => r.song === '');
+  const ref = fits.find((r) => r.song !== '' && r.capture === 'file') ?? fits.find((r) => r.song !== '') ?? fits.find((r) => r.song === '');
   const changed: string[] = [];
   if (ref && ref.rig && now.rig && ref.rig !== now.rig) changed.push(t('ref.changedRig', { then: ref.rig, now: now.rig }));
   if (ref && ref.category && now.category && ref.category !== now.category) changed.push(t('ref.changedType'));
   return { ref, changed, other: mine.filter((r) => !sameKind(r, now)) };
+}
+
+/**
+ * A reference from a recording: its frames split in two halves, measured as the two takes of a riff (their
+ * difference is how much the recording varies). Null with the reason when a half is silent or clipped.
+ */
+export function fromRecording(frames: FrameStats[]): { ok: true; m: Measurement } | { ok: false; reason: 'silence' | 'clipping' } {
+  const half = Math.floor(frames.length / 2);
+  const a = take(frames.slice(0, half));
+  const b = take(frames.slice(half));
+  if (!a.ok) return a;
+  if (!b.ok) return b;
+  return { ok: true, m: measurement(a.m, b.m) };
 }
