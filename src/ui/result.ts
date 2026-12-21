@@ -10,8 +10,10 @@ import { app, fxChosen, fxType, on, vals } from '../state.ts';
 import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES, G } from '../tone/params.ts';
-import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
+import { cleanSaved, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs, initKnobHint } from './knobs.ts';
+import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
+import { replay } from './motion.ts';
 
 /** The user's own guitars (see guitars.ts). */
 let own: OwnGuitar[] = [];
@@ -63,6 +65,9 @@ function show(j: Suggestion): void {
   fillVals(j.params, !j.saved);
   $('song').textContent = `${j.song || '?'} – ${j.artist || '?'}`;
   $('desc').textContent = j.description || '';
+  const gear = recordingGear(j.gear);
+  $('recGear').hidden = !gear;
+  $('recText').textContent = [gear, pickupNote(j.gear, guitarOf($sel('gtr').value, own))].filter(Boolean).join(' ');
   $('fx').textContent = noteText();
   $sel('cat').value = Object.hasOwn(CATS, j.category) ? j.category : 'crunch';
   setOn($sel('cat').value);
@@ -70,7 +75,10 @@ function show(j: Suggestion): void {
     fxType[g] = id;
     fxChosen[g] = true;
   }
+  resetParts();
   buildKnobs();
+  paintPart();
+  switchPart(rememberedPart(), false);
   gtrNote();
   $('result').hidden = false; // before fillRigSel: the automatic rig choice needs a suggestion on the page
   fillRigSel();
@@ -174,6 +182,7 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
     artwork($('art'), hit);
     app.cur = { song: hit.trackName, artist: hit.artistName, genre: [hit.primaryGenreName, tags].filter(Boolean).join(', '), year: hit.year };
     show(analyse());
+    replay($('result'), 'enter');
     sourceNote(hit, looked);
     setStatus('aiStatus', readyText(), 'ok');
   } catch (e) {
@@ -294,6 +303,7 @@ function renderOwn(): void {
 
 export function initResult(): void {
   initKnobHint();
+  initPart();
   renderRecent();
   $('clearHistory').onclick = () => {
     recent = [];
@@ -329,8 +339,9 @@ export function initResult(): void {
     const cur = app.cur;
     if (!cur) return;
     const a = savedTones();
-    const types = Object.fromEntries(Object.entries(fxType).filter(([g]) => fxChosen[g]));
-    a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...vals }, ...(Object.keys(types).length ? { types } : {}) };
+    const rhythm = rhythmSnap(); // a remembered tone is the rhythm part, whichever part is shown
+    const types = Object.fromEntries(Object.entries(rhythm.fxType).filter(([g]) => rhythm.fxChosen[g]));
+    a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...rhythm.vals }, ...(Object.keys(types).length ? { types } : {}) };
     store.set('artists', a);
     rememberType(null); // the remembered tone carries the tone type now
     setStatus('sendStatus', t('save.done', { artist: cur.artist }), 'ok');
@@ -341,9 +352,13 @@ export function initResult(): void {
     if (isCategory(c)) {
       rememberType(c);
       $('desc').textContent = t('save.ownType', { type: CATS[c] });
+      const part = rememberedPart();
       fillVals(PRESET[c]);
       setOn(c);
+      resetParts();
       buildKnobs();
+      paintPart();
+      switchPart(part, false);
       gtrNote();
       fillRigSel();
     }

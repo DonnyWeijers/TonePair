@@ -2,7 +2,7 @@
 
 import type { Song } from '../state.ts';
 import { t } from '../i18n/index.ts';
-import { ACOUSTIC, artistNote, ARTISTS, GENRES, isCategory, PRESET, type Category, type Settings } from './data.ts';
+import { ACOUSTIC, artistNote, ARTISTS, GENRES, isCategory, PRESET, songNote, SONGS, type Category, type Gear, type Guitar, type Settings } from './data.ts';
 import { FX_TYPES, G, typeName } from './params.ts';
 
 /** How sure a suggestion is (the ids are Dutch; conf.* in the catalogues has the words). */
@@ -17,8 +17,21 @@ export interface Suggestion extends Song {
   confidence: Confidence;
   fx: string;
   saved?: boolean;
+  /** What was played on the recording, for a known song that has such facts. */
+  gear?: Gear;
   /** Effect types the user chose themselves, from a remembered tone (0 = leave the type on the Stage). */
   types?: Record<string, number>;
+}
+
+/** A title as the song entries see it: lower case, without accents and apostrophes, punctuation as a space, and
+ *  without a remaster, live, radio edit or feat. part, in brackets or after a dash. */
+const EXTRA = /remaster|live|feat|ft\b|featuring|radio|edit|version|mono|stereo|deluxe|bonus|anniversary/;
+export function normTitle(title: string): string {
+  let s = title.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/['\u2019]/g, '');
+  s = s.replace(/\s*[([][^)\]]*[)\]]/g, (part) => (EXTRA.test(part) ? '' : part));
+  s = s.replace(/\s+-\s+(.*)$/, (all, rest: string) => (EXTRA.test(rest) ? '' : all));
+  s = s.replace(/\s+(?:feat|ft)\b.*$/, '');
+  return words(s);
 }
 
 /** A genre string as words: lower case, "&" as "and", other punctuation as a space. */
@@ -94,8 +107,8 @@ export const songKey = (c: Song): string => c.artist.toLowerCase() + '|' + c.son
 
 /**
  * The suggestion for a song. In order: the tone type the user chose for this song before (`own`), the tone they
- * remembered for the artist with this guitar (`saved`), a title that says acoustic or unplugged, the artist
- * exceptions, and then the genre names. Recordings from before 1980 get a little less gain and more mids, unless an
+ * remembered for the artist with this guitar (`saved`), a known song (SONGS), a title that says acoustic or
+ * unplugged, the artist exceptions, and then the genre names. Recordings from before 1980 get a little less gain and more mids, unless an
  * artist exception already set the sound.
  */
 export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
@@ -121,6 +134,19 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
       confidence: 'hoog',
       fx: '',
       saved: true,
+    };
+  }
+  const title = normTitle(c.song);
+  const song = SONGS.find(([pattern, name]) => pattern.test(artist) && name.test(title));
+  if (song) {
+    return {
+      ...c,
+      category: song[2],
+      params: { ...PRESET[song[2]], ...song[3] },
+      description: t('suggest.song', { note: songNote(song) }) + ' ' + sure('hoog'),
+      confidence: 'hoog',
+      fx: '',
+      ...(song[5] ? { gear: song[5] } : {}),
     };
   }
   if (ACOUSTIC.test(c.song)) {
@@ -164,6 +190,24 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
     confidence: verdict.confidence,
     fx: '',
   };
+}
+
+/** The gear of a recording as a line for the card ("Guitar: …. Amp: …. Pedals: …."); empty without gear facts. */
+export function recordingGear(gear?: Gear): string {
+  if (!gear) return '';
+  const guitar = [gear.guitar, gear.pickup && t(`pickup.${gear.pickup}`)].filter(Boolean).join(', ');
+  const parts: [string, string | undefined][] = [
+    [t('rec.guitar'), guitar],
+    [t('rec.amp'), gear.amp],
+    [t('rec.pedals'), gear.pedals?.join(', ')],
+  ];
+  return parts.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}.`).join(' ');
+}
+
+/** One sentence when the recording's pickups are another type than the chosen guitar's; empty otherwise. */
+export function pickupNote(gear: Gear | undefined, guitar: Guitar): string {
+  if (!gear?.pickup || gear.pickup === guitar.pickup) return '';
+  return t('rec.differs', { recorded: t(`pickup.${gear.pickup}`), mine: t(`pickup.${guitar.pickup}`) });
 }
 
 /**

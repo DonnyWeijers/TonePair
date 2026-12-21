@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ToneMatch">
-<meta name="theme-color" content="#1c1c1c">
+<meta name="theme-color" content="#0b0c0e">
 <title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <style>
 <!-- @style -->
@@ -18,7 +18,7 @@
 </head>
 <body>
 <script type="application/json" id="offlineTracks">[]</script>
-<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="capG" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".6" stop-color="#161616"/><stop offset="1" stop-color="#050505"/></radialGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="capG" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#4a4e56"/><stop offset=".6" stop-color="#23262b"/><stop offset="1" stop-color="#141518"/></radialGradient></defs></svg>
 
 <dialog id="editValue" aria-labelledby="editLabel">
  <form id="editForm">
@@ -28,7 +28,7 @@
 </dialog>
 <header class="top">
  <div class="brand">
-  <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#2e2e2e" stroke="#4a4a4a"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#6fcf9f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div><b>ToneMatch</b><small id="brandSub" data-i18n="brand.sub">voor Kemper Profiler Stage</small></div>
  </div>
  <span class="pill" id="pillMidi"><i class="led" id="ledMidi"></i><span id="pillMidiT">MIDI</span></span>
@@ -60,7 +60,7 @@
 </section>
 
 <div class="empty" id="emptyState">
- <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#4a4a4a" stroke-width="4" stroke-dasharray="4 6"/><circle cx="32" cy="32" r="14" fill="#2e2e2e" stroke="#6fcf9f" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="21" stroke="#6fcf9f" stroke-width="2.5" stroke-linecap="round"/></svg>
+ <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#323741" stroke-width="4" stroke-dasharray="4 6"/><circle cx="32" cy="32" r="14" fill="#1b1e23" stroke="#f2a93b" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="21" stroke="#f2a93b" stroke-width="2.5" stroke-linecap="round"/></svg>
  <ol data-i18n-html="empty.steps"><li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (paneel Verbinding), of neem de waarden met de hand over</li></ol>
 </div>
 
@@ -71,6 +71,7 @@
    <p class="eyebrow" data-i18n="result.eyebrow">Voorgestelde toon</p>
    <p class="song" id="song"></p>
    <p class="sub" id="desc"></p>
+   <details class="rec" id="recGear" hidden><summary data-i18n="rec.title">Op de opname</summary><p class="note" id="recText"></p></details>
    <p class="note" id="srcNote" hidden></p>
   </div>
  </div>
@@ -82,6 +83,14 @@
   </div>
   <label class="switch"><input type="checkbox" id="live"> <span data-i18n="ctl.live">Live bijsturen</span></label>
  </div>
+ <div style="margin-top:16px">
+  <div class="ctl-title" id="partTitle" data-i18n="part.title">Onderdeel</div>
+  <div class="chips" id="partChips" role="group" aria-labelledby="partTitle">
+   <button type="button" class="chip on" data-part="rhythm" aria-pressed="true" data-i18n="part.rhythm">Ritme</button>
+   <button type="button" class="chip" data-part="lead" aria-pressed="false" data-i18n="part.lead">Solo</button>
+  </div>
+ </div>
+ <p class="tip" id="partTip" hidden></p>
  <div style="margin-top:16px">
   <div class="ctl-title" data-i18n="ctl.guitar">Gitaar</div>
   <div class="chips" id="gtrChips"></div>
@@ -144,6 +153,10 @@
    <button class="alt" id="measureSkip" hidden data-i18n="check.skip">Sla uitklinken over</button>
    <label class="switch"><input type="checkbox" id="refSong"> <span data-i18n="check.songOnly">Referentie alleen voor dit nummer</span></label>
   </div>
+  <div class="row">
+   <label for="refFile" data-i18n="file.label">Of kies een opname van de toon die je wilt (bijvoorbeeld een losse gitaarpartij):</label>
+   <input type="file" id="refFile" accept="audio/*">
+  </div>
   <div class="status" id="measureSt" aria-live="polite"></div>
   <div id="measureOut" hidden>
    <h4 data-i18n="check.vsRef">Ten opzichte van je referentie</h4>
@@ -152,6 +165,14 @@
    <p class="note" id="cmpType"></p>
   </div>
   <div id="refList"></div>
+  <h4 data-i18n="tune.title">Automatisch bijregelen</h4>
+  <p class="note" data-i18n="tune.help">Speel je riff steeds opnieuw. ToneMatch meet, vergelijkt met je referentie, draait één toonknop (Bass, Mid, Treble of Presence) en meet weer, tot de toon past of geen knop meer helpt. Zet eerst "Live bijsturen" aan.</p>
+  <div class="row">
+   <button class="alt" id="tuneBtn" disabled data-i18n="tune.btn">Regel automatisch bij</button>
+   <button class="alt" id="tuneStop" hidden data-i18n="tune.stop">Stop</button>
+  </div>
+  <div class="status" id="tuneSt" aria-live="polite"></div>
+  <ol id="tuneLog" class="note"></ol>
  </div>
  </div>
 </section>
@@ -214,6 +235,7 @@
 <details class="legal" id="privacy"><summary>Privacy</summary><pre id="privacyText"><!-- @privacy --></pre></details>
 <details class="legal"><summary data-i18n="foot.licenses">Licenties en bronvermelding</summary><pre id="notices"><!-- @notices --></pre></details>
 
+<i class="pulse" id="pulse" aria-hidden="true"></i>
 <div class="sr" id="announceOk" role="status" aria-live="polite"></div>
 <div class="sr" id="announceErr" role="alert"></div>
 

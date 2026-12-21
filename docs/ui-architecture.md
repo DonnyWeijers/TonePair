@@ -346,7 +346,7 @@ All in the `:root` block at the top of `src/style.css`, grouped under a comment 
 | `--ease-in` | `cubic-bezier(.22,1,.36,1)` | Things that enter | #84 |
 | `--ease-knob` | `cubic-bezier(.34,1.56,.64,1)` | Knobs only (overshoot) | #84 |
 | `--tint` | `var(--accent)`, set per song on the header | Header glow (#91) | #91 |
-| `--fx-*` | The block colours of Rig Manager and the Profiler's stomp LEDs: `--fx-dist` red, `--fx-dyn` cyan, `--fx-mod` blue, `--fx-eq` yellow, `--fx-time` green, `--fx-wah`, `--fx-phase`, `--fx-stack` | A block's `--c`: its name in the chain strip and panel header, the header's edge. The rest of the page uses Rig Manager's neutral greys, its green (`--accent`, `--focus`) for buttons, selection and knob rings, and Kemper red (`--kred`) for Send | Kemper look |
+| `--fx-*` | Effect category colours, as Rig Manager and the Profiler's stomp LEDs use them: `--fx-dist` red, `--fx-dyn` cyan, `--fx-mod` blue, `--fx-eq` yellow, `--fx-time` green, `--fx-stack` for input, amp and cab | A block's `--c`: its name, top edge and power LED in the panel. Only blocks: buttons, chips and focus stay amber | #110 |
 
 - #79 runs before this note is used; if it named a token differently, its name stands and this table is corrected.
 - New CSS uses the tokens, never a literal duration. #94 replaces the literals in today's rules (`.1s`, `.2s`, `.3s`).

@@ -7,7 +7,7 @@ import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
 import { fxChosen, fxType, on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
-import { chainOrder, placeSlots, type ChainBlock } from '../tone/chain.ts';
+import { chainOrder } from '../tone/chain.ts';
 import { FX_TYPES, type Group, type SlotName } from '../tone/params.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
@@ -18,28 +18,10 @@ export function buildKnobs(): void {
   dev().invalidateCheck();
   const tips = REC[$in('cat').value as Category]?.tips || {};
   const groups = dev().groups();
-  // Blocks in the Kemper's signal order. The chain strip, as in Rig Manager: a tile per block that shows whether it is
-  // on, jumps to its panel, and for a stomp can be dragged before or after the stack, which picks its slot.
-  const blocks = chainBlocks(groups);
-  const order = chainOrder(blocks);
-  const movable = blocks.some((b) => b.slot);
-  const chain =
-    `<div class="chainbox"><h3 class="ctl-title" id="chainTitle">${t('knob.chain')}</h3>` +
-    (movable ? `<p class="note" id="chainNote" role="status">${t('knob.chainHint')}</p>` : '') +
-    `<nav class="chain" aria-labelledby="chainTitle">` +
-    order
-      .map((g) => {
-        const d = groups[g];
-        const drag = blocks.find((b) => b.key === g)?.slot ? ' draggable="true"' : '';
-        // An effect block's tile switches it on and off, like its power switch; a fixed block's tile goes to its panel.
-        const pressed = d.fx ? ` aria-pressed="${on[g] ? 'true' : 'false'}" title="${t('knob.onOff')}"` : '';
-        return `<button type="button" class="blk${!d.fx || on[g] ? ' live' : ''}" data-j="${g}"${pressed}${drag}><i aria-hidden="true"></i>${d.t}</button>`;
-      })
-      .join('') +
-    '</nav></div>';
-  $('groups').innerHTML = chain + order
-    .map((g) => [g, groups[g]] as const)
-    .map(([g, d]) => {
+  // The panels follow the Kemper's signal chain: Input, the stomps in A-D, the stack, then X, MOD, delay and reverb.
+  $('groups').innerHTML = panelOrder(groups)
+    .map((g, gi) => {
+      const d = groups[g];
       const slotSel = d.slot
         ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
         : '';
@@ -50,13 +32,13 @@ export function buildKnobs(): void {
       const sw = d.fx ? `<label class="pwr" title="${t('knob.onOff')}"><input type="checkbox" data-g="${g}" aria-label="${t('knob.onOffLabel', { group: d.t })}"${on[g] ? ' checked' : ''}></label>` : '';
       const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
       return (
-        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead">${sw}<b>${d.t}</b>${typeSel}${slotSel}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
+        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}" style="--g:${gi}"><div class="ghead">${sw}<b>${d.t}</b>${typeSel}${slotSel}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
         Object.entries(d.p)
           .map(
-            ([k, p]) =>
+            ([k, p], i) =>
               // The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native
               // slider with a swipe up or down); the drawn dial is for the pointer and is hidden from them.
-              `<div class="knob"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`,
+              `<div class="knob" style="--i:${i}"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc" pathLength="1"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`,
           )
           .join('') +
         '</div></div>'
@@ -68,6 +50,7 @@ export function buildKnobs(): void {
       $in('k_' + k).oninput = (e) => {
         dev().invalidateCheck();
         hideHint();
+        $('groups').classList.remove('dialin'); // a turn ends the dial-in: every dial is at its value
         vals[k] = +(e.target as HTMLInputElement).value;
         $('o_' + k).textContent = vals[k].toFixed(1);
         paintKnob(k);
@@ -105,22 +88,7 @@ export function buildKnobs(): void {
     }
   }
   $('groups').querySelectorAll<HTMLElement>('.dial').forEach(wireDial);
-  wireChain(blocks, order);
-  $('groups')
-    .querySelectorAll<HTMLButtonElement>('.blk')
-    .forEach((b) => {
-      b.onclick = () => {
-        const power = $('groups').querySelector<HTMLInputElement>(`[data-g="${b.dataset.j}"]`);
-        if (power) {
-          power.click(); // runs the switch's own change handler, live editing included
-          return;
-        }
-        $('groups').querySelectorAll('.blk.sel').forEach((x) => x.classList.remove('sel'));
-        b.classList.add('sel');
-        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        $('grp_' + b.dataset.j).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-      };
-    });
+  $('groups').classList.add('dialin');
   $('groups')
     .querySelectorAll<HTMLInputElement>('[data-g]')
     .forEach((c) => {
@@ -129,9 +97,6 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
-        const tile = $('groups').querySelector(`.blk[data-j="${g}"]`);
-        tile?.classList.toggle('live', c.checked);
-        tile?.setAttribute('aria-pressed', String(c.checked));
         // Without a choice of the user, a block switched on gets the effect type the tone type suggests, and one
         // switched off leaves the effect in its slot alone.
         const typeSel = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);
@@ -148,11 +113,11 @@ export function buildKnobs(): void {
     .querySelectorAll<HTMLSelectElement>('[data-s]')
     .forEach((c) => {
       c.onchange = () => {
-        const g = c.dataset.s as string;
         dev().invalidateCheck();
-        setSlot(g, c.value as SlotName);
-        buildKnobs(); // the chain shows the block in its new place
-        document.querySelector<HTMLSelectElement>(`[data-s="${g}"]`)?.focus();
+        setSlot(c.dataset.s as string, c.value as SlotName);
+        // Another slot is another place in the chain: move the panel there, keeping the focus on this select.
+        $('groups').append(...panelOrder(dev().groups()).map((g) => $('grp_' + g)));
+        c.focus();
       };
     });
   $('groups')
@@ -168,60 +133,9 @@ export function buildKnobs(): void {
     });
 }
 
-/** The groups as chain blocks: a block with a slot can move (the modulation block only between X and MOD). */
-function chainBlocks(groups: Record<string, Group>): ChainBlock[] {
-  return Object.entries(groups).map(([g, d]) => ({
-    key: g,
-    slot: d.slot ? slotOf(g) : undefined,
-    fx: !!d.fx,
-    slots: g === 'mod' ? (['MOD', 'X'] as const) : undefined,
-  }));
-}
-
-/** Dragging a stomp tile onto another tile puts it before or after that tile, and so in another slot. */
-function wireChain(blocks: ChainBlock[], order: string[]): void {
-  const stack = blocks.filter((b) => !b.slot && !b.fx)[1]?.key;
-  if (!stack) return;
-  let dragged = '';
-  const tiles = $('groups').querySelectorAll<HTMLButtonElement>('.blk');
-  const clear = () => tiles.forEach((x) => x.classList.remove('drop-before', 'drop-after', 'dragging'));
-  const after = (e: DragEvent, el: HTMLElement) => e.clientX > el.getBoundingClientRect().left + el.offsetWidth / 2;
-  tiles.forEach((tile) => {
-    tile.ondragstart = (e) => {
-      dragged = tile.dataset.j as string;
-      tile.classList.add('dragging');
-      e.dataTransfer?.setData('text/plain', dragged);
-      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-    };
-    tile.ondragend = () => { dragged = ''; clear(); };
-    tile.ondragover = (e) => {
-      if (!dragged || tile.dataset.j === dragged) return;
-      e.preventDefault();
-      const a = after(e, tile);
-      tile.classList.toggle('drop-after', a);
-      tile.classList.toggle('drop-before', !a);
-    };
-    tile.ondragleave = () => tile.classList.remove('drop-before', 'drop-after');
-    tile.ondrop = (e) => {
-      e.preventDefault();
-      const target = tile.dataset.j as string;
-      const moved = dragged;
-      clear();
-      if (!moved || target === moved) return;
-      const next = order.filter((k) => k !== moved);
-      next.splice(next.indexOf(target) + (after(e, tile) ? 1 : 0), 0, moved);
-      const r = placeSlots(next, blocks, stack);
-      if (!r.ok) {
-        $('chainNote').textContent = t(r.reason === 'pre' ? 'knob.chainPre' : 'knob.chainPost', { group: dev().groups()[moved].t });
-        return;
-      }
-      dev().invalidateCheck();
-      for (const [k, s] of Object.entries(r.slots)) if (s !== slotOf(k)) setSlot(k, s);
-      buildKnobs();
-      $('chainNote').textContent = t('knob.chainMoved', { group: dev().groups()[moved].t, slot: r.slots[moved] });
-      $('groups').querySelector<HTMLElement>(`.blk[data-j="${moved}"]`)?.focus();
-    };
-  });
+/** The device's groups in signal order; a block with a slot sits where its current slot puts it. */
+function panelOrder(groups: Record<string, Group>): string[] {
+  return chainOrder(Object.entries(groups).map(([g, d]) => ({ key: g, slot: d.slot ? slotOf(g) : undefined, fx: !!d.fx })));
 }
 
 const HINT_KEY = 'knobHintSeen';
@@ -278,7 +192,7 @@ function paintKnob(k: string): void {
   if (!d) return;
   const v = vals[k];
   d.querySelector('.arc')?.setAttribute('d', arcD(v));
-  d.querySelector('.ptr')?.setAttribute('transform', `rotate(${-135 + 27 * v} 32 32)`);
+  (d as HTMLElement).style.setProperty('--a', `${-135 + 27 * v}deg`);
   document.getElementById('k_' + k)?.setAttribute('aria-valuetext', t('knob.valueText', { v: v.toFixed(1) }));
   // the spoken name of the value button contains the value it shows
   const o = document.getElementById('o_' + k);
@@ -286,7 +200,8 @@ function paintKnob(k: string): void {
   d.classList.toggle('chg', Math.abs(v - (dflt[k] ?? v)) > 0.05);
 }
 
-function setKnob(k: string, v: number): void {
+/** Sets a knob as if the player turned it: the page, the highlight and, with "Adjust live" on, the device. */
+export function setKnob(k: string, v: number): void {
   const i = $in('k_' + k);
   i.value = String(Math.round(Math.min(10, Math.max(0, v)) * 10) / 10);
   i.dispatchEvent(new Event('input'));
