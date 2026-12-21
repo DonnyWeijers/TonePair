@@ -168,7 +168,7 @@ function draw(live: number[] | null): void {
   }
   if (traceA) line(x, traceA, '#f4f6fb', true);
   if (traceB) line(x, traceB, '#65baff');
-  if (live) line(x, live, '#ffb444');
+  if (live) line(x, live, '#3ccf5a');
 }
 
 const f1 = (v: number | null | undefined): string => (v == null ? '–' : v.toFixed(1));

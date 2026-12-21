@@ -7,10 +7,10 @@ export function initOffline(): void {
   icon.width = icon.height = 180;
   const ctx = icon.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#15171b';
+    ctx.fillStyle = '#141414';
     ctx.fillRect(0, 0, 180, 180);
     ctx.scale(180 / 34, 180 / 34);
-    ctx.strokeStyle = '#f2a93b';
+    ctx.strokeStyle = '#e6e6e6';
     ctx.lineWidth = 2;
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.stroke(new Path2D('M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28'));

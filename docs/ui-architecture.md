@@ -346,6 +346,7 @@ All in the `:root` block at the top of `src/style.css`, grouped under a comment 
 | `--ease-in` | `cubic-bezier(.22,1,.36,1)` | Things that enter | #84 |
 | `--ease-knob` | `cubic-bezier(.34,1.56,.64,1)` | Knobs only (overshoot) | #84 |
 | `--tint` | `var(--accent)`, set per song on the header | Header glow (#91) | #91 |
+| `--fx-*` | The Profiler's stomp LED colours: `--fx-dist` red, `--fx-dyn` cyan, `--fx-mod` blue, `--fx-eq` yellow, `--fx-time` green, `--fx-wah`, `--fx-phase`, `--fx-stack` | A block's `--c`: header strip, power LED and knob arcs. The rest of the page stays monochrome, as in Rig Manager | Kemper look |
 
 - #79 runs before this note is used; if it named a token differently, its name stands and this table is corrected.
 - New CSS uses the tokens, never a literal duration. #94 replaces the literals in today's rules (`.1s`, `.2s`, `.3s`).

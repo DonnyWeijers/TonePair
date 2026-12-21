@@ -72,7 +72,7 @@ test('the knob help can be dismissed, and a broken stored value shows it again',
   expect(await page.evaluate(() => localStorage.getItem('knobHintSeen'))).toBe('true');
 });
 
-test('every control reached with the Tab key has the amber focus outline', async ({ page }) => {
+test('every control reached with the Tab key has the light focus outline', async ({ page }) => {
   await open(page, { kemper: true });
   await search(page);
   await page.locator('#term').focus();
@@ -92,7 +92,7 @@ test('every control reached with the Tab key has the amber focus outline', async
     if (!style) continue;
     seen.add(style.id);
     expect(style.outline, style.id).toBe('solid');
-    expect(style.colour, style.id).toBe('rgb(242, 169, 59)');
+    expect(style.colour, style.id).toBe('rgb(230, 230, 230)');
   }
   for (const id of ['goBtn', 'devSel', 'sendBtn', 'saveBtn', 'audBtn']) expect(seen.has(id), id).toBe(true);
 });
