@@ -12,6 +12,7 @@ import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, 
 import { FX_TYPES, G } from '../tone/params.ts';
 import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs, initKnobHint } from './knobs.ts';
+import { replay } from './motion.ts';
 
 /** The user's own guitars (see guitars.ts). */
 let own: OwnGuitar[] = [];
@@ -174,6 +175,7 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
     artwork($('art'), hit);
     app.cur = { song: hit.trackName, artist: hit.artistName, genre: [hit.primaryGenreName, tags].filter(Boolean).join(', '), year: hit.year };
     show(analyse());
+    replay($('result'), 'enter');
     sourceNote(hit, looked);
     setStatus('aiStatus', readyText(), 'ok');
   } catch (e) {
