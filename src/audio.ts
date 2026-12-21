@@ -62,8 +62,7 @@ async function openAudio(id: string): Promise<string | null> {
     const curId = stream.getAudioTracks()[0].getSettings().deviceId;
     const k = devs.find((d) => dev().audioMatch.test(d.label));
     if (!id && k && k.deviceId !== curId) return openAudio(k.deviceId); // pick the device's own input automatically
-    $('audSel').innerHTML = devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || t('audio.input'))}</option>`).join('');
-    $sel('audSel').value = curId ?? '';
+    listInputs(devs, curId);
     await actx.resume();
     if (src) src.disconnect();
     src = actx.createMediaStreamSource(stream);
@@ -104,6 +103,25 @@ let watcher: ((shares: number[] | null) => void) | null = null;
 export const watchBands = (cb: typeof watcher): void => {
   watcher = cb;
 };
+
+function listInputs(devs: MediaDeviceInfo[], curId: string | undefined): void {
+  $('audSel').innerHTML = devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || t('audio.input'))}</option>`).join('');
+  $sel('audSel').value = curId ?? '';
+}
+
+// A device plugged in (or switched to class-compliant USB audio) after "Listen" appears without a reload: refresh the
+// list and move to the device's own input when the open one is not it.
+async function inputsChanged(): Promise<void> {
+  if (!stream) return;
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+  const curId = stream.getAudioTracks()[0]?.getSettings().deviceId;
+  const k = devs.find((d) => dev().audioMatch.test(d.label));
+  if (k && k.deviceId !== curId && !dev().audioMatch.test(inputLabel)) {
+    await openAudio(k.deviceId);
+    return;
+  }
+  listInputs(devs, curId);
+}
 
 function frame(): void {
   if (!an || !actx) return;
@@ -577,4 +595,5 @@ export function initAudio(): void {
   $('audBtn').onclick = () => openAudio($sel('audSel').value);
   $('audSel').onchange = () => openAudio($sel('audSel').value);
   $('snapBtn').onclick = snapshot;
+  navigator.mediaDevices?.addEventListener('devicechange', () => void inputsChanged());
 }
