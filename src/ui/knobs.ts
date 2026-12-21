@@ -17,7 +17,14 @@ export function buildKnobs(): void {
   dev().invalidateCheck();
   const tips = REC[$in('cat').value as Category]?.tips || {};
   const groups = dev().groups();
-  $('groups').innerHTML = Object.entries(groups)
+  // The signal chain strip, as in Rig Manager: a tile per block that shows whether it is on and jumps to its panel.
+  const chain =
+    `<nav class="chain" aria-label="${t('knob.chain')}">` +
+    Object.entries(groups)
+      .map(([g, d]) => `<button type="button" class="blk${!d.fx || on[g] ? ' live' : ''}" data-j="${g}"><i aria-hidden="true"></i>${d.t}</button>`)
+      .join('') +
+    '</nav>';
+  $('groups').innerHTML = chain + Object.entries(groups)
     .map(([g, d]) => {
       const slotSel = d.slot
         ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
@@ -85,6 +92,16 @@ export function buildKnobs(): void {
   }
   $('groups').querySelectorAll<HTMLElement>('.dial').forEach(wireDial);
   $('groups')
+    .querySelectorAll<HTMLButtonElement>('.blk')
+    .forEach((b) => {
+      b.onclick = () => {
+        $('groups').querySelectorAll('.blk.sel').forEach((x) => x.classList.remove('sel'));
+        b.classList.add('sel');
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        $('grp_' + b.dataset.j).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      };
+    });
+  $('groups')
     .querySelectorAll<HTMLInputElement>('[data-g]')
     .forEach((c) => {
       c.onchange = () => {
@@ -92,6 +109,7 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
+        $('groups').querySelector(`.blk[data-j="${g}"]`)?.classList.toggle('live', c.checked);
         // Without a choice of the user, a block switched on gets the effect type the tone type suggests, and one
         // switched off leaves the effect in its slot alone.
         const typeSel = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);

@@ -156,6 +156,7 @@ export const nl = {
   'grp.in': 'Ingang',
   'grp.amp': 'Versterker',
   'grp.mod': 'Modulatie',
+  'knob.chain': 'Signaalketen',
   'knob.slot': 'slot',
   'knob.slotLabel': '{group}: slot',
   'knob.type': 'type',

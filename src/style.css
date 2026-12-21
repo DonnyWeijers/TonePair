@@ -1,11 +1,12 @@
 :root{
- /* Surfaces and text: the green-tinted dark greys of Kemper Rig Manager and the Native plugins */
- --bg:#111513;--bg2:#171c19;--panel:#1d2320;--panel2:#232a26;--ink:#e9eeeb;--mute:#a9b3ad;--line:#2e3732;--line2:#3c4640;
- /* Accent: Kemper red for buttons, selection and focus; more colour comes from the effect categories and LEDs */
- --accent:#d71f27;--accent2:#ff5a5f;--on-accent:#fff;--hot:#ff6b5e;--ok:#3ccf5a;--glow:rgba(215,31,39,.35);
- /* Effect categories, the colour code of the Profiler's stomp LEDs */
- --fx-wah:#ff8a1f;--fx-dist:#ff3b30;--fx-eq:#f5d02c;--fx-dyn:#2fd3e0;--fx-mod:#3d8bff;--fx-phase:#a45bff;--fx-time:#3ccf5a;--fx-stack:#d9d9d9;
- --r:8px;--disp:Inter,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace
+ /* Surfaces and text: the neutral greys of Kemper Rig Manager */
+ --bg:#262626;--bg2:#1f1f1f;--panel:#2e2e2e;--panel2:#333;--ink:#e6e6e6;--mute:#a8a8a8;--line:#3d3d3d;--line2:#4a4a4a;
+ /* Rig Manager's green for buttons, selection and knob rings; Kemper red for the one action that writes (Store) */
+ --accent:#3b7a5d;--accent2:#6fcf9f;--on-accent:#fff;--focus:#6fcf9f;--kred:#c8372d;
+ --hot:#ff6b5e;--ok:#5ee0a0;--glow:rgba(111,207,159,.3);
+ /* Effect categories: the colours Rig Manager and the Profiler's stomp LEDs give each kind of block */
+ --fx-wah:#f0a030;--fx-dist:#ff5a5a;--fx-eq:#f0c43c;--fx-dyn:#5fc8d8;--fx-mod:#5aa0ff;--fx-phase:#c070f0;--fx-time:#5ee0a0;--fx-stack:#e6e6e6;
+ --r:6px;--disp:Inter,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}.in-app .web-only{display:none!important}
@@ -14,14 +15,14 @@ body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.5 Inter,"Segoe UI",s
  background:var(--bg)}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* ---------- top bar ---------- */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:14px 28px;background:rgba(17,21,19,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:14px 28px;background:rgba(28,28,28,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
 .brand svg{width:34px;height:34px}
 .brand b{font:700 20px/1 var(--disp);letter-spacing:-.02em}
 .brand small{display:block;font:500 11px/1.3 var(--mono);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
 .pill{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font:500 12px var(--mono);color:var(--mute);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .led{width:8px;height:8px;border-radius:50%;background:#3a3d44;flex:none;transition:.3s}
-.led.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}.led.err{background:var(--hot);box-shadow:0 0 10px var(--hot)}.led.on{background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.led.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}.led.err{background:var(--hot);box-shadow:0 0 10px var(--hot)}.led.on{background:var(--accent2);box-shadow:0 0 10px var(--accent2)}
 /* ---------- layout ---------- */
 .shell{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;max-width:1360px;margin:0 auto;padding:26px 28px 120px}
 @media (max-width:1050px){.shell{grid-template-columns:1fr}}
@@ -36,14 +37,14 @@ h2{font:600 17px/1.2 var(--disp);margin:0 0 14px;letter-spacing:-.01em}
 label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:5px}
 input,select,button{font:inherit;color:inherit}
 input,select{background:var(--bg2);border:1px solid var(--line2);border-radius:5px;padding:9px 11px;min-width:0;width:100%;transition:border-color .2s,box-shadow .2s}
-input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+input:focus,select:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--glow)}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
-button{background:linear-gradient(180deg,var(--accent2),var(--accent));color:var(--on-accent);border:0;border-radius:5px;padding:10px 18px;cursor:pointer;font-weight:600;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.4);transition:transform .1s,filter .2s}
+button{background:var(--accent);color:var(--on-accent);border:0;border-radius:5px;padding:10px 18px;cursor:pointer;font-weight:600;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.4);transition:transform .1s,filter .2s}
 button:hover{filter:brightness(1.07)}button:active{transform:translateY(1px)}
 button.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);box-shadow:none}
 button.alt:hover{border-color:var(--mute)}
 button:disabled{opacity:.45;cursor:wait}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .status{font-size:12.5px;color:var(--mute);margin-top:10px;min-height:18px}
 .status.ok{color:var(--ok)}.status.err{color:var(--hot)}
 .note{font-size:12px;color:var(--mute);margin:8px 0 0}
@@ -54,12 +55,12 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 /* ---------- search hero ---------- */
 .hero{padding:30px;background:linear-gradient(180deg,var(--panel2),var(--panel))}
 .hero h1{font:700 clamp(26px,3.2vw,38px)/1.08 var(--disp);letter-spacing:-.03em;margin:0 0 8px}
-.hero h1 em{font-style:normal;color:var(--accent2)}
+.hero h1 em{font-style:normal;color:var(--hot)}
 .search{display:flex;gap:10px;margin-top:22px;padding:6px;background:var(--bg);border:1px solid var(--line2);border-radius:var(--r)}
 .search input{border:0;background:transparent;font-size:15px;padding:10px 12px}
 .search input:focus{box-shadow:none}
 .search input:focus-visible{outline:none}
-.search:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.search:focus-within{outline:2px solid var(--focus);outline-offset:2px;border-color:var(--focus);box-shadow:0 0 0 3px var(--glow)}
 #cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
 #cands button{text-align:left;white-space:normal;padding:12px 14px;font-weight:500;line-height:1.35}
 /* ---------- empty state ---------- */
@@ -68,55 +69,66 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .empty b{color:var(--ink)}
 /* ---------- result ---------- */
 .songhead{display:flex;align-items:flex-start;gap:18px}
-.cover{width:78px;height:78px;border-radius:6px;flex:none;background:conic-gradient(from 210deg,#1a201d,#d71f27,#2b332e,#0d100e,#ff5a5f,#1a201d);position:relative}
+.cover{width:78px;height:78px;border-radius:6px;flex:none;background:conic-gradient(from 210deg,#1f1f1f,#3b7a5d,#333,#111,#6fcf9f,#1f1f1f);position:relative}
 .cover::after{content:"";position:absolute;inset:30px;border-radius:50%;background:var(--panel)}
 .song{font:700 24px/1.15 var(--disp);margin:2px 0 6px;letter-spacing:-.02em}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--bg2);color:var(--mute);border:1px solid var(--line2);border-radius:5px;padding:7px 14px;font-weight:500;box-shadow:none}
 .chip:hover{color:var(--ink);filter:none}
-.chip.on{background:rgba(215,31,39,.18);border-color:var(--accent);color:#fff}
+.chip.on{background:var(--accent);border-color:var(--accent2);color:#fff}
 .controls{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
 .ctl-title{font:600 11px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
 .switch{display:flex;flex-direction:row;align-items:center;gap:10px;cursor:pointer;color:var(--ink);font-size:13px}
 .switch input{appearance:none;width:38px;height:22px;border-radius:999px;background:var(--line2);position:relative;padding:0;border:0;cursor:pointer;flex:none}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#cfcfcf;transition:.2s}
 .switch input:checked{background:var(--accent)}.switch input:checked::after{left:19px;background:#fff}
-.tip{display:flex;gap:10px;margin-top:16px;padding:12px 14px;border-radius:5px;background:var(--bg2);border:1px solid var(--line2);border-left:3px solid var(--accent);font-size:12.5px;color:var(--ink)}
-.tip::before{content:"♪";color:var(--accent);font-weight:700}
+.tip{display:flex;gap:10px;margin-top:16px;padding:12px 14px;border-radius:5px;background:var(--bg2);border:1px solid var(--line2);border-left:3px solid var(--accent2);font-size:12.5px;color:var(--ink)}
+.tip::before{content:"♪";color:var(--accent2);font-weight:700}
 /* ---------- rack modules: Rig Manager blocks ---------- */
-/* Each block carries its category colour in --c (the Profiler's stomp LED colour); stack blocks are silver. */
-#grp_in,#grp_amp,#grp_eq,#grp_cab{--c:var(--fx-stack)}#grp_eq{--c:var(--fx-eq)}
-#grp_drive{--c:var(--fx-dist)}#grp_cmp{--c:var(--fx-dyn)}#grp_mod{--c:var(--fx-mod)}#grp_dly,#grp_rev{--c:var(--fx-time)}
+/* Each block carries its category colour in --c, as Rig Manager colours the block names; stack blocks are white. */
+#grp_in,#grp_amp,#grp_cab,.blk[data-j=in],.blk[data-j=amp],.blk[data-j=cab]{--c:var(--fx-stack)}#grp_eq,.blk[data-j=eq]{--c:var(--fx-eq)}
+#grp_drive,.blk[data-j=drive]{--c:var(--fx-dist)}#grp_cmp,.blk[data-j=cmp]{--c:var(--fx-dyn)}#grp_mod,.blk[data-j=mod]{--c:var(--fx-mod)}
+#grp_dly,#grp_rev,.blk[data-j=dly],.blk[data-j=rev]{--c:var(--fx-time)}
 #groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:18px}
-.grp{--c:var(--accent);background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:0 14px 14px;position:relative;overflow:hidden}
-.ghead{display:flex;align-items:center;gap:10px;margin:0 -14px;padding:8px 14px;background:#1a201d;border-bottom:1px solid var(--line);border-left:4px solid #56605a}
-.grp.live .ghead{border-left-color:var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,#1a201d),#1a201d 70%)}
-.ghead b{font:700 12.5px var(--disp);letter-spacing:.08em;text-transform:uppercase;margin-right:auto}
-.grp:not(.live) .ghead b{color:var(--mute)}
+/* The signal chain strip: one tile per block, in the device's order, joined by a line */
+.chain{grid-column:1/-1;display:flex;gap:0;overflow-x:auto;padding:12px 8px 10px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);scrollbar-width:thin}
+.blk{--c:var(--accent2);flex:1 0 76px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 2px;background:none;box-shadow:none;border-radius:4px;color:var(--c);font:500 11.5px/1.2 var(--disp);white-space:normal;text-align:center;position:relative}
+.blk::before{content:"";position:absolute;top:22px;left:0;right:0;height:1px;background:var(--line2);z-index:0}
+.blk:first-child::before{left:50%}.blk:last-child::before{right:50%}
+.blk i{position:relative;z-index:1;width:38px;height:38px;border-radius:4px;background:linear-gradient(180deg,#4a4a4a,#383838);border:1px solid #555;box-shadow:inset 0 0 0 9px #3c3c3c,inset 0 0 0 30px color-mix(in srgb,var(--c) 70%,#222)}
+.blk:not(.live){color:#8c8c8c}.blk:not(.live) i{box-shadow:inset 0 0 0 9px #3c3c3c,inset 0 0 0 30px #2a2a2a}
+.blk:hover{filter:none;background:#2b2b2b}.blk.sel{background:#3a3a3a}
+.grp{--c:var(--accent2);background:var(--panel2);border:1px solid var(--line2);border-radius:var(--r);padding:0 14px 14px;position:relative;overflow:hidden;scroll-margin-top:90px}
+.ghead{display:flex;align-items:center;gap:10px;margin:0 -14px;padding:8px 14px;background:#2a2a2a;border-bottom:1px solid var(--line);border-left:3px solid #555}
+.grp.live .ghead{border-left-color:var(--c)}
+.ghead b{font:600 13px var(--disp);margin-right:auto}
+.grp.live .ghead b{color:var(--c)}.grp:not(.live) .ghead b{color:var(--mute)}
 .ghead select{width:auto;padding:4px 24px 4px 8px;font:500 11px var(--mono);border-radius:4px;background-position:calc(100% - 12px) 55%,calc(100% - 8px) 55%}
-.slotl{flex-direction:row;align-items:center;gap:6px;font:600 10px var(--disp);letter-spacing:.1em;text-transform:uppercase}
+.slotl{flex-direction:row;align-items:center;gap:6px;font:500 11px var(--disp)}
 .pwr{flex-direction:row;align-items:center;gap:6px;cursor:pointer;font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase}
-.pwr input{appearance:none;width:22px;height:22px;border-radius:4px;padding:0;border:1px solid var(--line2);background:#141916;cursor:pointer;position:relative}
-.pwr input::after{content:"";position:absolute;inset:5px;border-radius:2px;background:#444}
-.pwr input:checked{border-color:var(--c)}.pwr input:checked::after{background:var(--c);box-shadow:0 0 8px var(--c)}
+.pwr input{appearance:none;width:22px;height:22px;border-radius:50%;padding:0;border:1px solid #555;background:#1c1c1c;cursor:pointer;position:relative}
+.pwr input::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#444}
+.pwr input:checked{border-color:#777}.pwr input:checked::after{background:#fff;box-shadow:0 0 8px #fff,0 0 3px var(--c)}
 .rec{font-size:11.5px;color:var(--mute);margin:10px 0 0;line-height:1.45}
 .knobs{display:flex;flex-wrap:wrap;gap:6px 4px;margin-top:12px}
-.knob{display:flex;flex-direction:column;align-items:center;width:70px;user-select:none}
+/* Rig Manager knobs: the name above, a black knob in a ring of green ticks, the value below */
+.knob{display:flex;flex-direction:column;align-items:center;width:74px;user-select:none}
+.knob .kl{order:-1;color:var(--ink);font-size:11.5px;margin:0 0 4px;min-height:2.4em;display:flex;align-items:flex-end}
 .dial{width:56px;height:56px;cursor:grab;touch-action:manipulation;border-radius:50%;-webkit-user-select:none;user-select:none}
-.dial.held .cap{stroke:var(--c);stroke-width:2}
-.knob:has(input[type=range]:focus-visible) .dial{outline:2px solid var(--accent);outline-offset:0}
+.dial.held .cap{stroke:var(--accent2);stroke-width:2}
+.knob:has(input[type=range]:focus-visible) .dial{outline:2px solid var(--focus);outline-offset:0}
 .dial svg{width:100%;height:100%;overflow:visible}
-.dial .trk{fill:none;stroke:#36403a;stroke-width:4;stroke-linecap:butt}
-.dial .arc{fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:butt}
-.grp:not(.live) .dial .arc{stroke:#8a8a8a}
-.dial .cap{fill:url(#capG);stroke:#0a0a0a;stroke-width:1}
+.dial .trk{fill:none;stroke:#3f5a4e;stroke-width:7;stroke-dasharray:1.4 2.6}
+.dial .arc{fill:none;stroke:var(--accent2);stroke-width:7;stroke-dasharray:1.4 2.6}
+.grp:not(.live) .dial .arc{stroke:#7d9a8c}
+.dial .cap{fill:url(#capG);stroke:#000;stroke-width:1}
 .dial .ptr{stroke:#fff;stroke-width:2.5;stroke-linecap:round}
-.dial.chg .arc{stroke:var(--accent2)}
+.dial.chg .arc{stroke:#c6f5dd}
 .kl{font-size:10.5px;color:var(--mute);text-align:center;line-height:1.2;margin-top:1px}
 /* ---------- action bar ---------- */
-.bar{position:sticky;bottom:16px;z-index:10;display:flex;align-items:center;gap:12px;margin-top:20px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r);background:rgba(29,35,32,.94);backdrop-filter:blur(12px);box-shadow:0 20px 50px -20px #000}
+.bar{position:sticky;bottom:16px;z-index:10;display:flex;align-items:center;gap:12px;margin-top:20px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r);background:rgba(46,46,46,.95);backdrop-filter:blur(12px);box-shadow:0 20px 50px -20px #000}
 .bar .status{margin:0 0 0 6px;flex:1}
-.bar button#sendBtn{padding:12px 22px}
+.bar button#sendBtn{padding:12px 22px;background:var(--kred)}
 button.icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0}
 .hint{display:flex;align-items:center;gap:12px;margin-top:8px}.hint .note{margin:0;flex:1}.hint button{padding:8px 14px;font-size:12.5px;min-height:44px}
 html{scroll-padding-bottom:calc(var(--bar-h,100px) + 28px + env(safe-area-inset-bottom))}
@@ -128,7 +140,7 @@ th{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;colo
 td,th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}
 td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums}
 .rigrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
-.rigrow span:first-child{font-family:var(--mono);color:var(--accent)}
+.rigrow span:first-child{font-family:var(--mono);color:var(--accent2)}
 .rigrow button{padding:5px 10px;font-size:11.5px}
 .foot{text-align:center;color:var(--mute);font-size:11px;padding:20px}.foot a{color:inherit}.foot a:hover{color:var(--ink)}
 .langrow{padding-top:0}.langrow label{display:inline-flex;flex-direction:row;align-items:center;gap:8px;font-size:11px}.langrow select{width:auto;padding:5px 26px 5px 10px;font-size:12px}
@@ -162,7 +174,7 @@ span.fx-only,span.k-only{display:inline}
 .gtrrow input{flex:2 1 150px;min-width:0}.gtrrow select{flex:1 1 130px;min-width:0}.gtrrow button{padding:7px 12px}
 #gtrAdd{margin-top:10px}
 .demorow{margin-top:12px}.demorow .note{margin:6px 0 0}
-.demo #pillMidi::after{content:"demo";margin-left:6px;color:var(--accent)}
+.demo #pillMidi::after{content:"demo";margin-left:6px;color:var(--fx-wah)}
 @media (max-width:1050px){
  .shell{grid-template-columns:minmax(0,1fr)}
  .side,.controls>*,.grid2>*{min-width:0}
@@ -221,7 +233,7 @@ span.fx-only,span.k-only{display:inline}
 #recent{margin:10px 0}
 #recent button{white-space:normal;overflow-wrap:anywhere}
 #download{display:inline-block;padding:12px 0;color:var(--ink)}
-.knob .value{background:none;box-shadow:none;padding:0;min-width:48px;min-height:44px;color:var(--ink);font:500 14px var(--mono);touch-action:manipulation}
+.knob .value{background:none;box-shadow:none;padding:0;min-width:48px;min-height:44px;color:var(--mute);font:500 14px var(--mono);touch-action:manipulation}
 .knob .value:hover{background:var(--bg)}
 .bands{overflow:auto}
 .bands table{min-width:420px;overflow-wrap:normal}

@@ -156,6 +156,7 @@ export const en: Messages = {
   'grp.in': 'Input',
   'grp.amp': 'Amplifier',
   'grp.mod': 'Modulation',
+  'knob.chain': 'Signal chain',
   'knob.slot': 'slot',
   'knob.slotLabel': '{group}: slot',
   'knob.type': 'type',
