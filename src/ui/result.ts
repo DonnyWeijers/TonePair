@@ -12,7 +12,7 @@ import { onFor } from '../tone/chain.ts';
 import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES } from '../tone/params.ts';
-import { cleanSaved, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
+import { cleanSaved, genreList, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs, initKnobHint } from './knobs.ts';
 import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
 import { replay } from './motion.ts';
@@ -62,7 +62,11 @@ const savedTones = (): Record<string, SavedTone> => {
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, SavedTone>) : {};
 };
 
+/** Whether the tone type on the card is one the user is trying out, not a suggestion. Nothing is stored for it. */
+let trying = false;
+
 function show(j: Suggestion): void {
+  trying = false;
   fillVals(j.params, !j.saved);
   $('song').textContent = `${j.song || '?'} – ${j.artist || '?'}`;
   $('desc').textContent = j.description || '';
@@ -85,12 +89,13 @@ function show(j: Suggestion): void {
   fillRigSel();
 }
 
-const analyse = (): Suggestion => {
+/** The suggestion for the current song; `own` false leaves out the tone type the user sent for it before. */
+const analyse = (own = true): Suggestion => {
   const cur = app.cur as NonNullable<typeof app.cur>;
-  return suggest(cur, cleanSaved(savedTones()[savedKey(cur.artist, $sel('gtr').value)]), songTypes()[songKey(cur)]);
+  return suggest(cur, cleanSaved(savedTones()[savedKey(cur.artist, $sel('gtr').value)]), own ? songTypes()[songKey(cur)] : undefined);
 };
 
-/** The tone type the user chose per song ("artist|song"), newest last; local only. */
+/** The tone type the user sent per song ("artist|song"), newest last; local only. */
 const songTypes = (): Record<string, string> => {
   const raw: unknown = store.get('songTypes', {});
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, string>) : {};
@@ -101,6 +106,23 @@ function rememberType(category: string | null): void {
   delete all[songKey(app.cur)];
   if (category) all[songKey(app.cur)] = category;
   store.set('songTypes', Object.fromEntries(Object.entries(all).slice(-300)));
+}
+
+/** After a send: the tone type that went out is the suggestion for this song next time. The type ToneMatch suggests
+ *  by itself needs no note, which also keeps its exact values. */
+export function keepType(): void {
+  if (!app.cur || $('result').hidden) return;
+  const c = $sel('cat').value;
+  rememberType(c === analyse(false).category ? null : c);
+  settled();
+}
+
+/** The type on the card was just sent or remembered: when it is the suggestion now, the card says so. */
+function settled(): void {
+  const now = analyse();
+  if (!trying || now.category !== $sel('cat').value) return;
+  trying = false;
+  $('desc').textContent = now.description;
 }
 
 /** `tags` is missing when the lookup failed: the next pick asks MusicBrainz again. */
@@ -181,7 +203,7 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
     renderRecent();
     $('art').replaceChildren();
     artwork($('art'), hit);
-    app.cur = { song: hit.trackName, artist: hit.artistName, genre: [hit.primaryGenreName, tags].filter(Boolean).join(', '), year: hit.year };
+    app.cur = { song: hit.trackName, artist: hit.artistName, genre: genreList(hit.primaryGenreName ?? '', tags), year: hit.year };
     show(analyse());
     replay($('result'), 'enter');
     sourceNote(hit, looked);
@@ -224,7 +246,11 @@ async function search(): Promise<void> {
   }
   try {
     const res = await findTracks(term);
-    if (!res.length) throw new Error(t('search.none', { term }));
+    if (!res.length) {
+      setStatus(st, t('search.none', { term }), 'err');
+      $btn('goBtn').disabled = false;
+      return;
+    }
     if (res.length === 1) return pick(res[0]);
     $(st).textContent = t('search.which');
     $('cands').innerHTML = '';
@@ -357,8 +383,12 @@ export function initResult(): void {
   $('live').onchange = () => dev().onLiveToggle();
   $('gtr').onchange = () => {
     store.set('gtr', $sel('gtr').value);
-    if (app.cur && !$('result').hidden) show(analyse());
-    else gtrNote();
+    if (!app.cur || $('result').hidden) return gtrNote();
+    const tried = trying ? $sel('cat').value : '';
+    show(analyse());
+    if (!tried) return;
+    $sel('cat').value = tried;
+    $sel('cat').dispatchEvent(new Event('change'));
   };
   $('cat').innerHTML = Object.entries(CATS)
     .map(([k, v]) => `<option value="${k}">${v}</option>`)
@@ -377,14 +407,18 @@ export function initResult(): void {
     a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...rhythm.vals }, ...(Object.keys(types).length ? { types } : {}) };
     store.set('artists', a);
     rememberType(null); // the remembered tone carries the tone type now
+    settled();
     setStatus('sendStatus', t('save.done', { artist: cur.artist }), 'ok');
   };
   $('cat').addEventListener('change', () => {
     if (!app.cur || $('result').hidden) return;
     const c = $sel('cat').value;
     if (isCategory(c)) {
-      rememberType(c);
-      $('desc').textContent = t('save.ownType', { type: CATS[c] });
+      // back to a suggested type: its exact values, not the type's average ones
+      const suggested = [analyse(), analyse(false)].find((s) => s.category === c);
+      if (suggested) return show(suggested);
+      trying = true;
+      $('desc').textContent = t('save.trying', { type: CATS[c] });
       const part = rememberedPart();
       fillVals(PRESET[c]);
       setOn(c);

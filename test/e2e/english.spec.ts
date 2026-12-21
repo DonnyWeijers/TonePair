@@ -16,7 +16,7 @@ test.describe('English browser', () => {
     await page.click('#goBtn');
     await expect(text(page, 'aiStatus')).toHaveText('Enter a song, artist or Spotify link.');
     await search(page);
-    await expect(text(page, 'desc')).toHaveText('Artist suggestion (tight and clear). Genre: Rock, rock. Confidence: high.');
+    await expect(text(page, 'desc')).toHaveText('Artist suggestion (tight and clear). Genre: Rock. Confidence: high.');
     await expect(page.locator('#gtr option:checked')).toHaveText('Humbuckers');
     await page.selectOption('#gtr', 'sc_bright');
     await expect(text(page, 'gtrNote')).toContainText('Single coils, bright bridge pickup: Neck or in-between, tone 7-9;');

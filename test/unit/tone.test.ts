@@ -4,7 +4,7 @@ import { setLang } from '../../src/i18n/index.ts';
 import { asTrack, normUrl } from '../../src/search.ts';
 import { GTR } from '../../src/tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, LEGACY, migrate, withoutGuitar } from '../../src/tone/guitars.ts';
-import { classify, cleanSaved, knobValues, pickupNote, recordingGear, songKey, suggest } from '../../src/tone/suggest.ts';
+import { classify, cleanSaved, genreList, knobValues, pickupNote, recordingGear, songKey, suggest } from '../../src/tone/suggest.ts';
 
 const song = (artist: string, genre: string) => ({ song: 'x', artist, genre });
 
@@ -172,11 +172,15 @@ test('suggestion: says what it is based on; title, year and own choice count', (
   assert.match(old.description, /Opname van voor 1980/);
   assert.equal(suggest({ song: 'x', artist: 'X', genre: 'jazz', year: 1960 }).params.gain, 2.5);
   assert.equal(suggest({ song: 'x', artist: 'AC/DC', genre: 'hard rock', year: 1976 }).params.gain, 6);
-  // the tone type chosen for this song before wins, also over a remembered artist tone
-  const own = suggest({ song: 'x', artist: 'AC/DC', genre: 'hard rock' }, { category: 'lead', params: { gain: 9 } }, 'clean');
+  // a remembered tone wins over the tone type sent for this song before, and that one over the rules
+  const both = suggest({ song: 'x', artist: 'AC/DC', genre: 'hard rock' }, { category: 'lead', params: { gain: 9 } }, 'clean');
+  assert.deepEqual([both.category, both.params.gain, both.saved], ['lead', 9, true]);
+  const own = suggest({ song: 'x', artist: 'AC/DC', genre: 'hard rock' }, undefined, 'clean');
   assert.deepEqual([own.category, own.params.gain, own.saved, own.confidence], ['clean', 2.5, undefined, 'hoog']);
   assert.equal(suggest({ song: 'x', artist: 'AC/DC', genre: '' }, undefined, 'crunch').params.gain, 6); // the artist's values when it is their type
   assert.equal(suggest({ song: 'x', artist: 'X', genre: 'jazz' }, undefined, 'nonsense').category, 'clean');
+  assert.equal(genreList('Rock', 'rock, classic rock, ROCK'), 'Rock, classic rock');
+  assert.equal(genreList('', ''), '');
   assert.equal(songKey({ song: 'Back In Black', artist: 'AC/DC', genre: '' }), 'ac/dc|back in black');
 });
 
