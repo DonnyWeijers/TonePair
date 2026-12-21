@@ -1,5 +1,6 @@
 import { $, setStatus } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
+import { sendPulse } from './motion.ts';
 
 export interface CheckRow {
   label: string;
@@ -43,4 +44,5 @@ export function showReport(rows: CheckRow[], explanation: string, cleanup?: () =
   const report = $<HTMLDetailsElement>('verificationReport');
   report.open = rows.some(r => !r.matches);
   report.hidden = false;
+  if (rows.length && rows.every(r => r.matches)) sendPulse();
 }
