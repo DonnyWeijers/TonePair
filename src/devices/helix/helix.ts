@@ -19,7 +19,7 @@ function groups(): Record<string, Group> {
     const keys = Object.keys(group.p).filter((k) => k in KNOBS);
     if (!keys.length) continue;
     const { slot: _slot, ...rest } = group;
-    out[g] = { ...rest, t: group.t, p: Object.fromEntries(keys.map((k) => [k, group.p[k]])) };
+    out[g] = { ...rest, p: Object.fromEntries(keys.map((k) => [k, group.p[k]])) };
   }
   return out;
 }

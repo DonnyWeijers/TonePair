@@ -255,7 +255,7 @@ const refs = (): ToneRef[] => cleanRefs(store.get('toneRefs', []));
 
 /** What the measurement is taken with: song, guitar, device, input, rig and tone type of this moment. */
 function conditions(): Omit<ToneRef, 'at' | 'm'> {
-  const capture: Capture = captureOf(inputLabel, dev().id, dev().audioMatch);
+  const capture: Capture = captureOf(inputLabel, dev().audioMatch);
   return {
     artist: app.cur?.artist ?? '', song: app.cur?.song ?? '', guitar: $sel('gtr').value, device: dev().id, capture,
     rig: dev().targetReady() ? dev().targetLabel() : '', category: $sel('cat').value,
