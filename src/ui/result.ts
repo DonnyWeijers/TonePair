@@ -14,6 +14,8 @@ import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, 
 import { FX_TYPES } from '../tone/params.ts';
 import { cleanSaved, genreList, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs, initKnobHint } from './knobs.ts';
+import { tintFromCover } from './tint.ts';
+import { wide } from './view.ts';
 import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
 import { replay } from './motion.ts';
 import { closeSheet, initSheets, openSheet } from './sheet.ts';
@@ -68,7 +70,8 @@ let trying = false;
 function show(j: Suggestion): void {
   trying = false;
   fillVals(j.params, !j.saved);
-  $('song').textContent = `${j.song || '?'} – ${j.artist || '?'}`;
+  $('songTitle').textContent = j.song || '?';
+  $('songArtist').textContent = j.artist || '?';
   $('desc').textContent = j.description || '';
   const gear = recordingGear(j.gear);
   $('recGear').hidden = !gear;
@@ -76,6 +79,7 @@ function show(j: Suggestion): void {
   $('fx').textContent = noteText();
   $sel('cat').value = Object.hasOwn(CATS, j.category) ? j.category : 'crunch';
   setOn($sel('cat').value);
+  toneType();
   for (const [g, id] of Object.entries(j.types ?? {})) {
     fxType[g] = id;
     fxChosen[g] = true;
@@ -88,6 +92,12 @@ function show(j: Suggestion): void {
   $('result').hidden = false; // before fillRigSel: the automatic rig choice needs a suggestion on the page
   fillRigSel();
 }
+
+/** The tone type in the header. */
+const toneType = (): void => {
+  const c = $sel('cat').value;
+  $('toneType').textContent = isCategory(c) ? CATS[c] : '';
+};
 
 /** The suggestion for the current song; `own` false leaves out the tone type the user sent for it before. */
 const analyse = (own = true): Suggestion => {
@@ -147,7 +157,7 @@ const outLink = (href: string, label: string): HTMLAnchorElement => {
 
 /** The cover of the chosen song. Apple's terms for search artwork ask for a link to the store next to it, so the
  *  cover is that link and sourceNote() adds a text link; the list of candidates shows no artwork. */
-function artwork(container: HTMLElement, track: Track): void {
+function artwork(container: HTMLElement, track: Track): string | undefined {
   const url = track.artworkUrl100;
   if (!url || !/^https:\/\/is[0-9]+(?:-ssl)?\.mzstatic\.com\//i.test(url) || !navigator.onLine) return;
   const img = new Image();
@@ -156,9 +166,10 @@ function artwork(container: HTMLElement, track: Track): void {
   const link = outLink(storeUrl(track), '');
   link.tabIndex = -1;
   img.onerror = () => link.remove();
-  img.src = url;
+  img.src = url.replace('/100x100bb.', '/300x300bb.'); // the header shows it larger than the search result's size
   link.append(img);
   container.prepend(link);
+  return url;
 }
 
 /** Under the song: where the cover and the genre tags come from, as their terms ask. */
@@ -182,6 +193,7 @@ function renderRecent(): void {
     b.textContent = track.trackName + ' – ' + track.artistName;
     b.onclick = () => {
       if ($btn('goBtn').disabled) return;
+      markCand(null);
       $in('term').value = b.textContent || '';
       void pick(track, tags);
     };
@@ -189,12 +201,18 @@ function renderRecent(): void {
   }
 }
 
+/** Marks the candidate that is on screen, or none. */
+const markCand = (chosen: Element | null): void => {
+  for (const b of $('cands').children) b.setAttribute('aria-current', String(b === chosen));
+};
+
 async function pick(hit: Track, cachedTags?: string): Promise<void> {
-  $('cands').innerHTML = '';
+  if (!wide()) $('cands').innerHTML = ''; // two panes keep the list next to the tone
   $btn('goBtn').disabled = true;
   $('aiStatus').textContent = t('search.genre');
   try {
     const looked = cachedTags ?? (await artistTags(hit.artistName));
+    while (sending()) await new Promise((r) => setTimeout(r, 200)); // a send started during the lookup: the card stays as it is until it ends
     const tags = looked ?? '';
     const track: Track = { trackName: hit.trackName, artistName: hit.artistName, primaryGenreName: hit.primaryGenreName, artworkUrl100: hit.artworkUrl100, trackViewUrl: hit.trackViewUrl, year: hit.year };
     // a failed lookup is not remembered, so the next pick of this song asks again
@@ -202,8 +220,10 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
     store.set('recentTracks', recent);
     renderRecent();
     $('art').replaceChildren();
-    artwork($('art'), hit);
+    const shown = artwork($('art'), hit);
     app.cur = { song: hit.trackName, artist: hit.artistName, genre: genreList(hit.primaryGenreName ?? '', tags), year: hit.year };
+    const cur = app.cur;
+    tintFromCover($('songhead'), shown, () => app.cur === cur);
     show(analyse());
     replay($('result'), 'enter');
     sourceNote(hit, looked);
@@ -258,7 +278,11 @@ async function search(): Promise<void> {
       const b = document.createElement('button');
       b.className = 'alt';
       b.textContent = `${hit.trackName} – ${hit.artistName}` + (hit.primaryGenreName ? ` (${hit.primaryGenreName})` : '');
-      b.onclick = () => pick(hit);
+      b.onclick = () => {
+        if ($btn('goBtn').disabled || b.getAttribute('aria-current') === 'true') return; // it is on screen: keep the player's changes
+        markCand(b);
+        return pick(hit);
+      };
       $('cands').appendChild(b);
     }
   } catch (e) {
@@ -422,6 +446,7 @@ export function initResult(): void {
       const part = rememberedPart();
       fillVals(PRESET[c]);
       setOn(c);
+      toneType();
       resetParts();
       buildKnobs();
       paintPart();
