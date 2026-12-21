@@ -256,9 +256,15 @@ the live tone, and every send reads it again first.
 
 - "Keep as it is" sets `kept`. The chip stays amber and the main button becomes Check my tone.
 - "Send the old tone back" (#88) is offered only when the device read the values before the send started, and it
-  is a guarded send like any other. Today only the FX100 path reads first.
+  is a guarded send like any other. Today only the FX100 path reads first. It keeps those values over a repeat that also
+  stops partway, and offers nothing once the amp model was switched: that replaces settings ToneMatch does not send.
 - "A browser that cannot send" is not a bar state. It is a failure card (#88) whose main button chooses the manual
   device; the bar is then in `none`.
+
+- **As built (#88, part 1).** The bar is `src/ui/bar.ts`. Each job has its own button, so `sendBtn` only ever sends:
+  `sendBtn`, `linkBtn` (Connect, Choose a rig) and `checkBtn`, which is always there and steps back to a small button
+  when it is not the main one. The full text of a verified send and "Send again" (the same tone once more) are in the
+  check sheet. An attempt that writes nothing does not clear `lost`. Still to do: the failure cards, and Listen as a sheet.
 
 ### How the state changes
 

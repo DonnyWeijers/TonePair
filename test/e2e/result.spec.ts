@@ -28,7 +28,7 @@ test('summary and Send fit in about one screen on a phone', async ({ page }) => 
   }));
   expect(span + header).toBeLessThanOrEqual(844);
   await page.locator('.core').scrollIntoViewIfNeeded();
-  await expect(page.locator('#sendBtn')).toBeInViewport();
+  await expect(page.locator('#linkBtn')).toBeInViewport(); // the main button: Connect, as nothing is connected
   expect(errors).toEqual([]);
 });
 

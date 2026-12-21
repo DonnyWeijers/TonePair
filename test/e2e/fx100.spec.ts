@@ -20,8 +20,7 @@ test('connect, send, live changes, keep-alive, disconnect and reconnect', async 
   await expect(text(page, 'sendBtn')).toHaveText('Stuur naar FX100');
   await search(page);
   await expect(page.locator('.dial')).toHaveCount(7);
-  await page.click('#sendBtn');
-  await expect(text(page, 'sendStatus')).toHaveText('Verbind eerst de FX100 ("Verbind via Bluetooth").');
+  await expect(page.locator('#sendBtn')).toBeHidden(); // nothing to send to yet
   await page.click('#fxBtn');
   await expect(text(page, 'fxStatus')).toHaveText('Verbonden. Wijzigingen gaan naar de live toon van de FX100.', { timeout: 30_000 });
   await expect(text(page, 'fxInfo')).toContainText('Firmware 2.60.0 · live toon "Mock Tone"');

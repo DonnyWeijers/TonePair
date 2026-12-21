@@ -7,7 +7,7 @@ import { on, vals } from '../../state.ts';
 import { G, type Group } from '../../tone/params.ts';
 import type { Device } from '../device.ts';
 import { fmtVer } from './bytes.ts';
-import { clearReport, showReport, type CheckRow } from '../../ui/verification.ts';
+import { clearReport, lastSend, sendReset, sendStarted, sendStopped, showReport, type CheckRow } from '../../ui/verification.ts';
 import { sameSettings, sameTarget, verifyTone } from './verify.ts';
 import type { Tone } from './records.ts';
 import { fxBlock, fxPlan, fxSame, fxValue, fxEqual, type PlanItem } from './plan.ts';
@@ -301,7 +301,12 @@ function fxLive(key: string): void {
   void flushLive();
 }
 
-async function fxSend(): Promise<void> {
+/** The tone as it was read before a send, and what that send and any repeat after it changed: to send back when a send
+ *  stops partway. Not kept once the amp model was switched, because that also replaces settings ToneMatch does not send. */
+let old: { tone: Tone; items: Map<string, PlanItem> } | null = null;
+
+/** Sends the tone on the page, or with `back` the values from before a send that stopped partway. */
+async function fxSend(back: typeof old = null): Promise<void> {
   const st = 'sendStatus';
   if (!FX.ready) {
     setStatus(st, t('fx.connectFirst'), 'err');
@@ -313,12 +318,15 @@ async function fxSend(): Promise<void> {
     return;
   }
   clearReport();
+  const last = lastSend();
+  const partly = last.kind === 'stopped' && last.written > 0;
+  sendStarted();
   interrupted = false;
   resetGuard();
   const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!];
   for (const element of locked) element.inert = true;
   for (const id of ['cat', 'gtr', 'live', 'saveBtn']) $in(id).disabled = true;
-  const target = $in('fxChangeAmp').checked ? suggestedAmp($sel('cat').value, FX.ids) : undefined;
+  const target = !back && $in('fxChangeAmp').checked ? suggestedAmp($sel('cat').value, FX.ids) : undefined;
   const original = fxBlock(FX.tone, 'Amp');
   const values = { ...vals };
   const enabled = { ...on };
@@ -330,19 +338,33 @@ async function fxSend(): Promise<void> {
   $btn('fxReadBtn').disabled = true;
   $in('fxChangeAmp').disabled = true;
   $(st).className = 'status';
+  const written = new Set<PlanItem | 'amp'>();
+  let total = 0;
   try {
     $(st).textContent = t('fx.readingLive');
     // When the tone was last read, as in confirmTone: each write needs a read asked less than CONFIRM_MS before it
     // leaves. A write that waited longer (a late reply to an earlier write, a slow link) reads the tone again first.
     let fresh = Date.now();
     let tone = await FX.readLive();
+    if (back && !sameTarget(back.tone, tone)) throw new Error(t('fx.send.otherTone'));
+    // after a send that stopped partway, the tone read now is part new: the one from before that send stays the old one,
+    // or none if that send switched the amp model
+    if (!back && (!partly || (old && !sameTarget(old.tone, tone)))) old = { tone: structuredClone(tone), items: new Map() };
     if (target && fxBlock(tone, 'Amp') !== target) {
       if (fxBlock(tone, 'Amp') !== original) throw new Error(t('fx.ampChanged'));
       $(st).textContent = t('fx.switchingAmp', { target });
       fresh = Date.now();
+      old = null;
+      written.add('amp');
+      total = 1 + fxPlan(tone, values, enabled).plan.length; // the new model may have a setting more or less
       tone = await FX.loadAmp(target);
     }
-    const { plan, skip } = fxPlan(tone, values, enabled);
+    const { plan, skip } = back
+      ? { plan: [...back.items.values()].map(it => ({ ...it, v: fxValue(back.tone, it)! })), skip: [] }
+      : fxPlan(tone, values, enabled);
+    total = plan.length + written.size;
+    // only what the old tone has a readable value for can go back
+    if (!back) for (const it of plan) if (old && fxValue(old.tone, it) !== null) old.items.set(it.block + '.' + it.param, it);
     if (!plan.length) {
       throw new Error(t('fx.nothingToSend'));
     }
@@ -361,13 +383,18 @@ async function fxSend(): Promise<void> {
       ensureActive();
       if (!ready()) await refresh();
       let held = false;
-      let ok = await FX.setParam(it.block, it.param, it.kind, it.v, () => ready() || !(held = true));
+      const leaves = () => {
+        if (!ready()) return !(held = true);
+        written.add(it);
+        return true;
+      };
+      let ok = await FX.setParam(it.block, it.param, it.kind, it.v, leaves);
       if (held) {
         // it waited too long to leave: confirm the tone again, then once more
         ensureActive();
         await refresh();
         held = false;
-        ok = await FX.setParam(it.block, it.param, it.kind, it.v, () => ready() || !(held = true));
+        ok = await FX.setParam(it.block, it.param, it.kind, it.v, leaves);
         if (held) throw new Error(t('fx.send.tooSlow'));
       }
       ensureActive();
@@ -379,7 +406,7 @@ async function fxSend(): Promise<void> {
     }
     $(st).textContent = t('fx.readingBack');
     let readAt = 0;
-    const { back, retried } = await verifyTone(tone, plan, refused, async () => {
+    const { back: now, retried } = await verifyTone(tone, plan, refused, async () => {
       await sleep(300);
       ensureActive();
       readAt = Date.now();
@@ -389,17 +416,24 @@ async function fxSend(): Promise<void> {
       return tone;
     }, send);
     ensureActive();
-    const wrong = plan.filter(it => !fxSame(back, it)).map(it => it.label);
+    const wrong = plan.filter(it => !fxSame(now, it)).map(it => it.label);
+    if (back) {
+      if (wrong.length) throw new Error(t('fx.notConfirmed', { list: wrong.join(', ') }));
+      old = null;
+      sendReset();
+      setStatus(st, t('fx.oldBack', { n: plan.length }), 'ok');
+      return;
+    }
     const rows: CheckRow[] = plan.map(it => ({
-      label: it.label, expected: display(it.v)!, actual: display(fxValue(back, it)),
-      matches: fxSame(back, it), retried: retried.has(it),
+      label: it.label, expected: display(it.v)!, actual: display(fxValue(now, it)),
+      matches: fxSame(now, it), retried: retried.has(it),
       note: refused.has(it) ? t('fx.writeUnconfirmed') : undefined,
     }));
-    if (target) rows.unshift({ label: t('fx.ampModel'), expected: target, actual: fxBlock(back, 'Amp'), matches: true });
-    for (const label of skip) rows.push({ label, expected: '—', actual: null, matches: false, note: t('fx.skipped') });
+    if (target) rows.unshift({ label: t('fx.ampModel'), expected: target, actual: fxBlock(now, 'Amp'), matches: true });
+    for (const label of skip) rows.push({ label, expected: '—', actual: null, matches: false, skipped: true, note: t('fx.skipped') });
     showReport(rows, t('fx.rawNote'), stopMonitor);
-    monitored = { tone: back, plan };
-    guard = { tone: back, at: readAt }; // from when the last read was asked, as in confirmTone
+    monitored = { tone: now, plan };
+    guard = { tone: now, at: readAt }; // from when the last read was asked, as in confirmTone
     pollTimer = setTimeout(monitor, 8000);
     setStatus(
       st,
@@ -418,6 +452,7 @@ async function fxSend(): Promise<void> {
     interrupted = true;
     $in('live').checked = false;
     setStatus(st, t('fx.failed', { error: (e as Error).message }), 'err');
+    sendStopped(written.size, total);
   } finally {
     active = [];
     sending = false;
@@ -476,7 +511,9 @@ export const fx100: Device = {
     g === 'amp'
       ? text.replace(new RegExp('^' + t('tip.ampLead')), t('tip.fxLead')).replace(new RegExp(t('tip.profile'), 'g'), t('tip.fxModel'))
       : text,
-  send: fxSend,
+  send: () => fxSend(),
+  sendOld: async () => { if (old) await fxSend(old); },
+  canSendOld: () => !!old?.items.size && FX.ready && !sending,
   invalidateCheck: () => {
     if (sending) interrupted = true;
     if (monitored) clearReport();
@@ -500,6 +537,8 @@ export const fx100: Device = {
   },
   release: async () => {
     if (monitored) clearReport();
+    old = null;
+    sendReset();
     if (FX.port) await FX.disconnect();
   },
 };

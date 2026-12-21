@@ -4,7 +4,7 @@
 import { t, type Key } from '../i18n/index.ts';
 import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store, waitFor } from '../lib/dom.ts';
 import { parameter, query, settings, slotError, to14, verify, type Result, type Setting } from './kemper-check.ts';
-import { clearReport, hasReport, showReport } from '../ui/verification.ts';
+import { clearReport, hasReport, sendReset, sendStarted, sendStopped, showReport } from '../ui/verification.ts';
 import { APP, IOS } from '../lib/env.ts';
 import { app, fxType, on, vals } from '../state.ts';
 import { CATS, isCategory, type Category } from '../tone/data.ts';
@@ -526,6 +526,7 @@ async function sendAll(): Promise<void> {
   armed = false;
   heldWrites.clear();
   clearCheck();
+  sendStarted();
   const controls = ['devSel', 'rigSel', 'inSel', 'outSel', 'proto', 'ch', 'sendBtn', 'midiBtn', 'testBtn', 'scanBtn', 'selBtn', 'cat', 'gtr', 'live', 'saveBtn', 'matchBtn', 'autoRig'];
   const restore = controls.map(id => {
     const input = $in(id);
@@ -542,6 +543,7 @@ async function sendAll(): Promise<void> {
   const output = access?.outputs.get($sel('outSel').value);
   const input = access?.inputs.get($sel('inSel').value);
   const plan = settings(pageOf, vals, on, fxType);
+  let written = 0;
   try {
     if (!(await liveCheckDone())) throw new Error(t('kemper.checkBusy'));
     pinnedOut = output;
@@ -567,6 +569,7 @@ async function sendAll(): Promise<void> {
     for (const item of plan) {
       guard();
       observed.set(address(item.page, item.num), item.expected);
+      written++;
       write(item.page, item.num, item.expected);
       await sleep(item.num === TYPE_PARAM ? TYPE_MS : 15);
     }
@@ -608,6 +611,7 @@ async function sendAll(): Promise<void> {
     showResults(results, target);
   } catch (e) {
     warnChanged((e as Error).message);
+    sendStopped(written, plan.length);
   } finally {
     pinned = undefined;
     pinnedOut = undefined;
@@ -1014,7 +1018,7 @@ export const kemper: Device = {
   buttons: (ok) => {
     for (const id of ['midiBtn', 'testBtn', 'scanBtn', 'selBtn']) $btn(id).disabled = !ok;
   },
-  release: async () => { armed = false; invalidateCheck(); },
+  release: async () => { armed = false; invalidateCheck(); sendReset(); },
 };
 
 // Diagnosis, scan, rig selection and read-back share one SysEx reply handler.

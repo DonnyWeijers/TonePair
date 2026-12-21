@@ -180,7 +180,7 @@ test('phone: Back during a send stays on the tone, with the progress and the res
     history.back();
   });
   await expect(page.locator('#sendStatus')).toContainText('bevestigd');
-  await expect(page.locator('#sendStatus')).toBeVisible();
+  await expect(page.locator('#sentChip')).toBeVisible(); // the result of a verified send
   // the entry is back too: now Back leads to the songs
   await page.goBack();
   await expect(page.locator('#term')).toBeVisible();
