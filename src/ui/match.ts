@@ -24,6 +24,10 @@ const TICKS = 60;
 const WINDOW_MS = 3000;
 /** Sound this far (dB) below the loudest heard is the input's hiss or the room, not playing. */
 const QUIET_DB = 25;
+/** Before anything is played there is no loudest yet: then this far above the pause of the saved tone (dBFS), or above
+ *  a usual idle input when that has none. */
+const ABOVE_NOISE_DB = 10;
+const USUAL_NOISE = -65;
 /** After a knob change the device needs a moment, and the analyser still holds the sound from before. */
 const SETTLE_MS = 800;
 /** The score is settled when it stayed within STEADY_PCT, at one level, for this much playing. */
@@ -81,8 +85,9 @@ function onFrame(f: FrameStats): void {
     watchFrames(null);
     return blocked(t('match.lost'));
   }
-  loudest = Math.max(loudest, f.level);
-  if (f.t >= skipUntil && f.level > Math.max(SILENT_DB, loudest - QUIET_DB)) {
+  const noise = ref.capture === 'file' ? undefined : ref.m.v.noise;
+  if (20 * Math.log10(f.rms + 1e-9) > (noise ?? USUAL_NOISE) + ABOVE_NOISE_DB) loudest = Math.max(loudest, f.level);
+  if (f.t >= skipUntil && loudest > -Infinity && f.level > Math.max(SILENT_DB, loudest - QUIET_DB)) {
     played += dt;
     frames.push({ at: played, f });
   }

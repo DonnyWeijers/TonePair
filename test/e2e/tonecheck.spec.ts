@@ -250,7 +250,14 @@ test('tone match: a small difference is close, and the button names a small step
   const errors = await matchPage(page);
   // 1.5 dB more high than saved: beyond the margin of 1 dB, within twice that
   await seedRef(page, (await heard(page)).map((v, j) => (j === 3 ? v - 1.5 : v)));
+  // an idle input that hisses is not playing: nothing is scored until the player starts
+  await page.evaluate(() => (window as any).__setSig({ gain: 0.0025 }));
+  await page.waitForTimeout(500);
   await page.click('#checkBtn');
+  await page.waitForTimeout(2500);
+  await expect(text(page, 'mvPct')).toHaveText('–');
+  await expect(page.locator('#mvTry')).toBeHidden();
+  await page.evaluate(() => (window as any).__setSig({ gain: 0.3 }));
   await expect(page.locator('#mvTryBtn')).toHaveText('Probeer eerst: Treble −0.5', { timeout: 15_000 });
   await expect(text(page, 'mvWord')).toHaveText('Bijna');
   await expect(text(page, 'mvDetail')).toHaveText('Meer hoog dan je referentie');
