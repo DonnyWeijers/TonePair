@@ -14,6 +14,8 @@ export interface Device {
   readonly short: string;
   /** Name in "send to the <sendTo>". */
   readonly sendTo: string;
+  /** One line for the first-run card: what the device is and how the tone gets there. */
+  readonly blurb: string;
   /** Label of the connection pill in the top bar. */
   readonly pill: string;
   readonly sendLabel: string;

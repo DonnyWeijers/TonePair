@@ -7,15 +7,15 @@ import { dev, noteText, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
 import { artistTags, findTracks, normUrl, spotifyTitle, type Track } from '../search.ts';
-import { app, fxChosen, fxType, on, vals } from '../state.ts';
+import { app, fxChosen, fxType, on, vals, type Song } from '../state.ts';
 import { onFor } from '../tone/chain.ts';
-import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
+import { CATS, DEFAULT_GUITAR, EXAMPLES, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES } from '../tone/params.ts';
 import { cleanSaved, genreList, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
-import { buildKnobs, initKnobHint } from './knobs.ts';
+import { buildKnobs, initKnobHint, knobsTurned } from './knobs.ts';
 import { tintFromCover } from './tint.ts';
-import { wide } from './view.ts';
+import { show as showView, wide } from './view.ts';
 import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
 import { replay } from './motion.ts';
 import { closeSheet, initSheets, openSheet } from './sheet.ts';
@@ -99,11 +99,24 @@ const toneType = (): void => {
   $('toneType').textContent = isCategory(c) ? CATS[c] : '';
 };
 
+/** What the app suggests for a song; `own` false leaves out the tone type the user sent for it before. */
+const suggestFor = (c: Song, own = true): Suggestion =>
+  suggest(c, cleanSaved(savedTones()[savedKey(c.artist, $sel('gtr').value)]), own ? songTypes()[songKey(c)] : undefined);
+
+/** A row in a list of songs: the title, and under it the artist and the tone type the app would suggest. The type
+ *  is only named when it is known from what the row has (artist, genre), not when it would be a guess. */
+function songRow(title: string, song: Song): [HTMLElement, HTMLElement] {
+  const j = suggestFor(song);
+  const b = document.createElement('b');
+  b.textContent = title;
+  const small = document.createElement('small');
+  small.className = 'row2';
+  small.textContent = [song.artist, !j.fallback && isCategory(j.category) ? CATS[j.category] : ''].filter(Boolean).join(' · ');
+  return [b, small];
+}
+
 /** The suggestion for the current song; `own` false leaves out the tone type the user sent for it before. */
-const analyse = (own = true): Suggestion => {
-  const cur = app.cur as NonNullable<typeof app.cur>;
-  return suggest(cur, cleanSaved(savedTones()[savedKey(cur.artist, $sel('gtr').value)]), own ? songTypes()[songKey(cur)] : undefined);
-};
+const analyse = (own = true): Suggestion => suggestFor(app.cur as NonNullable<typeof app.cur>, own);
 
 /** The tone type the user sent per song ("artist|song"), newest last; local only. */
 const songTypes = (): Record<string, string> => {
@@ -116,6 +129,7 @@ function rememberType(category: string | null): void {
   delete all[songKey(app.cur)];
   if (category) all[songKey(app.cur)] = category;
   store.set('songTypes', Object.fromEntries(Object.entries(all).slice(-300)));
+  renderRecent();
 }
 
 /** After a send: the tone type that went out is the suggestion for this song next time. The type ToneMatch suggests
@@ -164,7 +178,7 @@ function artwork(container: HTMLElement, track: Track): string | undefined {
   img.alt = '';
   img.referrerPolicy = 'no-referrer';
   const link = outLink(storeUrl(track), '');
-  link.tabIndex = -1;
+  link.tabIndex = -1; // the text link next to it goes to the same page
   img.onerror = () => link.remove();
   img.src = url.replace('/100x100bb.', '/300x300bb.'); // the header shows it larger than the search result's size
   link.append(img);
@@ -184,20 +198,60 @@ function sourceNote(track: Track, tags: string | null): void {
   note.hidden = !groups.length;
 }
 
+const asSong = (track: Track, tags = ''): Song => ({ song: track.trackName, artist: track.artistName, genre: genreList(track.primaryGenreName ?? '', tags), year: track.year });
+
+/** Whether this song is the one on the card: a tap on it goes back to the card, with the changes the player made. */
+const onCard = (song: Song): boolean => !!app.cur && !$('result').hidden && songKey(app.cur) === songKey(song);
+
 function renderRecent(): void {
   $('history').hidden = !recent.length;
   $('recent').replaceChildren();
   for (const { track, tags } of recent) {
+    const li = document.createElement('li');
+    li.className = 'recent';
+    const cover = document.createElement('span');
+    cover.className = 'cover';
+    cover.setAttribute('aria-hidden', 'true');
+    const covered = artwork(cover, track);
     const b = document.createElement('button');
     b.className = 'chip';
-    b.textContent = track.trackName + ' – ' + track.artistName;
+    b.append(...songRow(track.trackName, asSong(track, tags)));
     b.onclick = () => {
       if ($btn('goBtn').disabled) return;
+      // without tags the lookup failed: next to the card a tap tries that again, unless a knob was turned
+      if ((tags !== undefined || !wide() || knobsTurned()) && onCard(asSong(track))) return showView('tone');
       markCand(null);
-      $in('term').value = b.textContent || '';
+      $in('term').value = track.trackName + ' – ' + track.artistName;
       void pick(track, tags);
     };
-    $('recent').append(b);
+    li.append(cover, b);
+    if (covered) {
+      const store = outLink(storeUrl(track), 'Apple Music');
+      store.className = 'store';
+      store.setAttribute('aria-label', 'Apple Music: ' + track.trackName);
+      li.append(store);
+    }
+    $('recent').append(li);
+  }
+}
+
+/** One-tap examples: the genre is known, so no lookup is needed and they work offline. */
+function renderExamples(): void {
+  for (const e of EXAMPLES) {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = e.song;
+    b.title = e.artist;
+    b.onclick = () => {
+      if ($btn('goBtn').disabled) return;
+      if (onCard(e)) return showView('tone');
+      markCand(null);
+      $in('term').value = e.song + ' – ' + e.artist;
+      // picked from a search before: that entry has the cover and the tags
+      const known = recent.find((r) => songKey(asSong(r.track)) === songKey(e));
+      void pick(known?.track ?? { trackName: e.song, artistName: e.artist, primaryGenreName: e.genre, year: e.year }, known ? known.tags : '');
+    };
+    $('exampleChips').append(b);
   }
 }
 
@@ -221,10 +275,11 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
     renderRecent();
     $('art').replaceChildren();
     const shown = artwork($('art'), hit);
-    app.cur = { song: hit.trackName, artist: hit.artistName, genre: genreList(hit.primaryGenreName ?? '', tags), year: hit.year };
+    app.cur = asSong(hit, tags);
     const cur = app.cur;
     tintFromCover($('songhead'), shown, () => app.cur === cur);
     show(analyse());
+    showView('tone');
     replay($('result'), 'enter');
     sourceNote(hit, looked);
     setStatus('aiStatus', readyText(), 'ok');
@@ -277,7 +332,7 @@ async function search(): Promise<void> {
     for (const hit of res) {
       const b = document.createElement('button');
       b.className = 'alt';
-      b.textContent = `${hit.trackName} – ${hit.artistName}` + (hit.primaryGenreName ? ` (${hit.primaryGenreName})` : '');
+      b.append(...songRow(hit.trackName, asSong(hit)));
       b.onclick = () => {
         if ($btn('goBtn').disabled || b.getAttribute('aria-current') === 'true') return; // it is on screen: keep the player's changes
         markCand(b);
@@ -382,7 +437,7 @@ export function initResult(): void {
   initSheets();
   initKnobHint();
   initPart();
-  renderRecent();
+  renderExamples();
   $('clearHistory').onclick = () => {
     recent = [];
     store.set('recentTracks', []);
@@ -395,6 +450,7 @@ export function initResult(): void {
   // a stored key from another version or an edited store may not be a guitar any more
   fillGuitars(typeof stored === 'string' ? stored : DEFAULT_GUITAR);
   renderOwn();
+  renderRecent();
   // Add guitar: a sheet with a name and a pickup type, starting from the guitar chosen now
   for (const [k, v] of Object.entries(GTR)) $sel('gtrBase').add(new Option(v.name, k));
   const openGuitars = (part: 'add' | 'list') => {
@@ -421,6 +477,7 @@ export function initResult(): void {
   $('live').onchange = () => dev().onLiveToggle();
   $('gtr').onchange = () => {
     store.set('gtr', $sel('gtr').value);
+    renderRecent();
     if (!app.cur || $('result').hidden) return gtrNote();
     const tried = trying ? $sel('cat').value : '';
     show(analyse());

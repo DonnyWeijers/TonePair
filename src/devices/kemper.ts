@@ -532,7 +532,7 @@ async function sendAll(): Promise<void> {
     input.disabled = true;
     return () => { input.disabled = was; };
   });
-  const locked = [$('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('rigList')];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('rigList')];
   for (const element of locked) element.inert = true;
   // the target, ports and tone of the click: taken before waiting, since a port change can still move the
   // (locked) port choices while the send waits for a running live check
@@ -913,6 +913,7 @@ export const kemper: Device = {
   name: 'Kemper Profiler Stage',
   short: 'Stage',
   sendTo: 'Kemper',
+  get blurb() { return t('dev.kemper.blurb'); },
   pill: 'MIDI',
   get sendLabel() { return t('send.rig'); },
   statusId: 'midiStatus',

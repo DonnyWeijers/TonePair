@@ -14,6 +14,8 @@ import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
 const dflt: Record<string, number> = {};
+/** Whether a knob is off the value it was suggested at. */
+export const knobsTurned = (): boolean => Object.keys(dflt).some((k) => vals[k] !== dflt[k]);
 
 /** The block whose panel is open in the fine-tune section, and whether the player opened or closed that section; kept across
  *  rebuilds. Until then it is open only where the values are set by hand, because they and the advice are all in it. */

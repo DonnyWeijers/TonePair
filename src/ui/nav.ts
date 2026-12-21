@@ -1,8 +1,8 @@
 // The page's history, without URLs, so it works from file:// and in the app's web view. An entry's state is
 // { view, sheet }. Opening a sheet pushes one entry; Back lands on an entry without that sheet and closes it. The
-// popstate listener never opens a sheet, so Forward cannot reopen one. Views (#90) are added here too.
+// popstate listener never opens a sheet, so Forward cannot reopen one, and then shows the entry's view (view.ts).
 
-type Entry = { view: string; sheet: string | null; n: number };
+type Entry = { view: string; sheet: string | null; n: number; back?: boolean };
 
 const KEY = 'toneMatch';
 let count = 0;
@@ -10,7 +10,10 @@ let count = 0;
 let sheetEntry = 0;
 /** Back was asked for and its popstate is still to come: a second close must not go back twice. */
 let closing = false;
+/** The view goBack() leaves: an entry of a closed sheet over that same view is passed too. */
+let leaving: string | null = null;
 let onBack: (() => void) | null = null;
+let onView: ((view: string) => void) | null = null;
 
 const state = (): Entry | null => {
   const s: unknown = history.state;
@@ -18,9 +21,10 @@ const state = (): Entry | null => {
   return e && typeof e === 'object' ? (e as Entry) : null;
 };
 
-/** `closeSheet` closes the open sheet without touching the history. */
-export function initNav(closeSheet: () => void): void {
+/** `closeSheet` closes the open sheet and `showView` shows a view, both without touching the history. */
+export function initNav(closeSheet: () => void, showView: (view: string) => void): void {
   onBack = closeSheet;
+  onView = showView;
   // a reload starts at home with no sheet; a state left by an earlier page load is replaced
   history.replaceState({ ...(history.state as object | null), [KEY]: { view: 'home', sheet: null, n: 0 } }, '');
   addEventListener('popstate', () => {
@@ -30,7 +34,27 @@ export function initNav(closeSheet: () => void): void {
       sheetEntry = 0;
       onBack?.();
     }
+    const view = state()?.view ?? 'home';
+    if (leaving === view && state()?.back) return history.back();
+    leaving = null;
+    onView?.(view);
   });
+}
+
+/** Called when the view changes: a new entry to go back from, or the current one renamed. */
+export function setEntry(view: string, push: boolean): void {
+  const entry = { [KEY]: { view, sheet: null, n: push ? ++count : (state()?.n ?? 0), ...(push || state()?.back ? { back: true } : {}) } };
+  if (push) history.pushState(entry, '');
+  else history.replaceState(entry, '');
+}
+
+/** Goes back from a view that has its own entry; false when it has none and the caller changes the view itself. */
+export function goBack(): boolean {
+  const e = state();
+  if (!e?.back || e.view === 'home') return false;
+  leaving = e.view;
+  history.back();
+  return true;
 }
 
 /** Called when a sheet opens. A sheet that replaces another open one takes over its entry. */
@@ -39,7 +63,7 @@ export function pushSheet(sheet: string): void {
   const replace = !!sheetEntry && cur?.n === sheetEntry;
   sheetEntry = ++count;
   closing = false;
-  const entry = { [KEY]: { view: cur?.view ?? 'home', sheet, n: sheetEntry } };
+  const entry = { [KEY]: { view: cur?.view ?? 'home', sheet, n: sheetEntry, ...(cur?.back ? { back: true } : {}) } };
   if (replace) history.replaceState(entry, '');
   else history.pushState(entry, '');
 }

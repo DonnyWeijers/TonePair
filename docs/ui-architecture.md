@@ -367,7 +367,7 @@ pull request grows too large to review.
 | 5 | #84 Result card | Sections 3, 6, 7: summary, strip and panels, guitar selector with the `guitar` sheet, motion tokens | `src/tone/chain.ts`, `src/ui/sheet.ts`, `src/ui/nav.ts` | #79 |
 | 6 | #86 Device chip and sheet | Section 4 and the new `Device` members | `src/ui/connection.ts`, `src/ui/chip.ts` | #84, #40 |
 | 7 | #88 Action bar | Section 5; `check` and `listen` sheets; failure cards | `src/ui/action.ts` | #86 |
-| 8 | #90 Home and first run | Section 2: `data-view`, views in `nav.ts`, `first-run` and `home` | `src/ui/view.ts` | #86 |
+| 8 | #90 Home and first run | Section 2: `data-view`, views in `nav.ts`, `first-run` and `home` | `src/ui/view.ts`, `src/ui/first-run.ts` | #84 (built before #86) |
 | 9 | #91 Header and two panes | Section 2: the 900 px grid; `--tint` | `src/ui/tint.ts` | #90 |
 | 10 | #94 Motion | Section 7 | | #91 |
 | 11 | #95 Match score | Nothing in this note: pure logic on `src/tone/measure.ts` | `src/tone/score.ts` | |

@@ -140,7 +140,7 @@ test('FX100: the knobs in the summary and the panels send the values the page sh
 /** Starts a send and reports, in the same task, which tone controls can still be used. */
 const usableDuringSend = (page: Page) => page.evaluate(() => {
   document.getElementById('sendBtn')!.click(); // the send locks before its first wait
-  const ids = ['k_gain', 'o_gain', 'k_rev_mix', 'tab_amp', 'tab_rev', 'catPrev', 'catNext', 'cat', 'gtr', 'gtrAdd', 'gtrEdit'];
+  const ids = ['backBtn', 'k_gain', 'o_gain', 'k_rev_mix', 'tab_amp', 'tab_rev', 'catPrev', 'catNext', 'cat', 'gtr', 'gtrAdd', 'gtrEdit'];
   const els = [...ids.map((id) => document.getElementById(id)), document.querySelector('#fineTune summary'), document.querySelector('[data-g="rev"]')];
   return els.filter((el) => el && !el.closest('[inert]') && !(el as HTMLButtonElement).disabled).map((el) => el!.id || el!.tagName);
 });
