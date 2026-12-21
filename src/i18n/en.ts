@@ -161,7 +161,7 @@ export const en: Messages = {
   'suggest.old': 'Recorded before 1980: a little less gain and more mid.',
   'suggest.start': 'This is a starting point, adjust it by ear.',
   'save.done': 'Saved for {artist} with this guitar.',
-  'save.trying': 'You are trying {type}. It is not kept until you send or remember it.',
+  'save.trying': 'You are trying {type}. The suggestion stays as it was.',
 
   // ---- guitars (src/ui/result.ts, src/tone/guitars.ts) ----
   'guitar.mine': 'My guitar {n}',

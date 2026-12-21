@@ -113,6 +113,15 @@ export function keepType(): void {
   if (!app.cur || $('result').hidden) return;
   const c = $sel('cat').value;
   rememberType(c === analyse(false).category ? null : c);
+  settled();
+}
+
+/** The type on the card was just sent or remembered: when it is the suggestion now, the card says so. */
+function settled(): void {
+  const now = analyse();
+  if (!trying || now.category !== $sel('cat').value) return;
+  trying = false;
+  $('desc').textContent = now.description;
 }
 
 /** `tags` is missing when the lookup failed: the next pick asks MusicBrainz again. */
@@ -365,6 +374,7 @@ export function initResult(): void {
     a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...rhythm.vals }, ...(Object.keys(types).length ? { types } : {}) };
     store.set('artists', a);
     rememberType(null); // the remembered tone carries the tone type now
+    settled();
     setStatus('sendStatus', t('save.done', { artist: cur.artist }), 'ok');
   };
   $('cat').addEventListener('change', () => {

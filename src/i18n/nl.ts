@@ -161,7 +161,7 @@ export const nl = {
   'suggest.old': 'Opname van voor 1980: iets minder gain en meer mid.',
   'suggest.start': 'Dit is een startpunt, pas het aan op je gehoor.',
   'save.done': 'Opgeslagen voor {artist} met deze gitaar.',
-  'save.trying': 'Je probeert {type}. Het wordt pas bewaard als je het stuurt of onthoudt.',
+  'save.trying': 'Je probeert {type}. Het voorstel blijft zoals het was.',
 
   // ---- guitars (src/ui/result.ts, src/tone/guitars.ts) ----
   'guitar.mine': 'Mijn gitaar {n}',

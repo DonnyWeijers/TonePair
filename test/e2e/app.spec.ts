@@ -397,7 +397,7 @@ test('trying a tone type stores nothing, and going back gives the exact suggesti
   await expect(text(page, 'desc')).toHaveText('Artiest-voorstel (strak en helder). Genre: Rock. Zekerheid: hoog.');
   const suggested = [await text(page, 'o_gain').textContent(), await text(page, 'o_treble').textContent()];
   await page.click('#catChips .chip:has-text("Crunch")');
-  await expect(text(page, 'desc')).toHaveText('Je probeert Crunch. Het wordt pas bewaard als je het stuurt of onthoudt.');
+  await expect(text(page, 'desc')).toHaveText('Je probeert Crunch. Het voorstel blijft zoals het was.');
   await expect(text(page, 'o_gain')).toHaveText('4.9'); // crunch 5.5, humbuckers -0.6
   // another guitar keeps the type you are trying
   await page.selectOption('#gtr', { index: 1 });
@@ -433,6 +433,7 @@ test('the tone type you send for a song is the suggestion the next time', async 
   await page.click('#catChips .chip:has-text("Crunch")');
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('bevestigd', { timeout: 10_000 });
+  await expect(text(page, 'desc')).toContainText('dat je eerder voor dit nummer stuurde');
   await search(page);
   await expect(page.locator('#catChips .chip.on')).toHaveText('Crunch');
   await expect(text(page, 'desc')).toHaveText('Het toontype dat je eerder voor dit nummer stuurde. Zekerheid: hoog.');
