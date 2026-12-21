@@ -26,11 +26,14 @@ test('the easing tokens match docs/ui-architecture.md section 7', async ({ page 
   expect(eases).toEqual(['cubic-bezier(.2,0,0,1)', 'cubic-bezier(.22,1,.36,1)', 'cubic-bezier(.34,1.56,.64,1)']);
 });
 
-test('a song header, the knobs and the chain stripes animate in', async ({ page }) => {
+test('a song header, the knobs and the chain lights animate in', async ({ page }) => {
   await open(page, { kemper: true });
   await watch(page);
   await search(page);
-  await expect.poll(() => started(page)).toEqual(expect.arrayContaining(['cover-in', 'head-in', 'dial-ptr', 'dial-arc', 'chain-on']));
+  await expect.poll(() => started(page)).toEqual(expect.arrayContaining(['cover-in', 'head-in', 'dial-ptr', 'dial-arc']));
+  // the lights of the strip come up when the fine-tune section opens
+  await page.locator('#fineTune > summary').click();
+  await expect.poll(() => started(page)).toContain('chain-on');
 });
 
 test('a knob turns while the dials settle: its value is set at once and its own animation ends', async ({ page }) => {

@@ -50,3 +50,12 @@ export async function search(page: Page): Promise<void> {
 }
 
 export const text = (page: Page, id: string) => page.locator('#' + id);
+
+/** Opens the fine-tune section and the panel of one block of the signal chain (in, cmp, drive, amp, eq, cab, mod,
+ *  dly, rev), so its switch, slot and knobs can be used. */
+export async function openBlock(page: Page, id: string): Promise<void> {
+  const fine = page.locator('#fineTune');
+  if (!(await fine.evaluate((d: HTMLDetailsElement) => d.open))) await fine.locator('summary').click();
+  await page.click('#tab_' + id);
+  await expect(page.locator('#grp_' + id)).toBeVisible();
+}
