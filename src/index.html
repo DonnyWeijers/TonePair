@@ -152,6 +152,14 @@
    <p class="note" id="cmpType"></p>
   </div>
   <div id="refList"></div>
+  <h4 data-i18n="tune.title">Automatisch bijregelen</h4>
+  <p class="note" data-i18n="tune.help">Speel je riff steeds opnieuw. ToneMatch meet, vergelijkt met je referentie, draait één toonknop (Bass, Mid, Treble of Presence) en meet weer, tot de toon past of geen knop meer helpt. Zet eerst "Live bijsturen" aan.</p>
+  <div class="row">
+   <button class="alt" id="tuneBtn" disabled data-i18n="tune.btn">Regel automatisch bij</button>
+   <button class="alt" id="tuneStop" hidden data-i18n="tune.stop">Stop</button>
+  </div>
+  <div class="status" id="tuneSt" aria-live="polite"></div>
+  <ol id="tuneLog" class="note"></ol>
  </div>
  </div>
 </section>

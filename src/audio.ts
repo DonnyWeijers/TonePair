@@ -6,6 +6,8 @@ import { $, $btn, $in, $sel, announce, esc, setStatus, sleep, store } from './li
 import { dev, DEVICES } from './devices/index.ts';
 import { date, t, type Key } from './i18n/index.ts';
 import { app, on, vals } from './state.ts';
+import { setKnob } from './ui/knobs.ts';
+import { startTune, tuneStep, MAX_ROUNDS, TUNE_KNOBS, type Knobs } from './tone/tune.ts';
 import { CATS, GTR, isCategory } from './tone/data.ts';
 import {
   advice, BAND_FLOOR_DB, BANDS, captureOf, cleanRefs, compare, findRef, frameStats, measurement, sustain, take, unsteady, withoutRef, withRef,
@@ -85,6 +87,7 @@ async function openAudio(id: string): Promise<void> {
     );
     $btn('snapBtn').disabled = false;
     $btn('measureBtn').disabled = false;
+    $btn('tuneBtn').disabled = false;
   } catch (e) {
     setStatus(st, t('audio.cannotOpen', { error: (e as Error).message }), 'err');
   }
@@ -267,7 +270,7 @@ const REFUSED = { silence: 'check.silence', clipping: 'check.clipping' } as cons
 
 async function measureTone(): Promise<void> {
   const st = 'measureSt';
-  if (!an || measuring) return;
+  if (!an || measuring || tuning) return;
   $btn('measureBtn').disabled = true;
   last = null; // a refused or broken-off measurement leaves nothing to keep
   try {
@@ -389,10 +392,95 @@ function saveRef(): void {
   showCheck();
 }
 
+// ---------- Auto-tune (closed loop) ----------
+
+/** One round of the loop: after a turn the device needs a moment, then two short takes of the riff the player keeps
+ *  playing (no pause in between, no sustained note: decay and noise are not compared). */
+const TUNE_SETTLE_MS = 800;
+const TUNE_TAKE_MS = 3000;
+let tuning = false;
+let tuneStopped = false;
+
+function tuneLog(text: string): void {
+  const li = document.createElement('li');
+  li.textContent = text;
+  $('tuneLog').append(li);
+}
+
+/** Puts these knobs on the page and, with "Adjust live" on, on the device. */
+function setKnobs(knobs: Knobs): void {
+  for (const [k, v] of Object.entries(knobs)) if (vals[k] !== v) setKnob(k, v);
+}
+
+/** The knob's name as the device shows it. */
+function knobName(k: string): string {
+  for (const g of Object.values(dev().groups())) if (g.p[k]) return g.p[k][1];
+  return k;
+}
+
+async function autoTune(): Promise<void> {
+  const st = 'tuneSt';
+  if (!an || measuring || tuning) return;
+  const ctx = conditions();
+  if (!ctx.artist) return setStatus(st, t('tune.noSong'), 'err');
+  const ref = findRef(refs(), ctx).ref;
+  if (!ref) return setStatus(st, t('tune.noRef', { artist: ctx.artist }), 'err');
+  if (dev().id === 'manual' || !$in('live').checked || !dev().targetReady()) return setStatus(st, t('tune.noLive'), 'err');
+  const knobs = Object.values(dev().groups()).flatMap((g) => Object.keys(g.p)).filter((k) => k in TUNE_KNOBS && k in vals);
+  if (!knobs.length) return setStatus(st, t('tune.noKnobs'), 'err');
+
+  tuning = true;
+  tuneStopped = false;
+  $btn('tuneBtn').disabled = true;
+  $btn('measureBtn').disabled = true;
+  $('tuneStop').hidden = false;
+  $('tuneLog').textContent = '';
+  let state = startTune(knobs);
+  try {
+    for (let n = 1; ; n++) {
+      setStatus(st, t('tune.round', { n, max: MAX_ROUNDS }));
+      await sleep(TUNE_SETTLE_MS);
+      if (tuneStopped) break;
+      const now: Knobs = Object.fromEntries(knobs.map((k) => [k, vals[k]]));
+      const a = take((await record(TUNE_TAKE_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
+      const b = a.ok ? take((await record(TUNE_TAKE_MS)) ?? []) : a;
+      if (tuneStopped) break;
+      if (!a.ok || !b.ok) {
+        setStatus(st, t(REFUSED[(!a.ok ? a : b as { reason: 'silence' | 'clipping' }).reason]), 'err');
+        if (state.best) setKnobs(state.best.knobs);
+        return;
+      }
+      const out = tuneStep(state, now, compare(measurement(a.m, b.m), ref.m));
+      if (!out) return;
+      state = out.state;
+      const { next } = out;
+      if (next.kind === 'done') {
+        setKnobs(next.knobs);
+        const key = next.why === 'matched' ? 'tune.matched' : next.why === 'converged' ? 'tune.converged' : 'tune.rounds';
+        setStatus(st, t(key, { score: next.percent, max: MAX_ROUNDS }), next.why === 'rounds' ? undefined : 'ok');
+        return;
+      }
+      tuneLog(t('tune.turn', { n, score: next.percent, knob: knobName(next.knob), from: next.from.toFixed(1), to: next.to.toFixed(1) }));
+      setKnobs(next.knobs);
+    }
+    // stopped by the player: back to the best tone measured
+    if (state.best) setKnobs(state.best.knobs);
+    setStatus(st, t('tune.stopped'));
+  } finally {
+    tuning = false;
+    measuring = null;
+    $('tuneStop').hidden = true;
+    $btn('tuneBtn').disabled = !an;
+    $btn('measureBtn').disabled = !an;
+  }
+}
+
 export function initAudio(): void {
   renderBands();
   $('measureBtn').onclick = () => void measureTone();
   $('measureSkip').onclick = () => skip?.();
+  $('tuneBtn').onclick = () => void autoTune();
+  $('tuneStop').onclick = () => { tuneStopped = true; };
   // after the page's own handler (ui/result.ts), which saves the settings and sets the status
   $('saveBtn').addEventListener('click', saveRef);
   // the references shown follow the song
