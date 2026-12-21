@@ -1,7 +1,7 @@
 // Release 1 layout and accessibility: search first on phones, a compact send bar that covers nothing, tone analysis
 // behind one "Listen" entry, the knob help shown once, announced results and reduced motion.
 import { expect, test } from '@playwright/test';
-import { open, search } from './fixtures.ts';
+import { open, search, text } from './fixtures.ts';
 
 const sizes = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
 
@@ -128,4 +128,33 @@ test.describe('reduced motion', () => {
     const times = await page.evaluate(() => [...document.querySelectorAll('.led, button, input')].map((e) => getComputedStyle(e).transitionDuration));
     expect(new Set(times)).toEqual(new Set(['0s']));
   });
+});
+
+test('a Kemper input that appears after Listen is picked without a reload', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__inputs = [{ deviceId: 'mic', kind: 'audioinput', label: 'Microphone (Realtek Audio)', groupId: '' }];
+    navigator.mediaDevices.enumerateDevices = async () => w.__inputs;
+    navigator.mediaDevices.getUserMedia = async (c?: MediaStreamConstraints) => {
+      const id = ((c?.audio as MediaTrackConstraints)?.deviceId as ConstrainDOMStringParameters)?.exact ?? 'mic';
+      const s = new MediaStreamAudioDestinationNode(new AudioContext()).stream;
+      const track = s.getAudioTracks()[0];
+      const settings = track.getSettings();
+      track.getSettings = () => ({ ...settings, deviceId: String(id) });
+      return s;
+    };
+  });
+  await open(page);
+  await search(page);
+  await page.click('#audBtn');
+  await expect(text(page, 'audSt')).toContainText('Realtek');
+  await expect(text(page, 'audSt')).toContainText('Rig Manager');
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__inputs.push({ deviceId: 'kpa', kind: 'audioinput', label: 'Digital Audio Interface (Profiler)', groupId: '' });
+    navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+  });
+  await expect(text(page, 'audSt')).toContainText('Profiler');
+  await expect(page.locator('#audSel')).toHaveValue('kpa');
+  await expect(page.locator('#audSel option')).toHaveCount(2);
 });
