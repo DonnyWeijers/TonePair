@@ -1,6 +1,6 @@
 // The general flow and the Kemper path (Chromium, simulated Kemper).
 import { expect, test } from '@playwright/test';
-import { open, openBlock, search, text } from './fixtures.ts';
+import { closeDevice, open, openBlock, search, text } from './fixtures.ts';
 
 const nrpn = (page: number, num: number, v: number) => {
   const x = Math.round((v / 10) * 16383);
@@ -84,17 +84,24 @@ test('knobs: a turn follows the pointer on either side, a drag through the centr
   expect(errors).toEqual([]);
 });
 
-test('demo: starting it during a scan of a real Stage leaves nothing of the real connection', async ({ page }) => {
+test('demo: refused during a scan of a real Stage; after it, nothing of the real connection is left', async ({ page }) => {
   const errors = await open(page, { kemper: true });
   await page.click('#midiBtn');
-  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   await page.click('#rigCount');
   await page.fill('#pTo', '1');
   await page.click('#scanBtn');
   await expect(page.locator('#scanBtn')).toHaveText('Stop scan');
-  await page.click('#demo'); // a fresh page: the scan and the real MIDI access end with the old one
+  // the reload into the demo would drop the scan without a word, so the switch waits for it (in a connected sheet it
+  // is not shown; the app's native sheet can still ask)
+  await page.locator('#demo').evaluate((b: HTMLInputElement) => b.click());
+  await expect(page.locator('#demo')).not.toBeChecked();
+  await expect(text(page, 'midiStatus')).toContainText('Wacht tot het sturen of scannen klaar is');
+  await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 15_000 });
+  await expect(page.locator('#scanBtn')).toHaveText('Scan rigs');
+  await page.locator('#demo').evaluate((b: HTMLInputElement) => b.click()); // a fresh page: the real MIDI access ends with the old one
   await expect(page.locator('#demo')).toBeChecked();
-  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   await expect(page.locator('#outSel option')).toHaveText(['Kemper Profiler Stage (demo)']);
   expect(await page.evaluate(() => (window as any).__kemper.sent.length)).toBe(0);
   expect(errors).toEqual([]);
@@ -103,7 +110,7 @@ test('demo: starting it during a scan of a real Stage leaves nothing of the real
 test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page }) => {
   const errors = await open(page, { kemper: true });
   await page.click('#midiBtn');
-  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   await page.click('#testBtn');
   await expect(text(page, 'midiStatus')).toContainText('Verbinding in twee richtingen werkt. Actieve rig: "Clean Rig"');
   await search(page);
@@ -114,7 +121,7 @@ test('Kemper: diagnose, scan, load the chosen rig, send and live', async ({ page
   await page.click('#rigList [data-p="0:3"]');
   await page.click('#selBtn');
   await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "Rig P1-3" (via rignaam). Er is nog niets overschreven.');
-  await expect(text(page, 'rigPillT')).toHaveText('Rig P1-3 (P1-3)');
+  await expect(text(page, 'chipTarget')).toHaveText('Rig P1-3 (P1-3)');
   const before = (await sent(page)).length;
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('Verstuurd naar "Rig P1-3" (gecontroleerd via rignaam)');
@@ -341,7 +348,7 @@ test('Kemper: a rig chosen in the list while another rig loads is not armed with
   await page.click('#selBtn');
   await page.click('#rigList [data-p="0:1"]'); // while Rig P1-3 loads (about 0.8 s)
   await expect(text(page, 'scanSt')).toContainText('De rig of MIDI-poort is gewijzigd terwijl de rig laadde. Er is niets verstuurd.');
-  await expect(text(page, 'rigPillT')).toHaveText('Rig P1-1 (P1-1)');
+  await expect(text(page, 'chipTarget')).toHaveText('Rig P1-1 (P1-1)');
   await page.check('#live');
   const before = (await sent(page)).length;
   await page.focus('#k_gain');
@@ -733,7 +740,7 @@ test('no device: generic knobs to set by hand, and the tone stays when a device 
   await page.selectOption('#devSel', 'manual');
   await expect(text(page, 'brandSub')).toHaveText('voor elke versterker');
   await expect(text(page, 'midiStatus')).toContainText('Geen apparaat gekozen');
-  for (const id of ['midiBtn', 'fxBtn', 'sendBtn', 'rigSel', 'pillMidi']) await expect(page.locator('#' + id)).toBeHidden();
+  for (const id of ['midiBtn', 'fxBtn', 'sendBtn', 'rigSel']) await expect(page.locator('#' + id)).toBeHidden();
   await search(page);
   await expect(page.locator('.dial')).toHaveCount(9);
   await expect(text(page, 'aiStatus')).toHaveText('Klaar. Pas aan waar nodig en neem de waarden over op je versterker.');
@@ -747,6 +754,7 @@ test('no device: generic knobs to set by hand, and the tone stays when a device 
   await expect(page.locator('#o_gain')).toHaveText('2.4'); // 2.0 for the artist, -0.6 for humbuckers, +1
   await expect(text(page, 'midiStatus')).toHaveText('Nog niet verbonden. Gebruik Chrome of Edge.');
   await expect(page.locator('#midiBtn')).toBeVisible();
+  await closeDevice(page);
   await expect(page.locator('#sendBtn')).toBeEnabled();
   expect(errors).toEqual([]);
 });

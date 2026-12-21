@@ -5,6 +5,17 @@ import type { Group } from '../tone/params.ts';
 
 export type DeviceId = 'kemper' | 'fx100' | 'manual';
 
+export type Link =
+  | 'none' // no device chosen, or this browser cannot send
+  | 'off' // not connected
+  | 'target' // connected, but no target chosen yet (Kemper: no rig)
+  | 'ready';
+
+export interface Step {
+  title: string;
+  body: string;
+}
+
 export interface Device {
   // Text properties (name, short, sendTo, pill, sendLabel, audioHint) are in the page's language: implement them with t().
   readonly id: DeviceId;
@@ -14,7 +25,7 @@ export interface Device {
   readonly short: string;
   /** Name in "send to the <sendTo>". */
   readonly sendTo: string;
-  /** Label of the connection pill in the top bar. */
+  /** Name on the device chip in the top bar. */
   readonly pill: string;
   readonly sendLabel: string;
   /** Id of the element that shows the connection status. */
@@ -23,6 +34,20 @@ export interface Device {
   readonly audioMatch: RegExp;
   /** Shown when the chosen audio input does not look like this device. */
   readonly audioHint: string;
+
+  /** How far the connection is, from the state the device module keeps itself. */
+  link(): Link;
+  /** The numbered steps to connect, and what to check when the device does not show up; empty when there is nothing
+   *  to connect. */
+  steps(): Step[];
+  help(): string[];
+  /** Targets to choose from (Kemper: the rigs) and the chosen one ('' for none); empty for a device without them. */
+  targets(): { id: string; label: string }[];
+  target(): string;
+  /** Chooses a target as the user would; false, and nothing changes, when it is unknown or the device is busy. */
+  chooseTarget(id: string): boolean;
+  /** Whether a send, scan, diagnosis or read runs: the device, its target and the demo must not change now. */
+  busy(): boolean;
 
   /** Whether this browser can talk to the device at all. */
   canSend(): boolean;

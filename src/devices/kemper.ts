@@ -913,12 +913,38 @@ export const kemper: Device = {
   name: 'Kemper Profiler Stage',
   short: 'Stage',
   sendTo: 'Kemper',
-  pill: 'MIDI',
+  pill: 'Kemper',
   get sendLabel() { return t('send.rig'); },
   statusId: 'midiStatus',
   audioMatch: /kemper|profiler/i,
   get audioHint() { return t('kemper.audioHint'); },
   canSend: () => !!navigator.requestMIDIAccess,
+  link: () => {
+    if (!navigator.requestMIDIAccess) return 'none';
+    if (access?.outputs.get($sel('outSel').value)?.state !== 'connected') return 'off';
+    return $sel('rigSel').value ? 'ready' : 'target';
+  },
+  steps: () => [
+    { title: t('kemper.step1'), body: t(APP ? 'kemper.step1App' : 'kemper.step1b') },
+    { title: t('kemper.step2'), body: t(APP ? 'kemper.step2App' : 'kemper.step2b') },
+    { title: t('kemper.step3'), body: t('kemper.step3b') },
+  ],
+  help: () => [
+    ...(APP ? [] : [t('kemper.help1')]), t('kemper.help2'), ...(APP ? [] : [t('kemper.help3')]),
+    t(APP ? 'kemper.help4App' : 'kemper.help4'), t('kemper.help5'),
+  ],
+  targets: () => [...$sel('rigSel').options].filter((o) => o.value).map((o) => ({ id: o.value, label: o.textContent ?? '' })),
+  target: () => $sel('rigSel').value,
+  chooseTarget: (id) => {
+    const rig = $sel('rigSel');
+    if (busy || rig.disabled || !id || ![...rig.options].some((o) => o.value === id)) return false;
+    if (rig.value !== id) {
+      rig.value = id;
+      rig.dispatchEvent(new Event('change'));
+    }
+    return true;
+  },
+  busy: () => busy,
   noSendText: noMidi,
   noteText: () =>
     t('kemper.note'),
@@ -1026,6 +1052,7 @@ export function initKemper(): void {
   $('inSel').addEventListener('change', () => { act = { perf: null, slot: null }; prePerf = null; posFrom = $sel('inSel').value; });
   $('rigSel').addEventListener('change', () => { handPicked = true; });
   $('midiBtn').onclick = exclusive(async () => {
+    setStatus('midiStatus', t(APP ? 'kemper.lookingApp' : 'kemper.looking'));
     try {
       access = await navigator.requestMIDIAccess({ sysex: true });
       access.onstatechange = fillPorts;

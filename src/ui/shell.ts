@@ -5,6 +5,7 @@ import { APP } from '../lib/env.ts';
 import { t } from '../i18n/index.ts';
 import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/index.ts';
 import { app } from '../state.ts';
+import { initChip, renderChip } from './chip.ts';
 import { buildKnobs } from './knobs.ts';
 import { paintPart } from './part.ts';
 import { keepType } from './result.ts';
@@ -23,7 +24,6 @@ export function applyDevice(): void {
   b.classList.toggle('dev-manual', d.id === 'manual');
   $sel('devSel').value = d.id;
   $('brandSub').textContent = t('brand.for', { name: d.name });
-  $('pillMidiT').textContent = d.pill;
   $('sendBtn').textContent = d.sendLabel;
   const ok = d.canSend();
   b.classList.toggle('nomidi', !ok);
@@ -47,17 +47,11 @@ export function applyDevice(): void {
 
 /** Only writes what changed (the MutationObserver would otherwise trigger itself). */
 function syncTop(): void {
-  const set = <T extends object, K extends keyof T>(el: T, p: K, v: T[K]) => {
-    if (el[p] !== v) el[p] = v;
-  };
-  const d = dev();
-  const m = $(d.statusId).className;
+  renderChip();
   const a = $('audSt').className;
-  set($('ledMidi'), 'className', 'led' + (m.includes('ok') ? ' ok' : m.includes('err') && d.errorLed() ? ' err' : ''));
-  set($('ledAudio'), 'className', 'led' + (a.includes('ok') ? ' ok' : a.includes('err') ? ' err' : ''));
-  set($('rigPillT'), 'textContent', d.targetLabel());
-  set($('ledRig'), 'className', 'led' + (d.targetReady() ? ' on' : ''));
-  set($('emptyState'), 'hidden', !$('result').hidden);
+  const led = 'led' + (a.includes('ok') ? ' ok' : a.includes('err') ? ' err' : '');
+  if ($('ledAudio').className !== led) $('ledAudio').className = led;
+  if ($('emptyState').hidden === $('result').hidden) $('emptyState').hidden = !$('result').hidden;
 }
 
 export function initShell(): void {
@@ -65,6 +59,7 @@ export function initShell(): void {
     await dev().send();
     if (hasReport()) keepType(); // a failed send leaves no report
   };
+  initChip();
   $('devSel').onchange = async () => {
     for (const x of Object.values(DEVICES)) await x.release();
     chooseDevice($sel('devSel').value);

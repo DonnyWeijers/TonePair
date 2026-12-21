@@ -1,7 +1,7 @@
 // Automated accessibility check (axe-core) of the page with a suggestion shown, in the three device modes.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { open, openBlock, search } from './fixtures.ts';
+import { closeDevice, open, openBlock, openDevice, search } from './fixtures.ts';
 
 for (const device of ['kemper', 'fx100', 'manual']) {
   test('accessibility: ' + device, async ({ page }) => {
@@ -10,10 +10,14 @@ for (const device of ['kemper', 'fx100', 'manual']) {
     await search(page);
     const axe = async () => {
       // colours are measured as drawn: not while a sheet or a panel is still fading in
-      await page.evaluate(() => Promise.allSettled(document.getAnimations().map((x) => x.finished)));
+      await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       expect(violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 6).join(' | ')}`)).toEqual([]);
     };
+    // the device sheet with everything in it open
+    await openDevice(page, device !== 'manual');
+    await axe();
+    await closeDevice(page);
     // the summary with the fine-tune section open, then the guitar sheet with a guitar of the player's own
     await openBlock(page, 'dly');
     await axe();

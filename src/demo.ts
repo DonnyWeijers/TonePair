@@ -5,6 +5,7 @@
 // (CC47 performance, CC50-54 slot).
 
 import { $, $in, demoActive, setDemo, setStatus } from './lib/dom.ts';
+import { dev } from './devices/index.ts';
 import { applyDevice } from './ui/shell.ts';
 import { t } from './i18n/index.ts';
 
@@ -78,6 +79,12 @@ export function initDemo(): void {
   // Both ways start from a fresh page: no real MIDI access, scan or send of before can go on behind the demo,
   // and nothing of the simulation is left after it.
   box.onchange = () => {
+    // the reload would drop a running send or scan without a word
+    if (dev().busy()) {
+      box.checked = on;
+      setStatus('midiStatus', t('demo.busy'), 'err');
+      return;
+    }
     if (!setDemo(box.checked)) {
       box.checked = false;
       setStatus('midiStatus', t('demo.cannot'), 'err');

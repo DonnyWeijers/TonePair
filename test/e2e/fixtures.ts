@@ -37,6 +37,7 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
     return r.fulfill({ contentType: 'text/javascript', body: `${cb}(${JSON.stringify({ results: o.tracks ?? SULTANS })})` });
   });
   await page.route('https://musicbrainz.org/ws/2/artist/**', (r) => r.fulfill({ json: { artists: [{ tags: [{ name: 'rock', count: 9 }] }] } }));
+  reachControls(page);
   await page.goto('https://tonematch.test/');
   return errors;
 }
@@ -49,11 +50,45 @@ export async function search(page: Page): Promise<void> {
   await expect(page.locator('#result')).toBeVisible();
 }
 
+/** Opens the device sheet with the chip (and its Advanced part), or closes it with Done. */
+export async function openDevice(page: Page, advanced = false): Promise<void> {
+  if (!(await page.locator('#sheet-device').evaluate((d: HTMLDialogElement) => d.open))) await page.locator('#devChip').click();
+  await expect(page.locator('#sheet-device')).toBeVisible();
+  const more = page.locator('#devAdvanced');
+  if (advanced && !(await more.evaluate((d: HTMLDetailsElement) => d.open))) await more.locator(':scope > summary').click();
+}
+export async function closeDevice(page: Page): Promise<void> {
+  await page.locator('#sheet-device [data-close]').click();
+  await expect(page.locator('#sheet-device')).toBeHidden();
+}
+
+/** The connection and rig controls live in the device sheet, which covers the page while it is open. The page's
+ *  shorthand actions (page.click('#midiBtn'), page.selectOption('#rigSel', ...)) go where a player would go first: they
+ *  open the sheet for a control in it, and close it for one on the page. Locators (page.locator(...).click()) do not. */
+function reachControls(page: Page): void {
+  const go = async (selector: string) => {
+    const at = await page.locator(selector).first().evaluate((el) => {
+      const open = document.querySelector('dialog[open]');
+      return { inside: !!el.closest('#sheet-device'), advanced: !!el.closest('#devAdvanced') && !el.closest('#devAdvanced > summary'), open: open?.id ?? '' };
+    }, undefined, { timeout: 5000 }).catch(() => null);
+    if (at?.inside) await openDevice(page, at.advanced);
+    else if (at?.open === 'sheet-device') await closeDevice(page);
+  };
+  for (const name of ['click', 'selectOption', 'check', 'uncheck', 'fill', 'focus'] as const) {
+    const act = (page[name] as (selector: string, ...rest: unknown[]) => Promise<unknown>).bind(page);
+    (page as unknown as Record<string, unknown>)[name] = async (selector: string, ...rest: unknown[]) => {
+      await go(selector);
+      return act(selector, ...rest);
+    };
+  }
+}
+
 export const text = (page: Page, id: string) => page.locator('#' + id);
 
 /** Opens the fine-tune section and the panel of one block of the signal chain (in, cmp, drive, amp, eq, cab, mod,
  *  dly, rev), so its switch, slot and knobs can be used. */
 export async function openBlock(page: Page, id: string): Promise<void> {
+  if (await page.locator('#sheet-device').evaluate((d: HTMLDialogElement) => d.open)) await closeDevice(page);
   const fine = page.locator('#fineTune');
   if (!(await fine.evaluate((d: HTMLDetailsElement) => d.open))) await fine.locator('summary').click();
   await page.click('#tab_' + id);
