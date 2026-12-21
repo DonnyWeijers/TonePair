@@ -169,6 +169,13 @@ export function measurement(a: TakeMetrics, b: TakeMetrics, s?: { decay: number 
   return { v, spread };
 }
 
+/** What is played now, for the live meter: one take. It has no second take, so only the reference's variation counts. */
+export function liveMeasurement(a: TakeMetrics): Measurement {
+  const v: Values = { centroid: a.centroid, crest: a.crest };
+  METRICS.slice(0, 5).forEach((m, j) => { v[m] = a.bands[j] });
+  return { v, spread: {} };
+}
+
 /** Whether the two takes were too far apart for a reliable comparison. */
 export const unsteady = (m: Measurement): boolean =>
   Object.entries(UNSTEADY).some(([k, max]) => (m.spread[k as Metric] ?? 0) > (max as number));

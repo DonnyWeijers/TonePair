@@ -47,6 +47,31 @@ export function startTune(knobs: string[]): Tune {
 
 const round1 = (v: number): number => Math.round(Math.min(10, Math.max(0, v)) * 10) / 10;
 
+export interface Turn { knob: string; from: number; to: number }
+
+/**
+ * The knob to turn first: the one of the band furthest off, in margins, among the knobs that can still turn that way.
+ * `step` gives the turn per knob; a knob without one, or with one below MIN_STEP, stays where it is.
+ */
+export function firstTurn(rows: Row[], knobs: Knobs, step: Knobs): Turn | null {
+  let turn: Turn | null = null;
+  let worst = 1; // a difference within its margin does not count
+  for (const [knob, metrics] of Object.entries(TUNE_KNOBS)) {
+    if (!(knob in step) || step[knob] < MIN_STEP) continue;
+    for (const r of rows) {
+      if (!metrics.includes(r.metric) || !r.clear) continue;
+      const off = Math.abs(r.diff) / r.tol;
+      const from = knobs[knob];
+      const to = round1(from + (r.diff > 0 ? -1 : 1) * step[knob]);
+      if (off > worst && to !== from) {
+        worst = off;
+        turn = { knob, from, to };
+      }
+    }
+  }
+  return turn;
+}
+
 /**
  * One round: `rows` compares the tone of `knobs` (the values the device had while it was measured) with the reference.
  * Returns the loop's new state and what to do next. Returns null when there is nothing to compare.
@@ -71,28 +96,11 @@ export function tuneStep(state: Tune, knobs: Knobs, rows: Row[]): { state: Tune;
   if (s.level === 'matched') return done('matched'); // then also the best: it scores 100
   if (round >= MAX_ROUNDS) return done('rounds');
 
-  // The knob of the band furthest off, in margins, among the knobs that can still turn that way.
-  let pickK: string | null = null;
-  let pickTo = 0;
-  let worst = 1; // a difference within its margin does not count
-  for (const [k, metrics] of Object.entries(TUNE_KNOBS)) {
-    if (!(k in step) || step[k] < MIN_STEP) continue;
-    for (const r of best.rows) {
-      if (!metrics.includes(r.metric) || !r.clear) continue;
-      const off = Math.abs(r.diff) / r.tol;
-      const to = round1(best.knobs[k] + (r.diff > 0 ? -1 : 1) * step[k]);
-      if (off > worst && to !== best.knobs[k]) {
-        worst = off;
-        pickK = k;
-        pickTo = to;
-      }
-    }
-  }
-  if (!pickK) return done('converged');
+  const turn = firstTurn(best.rows, best.knobs, step);
+  if (!turn) return done('converged');
   return {
-    state: { best, step, turned: pickK, round },
-    // 100 % is kept for a match: a rounded 99.6 % still has a difference beyond its margin
-    next: { kind: 'set', knobs: { ...best.knobs, [pickK]: pickTo }, knob: pickK, from: best.knobs[pickK], to: pickTo, percent: Math.min(99, s.percent) },
+    state: { best, step, turned: turn.knob, round },
+    next: { kind: 'set', knobs: { ...best.knobs, [turn.knob]: turn.to }, ...turn, percent: s.percent },
   };
 }
 

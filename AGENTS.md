@@ -22,7 +22,7 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 - `src/devices/` the `Device` interface (`device.ts`), `kemper.ts`, `amplifi/` (FX100 protocol: bytes, frames,
   stream, records, session; `plan.ts` maps knobs to FX100 parameters; `fx100.ts` is the page side), `helix/` (preset
   file export, no connection: `hlx.ts` makes the `.hlx`, `helix.ts` is the page side, see `docs/helix-export.md`), `index.ts`
-- `src/ui/` result card, knobs, top bar; `src/audio.ts` tone analysis; `src/search.ts` song search
+- `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`); `src/audio.ts` tone analysis; `src/search.ts` song search
 - `src/i18n/` the texts per language and `t()`; the language follows the browser (the app: its iOS language), with a
   menu in the footer
 - `src/index.html` + `src/style.css` page template; `scripts/build.mjs` writes `dist/ToneMatch.html`

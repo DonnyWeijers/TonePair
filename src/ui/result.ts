@@ -340,6 +340,20 @@ function renderOwn(): void {
   }
 }
 
+/** Remembers the knobs for this artist and guitar. */
+export function saveTone(): void {
+  const cur = app.cur;
+  if (!cur) return;
+  const a = savedTones();
+  const rhythm = rhythmSnap(); // a remembered tone is the rhythm part, whichever part is shown
+  const types = Object.fromEntries(Object.entries(rhythm.fxType).filter(([g]) => rhythm.fxChosen[g]));
+  a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...rhythm.vals }, ...(Object.keys(types).length ? { types } : {}) };
+  store.set('artists', a);
+  rememberType(null); // the remembered tone carries the tone type now
+  settled();
+  setStatus('sendStatus', t('save.done', { artist: cur.artist }), 'ok');
+}
+
 export function initResult(): void {
   initSheets();
   initKnobHint();
@@ -398,18 +412,7 @@ export function initResult(): void {
     event.preventDefault();
     void search();
   };
-  $('saveBtn').onclick = () => {
-    const cur = app.cur;
-    if (!cur) return;
-    const a = savedTones();
-    const rhythm = rhythmSnap(); // a remembered tone is the rhythm part, whichever part is shown
-    const types = Object.fromEntries(Object.entries(rhythm.fxType).filter(([g]) => rhythm.fxChosen[g]));
-    a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...rhythm.vals }, ...(Object.keys(types).length ? { types } : {}) };
-    store.set('artists', a);
-    rememberType(null); // the remembered tone carries the tone type now
-    settled();
-    setStatus('sendStatus', t('save.done', { artist: cur.artist }), 'ok');
-  };
+  $('saveBtn').onclick = saveTone;
   $('cat').addEventListener('change', () => {
     if (!app.cur || $('result').hidden) return;
     const c = $sel('cat').value;
