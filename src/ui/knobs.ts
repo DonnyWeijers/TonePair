@@ -1,26 +1,53 @@
 // The knob modules: rotary knobs per group (turn them or drag up/down, scroll or arrow keys on the focused knob (0.1, Shift or Page Up/Down 1, Home/End); double-click = back to the
-// suggestion; Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper).
+// suggestion; Shift = fine), the on/off switch of effect blocks and the effect slot choice (Kemper). The core knobs come
+// first; the others sit in one panel per block of the signal chain (chain.ts), one panel open at a time.
 
 import { $, $in, store } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
 import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
 import { fxChosen, fxType, on, vals } from '../state.ts';
+import { blockOn, chainOf, chainOrder, CORE, panelKeys, type BlockId } from '../tone/chain.ts';
 import { REC, type Category } from '../tone/data.ts';
-import { chainOrder } from '../tone/chain.ts';
-import { FX_TYPES, type Group, type SlotName } from '../tone/params.ts';
+import { FX_TYPES, type Group, type ParamDef, type SlotName } from '../tone/params.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
 const dflt: Record<string, number> = {};
 
+/** The block whose panel is open in the fine-tune section, and whether that section is open; kept across rebuilds. */
+let selected: BlockId = 'amp';
+let fineOpen = false;
+
+const knobHtml = (d: Group, k: string, p: ParamDef, i: number): string =>
+  // The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native slider with a
+  // swipe up or down); the drawn dial is for the pointer and is hidden from them.
+  `<div class="knob" style="--i:${i}"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc" pathLength="1"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`;
+
+/** A block's accessible name: its short label as shown, and whether it is on (the LED). Its full name is the title. */
+const tabName = (d: Group, g: string): string => t(blockOn(d, g, on) ? 'chain.on' : 'chain.off', { name: t(('chain.' + g) as 'chain.in') });
+
+/** The summary's core knobs, then the fine-tune section: a strip of blocks in signal order with one block's panel
+ *  open. Every knob is in the page once, inside #groups, so a send locks all of them (both send paths make it inert). */
 export function buildKnobs(): void {
   dev().invalidateCheck();
   const tips = REC[$in('cat').value as Category]?.tips || {};
   const groups = dev().groups();
-  // The panels follow the Kemper's signal chain: Input, the stomps in A-D, the stack, then X, MOD, delay and reverb.
-  $('groups').innerHTML = panelOrder(groups)
-    .map((g, gi) => {
+  const ids = panelOrder(groups);
+  if (!ids.includes(selected)) selected = ids.includes('amp') ? 'amp' : ids[0];
+  const core = CORE.flatMap((k, i) => {
+    const g = ids.find((id) => Object.hasOwn(groups[id].p, k));
+    return g ? [knobHtml(groups[g], k, groups[g].p[k], i)] : [];
+  });
+  const tabs = ids
+    .map((g, i) => {
+      const d = groups[g];
+      const sel = g === selected;
+      return `<button type="button" role="tab" class="blk" id="tab_${g}" data-block="${g}" style="--g:${i}" aria-controls="grp_${g}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}" aria-label="${tabName(d, g)}" title="${d.t}"><i class="led${blockOn(d, g, on) ? ' on' : ''}" aria-hidden="true"></i><span>${t(('chain.' + g) as 'chain.in')}</span></button>`;
+    })
+    .join('');
+  const panels = ids
+    .map((g) => {
       const d = groups[g];
       const slotSel = d.slot
         ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
@@ -31,20 +58,20 @@ export function buildKnobs(): void {
         : '';
       const sw = d.fx ? `<label class="pwr" title="${t('knob.onOff')}"><input type="checkbox" data-g="${g}" aria-label="${t('knob.onOffLabel', { group: d.t })}"${on[g] ? ' checked' : ''}></label>` : '';
       const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
-      return (
-        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}" style="--g:${gi}"><div class="ghead">${sw}<b>${d.t}</b>${typeSel}${slotSel}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
-        Object.entries(d.p)
-          .map(
-            ([k, p], i) =>
-              // The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native
-              // slider with a swipe up or down); the drawn dial is for the pointer and is hidden from them.
-              `<div class="knob" style="--i:${i}"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc" pathLength="1"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`,
-          )
-          .join('') +
-        '</div></div>'
-      );
+      const keys = panelKeys(d);
+      const knobs = keys.length
+        ? `<div class="knobs">${keys.map((k, i) => knobHtml(d, k, d.p[k], i)).join('')}</div>`
+        : `<p class="note">${t('chain.inCore')}</p>`;
+      return `<div class="grp${blockOn(d, g, on) ? ' live' : ''}" id="grp_${g}" role="tabpanel" aria-labelledby="tab_${g}"${g === selected ? '' : ' hidden'}><div class="ghead">${sw}<b>${d.t}</b>${typeSel}${slotSel}</div>${rec ? `<p class="rec">${rec}</p>` : ''}${knobs}</div>`;
     })
     .join('');
+  $('groups').innerHTML =
+    `<section class="core" aria-labelledby="coreT"><h3 id="coreT">${t('result.core')}</h3><div class="knobs">${core.join('')}</div></section>` +
+    `<details class="fine" id="fineTune"${fineOpen ? ' open' : ''}><summary>${t('result.fine')}</summary>` +
+    `<div class="chain" role="tablist" aria-label="${t('chain.label')}">${tabs}</div>${panels}</details>`;
+  const fine = $<HTMLDetailsElement>('fineTune');
+  fine.ontoggle = () => { fineOpen = fine.open };
+  wireChain();
   for (const g in groups) {
     for (const k in groups[g].p) {
       $in('k_' + k).oninput = (e) => {
@@ -97,6 +124,9 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
+        const tab = $('tab_' + g);
+        tab.querySelector('.led')?.classList.toggle('on', c.checked);
+        tab.setAttribute('aria-label', tabName(groups[g], g));
         // Without a choice of the user, a block switched on gets the effect type the tone type suggests, and one
         // switched off leaves the effect in its slot alone.
         const typeSel = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);
@@ -115,9 +145,9 @@ export function buildKnobs(): void {
       c.onchange = () => {
         dev().invalidateCheck();
         setSlot(c.dataset.s as string, c.value as SlotName);
-        // Another slot is another place in the chain: move the panel there, keeping the focus on this select.
-        $('groups').append(...panelOrder(dev().groups()).map((g) => $('grp_' + g)));
-        c.focus();
+        // Another slot is another place in the chain: move the block there in the strip. Its panel stays open.
+        const strip = $('groups').querySelector('.chain') as HTMLElement;
+        strip.append(...panelOrder(dev().groups()).map((g) => $('tab_' + g)));
       };
     });
   $('groups')
@@ -133,9 +163,47 @@ export function buildKnobs(): void {
     });
 }
 
-/** The device's groups in signal order; a block with a slot sits where its current slot puts it. */
-function panelOrder(groups: Record<string, Group>): string[] {
-  return chainOrder(Object.entries(groups).map(([g, d]) => ({ key: g, slot: d.slot ? slotOf(g) : undefined, fx: !!d.fx })));
+/** The device's blocks in signal order; a block with a slot sits where its current slot puts it. */
+function panelOrder(groups: Record<string, Group>): BlockId[] {
+  return chainOrder(chainOf(groups).map((g) => ({ key: g, slot: groups[g].slot ? slotOf(g) : undefined, fx: !!groups[g].fx }))) as BlockId[];
+}
+
+/** Shows one block's panel. */
+function selectBlock(g: BlockId): void {
+  selected = g;
+  for (const tab of $('groups').querySelectorAll<HTMLElement>('[role=tab]')) {
+    const sel = tab.dataset.block === g;
+    tab.setAttribute('aria-selected', String(sel));
+    tab.tabIndex = sel ? 0 : -1;
+    $('grp_' + tab.dataset.block).hidden = !sel;
+  }
+}
+
+/** The strip is a tab list: arrow keys, Home and End move between the blocks and open them (one Tab stop). A click on a
+ *  block whose knobs are all in the summary (EQ) moves the focus to them. */
+function wireChain(): void {
+  for (const tab of $('groups').querySelectorAll<HTMLButtonElement>('[role=tab]')) {
+    const g = tab.dataset.block as BlockId;
+    tab.onclick = () => {
+      selectBlock(g);
+      if (!panelKeys(dev().groups()[g]).length) {
+        const first = CORE.find((k) => Object.hasOwn(dev().groups()[g].p, k));
+        if (first) $in('k_' + first).focus();
+      }
+    };
+    tab.onkeydown = (e) => {
+      const ids = [...$('groups').querySelectorAll<HTMLElement>('[role=tab]')].map((x) => x.dataset.block as BlockId); // a slot choice reorders them
+      const n = ids.indexOf(g);
+      const to = ({ ArrowRight: n + 1, ArrowLeft: n - 1, Home: 0, End: ids.length - 1 } as Record<string, number>)[e.key];
+      if (to == null) return;
+      e.preventDefault();
+      const next = ids[(to + ids.length) % ids.length];
+      selectBlock(next);
+      const el = $('tab_' + next);
+      el.focus();
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+  }
 }
 
 const HINT_KEY = 'knobHintSeen';

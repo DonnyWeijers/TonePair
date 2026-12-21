@@ -2,7 +2,7 @@
 // whose native side is faked here and forwards to the simulated Kemper (test/mocks/kemper.js).
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { open, search, text } from './fixtures.ts';
+import { open, openBlock, search, text } from './fixtures.ts';
 
 const SHIM = readFileSync('ios/ToneMatch/Resources/midi-shim.js', 'utf8');
 
@@ -191,6 +191,7 @@ test('iOS app: FX100 by hand shows the values and tips, no connection controls a
   expect(shown).toHaveLength(7);
   for (const v of shown) expect(v).toMatch(/^\d{1,2}\.\d$/);
   await expect(page.locator('#grp_amp .rec')).toContainText('Kies op de FX100 een');
+  await openBlock(page, 'dly');
   await expect(page.locator('#grp_dly .rec, #grp_rev .rec').first()).toBeVisible();
   // nothing to connect, read or send
   for (const id of ['fxBtn', 'fxReadBtn', 'sendBtn', 'live', 'fxChangeAmp', 'midiBtn']) await expect(page.locator('#' + id)).toBeHidden();
