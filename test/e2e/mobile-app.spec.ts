@@ -125,8 +125,8 @@ test('iOS app: the Kemper status and diagnosis give no browser advice', async ({
   await page.click('#testBtn');
   await expect(text(page, 'diag')).toContainText('Geen Kemper-poort zichtbaar');
   await expect(text(page, 'diag')).toContainText('CHECKLIST'); // the checklist that line points to
-  await expect(text(page, 'diag')).toContainText('de app helemaal afsluiten en opnieuw openen');
-  await expect(text(page, 'diag')).not.toContainText(/Chrome|Edge/);
+  await expect(text(page, 'diag')).toContainText('Sluit daarna ToneMatch helemaal af en open de app opnieuw');
+  await expect(text(page, 'diag')).not.toContainText(/Chrome|Edge|Windows|systeemvak/);
   expect(errors).toEqual([]);
 });
 

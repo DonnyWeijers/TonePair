@@ -321,6 +321,8 @@ test('FX100 live editing: a change still inside the session when the tone is rea
   await open(page, { fx100: { real: true } });
   await liveAfterSend(page);
   const gain = (await fx(page)).sets[9].par;
+  await openBlock(page, 'dly');
+  await page.focus('#k_gain');
   await page.evaluate((par) => (window as any).__fx.stall(par, 4000), gain);
   await page.keyboard.press('ArrowUp'); // this gain write is answered 4 s late; it times out after 2.5 s
   await page.waitForTimeout(2800);

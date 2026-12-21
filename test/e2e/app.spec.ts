@@ -267,6 +267,7 @@ test('Kemper live: a new effect type waits for the rig check like a knob, and st
   const errors = await open(page, { kemper: true });
   await liveOnCurrentRig(page);
   await page.selectOption('#cat', 'high_gain');
+  await openBlock(page, 'cmp');
   await page.selectOption('[data-s="cmp"]', 'B');
   await page.evaluate(() => ((window as any).__kemper.rig = 'Footswitch Rig')); // UI to MIDI off: no message
   await page.waitForTimeout(2200); // past the confirmation interval
@@ -282,6 +283,7 @@ test('Kemper live: on the confirmed rig a new effect type goes first, and the se
   const errors = await open(page, { kemper: true });
   await liveOnCurrentRig(page);
   await page.selectOption('#cat', 'high_gain');
+  await openBlock(page, 'cmp');
   await page.selectOption('[data-s="cmp"]', 'B');
   await page.waitForTimeout(2200); // past the confirmation interval: the rig name is asked first
   const t0 = await page.evaluate(() => Date.now());
