@@ -315,3 +315,52 @@ span.fx-only,span.k-only{display:inline}
 #editValue{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:16px;padding:20px;max-width:95vw}
 #editValue::backdrop{background:#0009}
 #exact{margin:8px 0 16px;font-size:20px}
+
+/* ---------- tone match (#96) ---------- */
+.matchview{--mc:#a2a6ad;--mg:rgba(162,166,173,.12);width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0 16px max(16px,env(safe-area-inset-bottom));color:var(--ink);overflow:auto;
+ background:radial-gradient(460px 420px at 50% 28%,var(--mg),transparent 70%),var(--bg)}
+.matchview[data-state=far]{--mc:#ff6a55;--mg:rgba(255,95,79,.22)}
+.matchview[data-state=close]{--mc:var(--accent);--mg:rgba(242,169,59,.26)}
+.matchview[data-state=matched]{--mc:var(--ok);--mg:rgba(67,214,138,.24)}
+.matchview>*{max-width:520px;margin-left:auto;margin-right:auto}
+.mvhead{display:flex;align-items:center;gap:10px;padding-top:max(12px,env(safe-area-inset-top))}
+.mvsong{flex:1;min-width:0;display:flex;flex-direction:column}
+.mvsong b,.mvsong span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvsong span{font-size:12px;color:var(--mute)}
+#mvMsg{text-align:center;padding:40px 0}
+.mvring{position:relative;width:250px;height:250px;margin:22px auto 0}
+.mvticks i{position:absolute;left:123.5px;top:0;width:3px;height:20px;border-radius:2px;background:#30343c;transform-origin:1.5px 125px;
+ transform:rotate(calc(-150deg + var(--i)*300deg/59));transition:background-color var(--t-dial) var(--ease),box-shadow var(--t-dial) var(--ease);transition-delay:calc(var(--i)*8ms)}
+.mvticks i.lit{background:var(--mc);box-shadow:0 0 6px var(--mc)}
+.mvart{position:absolute;inset:40px;border-radius:50%;overflow:hidden;background:var(--panel2)}
+.mvart img{display:block;width:100%;height:100%;object-fit:cover}
+.mvpct{position:absolute;inset:40px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(11,12,14,.72)}
+.mvpct b{font:700 44px/1 var(--disp);letter-spacing:-.04em;color:var(--mc)}
+.mvpct small{margin-top:5px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.mvstate{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;font:700 30px/1.05 var(--disp);letter-spacing:-.02em;color:var(--mc)}
+.mvstate svg{flex:none}
+.mvdetail{margin:4px 0 0;text-align:center;color:#c9c6c0}
+.matchview .note{text-align:center}
+.mvbands{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:16px;padding:14px 6px 10px;border-radius:16px;background:rgba(21,23,27,.9);border:1px solid var(--line)}
+.mvband{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:11px;color:#c9c6c0}
+.mvband .meter{position:relative;width:28px;height:66px;border-radius:7px;background:var(--bg2);border:1px solid var(--line)}
+.mvband .line{position:absolute;left:-4px;right:-4px;top:32px;height:2px;background:#6b6f77}
+.mvband .bar2{position:absolute;left:5px;right:5px;top:33px;height:0;border-radius:3px;background:#c9c6c0;transition:height var(--t-dial) var(--ease),top var(--t-dial) var(--ease),background-color var(--t-dial) var(--ease)}
+.mvband.off .bar2{background:var(--mc);box-shadow:0 0 8px var(--mc)}
+.mvband b{font:500 12px var(--mono);font-variant-numeric:tabular-nums}
+.mvband small{font-size:11px;line-height:1.2;color:var(--mute)}
+.mvband.off b,.mvband.off small{color:var(--mc)}
+.mvact{margin-top:12px}
+#mvTry{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line2)}
+#mvTry button{min-height:44px;border-color:var(--mc)}
+#mvTry .note{margin:0}
+#mvRemember{width:100%;min-height:52px;border-radius:14px;background:var(--ok);color:#06140c;font-weight:700;font-size:15px}
+#mvStuck{padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line2)}
+#mvStuck .note{text-align:left;margin:2px 0 0}
+.mvexit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+.mvexit button{min-height:44px;white-space:normal}.mvexit button:first-child{grid-column:1/-1}
+#mvAgain{width:100%;min-height:44px;border:0;background:none;color:var(--accent2)}
+.matchview [aria-disabled=true]{opacity:.45;cursor:wait}
+.matchview::backdrop{background:#000}
+#mvHint{margin:8px 0 0}
+#mvState:focus{outline:none}
