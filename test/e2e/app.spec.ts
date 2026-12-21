@@ -1,6 +1,6 @@
 // The general flow and the Kemper path (Chromium, simulated Kemper).
 import { expect, test } from '@playwright/test';
-import { open, search, text } from './fixtures.ts';
+import { open, openBlock, search, text } from './fixtures.ts';
 
 const nrpn = (page: number, num: number, v: number) => {
   const x = Math.round((v / 10) * 16383);
@@ -31,14 +31,14 @@ test('search, suggestion, guitars, remembered tone and version', async ({ page }
   await search(page);
   await expect(text(page, 'song')).toHaveText('Sultans of Swing – Dire Straits');
   await expect(text(page, 'desc')).toContainText('Artiest-voorstel (strak en helder)');
-  await expect(page.locator('#catChips .chip.on')).toHaveText('Clean');
+  await expect(page.locator('#cat')).toHaveValue('clean');
   await expect(page.locator('.dial')).toHaveCount(34);
   await expect(text(page, 'o_gain')).toHaveText('1.4'); // clean 2.0, humbuckers -0.6
-  await page.click('#gtrChips .chip:has-text("fel brugelement")');
+  await page.selectOption('#gtr', 'sc_bright');
   await expect(text(page, 'o_gain')).toHaveText('2.6');
   await expect(text(page, 'gtrNote')).toContainText('Single coils, fel brugelement:');
   expect(await page.evaluate(() => localStorage.getItem('gtr'))).toBe('"sc_bright"');
-  await page.click('#catChips .chip:has-text("High gain")');
+  await page.selectOption('#cat', 'high_gain');
   await expect(text(page, 'o_gain')).toHaveText('9.1');
   await page.click('#saveBtn');
   await expect(text(page, 'sendStatus')).toHaveText('Opgeslagen voor Dire Straits met deze gitaar.');
@@ -539,6 +539,7 @@ test('Kemper: the app chooses the rig that fits the advice and puts the suggeste
   await expect(page.locator('#rigSel')).toHaveValue('0:3');
   await expect(page.locator('[data-t="drive"]')).toHaveValue('33');
   await expect(page.locator('[data-t="cmp"]')).toHaveValue('58');
+  await openBlock(page, 'cmp');
   await page.selectOption('[data-t="cmp"]', '57');
   const before = (await sent(page)).length;
   await page.click('#sendBtn');
@@ -582,11 +583,13 @@ test('Kemper: a block switched off and "niet wijzigen" leave the effect type alo
   await page.selectOption('#cat', 'high_gain');
   const drive = page.locator('[data-t="drive"]');
   const cmp = page.locator('[data-t="cmp"]');
+  await openBlock(page, 'drive');
   await page.locator('[data-g="drive"]').uncheck();
   await expect(drive).toHaveValue('0');
   await page.locator('[data-g="drive"]').check();
   await expect(drive).toHaveValue('33');
   await page.locator('[data-g="drive"]').uncheck();
+  await openBlock(page, 'cmp');
   await cmp.selectOption('0');
   await page.locator('[data-g="cmp"]').uncheck();
   await page.locator('[data-g="cmp"]').check();
@@ -758,17 +761,21 @@ test('my guitars: earlier guitars and their tones carry over; add, rename, trim 
   await expect(text(page, 'desc')).toHaveText('Je opgeslagen instelling voor deze artiest met deze gitaar.');
   await expect(text(page, 'o_gain')).toHaveText('7.0');
   expect(await page.locator('body').innerText()).not.toMatch(/Gibson|Squier|Les Paul|Stratocaster|Telecaster/);
-  await page.locator('#myGtr summary').click();
+  await page.click('#gtrEdit');
   const rows = page.locator('#gtrList .gtrrow');
   await expect(rows).toHaveCount(2);
   await rows.first().locator('input').fill('Goudtop');
   await rows.first().locator('input').press('Enter');
-  await expect(page.locator('#gtrChips .chip.on')).toHaveText('Goudtop');
+  await expect(page.locator('#gtr option:checked')).toHaveText('Goudtop');
   await expect(text(page, 'o_gain')).toHaveText('7.0'); // the remembered tone follows the renamed guitar
+  await page.click('#sheet-guitar [data-close]');
   await page.click('#gtrAdd');
-  await expect(rows).toHaveCount(3);
-  await expect(page.locator('#gtrChips .chip.on')).toHaveText('Mijn gitaar 3');
+  await page.click('#gtrSave'); // the suggested name and the pickup type of the chosen guitar
+  await expect(page.locator('#sheet-guitar')).toBeHidden();
+  await expect(page.locator('#gtr option:checked')).toHaveText('Mijn gitaar 3');
   await expect(text(page, 'o_gain')).toHaveText('1.4'); // no remembered tone: clean 2.0, humbuckers -0.6
+  await page.click('#gtrEdit');
+  await expect(rows).toHaveCount(3);
   await rows.last().locator('select').last().selectOption('1');
   await expect(text(page, 'o_gain')).toHaveText('0.9'); // louder than usual: another 0.5 less
   await rows.last().locator('select').first().selectOption('sc');
@@ -788,14 +795,14 @@ test('trying a tone type stores nothing, and going back gives the exact suggesti
   await search(page);
   await expect(text(page, 'desc')).toHaveText('Artiest-voorstel (strak en helder). Genre: Rock. Zekerheid: hoog.');
   const suggested = [await text(page, 'o_gain').textContent(), await text(page, 'o_treble').textContent()];
-  await page.click('#catChips .chip:has-text("Crunch")');
+  await page.selectOption('#cat', { label: 'Crunch' });
   await expect(text(page, 'desc')).toHaveText('Je probeert Crunch. Het voorstel blijft zoals het was.');
   await expect(text(page, 'o_gain')).toHaveText('4.9'); // crunch 5.5, humbuckers -0.6
   // another guitar keeps the type you are trying
   await page.selectOption('#gtr', { index: 1 });
-  await expect(page.locator('#catChips .chip.on')).toHaveText('Crunch');
+  await expect(page.locator('#cat option:checked')).toHaveText('Crunch');
   await page.selectOption('#gtr', { index: 0 });
-  await page.click('#catChips .chip:has-text("Clean")');
+  await page.selectOption('#cat', { label: 'Clean' });
   expect([await text(page, 'o_gain').textContent(), await text(page, 'o_treble').textContent()]).toEqual(suggested);
   await expect(text(page, 'desc')).toContainText('Artiest-voorstel');
   // a remembered tone survives a look at another type
@@ -803,9 +810,9 @@ test('trying a tone type stores nothing, and going back gives the exact suggesti
   await page.fill('#exact', '7');
   await page.keyboard.press('Enter');
   await page.click('#saveBtn');
-  await page.click('#catChips .chip:has-text("Crunch")');
+  await page.selectOption('#cat', { label: 'Crunch' });
   await search(page);
-  await expect(page.locator('#catChips .chip.on')).toHaveText('Clean');
+  await expect(page.locator('#cat option:checked')).toHaveText('Clean');
   await expect(text(page, 'o_gain')).toHaveText('7.0');
   expect(errors).toEqual([]);
 });
@@ -815,30 +822,30 @@ test('the tone type you send for a song is the suggestion the next time', async 
   await search(page);
   await expect(text(page, 'aiStatus')).toHaveText('Klaar. Pas aan waar nodig. Verbind je Kemper om te versturen.');
   const suggested = await text(page, 'o_gain').textContent();
-  await page.click('#catChips .chip:has-text("Crunch")');
+  await page.selectOption('#cat', { label: 'Crunch' });
   await page.click('#sendBtn'); // not connected: nothing was sent, so nothing is kept
   await expect(text(page, 'sendStatus')).not.toBeEmpty();
   await search(page);
-  await expect(page.locator('#catChips .chip.on')).toHaveText('Clean');
+  await expect(page.locator('#cat option:checked')).toHaveText('Clean');
   await page.click('#midiBtn');
   await page.selectOption('#rigSel', 'current');
-  await page.click('#catChips .chip:has-text("Crunch")');
+  await page.selectOption('#cat', { label: 'Crunch' });
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('bevestigd', { timeout: 10_000 });
   await expect(text(page, 'desc')).toContainText('dat je eerder voor dit nummer stuurde');
   await search(page);
-  await expect(page.locator('#catChips .chip.on')).toHaveText('Crunch');
+  await expect(page.locator('#cat option:checked')).toHaveText('Crunch');
   await expect(text(page, 'desc')).toHaveText('Het toontype dat je eerder voor dit nummer stuurde. Zekerheid: hoog.');
   await expect(text(page, 'o_gain')).toHaveText('4.9');
   // the type ToneMatch would suggest keeps its own values
-  await page.click('#catChips .chip:has-text("Clean")');
+  await page.selectOption('#cat', { label: 'Clean' });
   await expect(text(page, 'o_gain')).toHaveText(suggested ?? '');
   // the other candidate is another song: it still gets the artist's suggestion
   await page.fill('#term', 'Sultans of Swing Dire Straits');
   await page.click('#goBtn');
   await page.locator('#cands button').nth(1).click();
   await expect(text(page, 'song')).toHaveText('Sultans of Swing (Live) – Dire Straits');
-  await expect(page.locator('#catChips .chip.on')).toHaveText('Clean');
+  await expect(page.locator('#cat option:checked')).toHaveText('Clean');
   expect(errors).toEqual([]);
 });
 
@@ -864,7 +871,7 @@ test('known song: "Op de opname" opens from the keyboard, with the pickup differ
   await page.keyboard.press('Enter');
   await expect(text(page, 'recText')).toContainText('Gitaar: Fender Stratocaster, single coils.');
   await expect(text(page, 'recText')).toContainText('je gitaar heeft humbuckers'); // the default guitar
-  await page.locator('#gtrChips').getByRole('button', { name: 'Single coils (vintage)' }).click();
+  await page.selectOption('#gtr', { label: 'Single coils (vintage)' });
   await expect(text(page, 'recText')).not.toContainText('je gitaar heeft');
   expect(errors).toEqual([]);
 });
