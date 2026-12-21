@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { compare, type Measurement } from '../../src/tone/measure.ts';
-import { MAX_ROUNDS, startTune, tuneStep, type Knobs, type Next } from '../../src/tone/tune.ts';
+import { firstTurn, MAX_ROUNDS, startTune, tuneStep, type Knobs, type Next } from '../../src/tone/tune.ts';
 
 /** dB per knob step in the bands each knob moves (a real EQ also spills into the next band a little). */
 function amp(k: Knobs, noise = 0): Measurement {
@@ -77,4 +77,14 @@ test('tune: only knobs the device has are turned, and never past 0 or 10', () =>
   const { last } = run(start, ref, (k) => amp({ ...mid5, ...k, bass: Math.min(k.bass, 10) }));
   assert.deepEqual(Object.keys(last.knobs).sort(), ['bass', 'mid']);
   assert.ok(last.knobs.bass <= 10);
+});
+
+test('first turn: the band furthest beyond its margin; a knob that is missing or at its end is skipped', () => {
+  const row = (metric: 'high' | 'presence' | 'crest', diff: number) => ({ metric, now: 0, ref: 0, diff, tol: 1, clear: Math.abs(diff) > 1 });
+  const rows = [row('high', 3.4), row('presence', -2), row('crest', 9)];
+  const step = { treble: 1, presence: 1 };
+  assert.deepEqual(firstTurn(rows, { treble: 5, presence: 5 }, step), { knob: 'treble', from: 5, to: 4 });
+  assert.deepEqual(firstTurn(rows, { treble: 0, presence: 5 }, step), { knob: 'presence', from: 5, to: 6 });
+  assert.deepEqual(firstTurn(rows, { treble: 5, presence: 5 }, { presence: 1 }), { knob: 'presence', from: 5, to: 6 });
+  assert.equal(firstTurn([row('high', 0.9)], { treble: 5 }, step), null);
 });

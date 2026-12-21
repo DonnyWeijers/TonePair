@@ -1,6 +1,7 @@
 // Tone check (#14) in the page: a generated guitar-like signal stands in for the audio input (a sawtooth through a
 // low-pass filter the test turns, so "less high" is a known change). Real time: each measurement takes about 10 s.
-import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
 import { open, search, text } from './fixtures.ts';
 
 function fakeInput(): void {
@@ -24,6 +25,7 @@ function fakeInput(): void {
     osc.connect(filter).connect(gain).connect(out);
     osc.start();
     graph = { filter, gain };
+    w.__stream = out.stream;
     return out.stream;
   };
 }
@@ -118,5 +120,200 @@ test('tone check: measure, keep as reference, measure a darker tone, see what ch
   await page.getByRole('button', { name: /Verwijder referentie/ }).click();
   await expect(text(page, 'refList')).toBeEmpty();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toneRefs')!))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// Tone match (#96): the full-screen meter against a saved reference. The reference is seeded from what the page
+// hears (the diffs of a first look at an all-zero reference), so no ten-second measurement is needed.
+const BAND_IDS = ['low', 'lowmid', 'mid', 'high', 'presence'];
+
+async function matchPage(page: Page, rejectFirst = false) {
+  await page.addInitScript(fakeInput);
+  if (rejectFirst) {
+    await page.addInitScript(() => {
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      let refused = false;
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        if (!refused) { refused = true; throw new Error('Permission denied') }
+        return real(c);
+      };
+    });
+  }
+  const errors = await open(page);
+  await search(page);
+  return errors;
+}
+
+/** Saves a reference for the current song with these band levels, for both ways the input can be told apart. */
+async function seedRef(page: Page, bands: number[]) {
+  await page.evaluate((b) => {
+    const v = Object.fromEntries(['low', 'lowmid', 'mid', 'high', 'presence'].map((id, j) => [id, b[j]]));
+    const base = { artist: 'Dire Straits', song: '', guitar: (document.getElementById('gtr') as HTMLSelectElement).value, device: (document.getElementById('devSel') as HTMLSelectElement).value, rig: '', category: '', at: 1, m: { v, spread: {} } };
+    localStorage.setItem('toneRefs', JSON.stringify([{ ...base, capture: 'usb' }, { ...base, capture: 'mic' }]));
+  }, bands);
+}
+
+/** What the page hears, in dB per band: the difference shown against an all-zero reference. */
+async function heard(page: Page): Promise<number[]> {
+  await seedRef(page, [0, 0, 0, 0, 0]);
+  await page.click('#checkBtn');
+  await expect(page.locator('#mvD0')).toContainText('dB', { timeout: 10_000 });
+  const now = await Promise.all(BAND_IDS.map(async (_, j) => parseFloat((await page.locator(`#mvD${j}`).innerText()).replace('−', '-'))));
+  await page.click('#mvBack');
+  return now;
+}
+
+const savedTones = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('artists') || '{}') as Record<string, unknown>);
+
+test('tone match without a saved tone says so and sends the player to the measurement', async ({ page }) => {
+  const errors = await matchPage(page);
+  await page.click('#checkBtn');
+  await expect(page.locator('#matchView')).toBeVisible();
+  await expect(text(page, 'mvMsgText')).toContainText('Er is nog geen bewaarde toon voor Dire Straits');
+  await expect(page.locator('#mvMeter')).toBeHidden();
+  await page.click('#mvMsgBtn');
+  await expect(page.locator('#matchView')).toBeHidden();
+  await expect(page.locator('#measureBtn')).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('tone match: a refused input shows the error and Retry opens the meter', async ({ page }) => {
+  const errors = await matchPage(page, true);
+  await page.click('#checkBtn');
+  await expect(text(page, 'mvMsgText')).toContainText('ToneMatch hoort je ingang niet: Permission denied');
+  await expect(page.locator('#mvMsgBtn')).toHaveText('Opnieuw proberen');
+  await page.click('#mvMsgBtn');
+  // the input opens now; with no saved tone the screen goes on to say so instead of the error
+  await expect(text(page, 'mvMsgText')).toContainText('Er is nog geen bewaarde toon');
+  await expect(text(page, 'mvMsgText')).not.toContainText('hoort je ingang niet');
+  expect(errors).toEqual([]);
+});
+
+const inert = (page: Page, on: boolean) => page.evaluate((v) => { (document.getElementById('groups') as HTMLElement).inert = v }, on);
+
+test('tone match: a matched tone is remembered from the screen, but not while a send runs', async ({ page }) => {
+  const errors = await matchPage(page);
+  await seedRef(page, await heard(page));
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__said = [];
+    new MutationObserver(() => { const x = document.getElementById('mvSay')!.textContent; if (x) w.__said.push(x) }).observe(document.getElementById('mvSay')!, { childList: true });
+  });
+  await page.click('#checkBtn');
+  await expect(text(page, 'mvVs')).toContainText('Vergeleken met je bewaarde toon voor Dire Straits');
+  await expect(page.locator('#mvRemember')).toBeVisible({ timeout: 15_000 });
+  await expect(text(page, 'mvWord')).toHaveText('Gematcht');
+  await expect(text(page, 'mvPct')).toHaveText('100%');
+  await expect(page.locator('#mvTicks i.lit')).toHaveCount(60);
+  await expect(page.locator('#mvTry')).toBeHidden();
+  const { violations } = await new AxeBuilder({ page }).include('#matchView').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+
+  // a screen reader hears the score once, not as it moves
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => (window as any).__said)).toEqual(['Gematcht, 100 procent.']);
+
+  // the player stops to use the screen: the score stays, also when the input hisses (here: the same signal, 40 dB down)
+  await page.evaluate(() => (window as any).__setSig({ gain: 0.003, cutoff: 9000 }));
+  await page.waitForTimeout(3500);
+  await expect(text(page, 'mvWord')).toHaveText('Gematcht');
+
+  await inert(page, true); // a send makes the knobs inert
+  await page.locator('#mvRemember').click({ force: true });
+  await expect(page.locator('#matchView')).toBeVisible();
+  expect(await savedTones(page)).toEqual({});
+  await inert(page, false);
+  await page.click('#mvRemember');
+  await expect(page.locator('#matchView')).toBeHidden();
+  await expect(text(page, 'sendStatus')).toContainText('Opgeslagen');
+  expect(Object.keys(await savedTones(page))).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('tone match: with Solo shown it asks for the rhythm part first; an input that goes away is said', async ({ page }) => {
+  const errors = await matchPage(page);
+  await seedRef(page, [0, 0, 0, 0, 0]);
+  await page.locator('#partChips [data-part=lead]').click();
+  await page.click('#checkBtn');
+  await expect(text(page, 'mvMsgText')).toContainText('Nu staat Solo aan');
+  await page.click('#mvMsgBtn');
+  await expect(page.locator('#partChips [data-part=rhythm]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#mvD0')).toContainText('dB', { timeout: 10_000 });
+  await page.evaluate(() => (window as any).__stream.getTracks().forEach((x: MediaStreamTrack) => x.stop()));
+  await expect(text(page, 'mvMsgText')).toContainText('de ingang is weg');
+  await page.click('#mvMsgBtn');
+  await expect(page.locator('#mvD0')).toContainText('dB', { timeout: 10_000 });
+  expect(errors).toEqual([]);
+});
+
+test('tone match: a small difference is close, and the button names a small step', async ({ page }) => {
+  const errors = await matchPage(page);
+  // 1.5 dB more high than saved: beyond the margin of 1 dB, within twice that
+  await seedRef(page, (await heard(page)).map((v, j) => (j === 3 ? v - 1.5 : v)));
+  // an idle input that hisses is not playing: nothing is scored until the player starts
+  await page.evaluate(() => (window as any).__setSig({ gain: 0.0025 }));
+  await page.waitForTimeout(500);
+  await page.click('#checkBtn');
+  await page.waitForTimeout(2500);
+  await expect(text(page, 'mvPct')).toHaveText('–');
+  await expect(page.locator('#mvTry')).toBeHidden();
+  await page.evaluate(() => (window as any).__setSig({ gain: 0.3 }));
+  await expect(page.locator('#mvTryBtn')).toHaveText('Probeer eerst: Treble −0.5', { timeout: 15_000 });
+  await expect(text(page, 'mvWord')).toHaveText('Bijna');
+  await expect(text(page, 'mvDetail')).toHaveText('Meer hoog dan je referentie');
+  expect(errors).toEqual([]);
+});
+
+test('tone match: three tries lead to the stuck exits', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await matchPage(page);
+  const away = [6, -6, 6, -6, 6];
+  await seedRef(page, (await heard(page)).map((v, j) => v + away[j]));
+  const tryBtn = page.locator('#mvTryBtn');
+  const knobs = () => page.evaluate(() => JSON.stringify(Array.from(document.querySelectorAll<HTMLInputElement>('#groups input[type=range]'), (i) => i.value)));
+  const threeTries = async () => {
+    for (const n of [1, 2, 3]) {
+      await expect(text(page, 'mvTryN')).toHaveText(`poging ${n} van 3`, { timeout: 15_000 });
+      await expect(tryBtn).toHaveAttribute('aria-disabled', 'false', { timeout: 15_000 });
+      const was = await knobs();
+      await tryBtn.click();
+      expect(await knobs()).not.toBe(was);
+    }
+    await expect(page.locator('#mvStuck')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#mvTry')).toBeHidden();
+  };
+
+  await page.click('#checkBtn');
+  await expect(tryBtn).toHaveText(/^Probeer eerst: \S+ [+−]1$/, { timeout: 15_000 });
+  await expect(text(page, 'mvWord')).toHaveText('Nog niet');
+  const before = await knobs();
+  await inert(page, true); // not while a send runs
+  await tryBtn.click({ force: true });
+  expect(await knobs()).toBe(before);
+  await inert(page, false);
+  await threeTries();
+  await expect(text(page, 'mvStuckT')).toContainText('na 3 pogingen');
+  await expect(text(page, 'mvHint')).toContainText('ook op je apparaat'); // nothing is connected here
+  await expect(page.locator('#mvState')).toBeFocused();
+
+  await page.click('#mvAgain');
+  await expect(page.locator('#mvStuck')).toBeHidden();
+  await threeTries();
+
+  await page.click('#mvKeep'); // closes without saving
+  await expect(page.locator('#matchView')).toBeHidden();
+  expect(await savedTones(page)).toEqual({});
+
+  await page.click('#checkBtn'); // a new check starts with three new tries
+  await threeTries();
+  await page.click('#mvOther');
+  await expect(page.locator('#cat')).toBeFocused();
+  expect(await savedTones(page)).toEqual({});
+
+  await page.click('#checkBtn');
+  await threeTries();
+  await page.click('#mvMine');
+  await expect(page.locator('#matchView')).toBeHidden();
+  expect(Object.keys(await savedTones(page))).toHaveLength(1);
   expect(errors).toEqual([]);
 });
