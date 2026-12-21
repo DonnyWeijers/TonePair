@@ -102,28 +102,27 @@ export function cleanSaved(raw: unknown): SavedTone | undefined {
 /** Key of a remembered tone: artist (lower case) and guitar. */
 export const savedKey = (artist: string, guitar: string): string => artist.toLowerCase() + '|' + guitar;
 
+/** Genre names from the search and the artist's tags as one list, each name once ("Rock" and "rock" are the same). */
+export function genreList(...lists: string[]): string {
+  const names = new Map<string, string>();
+  for (const name of lists.join(',').split(',').map((x) => x.trim())) {
+    if (name && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  }
+  return [...names.values()].join(', ');
+}
+
 /** Key of the tone type the user chose for one song. */
 export const songKey = (c: Song): string => c.artist.toLowerCase() + '|' + c.song.toLowerCase();
 
 /**
- * The suggestion for a song. In order: the tone type the user chose for this song before (`own`), the tone they
- * remembered for the artist with this guitar (`saved`), a known song (SONGS), a title that says acoustic or
+ * The suggestion for a song. In order: the tone the user remembered for the artist with this guitar (`saved`), the
+ * tone type they sent for this song before (`own`), a known song (SONGS), a title that says acoustic or
  * unplugged, the artist exceptions, and then the genre names. Recordings from before 1980 get a little less gain and more mids, unless an
  * artist exception already set the sound.
  */
 export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
   const artist = c.artist.toLowerCase();
   const art = ARTISTS.find(([pattern]) => pattern.test(artist));
-  if (own && isCategory(own)) {
-    return {
-      ...c,
-      category: own,
-      params: { ...PRESET[own], ...(art && art[1] === own ? art[2] : {}) },
-      description: t('suggest.own') + ' ' + sure('hoog'),
-      confidence: 'hoog',
-      fx: '',
-    };
-  }
   if (saved) {
     return {
       ...c,
@@ -134,6 +133,16 @@ export function suggest(c: Song, saved?: SavedTone, own?: string): Suggestion {
       confidence: 'hoog',
       fx: '',
       saved: true,
+    };
+  }
+  if (own && isCategory(own)) {
+    return {
+      ...c,
+      category: own,
+      params: { ...PRESET[own], ...(art && art[1] === own ? art[2] : {}) },
+      description: t('suggest.own') + ' ' + sure('hoog'),
+      confidence: 'hoog',
+      fx: '',
     };
   }
   const title = normTitle(c.song);

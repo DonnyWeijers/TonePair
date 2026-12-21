@@ -14,13 +14,16 @@ import { BANDS, compare, findRef, liveMeasurement, SILENT_DB, take, type FrameSt
 import { CATS, isCategory } from '../tone/data.ts';
 import { score, type Score } from '../tone/score.ts';
 import { firstTurn, TUNE_KNOBS, type Turn } from '../tone/tune.ts';
-import { conditions, describe, knobName, listen, REFUSED, refs, watchFrames } from '../audio.ts';
+import { conditions, describe, inputOpen, knobName, listen, REFUSED, refs, watchFrames } from '../audio.ts';
 import { setKnob } from './knobs.ts';
+import { activePart, switchPart } from './part.ts';
 import { saveTone } from './result.ts';
 
 const TICKS = 60;
 /** The score is taken over this much playing. */
 const WINDOW_MS = 3000;
+/** Sound this far (dB) below the loudest heard is the input's hiss or the room, not playing. */
+const QUIET_DB = 25;
 /** After a knob change the device needs a moment, and the analyser still holds the sound from before. */
 const SETTLE_MS = 800;
 /** The score is settled when it stayed within STEADY_PCT, at one level, for this much playing. */
@@ -36,6 +39,7 @@ const ICON: Record<Level, string> = { far: 'M6 6l12 12M18 6L6 18', close: 'M4 14
 let ref: ToneRef | null = null;
 /** Time spent playing: it stands still in silence, so the score stays when the player stops to use the screen. */
 let played = 0;
+let loudest = -Infinity;
 let lastFrame = 0;
 let frames: { at: number; f: FrameStats }[] = [];
 let history: { at: number; s: Score }[] = [];
@@ -73,13 +77,18 @@ function onFrame(f: FrameStats): void {
   const dt = Math.min(100, f.t - lastFrame);
   lastFrame = f.t;
   if (!ref) return;
-  if (f.t >= skipUntil && f.level > SILENT_DB) {
+  if (!inputOpen()) {
+    watchFrames(null);
+    return blocked(t('match.lost'));
+  }
+  loudest = Math.max(loudest, f.level);
+  if (f.t >= skipUntil && f.level > Math.max(SILENT_DB, loudest - QUIET_DB)) {
     played += dt;
     frames.push({ at: played, f });
   }
   if (f.t - lastUpdate < 100) return;
   lastUpdate = f.t;
-  frames = frames.filter((x) => played - x.at < WINDOW_MS);
+  frames = frames.filter((x) => played - x.at < WINDOW_MS && x.f.level > loudest - QUIET_DB);
   const live = take(frames.map((x) => x.f));
   clipping = !live.ok && live.reason === 'clipping';
   if (live.ok) {
@@ -107,7 +116,15 @@ function settle(): void {
   if (verdict?.s.level !== s.level) say(t('match.say', { state: t(`match.state.${s.level}` as Key), pct: s.percent }));
   const knobs = Object.values(dev().groups()).flatMap((g) => Object.keys(g.p)).filter((k) => k in TUNE_KNOBS && k in vals);
   const step = s.level === 'far' ? 1 : 0.5;
-  verdict = { s, turn: s.level === 'matched' ? null : firstTurn(rows, vals, Object.fromEntries(knobs.map((k) => [k, step]))) };
+  // the named knob stays while it still helps, so the button does not change under the player's finger
+  const held = verdict?.s.level === s.level ? verdict.turn : null;
+  const helps = held && firstTurn(rows, vals, { [held.knob]: step });
+  verdict = {
+    s,
+    turn: s.level === 'matched' ? null
+      : helps && helps.to === held.to ? held
+      : firstTurn(rows, vals, Object.fromEntries(knobs.map((k) => [k, step]))),
+  };
   turn = verdict.turn;
 }
 
@@ -156,7 +173,9 @@ function render(): void {
 function renderActions(): void {
   const matched = verdict?.s.level === 'matched';
   const stuck = !!verdict && !matched && (tries >= TRIES || !verdict.turn);
-  const hadFocus = $('mvTry').contains(document.activeElement);
+  const focused = document.activeElement;
+  const hadFocus = !!focused && $('mvAct').contains(focused);
+  const wasStuck = !$('mvStuck').hidden;
   const busy = String(locked());
   $('mvTry').hidden = !turn || stuck || matched;
   if (turn) {
@@ -174,8 +193,9 @@ function renderActions(): void {
   $('mvStuck').hidden = !stuck;
   $('mvAgain').hidden = !verdict?.turn;
   if (stuck && verdict) set('mvStuckT', t(verdict.turn ? 'match.stuck' : 'match.noKnob', { pct: verdict.s.percent }));
+  if (stuck && !wasStuck) say($('mvStuckT').textContent!);
   // the button went away under the player's finger or focus: to the result, not to a button a second Enter would press
-  if (hadFocus && $('mvTry').hidden) $('mvState').focus({ preventScroll: true });
+  if (hadFocus && focused.closest('[hidden]')) $('mvState').focus({ preventScroll: true });
 }
 
 function tryIt(): void {
@@ -202,8 +222,11 @@ function message(text: string, button: string, action: () => void): void {
   set('mvMsgText', text);
   set('mvMsgBtn', button);
   $btn('mvMsgBtn').onclick = action;
+  $btn('mvMsgBtn').focus({ preventScroll: true });
   say(text);
 }
+
+const blocked = (error: string): void => message(t('match.blocked', { error }), t('match.retry'), () => void begin());
 
 /** Starts listening and comparing; also the retry after a refused input. */
 async function begin(): Promise<void> {
@@ -213,12 +236,22 @@ async function begin(): Promise<void> {
   ref = null;
   turn = made = null;
   tries = 0;
+  loudest = -Infinity;
   set('mvVs', '');
   reset();
   render();
+  $('mvState').focus({ preventScroll: true }); // the button pressed may be gone
+  if (activePart() !== 'rhythm') {
+    // the saved tone, and what Remember saves, is the rhythm part
+    return message(t('match.solo'), t('match.toRhythm'), () => {
+      if (locked()) return;
+      switchPart('rhythm');
+      void begin();
+    });
+  }
   const error = await listen();
   if (!dialog().open) return;
-  if (error) return message(t('match.blocked', { error }), t('match.retry'), () => void begin());
+  if (error) return blocked(error);
   const found = findRef(refs(), conditions());
   if (!found.ref) {
     return message(t('match.noRef', { artist: app.cur?.artist ?? '' }), t('match.measure'), () => leave(() => {

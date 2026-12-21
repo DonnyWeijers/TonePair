@@ -96,7 +96,14 @@ async function openAudio(id: string): Promise<string | null> {
 }
 
 /** The tone match listens through the input that is open, or opens the chosen one (inside a click: iOS wants that). */
-export const listen = (): Promise<string | null> => (stream?.active && an ? Promise.resolve(null) : openAudio($sel('audSel').value));
+export function listen(): Promise<string | null> {
+  if (!stream?.active || !an) return openAudio($sel('audSel').value);
+  actx?.resume().catch(() => {}); // iOS stops the audio of a page in the background
+  return Promise.resolve(null);
+}
+
+/** Whether the open input still gives sound: false once it is unplugged or its permission is taken back. */
+export const inputOpen = (): boolean => !!stream?.active;
 
 /** Every analyser frame goes to the watcher too, while the tone match is open. */
 let watcher: ((frame: FrameStats) => void) | null = null;

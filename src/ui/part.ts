@@ -39,6 +39,9 @@ export function resetParts(): void {
   delete kept.rhythm;
 }
 
+/** The part shown now. */
+export const activePart = (): Part => active;
+
 /** The values of the rhythm part, also while the lead part is shown (what "Onthoud voor artiest" stores). */
 export const rhythmSnap = (): Snap => (active === 'rhythm' ? snap() : (kept.rhythm as Snap));
 

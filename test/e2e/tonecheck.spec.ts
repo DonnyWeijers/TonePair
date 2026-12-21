@@ -25,6 +25,7 @@ function fakeInput(): void {
     osc.connect(filter).connect(gain).connect(out);
     osc.start();
     graph = { filter, gain };
+    w.__stream = out.stream;
     return out.stream;
   };
 }
@@ -212,8 +213,8 @@ test('tone match: a matched tone is remembered from the screen, but not while a 
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => (window as any).__said)).toEqual(['Gematcht, 100 procent.']);
 
-  // the player stops to use the screen: the score stays
-  await page.evaluate(() => (window as any).__setSig({ gain: 0 }));
+  // the player stops to use the screen: the score stays, also when the input hisses (here: the same signal, 40 dB down)
+  await page.evaluate(() => (window as any).__setSig({ gain: 0.003, cutoff: 9000 }));
   await page.waitForTimeout(3500);
   await expect(text(page, 'mvWord')).toHaveText('Gematcht');
 
@@ -226,6 +227,22 @@ test('tone match: a matched tone is remembered from the screen, but not while a 
   await expect(page.locator('#matchView')).toBeHidden();
   await expect(text(page, 'sendStatus')).toContainText('Opgeslagen');
   expect(Object.keys(await savedTones(page))).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('tone match: with Solo shown it asks for the rhythm part first; an input that goes away is said', async ({ page }) => {
+  const errors = await matchPage(page);
+  await seedRef(page, [0, 0, 0, 0, 0]);
+  await page.locator('#partChips [data-part=lead]').click();
+  await page.click('#checkBtn');
+  await expect(text(page, 'mvMsgText')).toContainText('Nu staat Solo aan');
+  await page.click('#mvMsgBtn');
+  await expect(page.locator('#partChips [data-part=rhythm]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#mvD0')).toContainText('dB', { timeout: 10_000 });
+  await page.evaluate(() => (window as any).__stream.getTracks().forEach((x: MediaStreamTrack) => x.stop()));
+  await expect(text(page, 'mvMsgText')).toContainText('de ingang is weg');
+  await page.click('#mvMsgBtn');
+  await expect(page.locator('#mvD0')).toContainText('dB', { timeout: 10_000 });
   expect(errors).toEqual([]);
 });
 
