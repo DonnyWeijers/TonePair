@@ -1,7 +1,7 @@
 // Tone match score (#95) on the synthesized riffs of the tone check tests.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compare, measurement } from '../../src/tone/measure.ts';
+import { compare, liveMeasurement, measurement } from '../../src/tone/measure.ts';
 import { score } from '../../src/tone/score.ts';
 import { takeOf, type Sound } from './audio-fixtures.ts';
 
@@ -27,4 +27,12 @@ test('score: a little too much bass is close, a lot is far; neither is a match',
 
 test('score: with nothing to compare there is no score', () => {
   assert.equal(score([]), null);
+});
+
+test('score: the live meter scores one take as the tone check does, and only a full match reads 100', () => {
+  const live = (o: Sound) => score(compare(liveMeasurement(takeOf({ gain: 0.2, ...o, seed: 5 })), ref));
+  assert.deepEqual(live({}), { percent: 100, level: 'matched' });
+  assert.equal(live({ bass: 1 })?.level, 'far');
+  const row = { metric: 'low', now: 0, ref: 0, tol: 1, clear: true } as const;
+  assert.deepEqual(score([{ ...row, diff: 1.004 }]), { percent: 99, level: 'close' });
 });
