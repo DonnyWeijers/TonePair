@@ -6,7 +6,7 @@ import { fill, fromBrowser, setLang, t } from '../../src/i18n/index.ts';
 import { nl } from '../../src/i18n/nl.ts';
 import { toneEn } from '../../src/i18n/tone.en.ts';
 import { toneNl } from '../../src/i18n/tone.nl.ts';
-import { ARTISTS, artistNote, CATS, GTR, REC } from '../../src/tone/data.ts';
+import { ARTISTS, artistNote, CATS, GTR, REC, SONGS } from '../../src/tone/data.ts';
 import { suggest } from '../../src/tone/suggest.ts';
 
 const placeholders = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -179,4 +179,10 @@ test("iOS app: every text of the app's own screen has its Dutch in nl.lproj, and
   assert.ok(keys.length >= 9);
   assert.deepEqual([...new Set(keys)].sort(), [...table.keys()].sort());
   for (const [k, v] of table) assert.equal(placeholders(v.replace(/%@/g, '{x}')).length, (k.match(/%@/g) ?? []).length, k);
+});
+
+test('tone texts: every known song has a note in both languages, and ids are unique', () => {
+  const ids = SONGS.map((s) => s[4]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const text of [toneNl, toneEn]) assert.deepEqual(Object.keys(text.songs).sort(), ids.sort());
 });

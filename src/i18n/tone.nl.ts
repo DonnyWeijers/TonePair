@@ -16,6 +16,8 @@ export interface ToneText {
   guitars: Record<'hb' | 'hb_hot' | 'sc' | 'sc_hot' | 'sc_bright' | 'p90' | 'active', GuitarText>;
   /** The note shown with an artist exception (ARTISTS in data.ts), by its id. */
   artists: Record<string, string>;
+  /** The note shown with a known song (SONGS in data.ts), by its id. */
+  songs: Record<string, string>;
   /** Names of the guitars that versions before 14 shipped (LEGACY in guitars.ts). */
   legacy: Record<'lp' | 'st' | 'tele', string>;
 }
@@ -148,6 +150,28 @@ export const toneNl: ToneText = {
     rhcp: 'strakke funk-clean',
     metal: 'klassieke heavy metal',
     ratm: 'droge riff-sound',
+  },
+  songs: {
+    numb: "solo's met Big Muff en delay",
+    shine: 'gecomprimeerde Stratocaster-solo met hall',
+    brick: "solo op een Les Paul met P-90's",
+    teenspirit: 'zware riff, chorus op de coupletten',
+    supersonic: 'rauwe crunch uit een kleine combo',
+    smoke: 'riff op een Stratocaster',
+    army: 'riff een octaaf omlaag met een pitch-pedaal',
+    killing: 'droge riff, solo met een Whammy',
+    surfing: 'lead met wah, Tubedriver en een Marshall',
+    charming: 'heldere Telecaster in veel lagen',
+    eruption: 'Frankenstrat met phaser en echo',
+    haze: 'fuzz met Octavia in de solo',
+    wing: 'lead door een Leslie-speaker',
+    satisfaction: 'riff met een fuzzbox',
+    kinks: 'riff door een doorgesneden speakerconus',
+    sunshine: 'Gibson SG door Marshalls',
+    idiot: 'Les Paul Junior met één P-90',
+    wowy: 'aanhoudende gitaar (Infinite Guitar)',
+    puppets: 'high gain door een Mesa/Boogie',
+    apache: 'Stratocaster met tape-echo en tremolo-arm',
   },
   legacy: {
     lp: 'Mijn gitaar met humbuckers',
