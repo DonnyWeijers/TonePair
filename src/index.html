@@ -86,6 +86,14 @@
   <label class="switch"><input type="checkbox" id="live"> <span data-i18n="ctl.live">Live bijsturen</span></label>
  </div>
  <div style="margin-top:16px">
+  <div class="ctl-title" id="partTitle" data-i18n="part.title">Onderdeel</div>
+  <div class="chips" id="partChips" role="group" aria-labelledby="partTitle">
+   <button type="button" class="chip on" data-part="rhythm" aria-pressed="true" data-i18n="part.rhythm">Ritme</button>
+   <button type="button" class="chip" data-part="lead" aria-pressed="false" data-i18n="part.lead">Solo</button>
+  </div>
+ </div>
+ <p class="tip" id="partTip" hidden></p>
+ <div style="margin-top:16px">
   <div class="ctl-title" data-i18n="ctl.guitar">Gitaar</div>
   <div class="chips" id="gtrChips"></div>
   <select id="gtr" class="sr" aria-label="Gitaar" data-i18n-attr="aria-label=ctl.guitar"></select>

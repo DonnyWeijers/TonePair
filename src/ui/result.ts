@@ -14,6 +14,7 @@ import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, typ
 import { buildKnobs, initKnobHint } from './knobs.ts';
 import { tintFromCover } from './tint.ts';
 import { wide } from './view.ts';
+import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
 import { replay } from './motion.ts';
 
 /** The user's own guitars (see guitars.ts). */
@@ -75,7 +76,10 @@ function show(j: Suggestion): void {
     fxType[g] = id;
     fxChosen[g] = true;
   }
+  resetParts();
   buildKnobs();
+  paintPart();
+  switchPart(rememberedPart(), false);
   gtrNote();
   $('result').hidden = false; // before fillRigSel: the automatic rig choice needs a suggestion on the page
   fillRigSel();
@@ -319,6 +323,7 @@ function renderOwn(): void {
 
 export function initResult(): void {
   initKnobHint();
+  initPart();
   renderRecent();
   $('clearHistory').onclick = () => {
     recent = [];
@@ -354,8 +359,9 @@ export function initResult(): void {
     const cur = app.cur;
     if (!cur) return;
     const a = savedTones();
-    const types = Object.fromEntries(Object.entries(fxType).filter(([g]) => fxChosen[g]));
-    a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...vals }, ...(Object.keys(types).length ? { types } : {}) };
+    const rhythm = rhythmSnap(); // a remembered tone is the rhythm part, whichever part is shown
+    const types = Object.fromEntries(Object.entries(rhythm.fxType).filter(([g]) => rhythm.fxChosen[g]));
+    a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...rhythm.vals }, ...(Object.keys(types).length ? { types } : {}) };
     store.set('artists', a);
     rememberType(null); // the remembered tone carries the tone type now
     setStatus('sendStatus', t('save.done', { artist: cur.artist }), 'ok');
@@ -366,10 +372,14 @@ export function initResult(): void {
     if (isCategory(c)) {
       rememberType(c);
       $('desc').textContent = t('save.ownType', { type: CATS[c] });
+      const part = rememberedPart();
       fillVals(PRESET[c]);
       setOn(c);
       toneType();
+      resetParts();
       buildKnobs();
+      paintPart();
+      switchPart(part, false);
       gtrNote();
       fillRigSel();
     }

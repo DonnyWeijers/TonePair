@@ -326,7 +326,7 @@ async function sendAll(): Promise<void> {
     input.disabled = true;
     return () => { input.disabled = was; };
   });
-  const locked = [$('groups'), $('catChips'), $('gtrChips'), $('goBtn').closest('section')!, $('rigList')];
+  const locked = [$('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('rigList')];
   for (const element of locked) element.inert = true;
   try {
     const plan = settings(pageOf, vals, on, fxType);
@@ -738,6 +738,7 @@ export const kemper: Device = {
     }, TYPE_MS);
   },
   groups: () => G,
+  get raiseText() { return t('part.raise.kemper'); },
   recText: (_g, t) => t,
   send: sendAll,
   invalidateCheck,
