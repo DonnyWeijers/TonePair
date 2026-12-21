@@ -33,6 +33,7 @@ export const manual: Device = {
   adapts: () => !!amp,
   fold: (v, saved) => { if (amp) foldInto(v, amp, saved); },
   chain: (category) => effectsChain(category, layout(), vals),
+  get raiseText() { return t('part.raise.manual'); },
   // the amp tip names a profile: with no device it names an amp (the tip's own opening phrase is replaced)
   recText: (g, text) => {
     const lead = g === 'amp' ? text.replace(new RegExp('^' + t('tip.ampLead')), t('tip.manualLead')).replace(/-profiel/g, '').replace(new RegExp(t('tip.profile'), 'g'), t('dev.manual.short')) : text;

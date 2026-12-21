@@ -6,6 +6,7 @@ import { t } from '../i18n/index.ts';
 import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/index.ts';
 import { app } from '../state.ts';
 import { buildKnobs } from './knobs.ts';
+import { paintPart } from './part.ts';
 
 /** Status texts as the page has them before a device says why it cannot send: put back when it can again. */
 const idle: Record<string, string> = {};
@@ -40,6 +41,7 @@ export function applyDevice(): void {
     // shaped values are worked out again when the device (and so the shaping) changes; others only get new knobs
     if (adapts || shaped) document.dispatchEvent(new Event('tonematch:refill'));
     else buildKnobs();
+    paintPart();
     $('fx').textContent = noteText();
     $('aiStatus').textContent = readyText();
   }
