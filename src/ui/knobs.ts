@@ -7,7 +7,8 @@ import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
 import { fxChosen, fxType, on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
-import { FX_TYPES, type SlotName } from '../tone/params.ts';
+import { chainOrder } from '../tone/chain.ts';
+import { FX_TYPES, type Group, type SlotName } from '../tone/params.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
@@ -17,8 +18,10 @@ export function buildKnobs(): void {
   dev().invalidateCheck();
   const tips = REC[$in('cat').value as Category]?.tips || {};
   const groups = dev().groups();
-  $('groups').innerHTML = Object.entries(groups)
-    .map(([g, d], gi) => {
+  // The panels follow the Kemper's signal chain: Input, the stomps in A-D, the stack, then X, MOD, delay and reverb.
+  $('groups').innerHTML = panelOrder(groups)
+    .map((g, gi) => {
+      const d = groups[g];
       const slotSel = d.slot
         ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
         : '';
@@ -29,7 +32,7 @@ export function buildKnobs(): void {
       const sw = d.fx ? `<label class="pwr" title="${t('knob.onOff')}"><input type="checkbox" data-g="${g}" aria-label="${t('knob.onOffLabel', { group: d.t })}"${on[g] ? ' checked' : ''}></label>` : '';
       const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
       return (
-        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}" style="--g:${gi}"><div class="ghead"><b>${d.t}</b>${typeSel}${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
+        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}" style="--g:${gi}"><div class="ghead">${sw}<b>${d.t}</b>${typeSel}${slotSel}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
         Object.entries(d.p)
           .map(
             ([k, p], i) =>
@@ -109,7 +112,13 @@ export function buildKnobs(): void {
   $('groups')
     .querySelectorAll<HTMLSelectElement>('[data-s]')
     .forEach((c) => {
-      c.onchange = () => { dev().invalidateCheck(); setSlot(c.dataset.s as string, c.value as SlotName); };
+      c.onchange = () => {
+        dev().invalidateCheck();
+        setSlot(c.dataset.s as string, c.value as SlotName);
+        // Another slot is another place in the chain: move the panel there, keeping the focus on this select.
+        $('groups').append(...panelOrder(dev().groups()).map((g) => $('grp_' + g)));
+        c.focus();
+      };
     });
   $('groups')
     .querySelectorAll<HTMLSelectElement>('[data-t]')
@@ -122,6 +131,11 @@ export function buildKnobs(): void {
         if ($in('live').checked) dev().liveType?.(g);
       };
     });
+}
+
+/** The device's groups in signal order; a block with a slot sits where its current slot puts it. */
+function panelOrder(groups: Record<string, Group>): string[] {
+  return chainOrder(Object.entries(groups).map(([g, d]) => ({ key: g, slot: d.slot ? slotOf(g) : undefined, fx: !!d.fx })));
 }
 
 const HINT_KEY = 'knobHintSeen';
