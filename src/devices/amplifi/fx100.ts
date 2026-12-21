@@ -279,6 +279,7 @@ export function previewAmp(reset = false): void {
 
 function fxUi(): void {
   if (!FX.ready && monitored) clearReport();
+  if (!FX.ready) $('fxReadSt').textContent = '';
   previewAmp();
   $('fxBtn').textContent = FX.port ? t('fx.disconnect') : t('conn.bt');
   $btn('fxReadBtn').disabled = sending || !FX.ready;
@@ -322,6 +323,7 @@ async function fxSend(): Promise<void> {
   const values = { ...vals };
   const enabled = { ...on };
   sending = true;
+  notifyTop();
   $btn('sendBtn').disabled = true;
   $sel('devSel').disabled = true;
   $btn('fxBtn').disabled = true;
@@ -424,6 +426,7 @@ async function fxSend(): Promise<void> {
     $sel('devSel').disabled = false;
     fx100.buttons(fx100.canSend());
     previewAmp(true);
+    notifyTop();
     $btn('sendBtn').disabled = !fx100.canSend();
   }
 }
@@ -447,12 +450,23 @@ export const fx100: Device = {
   short: 'FX100',
   sendTo: 'FX100',
   get blurb() { return t('dev.fx100.blurb'); },
-  pill: 'Bluetooth',
+  pill: 'FX100',
   get sendLabel() { return t('fx.send'); },
   statusId: 'fxStatus',
   audioMatch: /amplifi|fx ?100|line ?6/i,
   get audioHint() { return t('fx.audioHint'); },
   canSend: () => !!navigator.serial,
+  link: () => (!navigator.serial ? 'none' : FX.ready ? 'ready' : 'off'),
+  steps: () => [
+    { title: t('fx.step1'), body: t('fx.step1b') },
+    { title: t('fx.step2'), body: t(APP ? 'fx.step2App' : 'fx.step2b') },
+    { title: t('fx.step3'), body: t('fx.step3b') },
+  ],
+  help: () => [...(APP ? [] : [t('fx.help1')]), t('fx.help2'), t('fx.help3'), t('fx.help4')],
+  targets: () => [],
+  target: () => '',
+  chooseTarget: () => false,
+  busy: () => sending || rereading || FX.changing,
   noSendText,
   noteText: () =>
     t('fx.note'),
@@ -498,6 +512,7 @@ export function initFx100(): void {
   $in('fxChangeAmp').onchange = () => previewAmp();
   FX.liveCheck = stillConfirmed;
   FX.liveDone = liveDone;
+  FX.liveIdle = notifyTop;
   setInterval(guardTick, 1000);
   $('fxBtn').onclick = async () => {
     if (FX.port) {
@@ -522,10 +537,12 @@ export function initFx100(): void {
   $('fxReadBtn').onclick = async () => {
     if (sending || !FX.ready) return;
     clearReport();
+    setStatus('fxReadSt', '');
     $btn('fxReadBtn').disabled = true;
     $btn('sendBtn').disabled = true;
     // no live confirmation or change while the new tone is read: they belong to the tone before it
     rereading = true;
+    notifyTop();
     resetGuard();
     try {
       await FX.readLive();
@@ -538,6 +555,10 @@ export function initFx100(): void {
       rereading = false;
       $btn('fxReadBtn').disabled = !FX.ready;
       $btn('sendBtn').disabled = !fx100.canSend();
+      // the same result next to the button, in the device sheet
+      $('fxReadSt').textContent = $('sendStatus').textContent;
+      $('fxReadSt').className = $('sendStatus').className;
+      notifyTop();
     }
   };
 }

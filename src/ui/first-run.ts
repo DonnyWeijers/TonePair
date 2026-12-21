@@ -6,7 +6,7 @@ import { dev, DEVICES } from '../devices/index.ts';
 import { t } from '../i18n/index.ts';
 import { $, $in, $sel, esc, store } from '../lib/dom.ts';
 import { GTR } from '../tone/data.ts';
-import { connectionAction } from './native.ts';
+import { connectionAction } from './connection.ts';
 import { show } from './view.ts';
 
 const DONE = 'onboarded';

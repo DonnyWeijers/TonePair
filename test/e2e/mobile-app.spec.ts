@@ -85,7 +85,7 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   await expect(text(page, 'fxNote')).toContainText('Instellingen > Bluetooth');
   await expect(page.getByText('Op beginscherm en offline')).toBeHidden(); // web only
   await page.click('#midiBtn');
-  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   await page.click('#testBtn');
   await expect(text(page, 'midiStatus')).toContainText('Verbinding in twee richtingen werkt. Actieve rig: "Clean Rig"');
   await search(page);
@@ -121,7 +121,7 @@ test('iOS app: the Kemper status and diagnosis give no browser advice', async ({
   await page.evaluate(() => sessionStorage.setItem('plugged', '1'));
   await page.reload();
   await page.click('#midiBtn');
-  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   await page.click('#testBtn');
   await expect(text(page, 'diag')).toContainText('Geen Kemper-poort zichtbaar');
   await expect(text(page, 'diag')).toContainText('CHECKLIST'); // the checklist that line points to
@@ -175,7 +175,7 @@ test('iOS app: an output held for a refusal this page never saw is resumed after
   await page.addInitScript(SHIM);
   const errors = await open(page);
   await page.click('#midiBtn');
-  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   // the app still holds this output from before (a port that went away and came back with the same id)
   await page.evaluate(() => (window as any).__appMidi.refused.add('out1'));
   await page.click('#testBtn');
@@ -251,7 +251,7 @@ test('iOS app: the native connection screen gets the page state and acts through
   expect(s.demo).toEqual({ on: false, available: true });
 
   expect(await act({ op: 'connect' })).toBe(true);
-  await expect.poll(async () => (await state()).status).toBe('Verbonden. Kies de Kemper-uitgang.');
+  await expect.poll(async () => (await state()).status).toBe('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   expect((await state()).kind).toBe('ok');
 
   // another device: the page's own choice changes with it, and the state follows
@@ -275,5 +275,34 @@ test('iOS app: the native connection screen gets the page state and acts through
   await Promise.all([page.waitForEvent('load'), act({ op: 'demo', on: true })]);
   await expect.poll(async () => (await state())?.demo?.on).toBe(true);
   await expect.poll(async () => (await state()).kind).toBe('ok');
+  expect(errors).toEqual([]);
+});
+
+test('iOS app: the native screen gets the steps, help and rigs, and a running send refuses a device, rig or demo change', async ({ page }) => {
+  await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+  await page.addInitScript(fakeApp);
+  await page.addInitScript(SHIM);
+  const errors = await open(page, { storage: { rigs: [{ perf: 0, slot: 3, name: 'Rig P1-3' }] } });
+  const state = () => page.evaluate(() => (window as any).__conn.at(-1));
+  const act = (a: unknown) => page.evaluate((a) => (window as any).ToneMatchNative.connection(a), a);
+  await expect.poll(async () => (await state())?.link).toBe('off');
+  const s = await state();
+  expect(s.steps).toHaveLength(3);
+  expect(JSON.stringify([s.steps, s.help])).not.toMatch(/Chrome|Edge|browser|computer/);
+  expect(s.targets.map((x: { id: string }) => x.id)).toEqual(['current', '0:3']);
+  await expect(page.locator('#sheet-device')).toBeHidden(); // all of this with the page's own sheet closed
+  expect(await act({ op: 'connect' })).toBe(true);
+  await expect.poll(async () => (await state()).link).toBe('target');
+  expect(await act({ op: 'target', id: '9:9' })).toBe(false);
+  expect(await act({ op: 'target', id: '0:3' })).toBe(true);
+  await expect.poll(async () => { const x = await state(); return [x.link, x.targetId]; }).toEqual(['ready', '0:3']);
+  await search(page);
+  await page.click('#sendBtn');
+  expect(await act({ op: 'target', id: 'current' })).toBe(false);
+  expect(await act({ op: 'device', id: 'manual' })).toBe(false);
+  expect(await act({ op: 'demo', on: true })).toBe(false);
+  expect(await act({ op: 'connect' })).toBe(false);
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd', { timeout: 15_000 });
+  await expect(page.locator('#rigSel')).toHaveValue('0:3');
   expect(errors).toEqual([]);
 });

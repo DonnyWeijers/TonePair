@@ -82,15 +82,15 @@ test('one column: the DOM (tab and screen-reader) order is the order on screen',
   await find(page);
   await page.locator('#cands button').first().click();
   await expect(page.locator('#result')).toBeVisible();
-  const sels = ['#backBtn', '#result .bar', '.side'];
+  const sels = ['#backBtn', '#result .bar'];
   const ys = [];
   for (const sel of sels) ys.push((await box(page, sel)).y);
   expect(ys).toEqual([...ys].sort((a, b) => a - b));
   const dom = await page.evaluate((s) => s.map((q) => document.querySelector(q)!).map((e, i, a) => (i && a[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0)), sels);
-  expect(dom).toEqual([0, 1, 1]);
+  expect(dom).toEqual([0, 1]);
 });
 
-test('phone: the cover stays small and the connection comes after the tone', async ({ page }) => {
+test('phone: the cover stays small', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, { kemper: true });
   await find(page);
@@ -98,7 +98,6 @@ test('phone: the cover stays small and the connection comes after the tone', asy
   await expect(page.locator('#result')).toBeVisible();
   await expect(page.locator('#art')).toHaveCSS('width', '48px');
   await expect(page.locator('.tonetype')).toBeHidden(); // the tone type below says it already
-  expect((await box(page, '.side')).y).toBeGreaterThan((await box(page, '#result')).y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
