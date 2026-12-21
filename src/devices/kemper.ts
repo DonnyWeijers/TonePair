@@ -2,7 +2,7 @@
 // ToneMatch only writes to the rig you chose, after checking by its name that it is the active rig.
 
 import { t, type Key } from '../i18n/index.ts';
-import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store } from '../lib/dom.ts';
+import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store, waitFor } from '../lib/dom.ts';
 import { parameter, query, settings, slotError, to14, verify, type Result, type Setting } from './kemper-check.ts';
 import { clearReport, hasReport, showReport } from '../ui/verification.ts';
 import { APP, IOS } from '../lib/env.ts';
@@ -19,7 +19,21 @@ const noMidi = (): string => t(IOS ? 'kemper.noMidiIos' : 'kemper.noMidi');
 let access: MIDIAccess | null = null;
 /** True after the chosen rig was loaded and checked: only then do live changes go out. */
 let armed = false;
-let lastSel = 0;
+/** Rig changes the Stage reported on the selected input (program change, CC47, CC50-54), counted whether or not a
+ *  rig is armed: a rig check whose question was out while one came in proves nothing. */
+let rigChanges = 0;
+/** Counts chosen MIDI ports that went away or were replaced: a rig question asked before one of these is void. */
+let linkBreaks = 0;
+/** The rig this app selected last, and until when the Stage's report of it (UI to MIDI) is its echo, not a change. */
+let echo: { perf: number; slot: number; until: number } | null = null;
+const ECHO_MS = 2500;
+async function selectRig(perf: number, slot: number): Promise<void> {
+  const c = 0xb0 | chn();
+  echo = { perf, slot, until: Date.now() + ECHO_MS };
+  out([c, 47, perf]);
+  await sleep(80);
+  out([c, 49 + slot, 1]);
+}
 /** Messages per input during a diagnosis. */
 let seen: Record<string, number> = {};
 let sysHook: ((d: Uint8Array, port: MIDIInput) => void) | null = null;
@@ -48,7 +62,7 @@ function fillPorts(): void {
     'midiStatus',
     o.length
       ? t('kemper.ports', { outs: o.map((p) => p.name).join(', '), ins: i.map((p) => p.name).join(', ') || t('common.none') })
-      : t('kemper.noPorts'),
+      : t(APP ? 'kemper.noPortsApp' : 'kemper.noPorts'),
     o.length ? 'ok' : 'err',
   );
   $('outSel').innerHTML = o.map((p) => `<option value="${esc(p.id)}">${esc(p.name || '?')}</option>`).join('') || `<option value="">${t('common.none')}</option>`;
@@ -60,6 +74,16 @@ function fillPorts(): void {
   if (pi && i.some((p) => p.id === pi)) $sel('inSel').value = pi;
   else if (ki) $sel('inSel').value = ki.id;
   else if (i.length === 1) $sel('inSel').value = i[0].id;
+  // what the Stage said about its position belongs to that input while it stays connected
+  const cur = access.inputs.get($sel('inSel').value);
+  if (!cur || cur.state !== 'connected' || cur.id !== posFrom) {
+    act = { perf: null, slot: null };
+    prePerf = null;
+    posFrom = cur?.state === 'connected' ? cur.id : '';
+  }
+  // a chosen port that went away or was replaced: whatever was asked over it is no longer known to be answered by it
+  const gone = (id: string, ports: MIDIInputMap | MIDIOutputMap): boolean => !!id && ports.get(id)?.state !== 'connected';
+  if (gone(pi, access.inputs) || gone(po, access.outputs) || (pi && pi !== $sel('inSel').value) || (po && po !== $sel('outSel').value)) linkBreaks++;
   if (armed && (pi !== $sel('inSel').value || po !== $sel('outSel').value ||
       access.inputs.get(pi)?.state !== 'connected' || access.outputs.get(po)?.state !== 'connected')) warnChanged(t('kemper.portChanged'));
   listen();
@@ -94,10 +118,17 @@ function onMsg(p: MIDIInput, m: MIDIMessageEvent): void {
       }
     }
   }
-  const rigCC = (d[0] & 0xf0) === 0xb0 && (d[1] === 47 || (d[1] >= 50 && d[1] <= 54 && d[2] > 0));
-  if (sel && armed && ((d[0] & 0xf0) === 0xc0 || (rigCC && (sending || hasReport() || Date.now() - lastSel > 2500)))) {
-    warnChanged(t('kemper.rigChanged'));
-    setStatus('scanSt', t('kemper.rigSwitched'), 'err');
+  const cc = (d[0] & 0xf0) === 0xb0;
+  const rigCC = cc && (d[1] === 47 || (d[1] >= 50 && d[1] <= 54 && d[2] > 0));
+  // the Stage reporting the rig this app just selected (same performance, same slot) is its echo, not a change
+  const own = !!echo && Date.now() < echo.until && cc &&
+    ((d[1] === 47 && d[2] === echo.perf) || (d[1] >= 50 && d[1] <= 54 && d[1] - 49 === echo.slot));
+  if (sel && ((d[0] & 0xf0) === 0xc0 || (rigCC && !own))) {
+    rigChanges++;
+    if (armed) {
+      warnChanged(t('kemper.rigChanged'));
+      setStatus('scanSt', t('kemper.rigSwitched'), 'err');
+    }
   }
   $('mon').textContent = ('[' + p.name + '] ' + hex2(d) + '\n' + $('mon').textContent)
     .split('\n')
@@ -153,16 +184,33 @@ type NameMethod = { key: string; h?: number };
 let nameMethod: NameMethod = store.get('nameMethod', { key: 'rig43', h: 0 });
 const buildReq = (key: string, h: number): number[] => [0xf0, 0, 0x20, 0x33, ...HDR[h], ...NAMEQ[key].b, 0xf7];
 
-/** Reply: the same address back, function code without the 4 (43 -> 03, 47 -> 07). */
-function askString(req: number[], ms = 900): Promise<{ text: string; port: MIDIInput } | null> {
+/** After a rig check got no answer in time, its reply may still come: replies carry no request id, so for this
+ *  long nothing answers the next rig check, and a late reply is dropped. */
+const LATE_REPLY_MS = 3000;
+let checkQuietUntil = 0;
+const swallow = (): void => {};
+/** When the last rig question left and how many rig changes had been reported then: a confirmation counts from
+ *  when it was asked (the Stage may have answered from an older state), and only if no change came in and the link
+ *  held meanwhile. */
+let asked = { at: 0, changes: 0, breaks: 0 };
+
+/** Reply: the same address back, function code without the 4 (43 -> 03, 47 -> 07). `check`: a rig check, which
+ *  must never take the late answer to an earlier one. */
+async function askString(req: number[], ms = 900, check = false): Promise<{ text: string; port: MIDIInput } | null> {
   const fn = req[6] & 0x0f;
   const addr = req.slice(7, req.length - 1);
+  if (check && checkQuietUntil > Date.now()) await sleep(checkQuietUntil - Date.now());
   return new Promise((resolve) => {
+    // a timeout or failure clears only this request's handler, never one a later request installed
     const t = setTimeout(() => {
-      sysHook = null;
+      if (sysHook === hook) sysHook = null;
+      // any question may still be answered late, also a diagnosis probe: the next rig check waits it out
+      checkQuietUntil = Date.now() + LATE_REPLY_MS;
+      if (!sysHook) sysHook = swallow;
+      setTimeout(() => { if (sysHook === swallow) sysHook = null; }, LATE_REPLY_MS);
       resolve(null);
     }, ms);
-    sysHook = (d, p) => {
+    const hook = (d: Uint8Array, p: MIDIInput): void => {
       if (d[1] === 0 && d[2] === 0x20 && d[3] === 0x33 && d[6] === fn && addr.every((b, k) => d[7 + k] === b)) {
         clearTimeout(t);
         sysHook = null;
@@ -171,13 +219,15 @@ function askString(req: number[], ms = 900): Promise<{ text: string; port: MIDII
         resolve({ text: String.fromCharCode(...d.slice(st, e < 0 ? d.length - 1 : e)), port: p });
       }
     };
+    sysHook = hook;
+    asked = { at: Date.now(), changes: rigChanges, breaks: linkBreaks };
     try {
       out(req);
     } catch (e) {
       const err = e as Error;
       lastSendErr = err.name + ': ' + err.message;
       clearTimeout(t);
-      sysHook = null;
+      if (sysHook === hook) sysHook = null;
       resolve(null);
     }
   });
@@ -185,21 +235,44 @@ function askString(req: number[], ms = 900): Promise<{ text: string; port: MIDII
 
 // Position from what the Stage reports itself: CC47 = performance (may only be a preselect), CC50-54 = slot loaded
 let prePerf: number | null = null;
+let posFrom = '';
 let act: { perf: number | null; slot: number | null } = { perf: null, slot: null };
 const posLabel = (pf: number, sl: number): string => `Performance ${pf + 1}, slot ${sl}`;
+/** The Stage reported a rig change by itself at least once (UI to MIDI is on). */
+let sawRigMsg = false;
 function trackPos(d: Uint8Array): void {
   if ((d[0] & 0xf0) !== 0xb0) return;
   if (d[1] === 47 && d[2] < 125) prePerf = d[2];
   if (d[1] >= 50 && d[1] <= 54 && d[2] > 0 && prePerf != null) {
     act = { perf: prePerf, slot: d[1] - 49 };
+    sawRigMsg = true;
     notifyTop();
   }
 }
 
+/** The rig ToneMatch last confirmed, when, and how (shown to the user). Live writes re-check it (#40). */
+let confirmed: { name: string; at: number; level: string; input: MIDIInput | undefined; output: string } | null = null;
+/** Position and performance-name checks cannot tell the slot from the name: they need the Stage's own slot message. */
+const needsSlotMessage = (): boolean => nameMethod.key === 'pos' || nameMethod.key === 'perf47';
+
+/** How the active rig is confirmed, in words. */
+function confirmLevel(name: string, current: boolean): string {
+  if (nameMethod.key === 'pos') return t('kemper.level.pos');
+  if (nameMethod.key === 'perf47') return t(current ? 'kemper.level.perfOnly' : 'kemper.level.perfSlot');
+  const how = t(nameMethod.key === 'slot47' ? 'kemper.level.slot' : 'kemper.level.rig');
+  return rigs.filter((r) => r.name === name).length > 1 ? t('kemper.level.duplicate', { how }) : how;
+}
+
 async function getRigName(): Promise<string | null> {
-  if (nameMethod.key === 'pos') return act.perf != null ? posLabel(act.perf, act.slot as number) : null;
-  const r = await askString(buildReq(nameMethod.key, nameMethod.h ?? 0));
-  if (r && r.port && r.port.id !== $sel('inSel').value) $sel('inSel').value = r.port.id;
+  if (nameMethod.key === 'pos') {
+    asked = { at: Date.now(), changes: rigChanges, breaks: linkBreaks };
+    return act.perf != null ? posLabel(act.perf, act.slot as number) : null;
+  }
+  const r = await askString(buildReq(nameMethod.key, nameMethod.h ?? 0), 900, true);
+  // a scan takes the input that answers; a pinned check (load, live, send) never changes the chosen input
+  if (r && r.port && !pinned && r.port.id !== $sel('inSel').value) $sel('inSel').value = r.port.id;
+  if (r && rigChanges !== asked.changes) throw new Error(t('kemper.rigChangedDuringCheck'));
+  if (r && linkBreaks !== asked.breaks) throw new Error(t('kemper.linkBroken'));
   return r ? r.text : null;
 }
 
@@ -213,22 +286,39 @@ async function prepareTarget(): Promise<string> {
     );
   }
   armed = false;
+  // The rig list stays usable while a rig loads: a rig, port or channel chosen meanwhile is not the one checked here.
+  const choice = (): string => ['rigSel', 'inSel', 'outSel', 'ch', 'proto'].map((id) => $in(id).value).join('|');
+  const chosen = choice();
+  // only the selected input may confirm the rig: another device answering with the same name proves nothing
+  const input = access.inputs.get($sel('inSel').value);
+  if (!input) throw new Error(t('kemper.pickInput'));
   let want: string | null | undefined = null;
   if (v !== 'current') {
     const [pf, sl] = v.split(':').map(Number);
     want = rigs.find((r) => r.perf === pf && r.slot === sl)?.name;
-    const c = 0xb0 | chn();
-    out([c, 47, pf]);
-    await sleep(80);
-    out([c, 49 + sl, 1]);
-    lastSel = Date.now();
-    if (nameMethod.key === 'pos') {
-      act = { perf: pf, slot: sl };
-      want = posLabel(pf, sl);
+    // The position must come from the Stage itself: forget what it said before (also a performance it announced
+    // without a slot), then select.
+    if (needsSlotMessage()) {
+      act = { perf: null, slot: null };
+      prePerf = null;
     }
+    await selectRig(pf, sl);
     await sleep(700);
+    if (needsSlotMessage() && (act.perf !== pf || act.slot !== sl)) {
+      throw new Error(
+        t('kemper.noSlotMessage', { pos: posLabel(pf, sl) }),
+      );
+    }
+    if (nameMethod.key === 'pos') want = posLabel(pf, sl);
   }
-  const n = await getRigName();
+  const was = pinned;
+  pinned = input;
+  let n: string | null;
+  try {
+    n = await getRigName();
+  } finally {
+    pinned = was;
+  }
   if (n == null && nameMethod.key === 'pos') {
     throw new Error(
       t('kemper.unknownRig'),
@@ -240,10 +330,125 @@ async function prepareTarget(): Promise<string> {
     );
   }
   if (want != null && n !== want) throw new Error(t('kemper.wrongRig', { active: n, wanted: want }));
-  lastSel = Date.now();
+  if (choice() !== chosen) {
+    throw new Error(t('kemper.changedWhileLoading'));
+  }
+  if (needsSlotMessage() && v !== 'current' && (act.perf !== +v.split(':')[0] || act.slot !== +v.split(':')[1])) {
+    throw new Error(t('kemper.otherPosition'));
+  }
+  confirmed = {
+    name: n, at: asked.at, level: confirmLevel(n, v === 'current'),
+    input, output: $sel('outSel').value,
+  };
   armed = true;
   return n;
 }
+
+// Live writes (#40): the Stage only reports a rig change with UI to MIDI on, so a footswitch change could otherwise
+// go unnoticed. A live write waits until the active rig was confirmed less than CONFIRM_MS ago; if not, the rig name
+// is asked first, on the input the rig was confirmed on, and another name or no answer stops live editing. Writes
+// that arrive meanwhile are held, the newest value per parameter. With the position or performance-name methods the
+// app cannot ask the Stage which slot is active, so live editing is not offered there.
+// Writes also go out at most every LIVE_GAP_MS, the newest value per parameter (#29): a knob drag gives a value per
+// pixel, and a write for each would flood the Stage's MIDI input. The last value of a drag always goes out.
+const CONFIRM_MS = 2000;
+const LIVE_GAP_MS = 40;
+const heldWrites = new Map<number, { page: number; num: number; x: number }>();
+let confirmingLive = false;
+let lastLiveFlush = 0;
+let liveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function liveWrite(page: number, num: number, x: number): void {
+  if (!armed || busy || !$in('live').checked) return;
+  if (needsSlotMessage()) {
+    $in('live').checked = false;
+    heldWrites.clear();
+    setStatus('scanSt', t('kemper.liveNeedsName'), 'err');
+    return;
+  }
+  heldWrites.set(address(page, num), { page, num, x });
+  if (liveTimer) return; // the next flush takes the newest value
+  flushAt(lastLiveFlush + LIVE_GAP_MS);
+}
+
+function flushAt(at: number): void {
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => {
+    liveTimer = undefined;
+    void flushLiveWrites();
+  }, Math.max(0, at - Date.now()));
+}
+
+async function flushLiveWrites(): Promise<void> {
+  if (confirmingLive) return; // the running check sends the held writes
+  if (!heldWrites.size) return;
+  if (!confirmed || Date.now() - confirmed.at > CONFIRM_MS) {
+    confirmingLive = true;
+    let ok = false;
+    try {
+      ok = await reconfirm();
+    } finally {
+      confirmingLive = false;
+    }
+    if (!ok) {
+      heldWrites.clear();
+      return;
+    }
+  }
+  // live editing may have been switched off, or a send or scan started, while the Stage answered
+  if (!armed || busy || !$in('live').checked) {
+    heldWrites.clear();
+    return;
+  }
+  const writes = [...heldWrites.values()];
+  heldWrites.clear();
+  lastLiveFlush = Date.now();
+  // a new effect type loads that effect's defaults: the other settings of its slot wait TYPE_MS for the next flush,
+  // which checks the rig again if needed
+  const typed = new Set(writes.filter((w) => w.num === TYPE_PARAM).map((w) => w.page));
+  try {
+    for (const w of writes) {
+      if (typed.has(w.page) && w.num !== TYPE_PARAM) heldWrites.set(address(w.page, w.num), w);
+      else write(w.page, w.num, w.x);
+    }
+  } catch (e) {
+    heldWrites.clear();
+    warnChanged(t('kemper.liveStopped', { error: (e as Error).message }));
+    return;
+  }
+  if (heldWrites.size) flushAt(lastLiveFlush + TYPE_MS);
+}
+
+async function reconfirm(): Promise<boolean> {
+  const c = confirmed;
+  if (!c) return false;
+  // only the Stage the rig was confirmed on may answer, on the same output
+  if (!c.input || c.input.state !== 'connected' || $sel('outSel').value !== c.output) {
+    warnChanged(t('kemper.linkChanged'));
+    return false;
+  }
+  pinned = c.input;
+  let n: string | null;
+  try {
+    n = await getRigName();
+  } catch (e) {
+    warnChanged((e as Error).message);
+    return false;
+  } finally {
+    if (!sending) pinned = undefined;
+  }
+  if (!armed || busy) return false;
+  if (n !== c.name) {
+    warnChanged(n == null ? t('kemper.checkNoAnswer') : t('kemper.nowRig', { active: n, wanted: c.name }));
+    return false;
+  }
+  c.at = asked.at;
+  return true;
+}
+
+/** A send, scan, diagnosis or rig choice starts only when a live rig check is done: they share one reply handler.
+ *  False if it is still running after 3 s: then the action does not start. */
+const liveCheckDone = (): Promise<boolean> => waitFor(() => !confirmingLive, 3000);
 
 let busy = false;
 let sending = false;
@@ -318,6 +523,7 @@ async function sendAll(): Promise<void> {
   if (busy) return;
   busy = sending = true;
   armed = false;
+  heldWrites.clear();
   clearCheck();
   const controls = ['devSel', 'rigSel', 'inSel', 'outSel', 'proto', 'ch', 'sendBtn', 'midiBtn', 'testBtn', 'scanBtn', 'selBtn', 'cat', 'gtr', 'live', 'saveBtn', 'matchBtn', 'autoRig'];
   const restore = controls.map(id => {
@@ -328,15 +534,18 @@ async function sendAll(): Promise<void> {
   });
   const locked = [$('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('rigList')];
   for (const element of locked) element.inert = true;
+  // the target, ports and tone of the click: taken before waiting, since a port change can still move the
+  // (locked) port choices while the send waits for a running live check
+  const route = () => ['devSel', 'rigSel', 'inSel', 'outSel', 'proto', 'ch'].map(id => $in(id).value).join('|');
+  const original = route();
+  const output = access?.outputs.get($sel('outSel').value);
+  const input = access?.inputs.get($sel('inSel').value);
+  const plan = settings(pageOf, vals, on, fxType);
   try {
-    const plan = settings(pageOf, vals, on, fxType);
-    const route = () => ['devSel', 'rigSel', 'outSel', 'proto', 'ch'].map(id => $in(id).value).join('|');
-    const original = route();
-    const output = access?.outputs.get($sel('outSel').value);
+    if (!(await liveCheckDone())) throw new Error(t('kemper.checkBusy'));
     pinnedOut = output;
-    pinned = access?.inputs.get($sel('inSel').value);
-    if (!output || !pinned) throw new Error(t('kemper.pickPorts'));
-    const input = pinned;
+    pinned = input;
+    if (!output || !input) throw new Error(t('kemper.pickPorts'));
     const guard = () => {
       if (!armed || original !== route() || access?.inputs.get($sel('inSel').value) !== input ||
           access?.outputs.get($sel('outSel').value) !== output || input.state !== 'connected' || output.state !== 'connected') {
@@ -352,6 +561,7 @@ async function sendAll(): Promise<void> {
       const name = await getRigName();
       guard();
       if (name !== target) throw new Error(t('kemper.rigLost'));
+      if (confirmed) confirmed.at = asked.at;
     };
     for (const item of plan) {
       guard();
@@ -543,10 +753,7 @@ async function scan(): Promise<void> {
   try {
     for (let pf = from; pf <= to && scanning; pf++) {
       for (let sl = 1; sl <= 5 && scanning; sl++) {
-        const c = 0xb0 | chn();
-        out([c, 47, pf]);
-        await sleep(80);
-        out([c, 49 + sl, 1]);
+        await selectRig(pf, sl);
         await sleep(450);
         let n = await getRigName();
         if (n != null && rigs.length && n === rigs[rigs.length - 1].name) {
@@ -571,6 +778,13 @@ async function scan(): Promise<void> {
 }
 
 // ---------- Diagnosis: walks through every possible cause and says what is wrong ----------
+
+
+/** What to check when the Stage gives no answer or no port: shown by the diagnosis. */
+function checklist(add: (ok: boolean | null, text: string) => void): void {
+  add(null, t(APP ? 'diag.directionTestApp' : 'diag.directionTest'));
+  add(null, t(APP ? 'diag.checklistApp' : 'diag.checklist'));
+}
 
 async function diagnose(): Promise<void> {
   const st = 'midiStatus';
@@ -619,6 +833,7 @@ async function diagnose(): Promise<void> {
     add(i.length > 0, t('diag.inputs', { list: i.map((p) => p.name).join(', ') || t('common.none') }));
     if (!o.length || !i.length) {
       add(false, t('diag.noPort'));
+      checklist(add);
       return;
     }
     if (!o.some((p) => /kemper|profiler/i.test(p.name ?? ''))) {
@@ -673,24 +888,19 @@ async function diagnose(): Promise<void> {
       nameMethod = { key: hit.key, h: hit.h };
       store.set('nameMethod', nameMethod);
       setStatus(st, t('diag.bothWays', { rig: hit.n, via: t(NAMEQ[hit.key].t) }), 'ok');
+      add(sawRigMsg || null, t(sawRigMsg ? 'diag.rigMsgs' : 'diag.noRigMsgs'));
       return;
     }
-    if (i.length) {
+    // the fallback needs the Stage to send something back; with nothing at all it would only fail later
+    if (other) {
       nameMethod = { key: 'pos' };
       store.set('nameMethod', nameMethod);
       add(true, t('diag.fallback'));
       setStatus(st, t('diag.fallbackStatus'), 'ok');
       return;
     }
-    setStatus(
-      st,
-      other
-        ? t('diag.noSysexAnswer')
-        : t('diag.nothingBack'),
-      'err',
-    );
-    add(null, t('diag.directionTest'));
-    add(null, t('diag.checklist'));
+    setStatus(st, t('diag.nothingBack'), 'err');
+    checklist(add);
   } catch (e) {
     setStatus(st, (e as Error).message, 'err');
   } finally {
@@ -721,21 +931,15 @@ export const kemper: Device = {
       setStatus('sendStatus', slotError(), 'err');
       return;
     }
+    // the new type starts from its own defaults: this block's knobs and switch go again, TYPE_MS after the type
+    // (flushLiveWrites); like every live write, only after the rig check
     try {
-      write(page, TYPE_PARAM, fxType[g]);
+      liveWrite(page, TYPE_PARAM, fxType[g]);
+      for (const [k, [num]] of Object.entries(G[g].p)) liveWrite(page, num, to14(vals[k]));
+      liveWrite(page, G[g].sw || 3, on[g] ? 1 : 0);
     } catch {
-      return;
+      /* not a valid value: nothing is sent */
     }
-    // the new type starts from its own defaults: send this block's knobs and switch again
-    setTimeout(() => {
-      if (!armed || busy) return;
-      try {
-        for (const [k, [num]] of Object.entries(G[g].p)) write(page, num, to14(vals[k]));
-        write(page, G[g].sw || 3, on[g] ? 1 : 0);
-      } catch {
-        /* no output chosen */
-      }
-    }, TYPE_MS);
   },
   groups: () => G,
   get raiseText() { return t('part.raise.kemper'); },
@@ -745,21 +949,26 @@ export const kemper: Device = {
   liveKnob: (g, k) => {
     if (!armed || busy) return;
     try {
-      write(pageOf(g), G[g].p[k][0], to14(vals[k]));
+      liveWrite(pageOf(g), G[g].p[k][0], to14(vals[k]));
     } catch {
-      /* no output chosen: live changes are best effort */
+      /* not a valid value: nothing is sent */
     }
   },
   liveSwitch: (g, isOn) => {
     if (!armed || busy) return;
-    try {
-      write(pageOf(g), G[g].sw || 3, isOn ? 1 : 0);
-    } catch {
-      /* no output chosen */
-    }
+    liveWrite(pageOf(g), G[g].sw || 3, isOn ? 1 : 0);
   },
   onLiveToggle: () => {
-    if ($in('live').checked && !armed) {
+    if (!$in('live').checked) {
+      heldWrites.clear();
+      return;
+    }
+    if (needsSlotMessage()) {
+      $in('live').checked = false;
+      setStatus('scanSt', t('kemper.liveNeedsName'), 'err');
+      return;
+    }
+    if (!armed) {
       setStatus('scanSt', t('kemper.liveNeedsRig'), 'err');
     }
   },
@@ -784,10 +993,15 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
     }
     busy = true;
     armed = false;
+    heldWrites.clear();
     invalidateCheck();
     $btn('sendBtn').disabled = true;
     $sel('devSel').disabled = true;
     try {
+      if (!(await liveCheckDone())) {
+        setStatus('midiStatus', t('kemper.checkBusy'), 'err');
+        return;
+      }
       await action();
     } finally {
       busy = false;
@@ -808,13 +1022,15 @@ export function initKemper(): void {
   for (const id of ['rigSel', 'inSel', 'outSel', 'ch', 'proto']) {
     $(id).addEventListener('change', () => { armed = false; invalidateCheck(); });
   }
+  $('inSel').addEventListener('change', () => { act = { perf: null, slot: null }; prePerf = null; posFrom = $sel('inSel').value; });
   $('rigSel').addEventListener('change', () => { handPicked = true; });
   $('midiBtn').onclick = exclusive(async () => {
     try {
       access = await navigator.requestMIDIAccess({ sysex: true });
       access.onstatechange = fillPorts;
       fillPorts();
-      setStatus('midiStatus', t('kemper.connected'), 'ok');
+      // with no output, fillPorts' own status says what to check: "Verbonden" would hide it
+      if (access.outputs.size) setStatus('midiStatus', t('kemper.connected'), 'ok');
     } catch (e) {
       setStatus('midiStatus', t('kemper.midiDenied', { error: (e as Error).message }), 'err');
     }
@@ -822,7 +1038,7 @@ export function initKemper(): void {
   $('selBtn').onclick = exclusive(async () => {
     try {
       const n = await prepareTarget();
-      setStatus('scanSt', t('kemper.loaded', { rig: n }), 'ok');
+      setStatus('scanSt', t('kemper.loaded', { rig: n, via: confirmed?.level ?? '' }), 'ok');
     } catch (e) {
       setStatus('scanSt', (e as Error).message, 'err');
     }
