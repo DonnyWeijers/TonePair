@@ -210,8 +210,30 @@ span.fx-only,span.k-only{display:inline}
 .cover img{display:block;width:100%;height:100%;border-radius:inherit;position:relative;z-index:1}
 .cover a{display:block;width:100%;height:100%;border-radius:inherit;position:relative;z-index:1}
 #srcNote{margin-top:6px}#srcNote a{color:inherit}
-#recent{margin:10px 0}
-#recent button{white-space:normal;overflow-wrap:anywhere}
+#examples,#history{margin-top:18px}
+#examples .ctl-title,#history .ctl-title{margin:0}
+.histhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.histhead button{padding:6px 12px;font-size:12.5px}
+#recent{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+#recent li{display:flex;align-items:center;gap:12px;min-width:0}
+#recent .cover{display:block;width:44px;height:44px;border-radius:8px;box-shadow:none}
+#recent .cover::after{inset:16px}
+#recent button{white-space:normal;overflow-wrap:anywhere;flex:1;min-width:0;text-align:left;border-radius:12px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.3;padding:8px 14px}
+#recent button b,#cands button b{color:var(--ink);font-weight:600}
+#cands button{flex-direction:column;align-items:flex-start;gap:1px}
+.row2{font-size:12px;color:var(--mute);font-weight:400}
+/* ---------- first run ---------- */
+body.first-run .mainc>:not(#firstRun),body.first-run .side{display:none}
+#firstRun h1{font:700 clamp(26px,3.2vw,38px)/1.08 var(--disp);letter-spacing:-.03em;margin:0 0 8px}
+#firstRun fieldset{border:0;padding:0;margin:22px 0 0;min-width:0}
+#firstRun legend{font:600 17px/1.2 var(--disp);padding:0;margin-bottom:12px}
+#firstRun .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+#firstRun .cards label{position:relative;padding:14px 16px;gap:3px;background:var(--bg2);border:1px solid var(--line2);border-radius:12px;cursor:pointer;color:var(--mute);font-size:12.5px;min-height:44px}
+#firstRun .cards label b{color:var(--ink);font-size:14px}
+#firstRun .cards label:has(input:checked){border-color:var(--accent);background:rgba(242,169,59,.14)}
+#firstRun .cards label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+#firstRun .cards input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#firstRun .row{margin-top:24px}
 #download{display:inline-block;padding:12px 0;color:var(--accent)}
 .knob .value{background:none;box-shadow:none;padding:0;min-width:48px;min-height:44px;color:var(--accent2);font:500 14px var(--mono);touch-action:manipulation}
 .knob .value:hover{background:var(--bg)}

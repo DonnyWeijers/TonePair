@@ -120,7 +120,6 @@ test('numeric edits, reset and offline recent tracks', async ({ page }) => {
   await expect(gain).toHaveText(initial);
   await page.reload();
   await page.context().setOffline(true);
-  await page.locator('#history summary').click();
   await page.locator('#recent button').first().click();
   await expect(page.locator('#song')).toContainText('Dire Straits');
   await page.locator('#clearHistory').click();

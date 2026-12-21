@@ -703,6 +703,7 @@ export const kemper: Device = {
   name: 'Kemper Profiler Stage',
   short: 'Stage',
   sendTo: 'Kemper',
+  get blurb() { return t('dev.kemper.blurb'); },
   pill: 'MIDI',
   get sendLabel() { return t('send.rig'); },
   statusId: 'midiStatus',

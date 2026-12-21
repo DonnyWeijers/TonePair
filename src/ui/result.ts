@@ -6,8 +6,8 @@ import { dev, noteText, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
 import { artistTags, findTracks, normUrl, spotifyTitle, type Track } from '../search.ts';
-import { app, fxChosen, fxType, on, vals } from '../state.ts';
-import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
+import { app, fxChosen, fxType, on, vals, type Song } from '../state.ts';
+import { CATS, DEFAULT_GUITAR, EXAMPLES, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES, G } from '../tone/params.ts';
 import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
@@ -76,10 +76,20 @@ function show(j: Suggestion): void {
   fillRigSel();
 }
 
-const analyse = (): Suggestion => {
-  const cur = app.cur as NonNullable<typeof app.cur>;
-  return suggest(cur, cleanSaved(savedTones()[savedKey(cur.artist, $sel('gtr').value)]), songTypes()[songKey(cur)]);
-};
+const suggestFor = (c: Song): Suggestion => suggest(c, cleanSaved(savedTones()[savedKey(c.artist, $sel('gtr').value)]), songTypes()[songKey(c)]);
+const analyse = (): Suggestion => suggestFor(app.cur as NonNullable<typeof app.cur>);
+
+/** A row in a list of songs: the title, and under it the artist and the tone type the app would suggest. The type
+ *  is only named when it is known from what the row has (artist, genre), not when it would be a guess. */
+function songRow(title: string, song: Song): [HTMLElement, HTMLElement] {
+  const j = suggestFor(song);
+  const b = document.createElement('b');
+  b.textContent = title;
+  const small = document.createElement('small');
+  small.className = 'row2';
+  small.textContent = [song.artist, !j.fallback && isCategory(j.category) ? CATS[j.category] : ''].filter(Boolean).join(' · ');
+  return [b, small];
+}
 
 /** The tone type the user chose per song ("artist|song"), newest last; local only. */
 const songTypes = (): Record<string, string> => {
@@ -92,6 +102,7 @@ function rememberType(category: string | null): void {
   delete all[songKey(app.cur)];
   if (category) all[songKey(app.cur)] = category;
   store.set('songTypes', Object.fromEntries(Object.entries(all).slice(-300)));
+  renderRecent();
 }
 
 /** `tags` is missing when the lookup failed: the next pick asks MusicBrainz again. */
@@ -142,19 +153,41 @@ function sourceNote(track: Track, tags: string | null): void {
   note.hidden = !groups.length;
 }
 
+const asSong = (track: Track, tags = ''): Song => ({ song: track.trackName, artist: track.artistName, genre: [track.primaryGenreName, tags].filter(Boolean).join(', '), year: track.year });
+
 function renderRecent(): void {
   $('history').hidden = !recent.length;
   $('recent').replaceChildren();
   for (const { track, tags } of recent) {
+    const li = document.createElement('li');
+    const cover = document.createElement('span');
+    cover.className = 'cover';
+    artwork(cover, track);
     const b = document.createElement('button');
     b.className = 'chip';
-    b.textContent = track.trackName + ' – ' + track.artistName;
+    b.append(...songRow(track.trackName, asSong(track, tags)));
+    b.onclick = () => {
+      if ($btn('goBtn').disabled) return;
+      $in('term').value = track.trackName + ' – ' + track.artistName;
+      void pick(track, tags);
+    };
+    li.append(cover, b);
+    $('recent').append(li);
+  }
+}
+
+/** One-tap examples: the genre is known, so no lookup is needed and they work offline. */
+function renderExamples(): void {
+  for (const e of EXAMPLES) {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = e.song + ' – ' + e.artist;
     b.onclick = () => {
       if ($btn('goBtn').disabled) return;
       $in('term').value = b.textContent || '';
-      void pick(track, tags);
+      void pick({ trackName: e.song, artistName: e.artist, primaryGenreName: e.genre, year: e.year }, '');
     };
-    $('recent').append(b);
+    $('exampleChips').append(b);
   }
 }
 
@@ -221,7 +254,7 @@ async function search(): Promise<void> {
     for (const hit of res) {
       const b = document.createElement('button');
       b.className = 'alt';
-      b.textContent = `${hit.trackName} – ${hit.artistName}` + (hit.primaryGenreName ? ` (${hit.primaryGenreName})` : '');
+      b.append(...songRow(hit.trackName, asSong(hit)));
       b.onclick = () => pick(hit);
       $('cands').appendChild(b);
     }
@@ -294,7 +327,7 @@ function renderOwn(): void {
 
 export function initResult(): void {
   initKnobHint();
-  renderRecent();
+  renderExamples();
   $('clearHistory').onclick = () => {
     recent = [];
     store.set('recentTracks', []);
@@ -307,6 +340,7 @@ export function initResult(): void {
   // a stored key from another version or an edited store may not be a guitar any more
   fillGuitars(typeof stored === 'string' ? stored : DEFAULT_GUITAR);
   renderOwn();
+  renderRecent();
   $('gtrAdd').onclick = () => {
     own = addGuitar(own, own.find((g) => g.id === $sel('gtr').value)?.base ?? (Object.hasOwn(GTR, $sel('gtr').value) ? $sel('gtr').value : DEFAULT_GUITAR));
     ownChanged(own[own.length - 1].id);
@@ -315,6 +349,7 @@ export function initResult(): void {
   $('live').onchange = () => dev().onLiveToggle();
   $('gtr').onchange = () => {
     store.set('gtr', $sel('gtr').value);
+    renderRecent();
     if (app.cur && !$('result').hidden) show(analyse());
     else gtrNote();
   };

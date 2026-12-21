@@ -39,6 +39,14 @@
 <div class="shell">
 <div class="mainc">
 
+<section class="card" id="firstRun" hidden>
+ <h1 data-i18n="first.title">Welkom bij ToneMatch</h1>
+ <p class="sub" data-i18n="first.sub">Twee vragen, daarna zoek je een nummer. Je kunt beide later wijzigen.</p>
+ <fieldset id="firstDevices"><legend data-i18n="first.device">Waarop speel je?</legend><div class="cards" id="deviceCards"></div></fieldset>
+ <fieldset id="firstGuitars"><legend data-i18n="first.guitar">Welke gitaar speel je?</legend><div class="cards" id="guitarCards"></div></fieldset>
+ <div class="row"><button id="firstGo" type="button" data-i18n="first.go">Zoek een nummer</button><button id="firstSkip" type="button" class="alt" data-i18n="first.skip">Overslaan</button></div>
+</section>
+
 <section class="card hero">
  <h1 data-i18n-html="hero.title">Vind de <em>juiste toon</em>.</h1>
  <p class="sub" data-i18n="hero.sub">Zoek een nummer of plak een Spotify-link.</p>
@@ -48,10 +56,14 @@
  </form>
  <div class="status" id="aiStatus"></div>
  <div id="cands"></div>
- <details id="history" hidden><summary data-i18n="history.title">Recent gekozen</summary>
-  <div id="recent" class="chips"></div>
-  <button class="alt" id="clearHistory" data-i18n="history.clear">Geschiedenis wissen</button>
- </details>
+ <div id="examples">
+  <p class="ctl-title" data-i18n="home.examples">Probeer een voorbeeld</p>
+  <div class="chips" id="exampleChips"></div>
+ </div>
+ <div id="history" hidden>
+  <div class="histhead"><p class="ctl-title" data-i18n="history.title">Recent gekozen</p><button class="alt" id="clearHistory" type="button" data-i18n="history.clear">Geschiedenis wissen</button></div>
+  <ul id="recent"></ul>
+ </div>
  <details class="web-only"><summary data-i18n="home.title">Op beginscherm en offline</summary>
   <p class="note" data-i18n="home.ios">Op iPhone of iPad: open in Safari, tik op Deel en kies ‘Zet op beginscherm’. Open de app één keer online vanuit het beginscherm.</p>
   <p class="note" id="offlineInfo" data-i18n="offline.info">Bewaar de HTML voor offline gebruik. Nieuwe nummers zoeken vereist internet.</p>

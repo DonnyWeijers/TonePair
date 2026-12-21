@@ -6,6 +6,8 @@ import type { Category } from '../tone/data.ts';
 /** A guitar type in words: its name, a general note and pickup advice per tone type. */
 export interface GuitarText {
   name: string;
+  /** One line for the first-run card. */
+  blurb: string;
   note: string;
   pick: Record<Category, string>;
 }
@@ -90,26 +92,31 @@ export const toneNl: ToneText = {
   guitars: {
     hb: {
       name: 'Humbuckers',
+      blurb: 'Warm en vol, met een stevige onderkant',
       note: 'Humbuckers sturen de preamp harder aan: gain iets lager, Treble/Presence iets hoger tegen dofheid, en Clean/Distortion sense iets lager. Wil je opruimen zonder te wisselen van rig, zet dan je volumeknop op 7-8.',
       pick: PICK_HB,
     },
     hb_hot: {
       name: 'Humbuckers, hoge output',
+      blurb: 'Humbuckers met een hete, strakke output',
       note: 'Humbuckers met veel output sturen de preamp nog harder aan: gain en Clean/Distortion sense duidelijk lager, en Bass iets terug voor een strak laag. Voor clean: volumeknop op 6-7.',
       pick: PICK_HB,
     },
     sc: {
       name: 'Single coils (vintage)',
+      blurb: 'Helder en open, met een levendige bovenkant',
       note: 'Vintage single coils hebben weinig uitgang: meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog).',
       pick: PICK_SC,
     },
     sc_hot: {
       name: 'Single coils, iets meer output',
+      blurb: 'Single coils met wat meer bite',
       note: 'Single coils met iets meer output dan vintage: minder uitgang dan humbuckers, dus iets meer gain en Clean/Distortion sense. Let op 50/60 Hz-brom bij veel gain (noise gate omhoog) en kijk of het profiel de lage mids niet te dun maakt.',
       pick: PICK_SC,
     },
     sc_bright: {
       name: 'Single coils, fel brugelement',
+      blurb: 'Twangy en snijdend, met een scherpe aanslag',
       note: 'Twee single coils met een fel brugelement: helder en twangy met een felle aanslag, minder uitgang dan humbuckers. Daarom iets meer gain en Clean/Distortion sense, en Treble/Presence iets lager tegen de scherpte. Let op brom bij veel gain (noise gate omhoog); bij high gain klinkt dit type dunner, dus geef wat meer Bass/Mid of zet een boost ervoor.',
       pick: {
         clean: 'Neck of tussenstand, tone 7-9; bridge voor heldere country-twang.',
@@ -122,11 +129,13 @@ export const toneNl: ToneText = {
     },
     p90: {
       name: 'Brede single coils (P90-type)',
+      blurb: 'Tussen single coil en humbucker: rauwe middentonen',
       note: 'Dit type zit tussen single coils en humbuckers: vol in het midden met een rauwe rand, en gevoelig voor brom. Gain ongeveer gelijk, Treble iets lager, en de noise gate omhoog bij veel gain.',
       pick: PICK_HB,
     },
     active: {
       name: 'Actieve elementen',
+      blurb: 'Sterke, gelijkmatige output met weinig ruis',
       note: 'Actieve elementen geven veel en gelijkmatige output met weinig ruis: gain en Clean/Distortion sense flink lager, en de compressie iets terug. Vervormt clean te snel, draai dan Clean sense verder terug.',
       pick: PICK_HB,
     },

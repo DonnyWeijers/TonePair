@@ -255,6 +255,7 @@ export const fx100: Device = {
   name: 'Line 6 AMPLIFi FX100',
   short: 'FX100',
   sendTo: 'FX100',
+  get blurb() { return t('dev.fx100.blurb'); },
   pill: 'Bluetooth',
   get sendLabel() { return t('fx.send'); },
   statusId: 'fxStatus',

@@ -3,6 +3,7 @@
 // The texts (tips, guitar notes, artist notes) are in src/i18n/tone.*.ts, one file per language.
 
 import { tone } from '../i18n/index.ts';
+import type { Song } from '../state.ts';
 import type { GuitarText, ToneText } from '../i18n/tone.nl.ts';
 
 /** A set of knob values, keyed by parameter (see `G` in params.ts). */
@@ -125,6 +126,17 @@ export const ARTISTS: ArtistRule[] = [
   [/rage against the machine/, 'rhythm_drive', { gain: 7, mid: 6 }, 'ratm'],
 ];
 
+/** Songs to try from the home screen, one tap each: a tone type apiece, so a first visit shows how far apart the
+ *  suggestions are. The tone type comes from the artist rule, so no search is needed. */
+export const EXAMPLES: Song[] = [
+  { song: 'Sultans of Swing', artist: 'Dire Straits', genre: 'Rock', year: 1978 },
+  { song: 'Little Wing', artist: 'Jimi Hendrix', genre: 'Rock', year: 1967 },
+  { song: 'Back in Black', artist: 'AC/DC', genre: 'Rock', year: 1980 },
+  { song: 'Smells Like Teen Spirit', artist: 'Nirvana', genre: 'Alternative', year: 1991 },
+  { song: 'Comfortably Numb', artist: 'Pink Floyd', genre: 'Rock', year: 1979 },
+  { song: 'Master of Puppets', artist: 'Metallica', genre: 'Metal', year: 1986 },
+];
+
 /** The note of an artist exception, in the page's language. */
 export const artistNote = (rule: ArtistRule): string => tone().artists[rule[3]] ?? '';
 
@@ -188,6 +200,7 @@ export const AMP_WORDS: Record<Category, [word: string, weight: number][]> = {
  *  No instrument brands or models: a user's own guitars (guitars.ts) take one of these as their base. */
 export interface Guitar {
   name: string;
+  blurb: string;
   offsets: Settings;
   note: string;
   pick: Record<Category, string>;
@@ -201,6 +214,9 @@ const guitar = (id: GuitarId, offsets: Settings): Guitar => {
     offsets,
     get name() {
       return text().name;
+    },
+    get blurb() {
+      return text().blurb;
     },
     get note() {
       return text().note;
