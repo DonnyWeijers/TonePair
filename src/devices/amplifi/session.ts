@@ -556,6 +556,9 @@ export class Amplifi {
   /** After each queued live change: whether it left (liveCheck said yes) and whether the FX100 confirmed it. */
   liveDone: ((it: SetItem, sent: boolean, ok: boolean) => void) | null = null;
 
+  /** After the last queued live change: nothing is being changed any more. */
+  liveIdle: (() => void) | null = null;
+
   /** Drops live changes that were not sent yet. */
   cancelLive(): void {
     this.pending.clear();
@@ -580,6 +583,7 @@ export class Amplifi {
       }
     } finally {
       this.draining = false;
+      this.liveIdle?.();
     }
   }
 

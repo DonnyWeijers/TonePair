@@ -1,16 +1,18 @@
 // Helix / HX (#75): no connection, "Download preset" makes a .hlx with the values of the card.
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { open, search, text } from './fixtures.ts';
+import { closeDevice, open, openDevice, search, text } from './fixtures.ts';
 
 test('helix: a preset file instead of a connection, with the values on the card', async ({ page }) => {
   const errors = await open(page, { kemper: true });
-  await page.selectOption('#devSel', 'helix');
+  await page.selectOption('#devSel', 'helix'); // opens the device sheet
   await expect(page.locator('body')).toHaveClass(/dev-file/);
   await expect(text(page, 'brandSub')).toHaveText('voor Line 6 Helix / HX (presetbestand)');
   await expect(page.locator('#sendBtn')).toHaveText('Preset downloaden');
-  for (const id of ['midiBtn', 'fxBtn', 'midiStatus', 'pillMidi', 'rigPill', 'live']) await expect(page.locator('#' + id)).toBeHidden();
+  for (const id of ['midiBtn', 'fxBtn', 'midiStatus', 'live']) await expect(page.locator('#' + id)).toBeHidden();
+  await openDevice(page);
   await expect(page.locator('.file-only')).toBeVisible();
+  await closeDevice(page);
   await search(page);
   await expect(page.locator('.dial')).toHaveCount(12);
   await expect(text(page, 'aiStatus')).toHaveText('Klaar. Pas aan waar nodig en download het presetbestand voor de Helix.');

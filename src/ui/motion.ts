@@ -18,10 +18,10 @@ const centre = (id: string): [number, number] | null => {
 /** A verified send: a pulse travels from the send button to the device chip, which then glows once. */
 export function sendPulse(): void {
   const from = centre('sendBtn');
-  const to = centre('ledMidi');
+  const to = centre('chipLed');
   if (!from || !to) return;
   const pulse = $('pulse');
   for (const [name, v] of [['x0', from[0]], ['y0', from[1]], ['x1', to[0]], ['y1', to[1]]] as const) pulse.style.setProperty('--' + name, v + 'px');
   replay(pulse, 'go');
-  replay($('pillMidi'), 'land');
+  replay($('devChip'), 'land');
 }

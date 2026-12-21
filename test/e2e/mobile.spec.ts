@@ -14,8 +14,9 @@ for (const name of ['iPhone 15', 'iPad (gen 7) landscape']) {
       await expect(page.locator('#devSel')).toHaveValue('manual');
       await expect(text(page, 'midiStatus')).toContainText('Geen apparaat gekozen');
       await expect(page.locator('#emptyState')).toContainText('Zoek een nummer');
-      await expect(page.locator('#midiBtn, #sendBtn, #pillMidi')).toHaveCount(3);
-      for (const id of ['midiBtn', 'sendBtn', 'pillMidi']) await expect(page.locator('#' + id)).toBeHidden();
+      await expect(page.locator('#midiBtn, #sendBtn')).toHaveCount(2);
+      await expect(page.locator('#devChip')).toHaveText(/Met de hand/);
+      for (const id of ['midiBtn', 'sendBtn']) await expect(page.locator('#' + id)).toBeHidden();
       await page.selectOption('#devSel', 'kemper');
       await expect(text(page, 'midiStatus')).toContainText('Op iPhone en iPad kan geen enkele browser MIDI sturen');
       await expect(text(page, 'term')).toHaveCSS('font-size', '16px'); // iOS zooms in on smaller fields
@@ -156,7 +157,7 @@ test('licenses and notices are part of the page', async ({ page }) => {
 test('demo: a scan that ends after the demo was switched off still stays in the demo', async ({ page }) => {
   const errors = await open(page, { storage: { device: 'kemper', rigs: [{ perf: 0, slot: 1, name: 'My real rig' }] } });
   await page.click('#demo');
-  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+  await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   await page.click('#rigCount');
   await page.fill('#pTo', '1');
   await page.click('#scanBtn');
@@ -178,7 +179,7 @@ test.describe('demo device', () => {
     await page.evaluate(() => localStorage.setItem('rigs', JSON.stringify([{ perf: 0, slot: 1, name: 'My real rig' }])));
     await page.click('#demo'); // reloads into the demo
     await expect(page.locator('#demo')).toBeChecked();
-    await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies de Kemper-uitgang.');
+    await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
     await expect(page.locator('#outSel option')).toHaveText('Kemper Profiler Stage (demo)');
     await page.click('#testBtn');
     await expect(text(page, 'midiStatus')).toContainText('Verbinding in twee richtingen werkt. Actieve rig: "Demo Twin Clean"');

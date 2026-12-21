@@ -45,6 +45,14 @@ export const helix: Device = {
   statusId: 'fileNote', // the note about the file: this device has no connection status
   audioMatch: /./,
   audioHint: '',
+  // no connection, so no state, steps, help or targets
+  link: () => 'none',
+  steps: () => [],
+  help: () => [],
+  targets: () => [],
+  target: () => '',
+  chooseTarget: () => false,
+  busy: () => false,
   canSend: () => true,
   noSendText: () => '',
   noteText: () => t('helix.note'),

@@ -53,7 +53,7 @@ test('a verified send pulses to the device chip', async ({ page }) => {
   await page.selectOption('#devSel', 'fx100');
   await search(page);
   await page.click('#fxBtn');
-  await expect(page.locator('#rigPillT')).toHaveText('Live: Mock Tone', { timeout: 30_000 });
+  await expect(page.locator('#chipTarget')).toHaveText('Live: Mock Tone', { timeout: 30_000 });
   await watch(page);
   await page.click('#sendBtn');
   await expect(page.locator('#sendStatus')).toContainText('staan op de FX100', { timeout: 30_000 });
@@ -84,10 +84,10 @@ test.describe('reduced motion', () => {
     await expect(page.locator('#editValue')).toBeHidden({ timeout: 100 });
     // a verified send: the chip is green and nothing moves
     await page.click('#fxBtn');
-    await expect(page.locator('#rigPillT')).toHaveText('Live: Mock Tone', { timeout: 30_000 });
+    await expect(page.locator('#chipTarget')).toHaveText('Live: Mock Tone', { timeout: 30_000 });
     await page.click('#sendBtn');
     await expect(page.locator('#sendStatus')).toContainText('staan op de FX100', { timeout: 30_000 });
-    await expect(page.locator('#ledMidi')).toHaveClass(/ok/);
+    await expect(page.locator('#chipLed')).toHaveClass(/ok/);
     expect(await running(page)).toBe(0);
     expect(await started(page)).toEqual([]);
   });
