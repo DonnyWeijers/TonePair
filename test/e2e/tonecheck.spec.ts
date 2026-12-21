@@ -307,7 +307,7 @@ test('tone match: three tries lead to the stuck exits', async ({ page }) => {
   await page.click('#checkBtn'); // a new check starts with three new tries
   await threeTries();
   await page.click('#mvOther');
-  await expect(page.locator('#catChips .chip.on')).toBeFocused();
+  await expect(page.locator('#cat')).toBeFocused();
   expect(await savedTones(page)).toEqual({});
 
   await page.click('#checkBtn');

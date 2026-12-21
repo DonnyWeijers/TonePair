@@ -83,13 +83,13 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .tip{display:flex;gap:10px;margin-top:16px;padding:12px 14px;border-radius:10px;background:rgba(242,169,59,.07);border:1px solid rgba(242,169,59,.2);font-size:12.5px;color:var(--ink)}
 .tip::before{content:"♪";color:var(--accent);font-weight:700}
 /* ---------- rack modules ---------- */
-#groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:18px}
+#groups{margin-top:18px}
 .grp{background:linear-gradient(180deg,#1d2026,#16181c);border:1px solid var(--line2);border-radius:12px;padding:14px 16px 16px;position:relative;overflow:hidden}
 .grp::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--line2)}
 .grp.live::before{background:var(--c,linear-gradient(90deg,var(--accent),var(--accent2)))}
 /* Each block carries its category colour in --c; a block without one keeps the amber edge */
-#grp_in,#grp_amp,#grp_cab{--c:var(--fx-stack)}#grp_eq{--c:var(--fx-eq)}#grp_drive{--c:var(--fx-dist)}#grp_cmp{--c:var(--fx-dyn)}
-#grp_mod{--c:var(--fx-mod)}#grp_dly,#grp_rev{--c:var(--fx-time)}
+#grp_in,#grp_amp,#grp_cab,#tab_in,#tab_amp,#tab_cab{--c:var(--fx-stack)}#grp_eq,#tab_eq{--c:var(--fx-eq)}#grp_drive,#tab_drive{--c:var(--fx-dist)}#grp_cmp,#tab_cmp{--c:var(--fx-dyn)}
+#grp_mod,#tab_mod{--c:var(--fx-mod)}#grp_dly,#grp_rev,#tab_dly,#tab_rev{--c:var(--fx-time)}
 .grp.live .ghead b{color:var(--c,var(--ink))}
 .ghead{display:flex;align-items:center;gap:10px}
 .ghead b{font:600 13px var(--disp);letter-spacing:.06em;text-transform:uppercase;margin-right:auto}
@@ -153,14 +153,12 @@ span.fx-only,span.k-only{display:inline}
 #verificationReport .unknown td:last-child{color:var(--accent)}
 
 /* Flexible panels for phones and narrow tablet windows. */
-#groups{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .ghead,.top{flex-wrap:wrap}
 .nomidi .controls{grid-template-columns:minmax(0,1fr)}
 .nomidi #result .switch{display:none}
 .dev-manual .k-only{display:none!important}
 .gtrrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .gtrrow input{flex:2 1 150px;min-width:0}.gtrrow select{flex:1 1 130px;min-width:0}.gtrrow button{padding:7px 12px}
-#gtrAdd{margin-top:10px}
 .demorow{margin-top:12px}.demorow .note{margin:6px 0 0}
 .demo #pillMidi::after{content:"demo";margin-left:6px;color:var(--accent)}
 @media (max-width:1050px){
@@ -242,13 +240,13 @@ span.fx-only,span.k-only{display:inline}
 #result.enter .songhead>div:last-child>:nth-child(n+3){animation-delay:120ms}
 @keyframes cover-in{from{transform:scale(1.5);opacity:0}}
 @keyframes head-in{from{transform:translateY(8px)}}
-/* knobs dial in with an overshoot, 60 ms apart in a module; the stripe of each live module lights up in signal order */
+/* knobs dial in with an overshoot, 60 ms apart in a module; the light of each block that is on comes up in signal order */
 .dialin .dial .ptr{animation:dial-ptr var(--t-dial) var(--ease-knob) calc(var(--i,0)*60ms) backwards}
 .dialin .dial .arc{stroke-dasharray:1 2;animation:dial-arc var(--t-dial) ease-out calc(var(--i,0)*60ms) backwards}
-.dialin .grp.live::before{transform-origin:0 0;animation:chain-on var(--t-base) var(--ease) calc(var(--g,0)*80ms) backwards}
+.dialin .blk .led.on{animation:chain-on var(--t-base) var(--ease) calc(var(--g,0)*80ms) backwards}
 @keyframes dial-ptr{from{transform:rotate(-135deg)}}
 @keyframes dial-arc{from{stroke-dashoffset:1}}
-@keyframes chain-on{from{transform:scaleX(0)}}
+@keyframes chain-on{from{transform:scale(0)}}
 /* send and verify: a pulse travels from the send button to the device chip, which glows once */
 .pulse{position:fixed;left:0;top:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);opacity:0;pointer-events:none;z-index:30}
 .pulse.go{animation:pulse-go var(--t-slow) ease-in}
@@ -263,6 +261,56 @@ span.fx-only,span.k-only{display:inline}
 #editValue::backdrop{opacity:0;transition:opacity var(--t-base),overlay var(--t-base) allow-discrete,display var(--t-base) allow-discrete}
 #editValue[open]::backdrop{opacity:1;transition-duration:var(--t-slow)}
 @starting-style{#editValue[open]{opacity:0;transform:translateY(16px)}#editValue[open]::backdrop{opacity:0}}
+/* ---------- result card: tone type, guitar, core, signal chain ---------- */
+.typenav{display:flex;align-items:center;gap:8px;max-width:420px}
+.controls{display:block}
+.ctlrow{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:420px;margin-bottom:4px}.ctlrow .ctl-title{margin:0}
+#gtrAdd{display:inline-flex;align-items:center;gap:6px}
+.livesw{margin-top:14px}
+.typenav .icon{width:44px;height:44px;border-radius:50%}
+.typenav button:disabled{cursor:default;opacity:.35}
+.typesel{flex:1 1 auto;width:auto;min-width:0;text-align:center;text-align-last:center;background-color:transparent;border-color:transparent;font:600 22px/1.2 var(--disp);color:var(--accent);letter-spacing:-.01em;padding:6px 28px;background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%}
+.typesel:hover{border-color:var(--line2)}
+.typesel option{font:14px Inter,system-ui,sans-serif;color:var(--ink);background:var(--panel)}
+.gtrpick{margin-top:16px}
+.gtrrow2{display:flex;flex-wrap:wrap;gap:8px}
+.gtrrow2 select{flex:1 1 160px;font-weight:600;min-height:44px}
+@media (max-width:600px){#gtrAdd{width:44px;padding:0;justify-content:center}#gtrAdd span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+.gtrrow2 button{min-height:44px}
+
+.core{margin:0;padding:14px 12px 10px;border-radius:var(--r);border:1px solid var(--line2);background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.core h3{margin:0 4px;font:600 15px/1.2 var(--disp)}
+.core .knobs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;margin-top:8px}
+.core .knob{width:auto;max-width:76px}
+.fine{margin-top:14px;padding-top:0;border-top:0}
+.fine>summary{min-height:44px;align-items:center;font:600 15px var(--disp);padding:0 4px}
+.chain{display:flex;gap:10px;overflow-x:auto;padding:8px 4px 10px;scrollbar-width:none;overscroll-behavior-x:contain}
+.chain::-webkit-scrollbar{display:none}
+.blk{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:62px;height:64px;padding:0;border-radius:12px;border:1.5px solid var(--line2);background:var(--panel);color:var(--mute);box-shadow:none;font:600 10.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;transition:border-color var(--t-fast) var(--ease),background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.blk:not(:last-child)::after{content:"";position:absolute;right:-11px;top:50%;width:10px;height:2px;background:var(--line2)}
+.blk:hover{filter:none;color:var(--ink)}
+.blk .led.on{background:var(--c,var(--accent));box-shadow:0 0 8px var(--c,var(--accent))}
+.blk:has(.led.on){color:var(--ink)}
+.blk[aria-selected=true]{border-color:var(--accent);background:rgba(242,169,59,.14);color:var(--accent2)}
+.fine .grp{margin-top:4px;animation:panelIn var(--t-base) var(--ease-in)}
+@keyframes panelIn{from{opacity:0;transform:translateY(4px)}}
+.grp>.note{margin-top:10px}
+/* ---------- sheet ---------- */
+.sheet{padding:0;border:1px solid var(--line2);background:var(--panel);color:var(--ink);width:100%;max-width:100%;max-height:92vh;margin:auto auto 0;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);
+ transition:transform var(--t-base) var(--ease),opacity var(--t-base) var(--ease),overlay var(--t-base) allow-discrete,display var(--t-base) allow-discrete}
+.sheet[open]{display:flex;flex-direction:column;transition-duration:var(--t-slow);transition-timing-function:var(--ease-in)}
+.sheet:not([open]){transform:translateY(100%);opacity:0}
+@starting-style{.sheet[open]{transform:translateY(100%);opacity:0}}
+.sheet::backdrop{background:#000a}
+.sheet-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-head h2{margin:0 auto 0 0}
+.sheet-head button{min-height:44px}
+.sheet-body{overflow-y:auto;padding:16px;overscroll-behavior:contain}
+.sheet-body h3{margin:0 0 10px;font:600 15px var(--disp)}
+#gtrForm{display:grid;gap:12px}
+#gtrForm button{justify-self:start;min-height:44px}
+#gtrMine{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+@media (min-width:900px){.sheet{max-width:560px;margin:auto;border-radius:18px}.sheet:not([open]){transform:translateY(16px)}@starting-style{.sheet[open]{transform:translateY(16px)}}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 #editValue{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:16px;padding:20px;max-width:95vw}
 #editValue::backdrop{background:#0009}

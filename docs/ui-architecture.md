@@ -325,9 +325,9 @@ export const chainOf = (groups: Record<string, Group>): BlockId[] => CHAIN.filte
   tip and moves focus to the summary.
 - **Names.** A block's name is its `Group.t`. The strip's short label is a catalogue key, `chain.<id>`.
 - **Test** (#84): `CHAIN` holds every key of `G` once, so a new group cannot be left out of the strip.
-- **Not decided here.** The strip shows the conventional order. On the Stage a block sits in the slot chosen in its
-  panel, and today's default slots put Drive (A) before the compressor (B). Changing default slots changes what is
-  sent, so it is outside the redesign; it needs its own issue if the strip should follow the slots.
+- **Slots.** On a device whose blocks have a slot (Kemper), the strip follows the chosen slots: `chainOrder()` puts A to D
+  after the input and X and MOD after the stack (#110). A new slot moves the block in the strip. `CHAIN` is the order
+  for a device without slots.
 
 ## 7. Tokens
 

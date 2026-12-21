@@ -299,7 +299,7 @@ export function initMatch(): void {
   };
   $('mvRemember').onclick = $('mvMine').onclick = remember;
   $('mvKeep').onclick = () => leave();
-  $('mvOther').onclick = () => leave(() => $('catChips').querySelector<HTMLElement>('.chip.on, .chip')?.focus());
+  $('mvOther').onclick = () => leave(() => $sel('cat').focus());
   $('mvAgain').onclick = () => {
     tries = 0;
     render();
