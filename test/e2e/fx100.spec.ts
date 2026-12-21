@@ -1,6 +1,6 @@
 // The FX100 path against the simulated amp (Chromium).
 import { expect, test, type Page } from '@playwright/test';
-import { open, search, text } from './fixtures.ts';
+import { open, openBlock, search, text } from './fixtures.ts';
 
 type Mock = { cmds: string[]; sets: { blk: string; par: string; v?: number; err?: string }[]; forbidden: string[]; bad: number; hostCtrErr: number; iap: string[] };
 const fx = (page: Page) => page.evaluate(() => (window as any).__fx as Mock);
@@ -33,6 +33,7 @@ test('connect, send, live changes, keep-alive, disconnect and reconnect', async 
   await page.focus('#k_gain');
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp');
   await expect.poll(async () => (await fx(page)).sets.filter((s) => s.par === 'Drive').at(-1)?.v).toBe(0.18);
+  await openBlock(page, 'dly');
   const dly = page.locator('[data-g="dly"]');
   const was = await dly.isChecked();
   await dly.click();
@@ -78,6 +79,7 @@ test('FX100 by hand: every knob value and switch the page shows is what the conn
   // another guitar and the delay on: other values, still the same on screen and on the amp
   const other = await page.locator('#gtr option').evaluateAll((os, v) => (os as HTMLOptionElement[]).map((o) => o.value).find((x) => x && x !== v), await page.locator('#gtr').inputValue());
   await page.selectOption('#gtr', other!);
+  await openBlock(page, 'dly');
   await page.locator('[data-g="dly"]').check();
   await check();
   expect(errors).toEqual([]);
@@ -131,7 +133,7 @@ test('opt in to a live amp change, check the new model before writing, then retu
   await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
   await search(page);
   for (const [cat, target, param] of [['high_gain', 'TreadplateDual', 'Drive'], ['clean', 'Line6SuperClean', 'Gain']]) {
-    await page.click('#catChips [data-v="' + cat + '"]');
+    await page.selectOption('#cat', cat);
     await expect(text(page, 'fxPreview')).toContainText(target);
     await expect(page.locator('#fxChangeAmp')).not.toBeChecked();
     const before = (await fx(page)).sets.length;
@@ -153,7 +155,7 @@ for (const mode of ['rejectModel', 'ignoreModel', 'noModels']) {
     await connect(page);
     await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
     await search(page);
-    await page.click('#catChips [data-v="high_gain"]');
+    await page.selectOption('#cat', 'high_gain');
     if (mode === 'noModels') {
       await expect(page.locator('#fxChangeAmp')).toBeDisabled();
       expect((await fx(page)).cmds).not.toContain('ed 8');
