@@ -53,6 +53,14 @@ for (const [width, height] of [[1180, 820], [1440, 900]]) {
     await page.keyboard.press('ArrowUp');
     await page.locator('#cands button').first().click();
     await expect(page.locator('#o_gain')).toHaveText('1.5');
+    // the tone match meter opens over the tone, in the right pane
+    await page.click('#checkBtn');
+    const pane = await box(page, '#result');
+    const meter = await box(page, '#matchView');
+    expect(Math.abs(meter.x - pane.x)).toBeLessThan(12);
+    expect(Math.abs(meter.width - pane.width)).toBeLessThan(12);
+    await page.click('#mvBack');
+    await expect(page.locator('#matchView')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }

@@ -373,5 +373,10 @@ span.fx-only,span.k-only{display:inline}
 #mvAgain{width:100%;min-height:44px;border:0;background:none;color:var(--accent2)}
 .matchview [aria-disabled=true]{opacity:.45;cursor:wait}
 .matchview::backdrop{background:#000}
+/* two panes: the meter takes the place of the tone, the songs stay visible on the left (the same sums as .shell) */
+@media (min-width:900px){
+ .matchview{--w:calc(min(100vw,1360px) - 78px);--pane:max(300px,var(--w)*5/12);left:calc((100vw - min(100vw,1360px))/2 + 50px + var(--pane));right:auto;top:84px;width:calc(var(--w) - var(--pane));height:calc(100dvh - 104px);border:1px solid var(--line);border-radius:var(--r)}
+ .matchview::backdrop{background:#0009}
+}
 #mvHint{margin:8px 0 0}
 #mvState:focus{outline:none}
