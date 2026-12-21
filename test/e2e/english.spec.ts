@@ -80,8 +80,8 @@ test('in the app: the app language decides and the page has no language menu', a
 /** Words that only Dutch uses; none of them is English. */
 const DUTCH = /\b(de|het|een|niet|geen|naar|voor|met|je|nog|stuur|sturen|verbind|kies|controleer|gewijzigd|antwoord|uitgang|ingang|verbonden|mislukt|gelezen|instellingen|toon|rig gekozen)\b/i;
 /** Every place where a device writes text for the player. */
-const SHOWN = ['midiStatus', 'scanSt', 'sendStatus', 'rigCount', 'rigSel', 'diag', 'fxStatus', 'fxLog', 'fxInfo', 'fxPreview', 'fxBtn', 'fxNote', 'fx', 'aiStatus',
-  'sendBtn', 'scanBtn', 'rigPillT', 'pillMidiT', 'brandSub', 'checkRows', 'rigList', 'verificationReport', 'audSt'];
+const SHOWN = ['midiStatus', 'scanSt', 'sendStatus', 'rigCount', 'rigSel', 'diag', 'fxStatus', 'fxLog', 'fxInfo', 'fxReadSt', 'fxPreview', 'fxBtn', 'devSteps', 'devHelpList', 'sheetState', 'chipState', 'fxNote', 'fx', 'aiStatus',
+  'sendBtn', 'scanBtn', 'chipTarget', 'chipName', 'brandSub', 'checkRows', 'rigList', 'verificationReport', 'audSt'];
 
 /** The texts on the page that hold Dutch, as "id: word". */
 const dutchLeft = (page: Page) =>
@@ -104,13 +104,13 @@ test.describe('English devices', () => {
     await expect(text(page, 'sendBtn')).toHaveText('Send to rig');
     await expect(text(page, 'rigCount')).toHaveText('Not scanned yet.');
     await page.click('#midiBtn');
-    await expect(text(page, 'midiStatus')).toHaveText('Connected. Choose the Kemper output.');
+    await expect(text(page, 'midiStatus')).toHaveText('Connected. Now choose your rig. The MIDI ports are under Advanced.');
     await page.click('#testBtn');
     await expect(text(page, 'midiStatus')).toContainText('The connection works in both directions. Active rig: "Clean Rig" (via rig name ($43)).');
     await expect(text(page, 'diag')).toContainText('Outputs: Kemper Profiler Stage MIDI');
     await search(page);
     await expect(text(page, 'aiStatus')).toHaveText('Done. Adjust where needed and send to the Kemper.');
-    await expect(text(page, 'rigPillT')).toHaveText('No rig chosen');
+    await expect(text(page, 'chipTarget')).toHaveText('No rig chosen');
     await page.click('#rigCount');
     await page.fill('#pTo', '1');
     await page.click('#scanBtn');
@@ -173,15 +173,17 @@ test.describe('English devices', () => {
     await page.selectOption('#devSel', 'fx100');
     await expect(text(page, 'brandSub')).toHaveText('for Line 6 AMPLIFi FX100');
     await expect(text(page, 'sendBtn')).toHaveText('Send to FX100');
-    await expect(text(page, 'rigPillT')).toHaveText('No tone read');
+    await expect(text(page, 'chipTarget')).toHaveText('not connected');
+    await expect(page.locator('#devSteps')).toContainText('Update the FX100');
+    await expect(page.locator('#devHelpList')).toContainText('Close the AMPLIFi Remote app');
     await search(page);
     await page.click('#sendBtn');
-    await expect(text(page, 'sendStatus')).toHaveText('Connect the FX100 first (Step 1, Connect over Bluetooth).');
+    await expect(text(page, 'sendStatus')).toHaveText('Connect the FX100 first ("Connect over Bluetooth").');
     await page.click('#fxBtn');
     await expect(text(page, 'fxStatus')).toHaveText('Connected. Changes go to the live tone of the FX100.', { timeout: 30_000 });
     await expect(text(page, 'fxInfo')).toContainText('Firmware 2.60.0 · live tone "Mock Tone"');
     await expect(text(page, 'fxBtn')).toHaveText('Disconnect');
-    await expect(text(page, 'rigPillT')).toHaveText('Live: Mock Tone');
+    await expect(text(page, 'chipTarget')).toHaveText('Live: Mock Tone');
     await expect(text(page, 'fxPreview')).toHaveText(/^(Keeping|Current model|No matching)/);
     await expect(text(page, 'fxLog')).toContainText('Chosen port:');
     await page.click('#sendBtn');
@@ -226,7 +228,7 @@ test.describe('English devices', () => {
     await expect(text(page, 'aiStatus')).toHaveText('Done. Adjust where needed and copy the values to your amp.');
     await expect(text(page, 'fx')).toContainText('Copy these values by hand (0 = closed, 10 = fully open).');
     await expect(text(page, 'brandSub')).toHaveText('for any amp');
-    await expect(text(page, 'pillMidiT')).toHaveText('By hand');
+    await expect(text(page, 'chipName')).toHaveText('By hand');
     await expect(page.locator('#grp_amp .rec').first()).toContainText('Choose a clean amp:');
     expect(await dutchLeft(page)).toEqual([]);
     expect(errors).toEqual([]);

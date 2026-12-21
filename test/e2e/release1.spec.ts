@@ -5,13 +5,15 @@ import { open, search, text } from './fixtures.ts';
 
 const sizes = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
 
-test('search comes first on a phone, before the connection and rig cards', async ({ page }) => {
+test('search comes first on a phone; the connection is one chip in the top bar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, { kemper: true });
   const box = await page.locator('#term').boundingBox();
   expect(box!.y + box!.height).toBeLessThan(844);
-  const side = await page.locator('.side').boundingBox();
-  expect(side!.y).toBeGreaterThan(box!.y);
+  const chip = await page.locator('#devChip').boundingBox();
+  expect(chip!.y + chip!.height).toBeLessThan(70); // next to the logo, not on a row of its own
+  expect(chip!.x + chip!.width).toBeLessThanOrEqual(390);
+  await expect(page.locator('#midiBtn')).toBeHidden();
 });
 
 for (const size of sizes) {
@@ -94,7 +96,7 @@ test('every control reached with the Tab key has the amber focus outline', async
     expect(style.outline, style.id).toBe('solid');
     expect(style.colour, style.id).toBe('rgb(242, 169, 59)');
   }
-  for (const id of ['goBtn', 'devSel', 'sendBtn', 'saveBtn', 'audBtn']) expect(seen.has(id), id).toBe(true);
+  for (const id of ['goBtn', 'devChip', 'sendBtn', 'saveBtn', 'audBtn']) expect(seen.has(id), id).toBe(true);
 });
 
 test('a long send result grows the bar and the scroll padding follows it', async ({ page }) => {

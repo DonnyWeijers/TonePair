@@ -29,6 +29,13 @@ export const manual: Device = {
   audioMatch: /./,
   audioHint: '',
   canSend: () => false,
+  link: () => 'none',
+  steps: () => [],
+  help: () => [],
+  targets: () => [],
+  target: () => '',
+  chooseTarget: () => false,
+  busy: () => false,
   noSendText: () =>
     t('dev.manual.noSend'),
   noteText: () => '',

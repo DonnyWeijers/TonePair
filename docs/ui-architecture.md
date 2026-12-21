@@ -108,12 +108,17 @@ and a scrolling body.
 sheet.** The native screen was added for App Review guideline 4.2 and the app has not been reviewed yet. On the web
 the page shows the chip and the sheet.
 
+**Until the native part lands,** the page keeps its own chip and the whole sheet in the app as well. The web part of #86
+went first: the state (`steps`, `help`, `targets`, `targetId`) and the `target` action are there for the native sheet to
+use, but it does not draw them yet, so hiding the page's parts would leave the app without a rig choice. The Swift change
+hides them and adds the `more` action and `openConnection`.
+
 ### One state, two renderers
 
-`connectionState()` and `connectionAction()` in `src/ui/native.ts` are already what the native bar and sheet read and
-press. #86 moves them to `src/ui/connection.ts` (*new*) and makes them the only source for both renderers:
+`connectionState()` and `connectionAction()` in `src/ui/connection.ts` are what the native bar and sheet read and press,
+and the only source for both renderers:
 
-- **Web:** `src/ui/chip.ts` (*new*) renders the chip in the page header (top right at every width: LED, device, target)
+- **Web:** `src/ui/chip.ts` renders the chip in the page header (top right at every width: LED, device, target)
   and opens `sheet-device`.
 - **App:** `ios/ToneMatch/Sources/ConnectionView.swift` renders the native bar (the chip) and the native sheet from the
   same state. `native.ts` keeps only the bridge.
