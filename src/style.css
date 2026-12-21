@@ -1,7 +1,7 @@
 :root{
  --bg:#0b0c0e;--bg2:#101114;--panel:#15171b;--panel2:#1b1e23;--ink:#eceae6;--mute:#a2a6ad;--line:#262a31;--line2:#323741;
  --accent:#f2a93b;--accent2:#ffcf7a;--hot:#ff5f4f;--ok:#43d68a;--glow:rgba(242,169,59,.35);
- --t-fast:150ms;--t-base:240ms;--t-slow:420ms;--t-dial:600ms;--ease:cubic-bezier(.2,.8,.2,1);--overshoot:cubic-bezier(.34,1.56,.64,1);
+ --t-fast:150ms;--t-base:240ms;--t-slow:420ms;--t-dial:600ms;--ease:cubic-bezier(.2,0,0,1);--ease-in:cubic-bezier(.22,1,.36,1);--ease-knob:cubic-bezier(.34,1.56,.64,1);
  --r:14px;--disp:"Space Grotesk","Avenir Next",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace
 }
 *{box-sizing:border-box}
@@ -229,14 +229,14 @@ span.fx-only,span.k-only{display:inline}
 @media (max-width:389px){.cover:has(img){display:block;width:40px;height:40px}}
 /* ---------- motion: display only, a value and what is sent never wait for it; the reduced-motion rule below ends all of it ---------- */
 /* song to tone: the cover grows into the header, the texts rise after it */
-#result.enter .cover{transform-origin:0 0;animation:cover-in var(--t-slow) var(--ease) backwards}
-#result.enter .songhead>div:last-child>*{animation:head-in var(--t-slow) var(--ease) backwards}
+#result.enter .cover{transform-origin:0 0;animation:cover-in var(--t-slow) var(--ease-in) backwards}
+#result.enter .songhead>div:last-child>*{animation:head-in var(--t-slow) var(--ease-in) backwards}
 #result.enter .songhead>div:last-child>:nth-child(2){animation-delay:60ms}
 #result.enter .songhead>div:last-child>:nth-child(n+3){animation-delay:120ms}
 @keyframes cover-in{from{transform:scale(1.5);opacity:0}}
 @keyframes head-in{from{transform:translateY(8px)}}
 /* knobs dial in with an overshoot, 60 ms apart in a module; the stripe of each live module lights up in signal order */
-.dialin .dial .ptr{animation:dial-ptr var(--t-dial) var(--overshoot) calc(var(--i,0)*60ms) backwards}
+.dialin .dial .ptr{animation:dial-ptr var(--t-dial) var(--ease-knob) calc(var(--i,0)*60ms) backwards}
 .dialin .dial .arc{stroke-dasharray:1 2;animation:dial-arc var(--t-dial) ease-out calc(var(--i,0)*60ms) backwards}
 .dialin .grp.live::before{transform-origin:0 0;animation:chain-on var(--t-base) var(--ease) calc(var(--g,0)*80ms) backwards}
 @keyframes dial-ptr{from{transform:rotate(-135deg)}}

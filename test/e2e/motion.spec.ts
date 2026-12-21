@@ -20,6 +20,12 @@ test('the motion tokens are 150, 240, 420 and 600 ms', async ({ page }) => {
   expect(tokens).toEqual(['150ms', '240ms', '420ms', '600ms']);
 });
 
+test('the easing tokens match docs/ui-architecture.md section 7', async ({ page }) => {
+  await open(page);
+  const eases = await page.evaluate(() => ['ease', 'ease-in', 'ease-knob'].map((n) => getComputedStyle(document.documentElement).getPropertyValue('--' + n).replace(/\s/g, '')));
+  expect(eases).toEqual(['cubic-bezier(.2,0,0,1)', 'cubic-bezier(.22,1,.36,1)', 'cubic-bezier(.34,1.56,.64,1)']);
+});
+
 test('a song header, the knobs and the chain stripes animate in', async ({ page }) => {
   await open(page, { kemper: true });
   await watch(page);
