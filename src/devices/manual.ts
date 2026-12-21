@@ -41,6 +41,7 @@ export const manual: Device = {
   send: async () => {},
   invalidateCheck: nothing,
   liveKnob: nothing,
+  livePending: () => false,
   liveSwitch: nothing,
   onLiveToggle: nothing,
   targetLabel: () => '',

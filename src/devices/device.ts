@@ -43,6 +43,8 @@ export interface Device {
   invalidateCheck(): void;
   /** A knob changed while "Adjust live" is on. */
   liveKnob(group: string, key: string): void;
+  /** Live changes that have not left yet: held for a check of the rig or tone, or waiting for their turn. */
+  livePending(): boolean;
   /** An effect block was switched while "Adjust live" is on. */
   liveSwitch(group: string, on: boolean): void;
   /** Whether the movable effect blocks get an effect type choice (Kemper: FX_TYPES in params.ts). */

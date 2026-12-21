@@ -61,6 +61,14 @@ test('auto-tune: turns Treble and Presence on the device until the tone matches 
   const sets = await page.evaluate(() => (window as any).__fx.sets as { par: string }[]);
   expect(sets.some((s) => s.par === 'Treble' || s.par === 'Presence')).toBe(true);
   await expect(page.locator('#tuneBtn')).toBeEnabled();
+
+  // another tone on the amp stops live editing: the loop stops too, turns nothing more and claims no result
+  await set('treble', 3);
+  await page.click('#tuneBtn');
+  await expect(text(page, 'tuneSt')).toContainText('Ronde 1 van 10');
+  await page.evaluate(() => (window as any).__fx.rename('Other tone'));
+  await expect(text(page, 'tuneSt')).toContainText('Gestopt: "Live bijsturen" ging uit', { timeout: 30_000 });
+  await expect(page.locator('#live')).not.toBeChecked();
   expect(errors).toEqual([]);
 });
 
