@@ -9,6 +9,8 @@ for (const device of ['kemper', 'fx100', 'manual']) {
     await page.selectOption('#devSel', device);
     await search(page);
     const axe = async () => {
+      // colours are measured as drawn: not while a sheet or a panel is still fading in
+      await page.evaluate(() => Promise.allSettled(document.getAnimations().map((x) => x.finished)));
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       expect(violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 6).join(' | ')}`)).toEqual([]);
     };
