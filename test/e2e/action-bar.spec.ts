@@ -110,3 +110,39 @@ test('FX100: a send that stops partway offers the old tone, which goes back thro
   expect(m).toEqual([[], 0]);
   expect(errors).toEqual([]);
 });
+
+test('FX100: a half-sent tone is never offered as the old one', async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page, { fx100: {}, storage: { device: 'fx100' } });
+  await page.click('#fxBtn');
+  await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+  await search(page);
+  const stopPartway = async (treble: number) => {
+    const from = await page.evaluate(() => (window as any).__fx.sets.length as number);
+    await page.click('#sendBtn');
+    await expect.poll(() => page.evaluate(() => (window as any).__fx.sets.length)).toBeGreaterThan(from + 1);
+    await page.evaluate((v) => (window as any).__fx.event('Treble', v), treble);
+    await expect(page.locator('#sendBtn')).toHaveText('Stuur opnieuw', { timeout: 15_000 });
+    await expect(page.locator('#lostNote')).toBeVisible();
+  };
+  await stopPartway(0.99);
+  await expect(page.locator('#undoBtn')).toBeVisible();
+  // another delay model on the FX100: the old values no longer fit, and the ones read now are part new
+  await page.evaluate(() => (window as any).__fx.moveDelay());
+  await stopPartway(0.98);
+  await expect(page.locator('#undoBtn')).toBeHidden();
+  // nor after another device and back
+  await page.selectOption('#devSel', 'manual');
+  await page.selectOption('#devSel', 'fx100');
+  await page.click('#fxBtn');
+  await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+  await stopPartway(0.97);
+  await expect(page.locator('#undoBtn')).toBeHidden();
+  // a finished send makes what is on the FX100 known again
+  await page.click('#sendBtn');
+  await expect(page.locator('#sentChip')).toBeVisible({ timeout: 30_000 });
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await stopPartway(0.96);
+  await expect(page.locator('#undoBtn')).toBeVisible();
+});

@@ -7,7 +7,7 @@ import { on, vals } from '../../state.ts';
 import { G, type Group } from '../../tone/params.ts';
 import type { Device } from '../device.ts';
 import { fmtVer } from './bytes.ts';
-import { clearReport, lastSend, sendReset, sendStarted, sendStopped, showReport, type CheckRow } from '../../ui/verification.ts';
+import { clearReport, sendReset, sendStarted, sendStopped, showReport, type CheckRow } from '../../ui/verification.ts';
 import { sameSettings, sameTarget, verifyTone } from './verify.ts';
 import type { Tone } from './records.ts';
 import { fxBlock, fxPlan, fxSame, fxValue, fxEqual, type PlanItem } from './plan.ts';
@@ -304,6 +304,8 @@ function fxLive(key: string): void {
 /** The tone as it was read before a send, and what that send and any repeat after it changed: to send back when a send
  *  stops partway. Not kept once the amp model was switched, because that also replaces settings ToneMatch does not send. */
 let old: { tone: Tone; items: Map<string, PlanItem> } | null = null;
+/** A send stopped partway and none was finished since: the tone read now may be part new, so it is never the old one. */
+let mixed = false;
 
 /** Sends the tone on the page, or with `back` the values from before a send that stopped partway. */
 async function fxSend(back: typeof old = null): Promise<void> {
@@ -318,8 +320,6 @@ async function fxSend(back: typeof old = null): Promise<void> {
     return;
   }
   clearReport();
-  const last = lastSend();
-  const partly = last.kind === 'stopped' && last.written > 0;
   sendStarted();
   interrupted = false;
   resetGuard();
@@ -347,9 +347,9 @@ async function fxSend(back: typeof old = null): Promise<void> {
     let fresh = Date.now();
     let tone = await FX.readLive();
     if (back && !sameTarget(back.tone, tone)) throw new Error(t('fx.send.otherTone'));
-    // after a send that stopped partway, the tone read now is part new: the one from before that send stays the old one,
-    // or none if that send switched the amp model
-    if (!back && (!partly || (old && !sameTarget(old.tone, tone)))) old = { tone: structuredClone(tone), items: new Map() };
+    // after a send that stopped partway the values from before it stay the old ones, but only for that same tone
+    if (!back && !mixed) old = { tone: structuredClone(tone), items: new Map() };
+    else if (!back && old && !sameTarget(old.tone, tone)) old = null;
     if (target && fxBlock(tone, 'Amp') !== target) {
       if (fxBlock(tone, 'Amp') !== original) throw new Error(t('fx.ampChanged'));
       $(st).textContent = t('fx.switchingAmp', { target });
@@ -420,6 +420,7 @@ async function fxSend(back: typeof old = null): Promise<void> {
     if (back) {
       if (wrong.length) throw new Error(t('fx.notConfirmed', { list: wrong.join(', ') }));
       old = null;
+      mixed = false;
       sendReset();
       setStatus(st, t('fx.oldBack', { n: plan.length }), 'ok');
       return;
@@ -431,6 +432,7 @@ async function fxSend(back: typeof old = null): Promise<void> {
     }));
     if (target) rows.unshift({ label: t('fx.ampModel'), expected: target, actual: fxBlock(now, 'Amp'), matches: true });
     for (const label of skip) rows.push({ label, expected: '—', actual: null, matches: false, skipped: true, note: t('fx.skipped') });
+    mixed = false;
     showReport(rows, t('fx.rawNote'), stopMonitor);
     monitored = { tone: now, plan };
     guard = { tone: now, at: readAt }; // from when the last read was asked, as in confirmTone
@@ -452,6 +454,7 @@ async function fxSend(back: typeof old = null): Promise<void> {
     interrupted = true;
     $in('live').checked = false;
     setStatus(st, t('fx.failed', { error: (e as Error).message }), 'err');
+    if (written.size) mixed = true;
     sendStopped(written.size, total);
   } finally {
     active = [];
