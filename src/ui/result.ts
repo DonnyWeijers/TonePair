@@ -10,7 +10,7 @@ import { app, fxChosen, fxType, on, vals } from '../state.ts';
 import { CATS, DEFAULT_GUITAR, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES, G } from '../tone/params.ts';
-import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
+import { cleanSaved, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs, initKnobHint } from './knobs.ts';
 import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
 import { replay } from './motion.ts';
@@ -65,6 +65,9 @@ function show(j: Suggestion): void {
   fillVals(j.params, !j.saved);
   $('song').textContent = `${j.song || '?'} – ${j.artist || '?'}`;
   $('desc').textContent = j.description || '';
+  const gear = recordingGear(j.gear);
+  $('recGear').hidden = !gear;
+  $('recText').textContent = [gear, pickupNote(j.gear, guitarOf($sel('gtr').value, own))].filter(Boolean).join(' ');
   $('fx').textContent = noteText();
   $sel('cat').value = Object.hasOwn(CATS, j.category) ? j.category : 'crunch';
   setOn($sel('cat').value);

@@ -68,36 +68,41 @@ Unchanged: easing values only; the reduced-motion rule still ends all animations
 
 ---
 
-# #75 Preset file export (Helix / HX)
+# Song-level tone entries (`SONGS`)
 
-Design and notes: `docs/helix-export.md` (format source, what is written, open questions, editor checklist).
+- `src/tone/data.ts`: `SONGS` (tuple style like `ARTISTS`; optional `Gear`), `songNote`; `Guitar` got a `pickup` family.
+- `src/tone/suggest.ts`: `normTitle`, song lookup after own choice and remembered tone and before the acoustic check,
+  `recordingGear`, `pickupNote`. Confidence high, description "Known song: …".
+- Card: native `<details id="recGear">` under the description, hidden unless the entry has gear facts. It sits in the old
+  card; #84 (new result card) is not in this tree, so move it into the summary when that lands.
+- Notes in `tone.nl.ts`/`tone.en.ts` (`songs`); texts `rec.*`, `pickup.*`, `suggest.song` in both catalogues.
+- CONTRIBUTING.md: "Adding a song".
 
-- `Device.preset?()` (device.ts): a device with it gets a download button instead of a connection. `shell.ts` sets `dev-file` on
-  `body` (CSS hides connection status, MIDI/rig pills, live adjusting); `readyText` and `audio.ts` check `preset`, not the id.
-- `src/devices/helix/hlx.ts`: pure generator; `MODELS` per tone type (amp, cab), same drive/delay/reverb for all, `KNOBS` map 0-10 to
-  0-1, everything else the model's default. `helix.ts`: page side. `src/lib/download.ts`: download, or share sheet in the app.
-- Tests: `test/unit/helix.test.ts` (8, written first, failed on the missing module): structure against
-  `test/fixtures/helix-reference.hlx`, block flags, layout/snapshots, value mapping, off effects, models, names.
-  `test/e2e/helix.spec.ts` + helix added to the a11y loop.
-- Version bumped to 13.6.0 (feature) in both package files.
+## Open points for the owner
+- **20 entries, not about 50.** Each one rests on a sentence I read on a Wikipedia page for that recording (URL and quote in
+  the comment). Wikipedia says little about gear, so I did not fill the gap from memory or from other tools' databases.
+  More songs need sources first; do those in the small song-only PRs.
+- The tone type and values per entry are my judgement from the source (e.g. Purple Haze `crunch`, Satisfaction
+  `rhythm_drive`); the 10 that are in `reference-songs.json` agree with its `expected`. Please review the others.
+- Pickup types: for 7 entries (Epiphone Les Paul, Gibson SG, Les Paul Junior, Telecaster, Stratocaster x3) the pickup type is that
+  of the named model, not stated by the source. The comment says so. Frankenstrat, Killing in the Name's Telecaster and Seven
+  Nation Army have no pickup type, so they show no pickup sentence.
+- Pedal order: sources name pedals but rarely give the order; the list is the order the source names them.
+- "Live" titles match the studio entry (as the issue asks), so "On the recording" may sit on a live version.
+- Guitar `pickup` of `active` never equals a recording's, so the pickup sentence always shows for it.
 
-## For the owner (acceptance criteria not met from here)
-- The fixture is **assembled from community files, not exported by HX Edit**: replace it with a real export (no personal data).
-  The "imports in HX Edit, values match" checklist is in the doc and has **not** been run. Format/trademark review is open
-  (the file says `"application": "HX Edit"`, copied from community generators). Discuss before release.
-- The share sheet in the iOS app is untried (`navigator.share` with a file in a web view); a native handler may be needed.
-- Playwright could not run here (no `libglib` for Chromium, no root): e2e specs are written but **not run**. Typecheck, 91 unit tests
-  and build pass. CI must run `npm test`.
-- Model picks (amp/cab per tone type) are a first guess from `AMP_WORDS`; the models exist in the community catalogue of 677 models.
-- The file uses the HX Stomp device id; other Helix family devices are unchecked.
+## Verification
+- typecheck, unit tests (87) and build pass. Red first: the new tests failed on the missing exports.
+- The browser tests cannot run in this sandbox (Chromium lacks `libglib`); the two new e2e tests in `app.spec.ts` have not
+  run. CI must run `npm test`.
 
 ## Accessibility
-- Download button is the existing `#sendBtn` (label per device). Status of the download goes through `setStatus` (announced).
-- Hidden connection UI is `display:none`, so it is out of the tab order and the accessibility tree. The axe loop covers `helix`
-  (not run here). Deferred: nothing known.
+- The line is a native `<details>`/`<summary>`: keyboard (Enter/Space) and VoiceOver (expanded/collapsed) work without ARIA.
+  The pickup sentence is in the same paragraph, so it is read with the gear. Not done: moving focus or announcing the
+  line when a song is picked (the description above it is not live either).
+
 ---
 
 # Merge with origin/main
 - `src/ui/result.ts`: kept both imports (`./part.ts` and `./motion.ts`). `.agent/plan.md`: kept both plans.
-- `src/devices/helix/helix.ts`: added `raiseText` (reuses `part.raise.manual`); the new Device field from this branch was missing on the Helix device from main (typecheck error, no textual conflict).
-- Typecheck, 95 unit tests and build pass. Playwright e2e could not run here (browsers not installed); CI must run them.
+- Typecheck, 91 unit tests and build pass. Playwright e2e could not run here (browsers not installed); CI must run them.

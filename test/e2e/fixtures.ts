@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const HTML = readFileSync(process.env.TONEMATCH_HTML || 'dist/ToneMatch.html', 'utf8');
 const mock = (name: string) => readFileSync(`test/mocks/${name}.js`, 'utf8');
-const TRACKS = [
+const SULTANS = [
   { trackName: 'Sultans of Swing', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
   { trackName: 'Sultans of Swing (Live)', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
 ];
@@ -16,6 +16,8 @@ export interface Options {
   /** Remove Web Serial (Playwright's Chromium has it). */
   noSerial?: boolean;
   storage?: Record<string, unknown>;
+  /** What the iTunes search returns (default: two Dire Straits songs). */
+  tracks?: { trackName: string; artistName: string; primaryGenreName: string }[];
 }
 
 export async function open(page: Page, o: Options = {}): Promise<string[]> {
@@ -32,7 +34,7 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
   await page.route('https://open.spotify.com/oembed**', (r) => r.fulfill({ json: { title: 'Sultans of Swing' } }));
   await page.route('https://itunes.apple.com/search**', (r) => {
     const cb = new URL(r.request().url()).searchParams.get('callback');
-    return r.fulfill({ contentType: 'text/javascript', body: `${cb}(${JSON.stringify({ results: TRACKS })})` });
+    return r.fulfill({ contentType: 'text/javascript', body: `${cb}(${JSON.stringify({ results: o.tracks ?? SULTANS })})` });
   });
   await page.route('https://musicbrainz.org/ws/2/artist/**', (r) => r.fulfill({ json: { artists: [{ tags: [{ name: 'rock', count: 9 }] }] } }));
   await page.goto('https://tonematch.test/');

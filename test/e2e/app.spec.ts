@@ -410,3 +410,27 @@ test('the tone type you choose for a song is the suggestion the next time', asyn
   await expect(page.locator('#catChips .chip.on')).toHaveText('Clean');
   expect(errors).toEqual([]);
 });
+
+test('known song: "Op de opname" opens from the keyboard, with the pickup difference for the chosen guitar', async ({ page }) => {
+  const errors = await open(page, { tracks: [{ trackName: 'Smoke on the Water (Remastered 2012)', artistName: 'Deep Purple', primaryGenreName: 'Hard Rock' }] });
+  await page.fill('#term', 'Smoke on the Water Deep Purple');
+  await page.click('#goBtn');
+  await expect(text(page, 'result')).toBeVisible();
+  await expect(text(page, 'desc')).toContainText('Bekend nummer');
+  const line = page.getByText('Op de opname', { exact: true });
+  await expect(line).toBeVisible();
+  await expect(text(page, 'recText')).toBeHidden(); // collapsed
+  await line.focus();
+  await page.keyboard.press('Enter');
+  await expect(text(page, 'recText')).toContainText('Gitaar: Fender Stratocaster, single coils.');
+  await expect(text(page, 'recText')).toContainText('je gitaar heeft humbuckers'); // the default guitar
+  await page.locator('#gtrChips').getByRole('button', { name: 'Single coils (vintage)' }).click();
+  await expect(text(page, 'recText')).not.toContainText('je gitaar heeft');
+  expect(errors).toEqual([]);
+});
+
+test('a song without an entry shows no recording line', async ({ page }) => {
+  await open(page);
+  await search(page);
+  await expect(text(page, 'recGear')).toBeHidden();
+});
