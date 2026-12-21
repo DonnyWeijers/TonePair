@@ -1,7 +1,7 @@
 // The devices ToneMatch can send to, and which one is chosen.
 
 import { t } from '../i18n/index.ts';
-import { store } from '../lib/dom.ts';
+import { $, store } from '../lib/dom.ts';
 import { fx100 } from './amplifi/fx100.ts';
 import type { Device, DeviceId } from './device.ts';
 import { helix } from './helix/helix.ts';
@@ -29,7 +29,7 @@ export const readyText = (): string =>
   dev().preset
     ? t('ready.file', { device: dev().short })
     : dev().canSend()
-      ? t('ready.send', { to: dev().sendTo })
+      ? t($(dev().statusId).classList.contains('ok') ? 'ready.send' : 'ready.connect', { to: dev().sendTo })
       : dev().id === 'manual'
         ? t('ready.manual')
         : t('ready.hand', { device: dev().short });

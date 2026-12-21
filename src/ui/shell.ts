@@ -7,6 +7,8 @@ import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/inde
 import { app } from '../state.ts';
 import { buildKnobs } from './knobs.ts';
 import { paintPart } from './part.ts';
+import { keepType } from './result.ts';
+import { hasReport } from './verification.ts';
 
 /** Status texts as the page has them before a device says why it cannot send: put back when it can again. */
 const idle: Record<string, string> = {};
@@ -60,7 +62,10 @@ function syncTop(): void {
 }
 
 export function initShell(): void {
-  $('sendBtn').onclick = () => dev().send();
+  $('sendBtn').onclick = async () => {
+    await dev().send();
+    if (hasReport()) keepType(); // a failed send leaves no report
+  };
   $('devSel').onchange = async () => {
     for (const x of Object.values(DEVICES)) await x.release();
     chooseDevice($sel('devSel').value);
