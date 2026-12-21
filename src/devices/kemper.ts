@@ -363,7 +363,7 @@ function liveWrite(page: number, num: number, x: number): void {
   if (needsSlotMessage()) {
     $in('live').checked = false;
     heldWrites.clear();
-    setStatus('scanSt', t('kemper.liveNeedsName'), 'err');
+    setStatus('sendStatus', t('kemper.liveNeedsName'), 'err');
     return;
   }
   heldWrites.set(address(page, num), { page, num, x });
@@ -522,6 +522,7 @@ function showResults(results: Result[], target: string): void {
 async function sendAll(): Promise<void> {
   if (busy) return;
   busy = sending = true;
+  notifyTop();
   armed = false;
   heldWrites.clear();
   clearCheck();
@@ -614,6 +615,7 @@ async function sendAll(): Promise<void> {
     for (const element of locked) element.inert = false;
     for (const reset of restore) reset();
     pickPending();
+    notifyTop();
   }
 }
 
@@ -675,7 +677,10 @@ function pickRig(asked: boolean): void {
   }
   const best = matchRigs(rigs.map((r) => r.name), cat);
   if (!best.length) {
-    setStatus('scanSt', t('kemper.noMatch', { type: CATS[cat], hint: t(AMP_HINT[cat]) }), asked ? 'err' : '');
+    const none = t('kemper.noMatch', { type: CATS[cat], hint: t(AMP_HINT[cat]) });
+    setStatus('scanSt', none, asked ? 'err' : '');
+    // chosen along with a suggestion: say it on the page too, the rig card is in the closed device sheet
+    if (!asked && !$('sendStatus').textContent) setStatus('sendStatus', none);
     return;
   }
   const r = rigs[best[0].index];
@@ -992,11 +997,11 @@ export const kemper: Device = {
     }
     if (needsSlotMessage()) {
       $in('live').checked = false;
-      setStatus('scanSt', t('kemper.liveNeedsName'), 'err');
+      setStatus('sendStatus', t('kemper.liveNeedsName'), 'err');
       return;
     }
     if (!armed) {
-      setStatus('scanSt', t('kemper.liveNeedsRig'), 'err');
+      setStatus('sendStatus', t('kemper.liveNeedsRig'), 'err');
     }
   },
   targetLabel: () => {
@@ -1019,6 +1024,7 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
       return;
     }
     busy = true;
+    notifyTop();
     armed = false;
     heldWrites.clear();
     invalidateCheck();
@@ -1035,6 +1041,7 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
       $btn('sendBtn').disabled = !kemper.canSend();
       $sel('devSel').disabled = false;
       pickPending();
+      notifyTop();
     }
   };
 }

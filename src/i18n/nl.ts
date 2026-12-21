@@ -149,7 +149,7 @@ export const nl = {
   'appLog.idle': 'Voor een foutmelding: versie, systeem en wat de app met de apparaten deed.',
   'foot.licenses': 'Licenties en bronvermelding',
   'hero.title': 'Vind de <em>juiste toon</em>.',
-  'empty.steps': '<li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (kies het rechtsboven), of neem de waarden met de hand over</li>',
+  'empty.steps': '<li><b>Zoek</b> een nummer</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (kies het rechtsboven), of neem de waarden met de hand over</li>',
   'search.field': 'Nummer, artiest of Spotify-link',
   'audio.canvas': 'Gemeten frequentiespectrum in dB. Bandwaarden staan in de tabel.',
 
@@ -637,7 +637,6 @@ export const nl = {
   'conn.help': 'Zie je je apparaat niet?',
   'conn.advanced': 'Geavanceerd: poorten, kanaal, protocol en diagnose',
   'demo.title': 'Zonder apparaat proberen',
-  'demo.busy': 'Wacht tot het sturen of scannen klaar is en schakel dan de demo om.',
   'kemper.looking': 'Je Stage zoeken… Sta MIDI toe als de browser erom vraagt.',
   'kemper.lookingApp': 'Je Stage zoeken…',
   'kemper.step1': 'Sluit de Stage aan',

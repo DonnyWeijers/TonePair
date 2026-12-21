@@ -79,10 +79,9 @@ export function initDemo(): void {
   // Both ways start from a fresh page: no real MIDI access, scan or send of before can go on behind the demo,
   // and nothing of the simulation is left after it.
   box.onchange = () => {
-    // the reload would drop a running send or scan without a word
+    // the reload would drop a running send or scan (the switch is off then: renderChip)
     if (dev().busy()) {
       box.checked = on;
-      setStatus('midiStatus', t('demo.busy'), 'err');
       return;
     }
     if (!setDemo(box.checked)) {

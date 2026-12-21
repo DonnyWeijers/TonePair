@@ -149,7 +149,7 @@ export const en: Messages = {
   'appLog.idle': 'For a bug report: version, system and what the app did with the devices.',
   'foot.licenses': 'Licenses and attributions',
   'hero.title': 'Find the <em>right tone</em>.',
-  'empty.steps': '<li><b>Search</b> for a song above</li><li><b>Turn</b> the knobs until it fits your guitar</li><li><b>Send</b> the tone to your device (choose it at the top right), or copy the values by hand</li>',
+  'empty.steps': '<li><b>Search</b> for a song</li><li><b>Turn</b> the knobs until it fits your guitar</li><li><b>Send</b> the tone to your device (choose it at the top right), or copy the values by hand</li>',
   'search.field': 'Song, artist or Spotify link',
   'audio.canvas': 'Measured frequency spectrum in dB. Band values are in the table.',
 
@@ -637,7 +637,6 @@ export const en: Messages = {
   'conn.help': 'Don\'t see your device?',
   'conn.advanced': 'Advanced: ports, channel, protocol and diagnosis',
   'demo.title': 'Try without a device',
-  'demo.busy': 'Wait until the send or scan has finished, then switch the demo.',
   'kemper.looking': 'Looking for your Stage… Allow MIDI if the browser asks.',
   'kemper.lookingApp': 'Looking for your Stage…',
   'kemper.step1': 'Plug in the Stage',

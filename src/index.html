@@ -117,7 +117,7 @@
     <div id="rigList" style="max-height:260px;overflow:auto;margin-top:10px"></div>
    </details>
   </section>
-  <section class="fx-only sends" data-part="target"><button class="alt wide" id="fxReadBtn" disabled data-i18n="conn.read">Lees toon</button></section>
+  <section class="fx-only sends" data-part="target"><button class="alt wide" id="fxReadBtn" disabled data-i18n="conn.read">Lees toon</button><div class="status" id="fxReadSt"></div></section>
   <details class="sends" id="devAdvanced" data-part="advanced"><summary data-i18n="conn.advanced">Geavanceerd: poorten, kanaal, protocol en diagnose</summary>
    <div class="k-only">
     <div class="grid2" style="margin-top:12px">
@@ -143,7 +143,6 @@
 </header>
 
 <div class="shell">
-<div class="mainc">
 
 <section class="card hero">
  <h1 data-i18n-html="hero.title">Vind de <em>juiste toon</em>.</h1>
@@ -165,17 +164,21 @@
  </details>
 </section>
 
+
+<div class="mainc">
+
 <div class="empty" id="emptyState">
  <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#323741" stroke-width="4" stroke-dasharray="4 6"/><circle cx="32" cy="32" r="14" fill="#1b1e23" stroke="#f2a93b" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="21" stroke="#f2a93b" stroke-width="2.5" stroke-linecap="round"/></svg>
- <ol data-i18n-html="empty.steps"><li><b>Zoek</b> een nummer hierboven</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (kies het rechtsboven), of neem de waarden met de hand over</li></ol>
+ <ol data-i18n-html="empty.steps"><li><b>Zoek</b> een nummer</li><li><b>Draai</b> aan de knoppen tot het klopt met je gitaar</li><li><b>Stuur</b> de toon naar je apparaat (kies het rechtsboven), of neem de waarden met de hand over</li></ol>
 </div>
 
 <section class="card" id="result" hidden>
- <div class="songhead">
+ <div class="songhead" id="songhead">
   <div class="cover" id="art" aria-hidden="true"></div>
   <div style="min-width:0">
    <p class="eyebrow" data-i18n="result.eyebrow">Voorgestelde toon</p>
-   <p class="song" id="song"></p>
+   <p class="song" id="song"><span id="songTitle"></span><span class="sr"> – </span><span id="songArtist"></span></p>
+   <p class="tonetype"><span class="sr"><span data-i18n="ctl.type">Toontype</span>: </span><span id="toneType"></span></p>
    <p class="sub" id="desc"></p>
    <details class="rec" id="recGear" hidden><summary data-i18n="rec.title">Op de opname</summary><p class="note" id="recText"></p></details>
    <p class="note" id="srcNote" hidden></p>

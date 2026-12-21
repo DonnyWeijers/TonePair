@@ -83,3 +83,49 @@ test('during a send the device, the rig and the demo cannot change, and the open
   await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd', { timeout: 15_000 });
   expect(errors).toEqual([]);
 });
+
+test('results are shown and announced in the open sheet, and "busy" ends with the action', async ({ page }) => {
+  await open(page, { kemper: true });
+  await page.locator('#devChip').click();
+  const sheet = page.locator('#sheet-device');
+  await page.locator('#midiBtn').click();
+  await expect(sheet.getByRole('status')).toContainText('Verbonden'); // outside the dialog it would be inert
+  await page.locator('#rigSel').selectOption('current');
+  await page.locator('#selBtn').click();
+  await expect(sheet.getByRole('status')).toContainText('Rig geladen');
+  await expect(text(page, 'sheetState')).toHaveText('Verbonden');
+  await page.locator('#devAdvanced > summary').click();
+  await page.locator('#testBtn').click();
+  await expect(text(page, 'diag')).toContainText('Rigwissels', { timeout: 30_000 });
+  await expect(text(page, 'sheetState')).toHaveText('Verbonden', { timeout: 30_000 });
+  await expect(page.locator('#demo')).toBeEnabled();
+  // another device and back: the status line still says what the lamp says
+  const connected = await text(page, 'midiStatus').textContent();
+  await page.locator('#devSel').selectOption('manual');
+  await expect(text(page, 'midiStatus')).toContainText('Geen apparaat gekozen');
+  await page.locator('#devSel').selectOption('kemper');
+  await expect(text(page, 'midiStatus')).toHaveText(connected!);
+  await expect(text(page, 'midiStatus')).toHaveClass('status ok');
+});
+
+test('live editing that is refused says so on the page, not in the closed sheet', async ({ page }) => {
+  await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await page.selectOption('#rigSel', 'current');
+  await search(page);
+  await page.check('#live');
+  await expect(text(page, 'sendStatus')).toBeVisible();
+  await expect(text(page, 'sendStatus')).toContainText('Live sturen werkt pas nadat');
+});
+
+test('FX100: reading the tone answers in the sheet', async ({ page }) => {
+  await open(page, { fx100: {}, storage: { device: 'fx100' } });
+  await page.locator('#devChip').click();
+  await page.locator('#fxBtn').click();
+  await expect(text(page, 'sheetState')).toHaveText('Verbonden', { timeout: 30_000 });
+  await page.locator('#fxReadBtn').click();
+  await expect(text(page, 'fxReadSt')).toHaveClass('status ok');
+  await expect(text(page, 'fxReadSt')).toBeVisible();
+  await expect(text(page, 'fxReadSt')).not.toBeEmpty();
+  await expect(text(page, 'sheetState')).toHaveText('Verbonden');
+});

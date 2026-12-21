@@ -11,8 +11,8 @@ import { paintPart } from './part.ts';
 import { keepType } from './result.ts';
 import { hasReport } from './verification.ts';
 
-/** Status texts as the page has them before a device says why it cannot send: put back when it can again. */
-const idle: Record<string, string> = {};
+/** Status lines as they were before a device said why it cannot send: put back when it can again. */
+const before: Record<string, [text: string, className: string]> = {};
 const shown: Record<string, string> = {};
 
 /** Applies the chosen device. Also called when what the browser can do changed (the demo device). */
@@ -31,11 +31,11 @@ export function applyDevice(): void {
   $in('live').disabled = !ok;
   for (const x of Object.values(DEVICES)) x.buttons(ok);
   const status = $(d.statusId);
-  idle[d.statusId] ??= status.textContent || '';
   if (!ok) {
+    if (status.textContent !== shown[d.statusId]) before[d.statusId] = [status.textContent || '', status.className];
     status.className = 'status';
     status.textContent = shown[d.statusId] = d.noSendText();
-  } else if (status.textContent === shown[d.statusId]) status.textContent = idle[d.statusId];
+  } else if (status.textContent === shown[d.statusId]) [status.textContent, status.className] = before[d.statusId];
   if (app.cur && !$('result').hidden) {
     buildKnobs();
     paintPart();

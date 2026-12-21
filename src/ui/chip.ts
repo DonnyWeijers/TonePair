@@ -1,7 +1,7 @@
 // The device chip in the top bar and the parts of the device sheet that follow the connection: its state in words, the
 // numbered steps and the help. It renders connectionState(); the controls in the sheet belong to the device modules.
 
-import { $ } from '../lib/dom.ts';
+import { $, $in } from '../lib/dom.ts';
 import { t, type Key } from '../i18n/index.ts';
 import { dev } from '../devices/index.ts';
 import { connectionState } from './connection.ts';
@@ -37,6 +37,7 @@ export function renderChip(): void {
   // the lamp in words; without a connection the chip's own text already says so
   const spoken = wrong ? 'chip.error' : SPOKEN[s.link];
   put($('chipState'), 'textContent', spoken ? ', ' + t(spoken) : '');
+  put($in('demo'), 'disabled', d.busy()); // it reloads the page
   put($('sheetState'), 'textContent', t(d.busy() ? 'conn.state.busy' : STATE[s.link]));
 
   // connected: the steps are done, Connect steps back and the demo is no longer the way in

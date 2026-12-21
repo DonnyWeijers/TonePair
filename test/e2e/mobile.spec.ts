@@ -13,7 +13,7 @@ for (const name of ['iPhone 15', 'iPad (gen 7) landscape']) {
       // first visit without Web MIDI: "no device", with the steps and no connection controls
       await expect(page.locator('#devSel')).toHaveValue('manual');
       await expect(text(page, 'midiStatus')).toContainText('Geen apparaat gekozen');
-      await expect(page.locator('#emptyState')).toContainText('Zoek een nummer hierboven');
+      await expect(page.locator('#emptyState')).toContainText('Zoek een nummer');
       await expect(page.locator('#midiBtn, #sendBtn')).toHaveCount(2);
       await expect(page.locator('#devChip')).toHaveText(/Met de hand/);
       for (const id of ['midiBtn', 'sendBtn']) await expect(page.locator('#' + id)).toBeHidden();

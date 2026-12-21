@@ -80,7 +80,7 @@ test('in the app: the app language decides and the page has no language menu', a
 /** Words that only Dutch uses; none of them is English. */
 const DUTCH = /\b(de|het|een|niet|geen|naar|voor|met|je|nog|stuur|sturen|verbind|kies|controleer|gewijzigd|antwoord|uitgang|ingang|verbonden|mislukt|gelezen|instellingen|toon|rig gekozen)\b/i;
 /** Every place where a device writes text for the player. */
-const SHOWN = ['midiStatus', 'scanSt', 'sendStatus', 'rigCount', 'rigSel', 'diag', 'fxStatus', 'fxLog', 'fxInfo', 'fxPreview', 'fxBtn', 'devSteps', 'devHelpList', 'sheetState', 'chipState', 'fxNote', 'fx', 'aiStatus',
+const SHOWN = ['midiStatus', 'scanSt', 'sendStatus', 'rigCount', 'rigSel', 'diag', 'fxStatus', 'fxLog', 'fxInfo', 'fxReadSt', 'fxPreview', 'fxBtn', 'devSteps', 'devHelpList', 'sheetState', 'chipState', 'fxNote', 'fx', 'aiStatus',
   'sendBtn', 'scanBtn', 'chipTarget', 'chipName', 'brandSub', 'checkRows', 'rigList', 'verificationReport', 'audSt'];
 
 /** The texts on the page that hold Dutch, as "id: word". */

@@ -96,7 +96,7 @@ test('demo: refused during a scan of a real Stage; after it, nothing of the real
   // is not shown; the app's native sheet can still ask)
   await page.locator('#demo').evaluate((b: HTMLInputElement) => b.click());
   await expect(page.locator('#demo')).not.toBeChecked();
-  await expect(text(page, 'midiStatus')).toContainText('Wacht tot het sturen of scannen klaar is');
+  await expect(page.locator('#demo')).toBeDisabled();
   await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 15_000 });
   await expect(page.locator('#scanBtn')).toHaveText('Scan rigs');
   await page.locator('#demo').evaluate((b: HTMLInputElement) => b.click()); // a fresh page: the real MIDI access ends with the old one
@@ -485,7 +485,7 @@ test('Kemper position mode: no live editing, because the app cannot ask the Stag
   await expect(text(page, 'scanSt')).toContainText('Rig geladen en gecontroleerd: "Performance 1, slot 3"');
   await page.click('#live'); // the page switches it straight off again
   await expect(page.locator('#live')).not.toBeChecked();
-  await expect(text(page, 'scanSt')).toContainText('Live sturen kan alleen als de app de rignaam kan uitlezen');
+  await expect(text(page, 'sendStatus')).toContainText('Live sturen kan alleen als de app de rignaam kan uitlezen');
 });
 
 test('Kemper position mode: an old performance message and a slot message alone do not confirm the rig', async ({ page }) => {
