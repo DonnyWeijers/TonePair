@@ -73,7 +73,13 @@ test('first run: a fresh profile gets the two questions, one at a time, and the 
   // a reload halfway asks both again
   await page.reload();
   await expect(page.locator('#firstStep')).toHaveText('Stap 1 van 2');
-  await page.locator('#firstRun label', { hasText: 'elke versterker' }).click();
+  // the app's connection screen chooses through the device selector: the cards follow
+  await page.evaluate(() => {
+    const sel = document.getElementById('devSel') as HTMLSelectElement;
+    sel.value = 'manual';
+    sel.dispatchEvent(new Event('change'));
+  });
+  await expect(page.locator('#firstRun input[value=manual]')).toBeChecked();
   await page.locator('#firstGo').click();
   await page.locator('#firstRun label', { hasText: 'Single coils (vintage)' }).click();
   await page.locator('#firstGo').click();
@@ -142,6 +148,12 @@ test('phone: a song replaces home, Back returns to the songs, and the open song 
   await page.goBack();
   await expect(page.locator('#matchView')).toBeHidden();
   await expect(page.locator('#result')).toBeVisible();
+  // and so does the dialog for an exact knob value
+  await page.click('#o_gain');
+  await expect(page.locator('#editValue')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#editValue')).toBeHidden();
+  await expect(page.locator('#result')).toBeVisible();
   // a sheet entry left ahead by Back does not confuse the button
   await page.click('#gtrAdd');
   await page.goBack();
@@ -155,6 +167,24 @@ test('phone: a song replaces home, Back returns to the songs, and the open song 
   await expect(page.locator('#term')).toBeVisible();
   await expect(page.locator('#result')).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test('phone: Back during a send stays on the tone, with the progress and the result', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.evaluate(() => {
+    document.getElementById('sendBtn')!.click();
+    history.back();
+  });
+  await expect(page.locator('#sendStatus')).toContainText('bevestigd');
+  await expect(page.locator('#sendStatus')).toBeVisible();
+  // the entry is back too: now Back leads to the songs
+  await page.goBack();
+  await expect(page.locator('#term')).toBeVisible();
+  await expect(page.locator('#result')).toBeHidden();
 });
 
 test('from phone to wide and back: both panes show, and Back still leads to the songs', async ({ page }) => {

@@ -2,7 +2,7 @@
 // on <body>; style.css decides what that shows: one view at a time below 900 px, home and the tone side by side from
 // there. The history belongs to nav.ts.
 
-import { $ } from '../lib/dom.ts';
+import { $, $sel } from '../lib/dom.ts';
 import { goBack, initNav, setEntry } from './nav.ts';
 
 export type View = 'first-run' | 'home' | 'tone';
@@ -35,10 +35,11 @@ export function show(view: View): void {
 export function initView(closeSheet: () => void): void {
   initNav(closeSheet, (view) => {
     if (current() === 'first-run') return;
-    // the tone match meter lies over the tone: Back closes it and stays on the tone
-    const match = $<HTMLDialogElement>('matchView');
-    if (match.open) {
-      match.close();
+    // A dialog over the tone: Back closes it and stays on the tone. During a send the tone stays too, with its
+    // progress and result (the guitar selector is locked from start to end of a send).
+    const dialog = document.querySelector<HTMLDialogElement>('#matchView[open], #editValue[open]');
+    dialog?.close();
+    if (dialog || $sel('gtr').disabled) {
       if (view !== 'tone' && current() === 'tone') setEntry('tone', !wide());
       return;
     }

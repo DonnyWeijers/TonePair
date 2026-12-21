@@ -37,6 +37,10 @@ export function initFirstRun(): void {
     show('home');
     $in('term').focus();
   };
+  // the app's own connection screen can choose the device meanwhile
+  $sel('devSel').addEventListener('change', () => {
+    for (const r of document.querySelectorAll<HTMLInputElement>('#firstRun input[name=firstDevice]')) r.checked = r.value === $sel('devSel').value;
+  });
   $('firstSkip').onclick = finish;
   $('firstGo').onclick = () => {
     if ($('guitarCards').hidden) {

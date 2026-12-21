@@ -13,7 +13,7 @@ import { CATS, DEFAULT_GUITAR, EXAMPLES, GTR, isCategory, PRESET, REC, type Sett
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES } from '../tone/params.ts';
 import { cleanSaved, genreList, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
-import { buildKnobs, initKnobHint } from './knobs.ts';
+import { buildKnobs, initKnobHint, knobsTurned } from './knobs.ts';
 import { tintFromCover } from './tint.ts';
 import { show as showView, wide } from './view.ts';
 import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
@@ -218,8 +218,8 @@ function renderRecent(): void {
     b.append(...songRow(track.trackName, asSong(track, tags)));
     b.onclick = () => {
       if ($btn('goBtn').disabled) return;
-      // without tags the lookup failed: next to the card a tap tries that again
-      if ((tags !== undefined || !wide()) && onCard(asSong(track))) return showView('tone');
+      // without tags the lookup failed: next to the card a tap tries that again, unless a knob was turned
+      if ((tags !== undefined || !wide() || knobsTurned()) && onCard(asSong(track))) return showView('tone');
       markCand(null);
       $in('term').value = track.trackName + ' – ' + track.artistName;
       void pick(track, tags);
@@ -249,7 +249,7 @@ function renderExamples(): void {
       $in('term').value = e.song + ' – ' + e.artist;
       // picked from a search before: that entry has the cover and the tags
       const known = recent.find((r) => songKey(asSong(r.track)) === songKey(e));
-      void pick(known?.track ?? { trackName: e.song, artistName: e.artist, primaryGenreName: e.genre, year: e.year }, known?.tags ?? '');
+      void pick(known?.track ?? { trackName: e.song, artistName: e.artist, primaryGenreName: e.genre, year: e.year }, known ? known.tags : '');
     };
     $('exampleChips').append(b);
   }
