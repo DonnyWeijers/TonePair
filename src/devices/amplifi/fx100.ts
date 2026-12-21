@@ -150,7 +150,7 @@ async function fxSend(): Promise<void> {
   }
   clearReport();
   interrupted = false;
-  const locked = [$('groups'), $('catChips'), $('gtrChips'), $('goBtn').closest('section')!];
+  const locked = [$('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!];
   for (const element of locked) element.inert = true;
   for (const id of ['cat', 'gtr', 'live', 'saveBtn']) $in(id).disabled = true;
   const target = $in('fxChangeAmp').checked ? suggestedAmp($sel('cat').value, FX.ids) : undefined;
@@ -265,6 +265,7 @@ export const fx100: Device = {
   noteText: () =>
     t('fx.note'),
   groups: fxGroups,
+  get raiseText() { return t('part.raise.fx100'); },
   recText: (g, text) =>
     g === 'amp'
       ? text.replace(new RegExp('^' + t('tip.ampLead')), t('tip.fxLead')).replace(new RegExp(t('tip.profile'), 'g'), t('tip.fxModel'))

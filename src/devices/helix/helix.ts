@@ -47,6 +47,7 @@ export const helix: Device = {
   canSend: () => true,
   noSendText: () => '',
   noteText: () => t('helix.note'),
+  get raiseText() { return t('part.raise.manual'); },
   groups,
   // the models are chosen by ToneMatch: the tip says which, instead of what to look for on a device
   recText: (g) => {
