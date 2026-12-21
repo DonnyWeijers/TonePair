@@ -68,11 +68,11 @@ export const guitarList = (own: OwnGuitar[]): [string, string][] => [
   ...Object.entries(GTR).map(([id, g]): [string, string] => [id, g.name]),
 ];
 
-/** A new guitar with an id that is not in use. */
-export function addGuitar(own: OwnGuitar[], base = DEFAULT_GUITAR): OwnGuitar[] {
+/** A new guitar with an id that is not in use; without a name it is called "My guitar n". */
+export function addGuitar(own: OwnGuitar[], base = DEFAULT_GUITAR, name = ''): OwnGuitar[] {
   let n = own.length + 1;
   while (own.some((g) => g.id === 'g' + n) || Object.hasOwn(GTR, 'g' + n)) n++;
-  return [...own, { id: 'g' + n, name: t('guitar.mine', { n }), base, trim: 0 }];
+  return [...own, { id: 'g' + n, name: text(name) || t('guitar.mine', { n }), base, trim: 0 }];
 }
 
 /** Remembered tones without those of a removed guitar. */

@@ -10,10 +10,12 @@ import { initKemper } from './devices/kemper.ts';
 import { initResult } from './ui/result.ts';
 import { initNative } from './ui/native.ts';
 import { initShell } from './ui/shell.ts';
+import { initSheets } from './ui/sheet.ts';
 
 initLang();
 initOffline();
 initResult();
+initSheets();
 initKemper();
 initAudio();
 initFx100();

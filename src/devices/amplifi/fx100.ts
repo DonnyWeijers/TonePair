@@ -150,7 +150,7 @@ async function fxSend(): Promise<void> {
   }
   clearReport();
   interrupted = false;
-  const locked = [$('groups'), $('catChips'), $('gtrChips'), $('goBtn').closest('section')!];
+  const locked = [$('groups'), $('catChips'), $('gtrChips'), $('gtrBody'), $('goBtn').closest('section')!];
   for (const element of locked) element.inert = true;
   for (const id of ['cat', 'gtr', 'live', 'saveBtn']) $in(id).disabled = true;
   const target = $in('fxChangeAmp').checked ? suggestedAmp($sel('cat').value, FX.ids) : undefined;

@@ -26,6 +26,21 @@
   <div class="row"><button id="cancelValue" type="button" class="alt" data-i18n="value.cancel">Annuleren</button><button id="resetValue" type="button" class="alt" data-i18n="value.reset">Beginwaarde</button><button data-i18n="value.apply">Toepassen</button></div>
  </form>
 </dialog>
+<dialog class="sheet" id="sheet-guitar" aria-labelledby="gtrSheetT">
+ <div class="sheethead"><h2 id="gtrSheetT" data-i18n="guitar.add">Gitaar toevoegen</h2><button type="button" class="alt" data-sheet-close data-i18n="common.done">Klaar</button></div>
+ <div class="sheetbody" id="gtrBody">
+  <form id="gtrForm">
+   <label><span data-i18n="guitar.nameLabel">Naam van de gitaar</span><input id="gtrName" type="text" maxlength="40" autocomplete="off"></label>
+   <label><span data-i18n="guitar.pickupLabel">Type elementen</span><select id="gtrBase"></select></label>
+   <button type="submit" id="gtrCreate" data-i18n="guitar.addButton">Toevoegen</button>
+  </form>
+  <div id="gtrMine" hidden>
+   <h3 data-i18n="guitar.mineTitle">Mijn gitaren</h3>
+   <p class="note" data-i18n="guitar.mineNote">Geef je eigen gitaar een naam, kies het type elementen en zeg of hij harder of zachter is dan gemiddeld. Tonen die je onthoudt, horen bij de gitaar. Alles blijft op dit apparaat.</p>
+   <div id="gtrList"></div>
+  </div>
+ </div>
+</dialog>
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -75,24 +90,19 @@
   </div>
  </div>
  <div class="controls">
-  <div>
-   <div class="ctl-title" data-i18n="ctl.type">Toontype</div>
-   <div class="chips" id="catChips"></div>
+  <div class="typesel" id="catChips">
+   <button type="button" class="alt step" id="catPrev" aria-label="Vorig toontype" data-i18n-attr="aria-label=type.prev"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   <div class="typename"><div class="ctl-title" data-i18n="ctl.type">Toontype</div><b id="catName" aria-live="polite"></b></div>
+   <button type="button" class="alt step" id="catNext" aria-label="Volgend toontype" data-i18n-attr="aria-label=type.next"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
    <select id="cat" class="sr" aria-label="Toontype" data-i18n-attr="aria-label=ctl.type"></select>
   </div>
   <label class="switch"><input type="checkbox" id="live"> <span data-i18n="ctl.live">Live bijsturen</span></label>
  </div>
- <div style="margin-top:16px">
-  <div class="ctl-title" data-i18n="ctl.guitar">Gitaar</div>
-  <div class="chips" id="gtrChips"></div>
-  <select id="gtr" class="sr" aria-label="Gitaar" data-i18n-attr="aria-label=ctl.guitar"></select>
+ <div class="gtrsel" id="gtrChips">
+  <label class="ctl-title" for="gtr" data-i18n="ctl.guitar">Gitaar</label>
+  <div class="row"><select id="gtr"></select><button type="button" class="alt" id="gtrAdd" data-i18n="guitar.add">Gitaar toevoegen</button></div>
  </div>
  <p class="tip" id="gtrNote"></p>
- <details id="myGtr"><summary data-i18n="guitar.mineTitle">Mijn gitaren</summary>
-  <p class="note" data-i18n="guitar.mineNote">Geef je eigen gitaar een naam, kies het type elementen en zeg of hij harder of zachter is dan gemiddeld. Tonen die je onthoudt, horen bij de gitaar. Alles blijft op dit apparaat.</p>
-  <div id="gtrList"></div>
-  <button type="button" class="alt" id="gtrAdd" data-i18n="guitar.add">Gitaar toevoegen</button>
- </details>
  <div class="hint" id="knobHint" hidden>
   <p class="note" data-i18n="knob.help">Draai aan een knop of sleep omhoog en omlaag. Tik op een waarde om die in te voeren. Tik tweemaal op een knop om de beginwaarde te herstellen.</p>
   <button type="button" class="alt" id="knobHintOk" data-i18n="knob.helpOk">Begrepen</button>

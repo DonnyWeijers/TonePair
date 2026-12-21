@@ -7,41 +7,55 @@ import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
 import { fxChosen, fxType, on, vals } from '../state.ts';
 import { REC, type Category } from '../tone/data.ts';
-import { FX_TYPES, type SlotName } from '../tone/params.ts';
+import { chainOf, coreOf, panelKnobs } from '../tone/chain.ts';
+import { FX_TYPES, type Group, type ParamDef, type SlotName } from '../tone/params.ts';
+import { isShown, stripHtml, syncBlock, wireStrip } from './blocks.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
 const dflt: Record<string, number> = {};
 
+/** One knob. The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native
+ *  slider with a swipe up or down); the drawn dial is for the pointer and is hidden from them. */
+const knobHtml = (k: string, p: ParamDef, group: string): string =>
+  `<div class="knob"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${group}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${group}: ${p[1]}" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`;
+
+/** A block's panel: its switch, slot and effect type, the tip and the knobs that are not in the summary. */
+function panelHtml(g: string, d: Group, tip: string): string {
+  const slotSel = d.slot
+    ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
+    : '';
+  const types = d.slot && dev().fxTypes ? FX_TYPES[g] : undefined;
+  const typeSel = types
+    ? `<label class="slotl">${t('knob.type')}<select data-t="${g}" aria-label="${t('knob.typeLabel', { group: d.t })}"><option value="0">${t('knob.typeKeep')}</option>${types.map(([id, name]) => `<option value="${id}"${id === fxType[g] ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`
+    : '';
+  const sw = d.fx ? `<label class="pwr" title="${t('knob.onOff')}"><input type="checkbox" data-g="${g}" aria-label="${t('knob.onOffLabel', { group: d.t })}"${on[g] ? ' checked' : ''}></label>` : '';
+  const rec = g === 'in' ? '' : dev().recText(g, tip);
+  const own = panelKnobs(d);
+  return (
+    `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}" role="tabpanel" aria-labelledby="tab_${g}"${isShown(g) ? '' : ' hidden'}><div class="ghead"><b>${d.t}</b>${typeSel}${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}` +
+    (own.length ? `<div class="knobs">${own.map((k) => knobHtml(k, d.p[k], d.t)).join('')}</div>` : `<p class="note">${t('fine.inSummary')}</p>`) +
+    '</div>'
+  );
+}
+
 export function buildKnobs(): void {
   dev().invalidateCheck();
   const tips = REC[$in('cat').value as Category]?.tips || {};
   const groups = dev().groups();
-  $('groups').innerHTML = Object.entries(groups)
-    .map(([g, d]) => {
-      const slotSel = d.slot
-        ? `<label class="slotl">${t('knob.slot')}<select data-s="${g}" aria-label="${t('knob.slotLabel', { group: d.t })}">${(g === 'mod' ? ['MOD', 'X'] : ['A', 'B', 'C', 'D', 'X']).map((x) => `<option${x === slotOf(g) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`
-        : '';
-      const types = d.slot && dev().fxTypes ? FX_TYPES[g] : undefined;
-      const typeSel = types
-        ? `<label class="slotl">${t('knob.type')}<select data-t="${g}" aria-label="${t('knob.typeLabel', { group: d.t })}"><option value="0">${t('knob.typeKeep')}</option>${types.map(([id, name]) => `<option value="${id}"${id === fxType[g] ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`
-        : '';
-      const sw = d.fx ? `<label class="pwr" title="${t('knob.onOff')}"><input type="checkbox" data-g="${g}" aria-label="${t('knob.onOffLabel', { group: d.t })}"${on[g] ? ' checked' : ''}></label>` : '';
-      const rec = g === 'in' ? '' : dev().recText(g, tips[g] || '');
-      return (
-        `<div class="grp${!d.fx || on[g] ? ' live' : ''}" id="grp_${g}"><div class="ghead"><b>${d.t}</b>${typeSel}${slotSel}${sw}</div>${rec ? `<p class="rec">${rec}</p>` : ''}<div class="knobs">` +
-        Object.entries(d.p)
-          .map(
-            ([k, p]) =>
-              // The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native
-              // slider with a swipe up or down); the drawn dial is for the pointer and is hidden from them.
-              `<div class="knob"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`,
-          )
-          .join('') +
-        '</div></div>'
-      );
+  const chain = chainOf(groups);
+  const core = coreOf(groups)
+    .map((k) => {
+      const g = chain.find((id) => k in groups[id].p) as string;
+      return knobHtml(k, groups[g].p[k], groups[g].t);
     })
     .join('');
+  const strip = stripHtml(groups);
+  const open = $('fine') ? $<HTMLDetailsElement>('fine').open : false;
+  $('groups').innerHTML =
+    `<div class="knobs core">${core}</div>` +
+    `<details id="fine"${open ? ' open' : ''}><summary>${t('fine.title')}</summary>${strip}${chain.map((g) => panelHtml(g, groups[g], tips[g] || '')).join('')}</details>`;
+  wireStrip(groups);
   for (const g in groups) {
     for (const k in groups[g].p) {
       $in('k_' + k).oninput = (e) => {
@@ -92,6 +106,7 @@ export function buildKnobs(): void {
         dev().invalidateCheck();
         on[g] = c.checked;
         $('grp_' + g).classList.toggle('live', c.checked);
+        syncBlock(g, groups[g]);
         // Without a choice of the user, a block switched on gets the effect type the tone type suggests, and one
         // switched off leaves the effect in its slot alone.
         const typeSel = document.querySelector<HTMLSelectElement>(`[data-t="${g}"]`);

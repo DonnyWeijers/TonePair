@@ -1,6 +1,9 @@
 :root{
  --bg:#0b0c0e;--bg2:#101114;--panel:#15171b;--panel2:#1b1e23;--ink:#eceae6;--mute:#a2a6ad;--line:#262a31;--line2:#323741;
  --accent:#f2a93b;--accent2:#ffcf7a;--hot:#ff5f4f;--ok:#43d68a;--glow:rgba(242,169,59,.35);
+ /* motion */
+ --t-fast:150ms;--t-base:240ms;--t-slow:420ms;--t-dial:600ms;
+ --ease:cubic-bezier(.2,0,0,1);--ease-in:cubic-bezier(.22,1,.36,1);--ease-knob:cubic-bezier(.34,1.56,.64,1);
  --r:14px;--disp:"Space Grotesk","Avenir Next",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace
 }
 *{box-sizing:border-box}
@@ -80,7 +83,7 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .tip{display:flex;gap:10px;margin-top:16px;padding:12px 14px;border-radius:10px;background:rgba(242,169,59,.07);border:1px solid rgba(242,169,59,.2);font-size:12.5px;color:var(--ink)}
 .tip::before{content:"♪";color:var(--accent);font-weight:700}
 /* ---------- rack modules ---------- */
-#groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:18px}
+#groups{margin-top:18px}
 .grp{background:linear-gradient(180deg,#1d2026,#16181c);border:1px solid var(--line2);border-radius:12px;padding:14px 16px 16px;position:relative;overflow:hidden}
 .grp::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--line2)}
 .grp.live::before{background:linear-gradient(90deg,var(--accent),var(--accent2))}
@@ -105,6 +108,43 @@ details summary::after{content:"+";color:var(--mute)}details[open] summary::afte
 .dial .ptr{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
 .dial.chg .arc{stroke:var(--accent2)}
 .kl{font-size:10.5px;color:var(--mute);text-align:center;line-height:1.2;margin-top:1px}
+/* summary: tone type, guitar, the core knobs */
+.typesel{display:flex;align-items:center;gap:10px}
+.typename{flex:1;min-width:0;text-align:center}
+.typename .ctl-title{margin-bottom:2px}
+.typename b{display:block;font:700 24px/1.15 var(--disp);letter-spacing:-.02em}
+button.step{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0}
+.gtrsel{margin-top:16px}
+.gtrsel .row{flex-wrap:nowrap}
+.gtrsel select{flex:1 1 0}
+.gtrsel button{flex:none}
+.knobs.core{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));margin-top:0}
+.core .knob{width:auto}
+/* fine-tune: the strip of blocks, then the panel of the open one */
+#fine{margin-top:10px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:thin}
+.blk{flex:none;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--bg2);color:var(--mute);border:1px solid var(--line2);box-shadow:none;font-weight:500;transition:color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
+.blk:hover{color:var(--ink);filter:none}
+.blk.sel{background:rgba(242,169,59,.14);border-color:var(--accent);color:var(--accent2)}
+#fine .grp{margin-top:8px}
+.grp:not([hidden]){animation:panel-in var(--t-base) var(--ease-in)}
+@keyframes panel-in{from{opacity:0;transform:translateY(4px)}}
+/* sheet: a bottom sheet on a phone, a centred card from 900px (docs/ui-architecture.md section 3) */
+.sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;height:auto;max-height:92%;padding:0;overflow:hidden;background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:var(--r) var(--r) 0 0;transform:translateY(100%);opacity:0;
+ transition:transform var(--t-base) var(--ease),opacity var(--t-base) var(--ease),overlay var(--t-base) allow-discrete,display var(--t-base) allow-discrete}
+.sheet[open]{display:flex;flex-direction:column;transform:none;opacity:1;
+ transition:transform var(--t-slow) var(--ease-in),opacity var(--t-slow) var(--ease-in),overlay var(--t-slow) allow-discrete,display var(--t-slow) allow-discrete}
+@starting-style{.sheet[open]{transform:translateY(100%);opacity:0}}
+.sheet::backdrop{background:#0009}
+html:has(.sheet[open]){overflow:hidden}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.sheethead h2{margin:0}
+.sheetbody{overflow-y:auto;padding:16px 20px calc(20px + env(safe-area-inset-bottom))}
+@media (min-width:900px){.sheet{inset:0;margin:auto;max-width:560px;max-height:min(92%,720px);height:fit-content;border-radius:var(--r);transform:translateY(24px)}.sheetbody{padding-bottom:20px}}
+@media (min-width:900px){@starting-style{.sheet[open]{transform:translateY(24px)}}}
+#gtrForm{display:grid;gap:12px}
+#gtrMine{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+#gtrMine h3{margin:0;font:600 15px var(--disp)}
 /* ---------- action bar ---------- */
 .bar{position:sticky;bottom:16px;z-index:10;display:flex;align-items:center;gap:12px;margin-top:20px;padding:12px 14px;border:1px solid var(--line2);border-radius:14px;background:rgba(21,23,27,.9);backdrop-filter:blur(12px);box-shadow:0 20px 50px -20px #000}
 .bar .status{margin:0 0 0 6px;flex:1}
@@ -145,14 +185,12 @@ span.fx-only,span.k-only{display:inline}
 #verificationReport .unknown td:last-child{color:var(--accent)}
 
 /* Flexible panels for phones and narrow tablet windows. */
-#groups{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .ghead,.top{flex-wrap:wrap}
 .nomidi .controls{grid-template-columns:minmax(0,1fr)}
 .nomidi #result .switch{display:none}
 .dev-manual .k-only{display:none!important}
 .gtrrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .gtrrow input{flex:2 1 150px;min-width:0}.gtrrow select{flex:1 1 130px;min-width:0}.gtrrow button{padding:7px 12px}
-#gtrAdd{margin-top:10px}
 .demorow{margin-top:12px}.demorow .note{margin:6px 0 0}
 .demo #pillMidi::after{content:"demo";margin-left:6px;color:var(--accent)}
 @media (max-width:1050px){

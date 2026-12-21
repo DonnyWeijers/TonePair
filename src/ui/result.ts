@@ -12,6 +12,7 @@ import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, 
 import { FX_TYPES, G } from '../tone/params.ts';
 import { cleanSaved, knobValues, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { buildKnobs, initKnobHint } from './knobs.ts';
+import { openSheet, closeSheet } from './sheet.ts';
 
 /** The user's own guitars (see guitars.ts). */
 let own: OwnGuitar[] = [];
@@ -28,29 +29,21 @@ const setOn = (c: string): void => {
   }
 };
 
-function chipsFor(sel: string, box: string): void {
-  $(box).innerHTML = [...$sel(sel).options]
-    .map((o) => `<button type="button" class="chip${o.value === $sel(sel).value ? ' on' : ''}" data-v="${esc(o.value)}">${esc(o.textContent || '')}</button>`)
-    .join('');
-  $(box)
-    .querySelectorAll<HTMLButtonElement>('.chip')
-    .forEach((b) => {
-      b.onclick = () => {
-        $sel(sel).value = b.dataset.v as string;
-        $sel(sel).dispatchEvent(new Event('change'));
-      };
-    });
-}
-const syncChips = (): void => {
-  chipsFor('cat', 'catChips');
-  chipsFor('gtr', 'gtrChips');
+/** The big label of the tone type; previous and next step through the types and wrap around. */
+const syncType = (): void => {
+  $('catName').textContent = $sel('cat').selectedOptions[0]?.textContent || '';
+};
+const stepType = (by: number): void => {
+  const cat = $sel('cat');
+  cat.selectedIndex = (cat.selectedIndex + by + cat.options.length) % cat.options.length;
+  cat.dispatchEvent(new Event('change'));
 };
 
 function gtrNote(): void {
   const g = guitarOf($sel('gtr').value, own);
   const c = $sel('cat').value;
   $('gtrNote').innerHTML = '<span><b>' + esc(g.name) + ':</b> ' + esc(((isCategory(c) && g.pick[c]) || '') + ' ' + g.note) + '</span>';
-  syncChips();
+  syncType();
   previewAmp(true);
 }
 
@@ -234,7 +227,10 @@ async function search(): Promise<void> {
 /** Fills the guitar list and chooses `want`, or the default when it is not a guitar (any more). */
 function fillGuitars(want: string): void {
   const list = guitarList(own);
-  $('gtr').innerHTML = list.map(([k, name]) => `<option value="${esc(k)}">${esc(name)}</option>`).join('');
+  const options = (items: [string, string][]): string => items.map(([k, name]) => `<option value="${esc(k)}">${esc(name)}</option>`).join('');
+  $('gtr').innerHTML = own.length
+    ? `<optgroup label="${t('guitar.mineTitle')}">${options(list.slice(0, own.length))}</optgroup><optgroup label="${t('guitar.profiles')}">${options(list.slice(own.length))}</optgroup>`
+    : options(list);
   $sel('gtr').value = list.some(([k]) => k === want) ? want : DEFAULT_GUITAR;
 }
 
@@ -251,6 +247,7 @@ const TRIMS = (): [number, string][] => [[-1, t('guitar.quieter')], [0, t('guita
 function renderOwn(): void {
   const box = $('gtrList');
   box.replaceChildren();
+  $('gtrMine').hidden = !own.length;
   for (const g of own) {
     const row = document.createElement('div');
     row.className = 'gtrrow';
@@ -307,10 +304,20 @@ export function initResult(): void {
   // a stored key from another version or an edited store may not be a guitar any more
   fillGuitars(typeof stored === 'string' ? stored : DEFAULT_GUITAR);
   renderOwn();
+  $('gtrBase').replaceChildren(...Object.entries(GTR).map(([k, v]) => new Option(v.name, k)));
+  // the sheet offers the next free name and the pickup type of the guitar that is chosen now
   $('gtrAdd').onclick = () => {
-    own = addGuitar(own, own.find((g) => g.id === $sel('gtr').value)?.base ?? (Object.hasOwn(GTR, $sel('gtr').value) ? $sel('gtr').value : DEFAULT_GUITAR));
+    const now = $sel('gtr').value;
+    $sel('gtrBase').value = own.find((g) => g.id === now)?.base ?? (Object.hasOwn(GTR, now) ? now : DEFAULT_GUITAR);
+    $in('gtrName').value = addGuitar(own).at(-1)?.name ?? '';
+    openSheet('guitar', 'gtrName');
+    $in('gtrName').select();
+  };
+  $('gtrForm').onsubmit = (event) => {
+    event.preventDefault();
+    own = addGuitar(own, $sel('gtrBase').value, $in('gtrName').value);
     ownChanged(own[own.length - 1].id);
-    $('gtrList').querySelector<HTMLInputElement>('.gtrrow:last-child input')?.select();
+    closeSheet();
   };
   $('live').onchange = () => dev().onLiveToggle();
   $('gtr').onchange = () => {
@@ -318,6 +325,8 @@ export function initResult(): void {
     if (app.cur && !$('result').hidden) show(analyse());
     else gtrNote();
   };
+  $('catPrev').onclick = () => stepType(-1);
+  $('catNext').onclick = () => stepType(1);
   $('cat').innerHTML = Object.entries(CATS)
     .map(([k, v]) => `<option value="${k}">${v}</option>`)
     .join('');
@@ -336,6 +345,7 @@ export function initResult(): void {
     setStatus('sendStatus', t('save.done', { artist: cur.artist }), 'ok');
   };
   $('cat').addEventListener('change', () => {
+    syncType();
     if (!app.cur || $('result').hidden) return;
     const c = $sel('cat').value;
     if (isCategory(c)) {
