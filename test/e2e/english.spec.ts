@@ -120,10 +120,10 @@ test.describe('English devices', () => {
     await page.click('#rigList [data-p="0:3"]');
     await expect(text(page, 'scanSt')).toHaveText('Chosen to edit: Rig P1-3. Click "Load chosen rig".');
     await page.click('#selBtn');
-    await expect(text(page, 'scanSt')).toHaveText('Rig loaded and checked: "Rig P1-3". Nothing has been overwritten yet.');
+    await expect(text(page, 'scanSt')).toHaveText('Rig loaded and checked: "Rig P1-3" (via rig name). Nothing has been overwritten yet.');
     const before = (await sent(page)).length;
     await page.click('#sendBtn');
-    await expect(text(page, 'sendStatus')).toContainText('Sent to "Rig P1-3". 40/40 confirmed. You save on the Stage itself.');
+    await expect(text(page, 'sendStatus')).toContainText('Sent to "Rig P1-3" (checked by rig name). 40/40 confirmed. You save on the Stage itself.');
     expect((await sent(page)).length).toBeGreaterThan(before);
     await page.click('#matchBtn');
     await expect(text(page, 'scanSt')).toHaveText('None of your rig names fit Clean (such as Twin, JC-120 or "clean"). Choose a rig yourself.');
