@@ -173,6 +173,9 @@ test('tone check: the sustained note gives its overtones, next to the riff', asy
   await page.click('#audBtn');
   await expect(text(page, 'audSt')).toContainText('Luistert');
   await page.click('#measureBtn');
+  await expect(text(page, 'measureSt')).toContainText('sla één noot aan', { timeout: 40_000 });
+  await page.waitForTimeout(2000);
+  await page.evaluate(() => (window as any).__setSig({ gain: 0 })); // the pause after the note
   await expect(text(page, 'measureSt')).toHaveText('Gemeten.', { timeout: 40_000 });
   await expect(text(page, 'cmpType')).toContainText(/boventonen \(zelfde noot\) -\d+\.\d dB/);
   await page.click('#saveBtn');
