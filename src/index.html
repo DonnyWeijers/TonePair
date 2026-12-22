@@ -9,9 +9,9 @@
 <meta name="version" content="@VERSION@"><!-- semantic version of this release, same as the git tag v@VERSION@ -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ToneMatch">
+<meta name="apple-mobile-web-app-title" content="TonePair">
 <meta name="theme-color" content="#0b0c0e">
-<title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
+<title>TonePair · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <style>
 <!-- @style -->
 </style>
@@ -129,7 +129,7 @@
   </div>
   <div id="refList"></div>
   <h4 data-i18n="tune.title">Automatisch bijregelen</h4>
-  <p class="note" data-i18n="tune.help">Speel je riff steeds opnieuw. ToneMatch meet, vergelijkt met je referentie, draait één toonknop (Bass, Mid, Treble of Presence) en meet weer, tot de toon past of geen knop meer helpt. Zet eerst "Live bijsturen" aan.</p>
+  <p class="note" data-i18n="tune.help">Speel je riff steeds opnieuw. TonePair meet, vergelijkt met je referentie, draait één toonknop (Bass, Mid, Treble of Presence) en meet weer, tot de toon past of geen knop meer helpt. Zet eerst "Live bijsturen" aan.</p>
   <div class="row">
    <button class="alt" id="tuneBtn" disabled data-i18n="tune.btn">Regel automatisch bij</button>
    <button class="alt" id="tuneStop" hidden data-i18n="tune.stop">Stop</button>
@@ -151,7 +151,7 @@
     <div><b id="sheetState"></b>
      <div class="status" id="midiStatus" data-i18n="conn.midiIdle">Nog niet verbonden. Gebruik Chrome of Edge.</div>
      <div class="status" id="fxStatus" data-i18n="conn.idle">Nog niet verbonden.</div>
-     <p class="note file-only" id="fileNote" data-i18n="conn.fileNote">Er is niets verbonden: ToneMatch maakt een presetbestand dat je zelf importeert met de editor van het apparaat.</p>
+     <p class="note file-only" id="fileNote" data-i18n="conn.fileNote">Er is niets verbonden: TonePair maakt een presetbestand dat je zelf importeert met de editor van het apparaat.</p>
      <p class="note fx-only" id="fxInfo"></p>
     </div>
    </div>
@@ -159,7 +159,7 @@
    <div class="k-only web-only"><button id="midiBtn" class="wide" data-i18n="conn.midi">Verbind MIDI</button></div>
    <div class="fx-only web-only">
     <button id="fxBtn" class="wide" data-i18n="conn.bt">Verbind via Bluetooth</button>
-    <p class="note" id="fxNote" data-i18n="conn.fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
+    <p class="note" id="fxNote" data-i18n="conn.fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. TonePair past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
    </div>
    <details class="web-only" id="devHelp"><summary data-i18n="conn.help">Zie je je apparaat niet?</summary><ul class="note" id="devHelpList"></ul></details>
   </section>
@@ -174,7 +174,7 @@
    <div class="row" style="margin-top:10px"><button class="alt" id="matchBtn" style="flex:1" data-i18n="rig.match">Kies passende rig</button><button class="alt" id="selBtn" style="flex:1" data-i18n="rig.load">Laad gekozen rig</button></div>
    <label class="switch" style="margin-top:8px"><input type="checkbox" id="autoRig"> <span data-i18n="rig.auto">Kies bij elk voorstel automatisch de rig die bij het advies past</span></label>
    <div class="status" id="scanSt"></div>
-   <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. ToneMatch controleert eerst via de rignaam dat die rig actief is. Versterker en cabinet zitten in de rig zelf en zijn via MIDI niet te wisselen: de app kiest daarom de rig waarvan de naam past bij het advies (bijvoorbeeld "Plexi" of "Recto"). Scan eerst je rigs.</p>
+   <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. TonePair controleert eerst via de rignaam dat die rig actief is. Versterker en cabinet zitten in de rig zelf en zijn via MIDI niet te wisselen: de app kiest daarom de rig waarvan de naam past bij het advies (bijvoorbeeld "Plexi" of "Recto"). Scan eerst je rigs.</p>
    <details><summary id="rigCount" data-i18n="rig.notScanned">Nog niet gescand.</summary>
     <p class="note" data-i18n="rig.scanNote">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Stage in Performance mode en doe dit niet tijdens een optreden.</p>
     <div class="grid2" style="margin-top:10px;align-items:end">
@@ -240,7 +240,7 @@
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div><b>ToneMatch</b><small id="brandSub" data-i18n="brand.sub">voor Kemper Profiler Stage</small></div>
+  <div><b>TonePair</b><small id="brandSub" data-i18n="brand.sub">voor Kemper Profiler Stage</small></div>
  </div>
  <button type="button" class="pill web-only" id="devChip" aria-haspopup="dialog"><span class="sr" data-i18n="chip.device">Apparaat:</span><i class="led" id="chipLed" aria-hidden="true"></i><span class="chip-t"><span id="chipName"></span><span id="chipSep"> · </span><span id="chipTarget" data-i18n="top.noRig">Geen rig gekozen</span></span><span class="sr" id="chipState"></span></button>
 </header>
@@ -280,7 +280,7 @@
  <details class="web-only"><summary data-i18n="home.title">Op beginscherm en offline</summary>
   <p class="note" data-i18n="home.ios">Op iPhone of iPad: open in Safari, tik op Deel en kies ‘Zet op beginscherm’. Open de app één keer online vanuit het beginscherm.</p>
   <p class="note" id="offlineInfo" data-i18n="offline.info">Bewaar de HTML voor offline gebruik. Nieuwe nummers zoeken vereist internet.</p>
-  <a href="./" id="download" download="ToneMatch.html" data-i18n="offline.download">Bewaar offline kopie met recente nummers</a>
+  <a href="./" id="download" download="TonePair.html" data-i18n="offline.download">Bewaar offline kopie met recente nummers</a>
  </details>
 </section>
 
@@ -396,7 +396,7 @@
 </div>
 
 </div>
-<p class="foot"><a id="ver" target="_blank" rel="noopener">ToneMatch</a> · <span data-i18n="foot.independent">ToneMatch is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</span></p>
+<p class="foot"><a id="ver" target="_blank" rel="noopener">TonePair</a> · <span data-i18n="foot.independent">TonePair is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</span></p>
 <p class="foot langrow"><label><span lang="nl">Taal</span> · <span lang="en">Language</span> <select id="langSel"></select></label></p>
 <p class="foot" id="appLogRow" hidden><button class="alt" id="appLogBtn" data-i18n="appLog.btn">Kopieer app-log</button> <span id="appLogStatus" role="status" data-i18n="appLog.idle">Voor een foutmelding: versie, systeem en wat de app met de apparaten deed.</span></p>
 <details class="legal" id="privacy"><summary>Privacy</summary><pre id="privacyText"><!-- @privacy --></pre></details>

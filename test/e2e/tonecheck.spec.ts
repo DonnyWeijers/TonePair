@@ -181,7 +181,7 @@ test('tone match: a refused input shows the error and Retry opens the meter', as
   const errors = await matchPage(page, true);
   await page.click('#checkBtn');
   const retry = page.locator('#mvFail').getByRole('button', { name: 'Opnieuw proberen' });
-  await expect(text(page, 'mvFail')).toContainText('ToneMatch hoort je gitaar niet');
+  await expect(text(page, 'mvFail')).toContainText('TonePair hoort je gitaar niet');
   await expect(retry).toBeFocused();
   await retry.click();
   // the input opens now; with no saved tone the screen goes on to say so instead of the error
