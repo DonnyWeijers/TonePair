@@ -77,13 +77,17 @@ export function redactor(known: ReadonlyMap<string, Kind>, songs: boolean): (tex
     if (!rigs.has(word)) rigs.set(word, 'Rig ' + letter(rigs.size));
     return rigs.get(word)!;
   };
+  // a label stands in as a number between two private characters until the end, so a rig called "A" does not match "Rig A"
+  const labels: string[] = [];
+  const mark = (word: string): string => `\uE000${labels.push(label(word)) - 1}\uE001`;
   const swap = (text: string, find: RegExp): string =>
-    text.replace(find, (_m, quoted?: string, before = '', word = '') => (quoted ? `"${label(quoted)}"` : before + label(word)));
+    text.replace(find, (_m, quoted?: string, before = '', word = '') => (quoted ? `"${mark(quoted)}"` : before + mark(word)));
   return (text) =>
     swap(text.replace(URLS, (_m, scheme: string, host: string) => (/^https?$/i.test(scheme) ? `${scheme}://${host}/…` : `${scheme}:…`)), names)
       .split(BYTES) // the odd parts are bytes
       .map((part, i) => (i % 2 ? cutBytes(part) : swap(part, short)))
-      .join('');
+      .join('')
+      .replace(/\uE000(\d+)\uE001/g, (_m, n: string) => labels[+n] ?? '');
 }
 
 const URLS = /\b([a-z]+):\/\/([^\s/"'<>)]*)[^\s"'<>)]*/gi;

@@ -87,6 +87,9 @@ test('report: names that look like bytes or numbers', () => {
   assert.equal(clean('"1959 " en 311 met !!!, "40", 40 van 40, Ed'), '"Rig C" en [nummer] met [nummer], "[nummer]", 40 van 40, [naam]');
   assert.equal(clean('[Kemper] f0 00 20'), '[Kemper] f0 00 20');
   assert.equal(clean('b0 40 ed 01'), 'b0 40 ed 01');
+  // a label is not a name again
+  const one = redactor(new Map([['Marshall', 'rig'], ['A', 'rig'], ['Rig', 'rig']]), false);
+  assert.equal(one('Marshall, A, Rig, Marshall'), 'Rig A, Rig C, Rig B, Rig A');
 });
 
 test('errors: the last 50, a repeated one counted', () => {
