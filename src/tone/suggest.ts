@@ -87,7 +87,7 @@ export function cleanSaved(raw: unknown): SavedTone | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const { category, params, types } = raw as { category?: unknown; params?: unknown; types?: unknown };
   if (!params || typeof params !== 'object') return undefined;
-  const known = new Set(Object.values(G).flatMap((g) => Object.keys(g.p)));
+  const known = new Set([...Object.values(G).flatMap((g) => Object.keys(g.p)), 'tone']); // tone: the single knob of some amps
   const out: Settings = {};
   for (const [k, v] of Object.entries(params as Record<string, unknown>)) {
     if (known.has(k) && typeof v === 'number' && Number.isFinite(v)) out[k] = Math.min(10, Math.max(0, v));
