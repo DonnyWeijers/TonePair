@@ -33,6 +33,8 @@ English: it follows your browser's language, and the menu at the bottom of the p
 - **Tone analysis**: listens over USB audio (or the microphone) and compares low, mid and high between two
   snapshots, so you can hear and see what a knob change does.
 - **Diagnostics**: MIDI diagnose with a checklist, a MIDI monitor and a Bluetooth log.
+- **Hear which song is playing** (the iPhone and iPad app): recognizes the music around you with Apple's ShazamKit and
+  gives its tone.
 - **iPhone and iPad**: everything except sending.
 - One HTML file, no backend, no build step.
 

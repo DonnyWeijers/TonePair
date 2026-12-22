@@ -1,2 +1,2 @@
 /* Permission prompts, English. */
-"NSMicrophoneUsageDescription" = "TonePair listens to your guitar for the tone analysis. The sound stays on this device.";
+"NSMicrophoneUsageDescription" = "TonePair listens to your guitar for the tone analysis, and to the music when you ask which song is playing. The sound is not stored or sent; to find a song, only a digital fingerprint of it goes to Apple.";

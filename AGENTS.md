@@ -38,7 +38,9 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
   numbers the player fills in; one way, so a send ends as `unchecked`). Nothing here knows the page
 - `src/ui/devices/` the page side of each device (`kemper.ts`, `fx100.ts`, `helix.ts`, `midi.ts`, `manual.ts`): its card, buttons and
   texts; `index.ts` lists them and holds the chosen one
-- `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`), failure cards (`fail.ts`), the iOS app's shortcuts (`shortcuts.ts`: they send only through `sendTone()`); `src/audio.ts` tone analysis; `src/search.ts` song search
+- `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`), failure cards (`fail.ts`), the app's
+  "Hear which song is playing" (`hear.ts`), the app's shortcuts (`shortcuts.ts`: they
+  send only through `sendTone()`); `src/audio.ts` tone analysis; `src/search.ts` song search
 - `src/report.ts` the problem report (#51): text only, sent nowhere; `src/ui/report.ts` is its sheet. A new placeholder that
   holds a name or a song goes in `src/lib/private.ts`, so the report takes it out
 - `src/i18n/` the texts per language and `t()`; the language follows the browser (the app: its iOS language), with a
@@ -50,6 +52,8 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
   stay in the page. `APP` (`src/lib/env.ts`) tells the page it runs there.
 - `docs/ui-architecture.md` the agreed structure for the UI redesign: views, the sheet, device chip, action bar,
   signal chain, tokens and the cut into pull requests. Read it before changing `src/ui/`, `src/index.html` or the layout.
+- `docs/native-app.md` the agreed structure for the native app (TonePair 2.0, #148): the Swift package, what is shared
+  with the website, vectors, data, screens and tests. Read it before any work on that app.
 - `docs/design/` the audit and design plan, the mock-up's source and a screenshot of every screen, flow and failure
   state (iPhone, iPad, web). `docs/roadmap.md` the MoSCoW priority, pick order and dependencies of the open issues:
   read it to choose the next issue.

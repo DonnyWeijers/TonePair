@@ -40,7 +40,7 @@ safety rules win (AGENTS.md).
 ## After v1: saved tones, setlists, hearing the song, reporting a problem
 
 Designed on 2026-12-22 from the backlog (#47), on the mock-up's page "Saved tones and setlists". The owner picked saved
-tones and setlists to build first, and reporting a problem after that. The notes on that page (in `canvas.json`) say what each
+tones and setlists to build first, and the other two later that day. The notes on that page (in `canvas.json`) say what each
 design decides and what it leaves for later.
 
 | Board | Size | Screenshot | Source | Built in |
@@ -51,11 +51,11 @@ design decides and what it leaves for later.
 | iPhone 4 · Import a file | 390×844 | [png](screens/after-v1-iphone-4-import-a-file.png) | [SavedImport](mockup/SavedImport.dc.html) | #135 |
 | iPhone 5 · A setlist | 390×844 | [png](screens/after-v1-iphone-5-a-setlist.png) | [SetlistEdit](mockup/SetlistEdit.dc.html) | #136 |
 | iPhone 6 · Playing a setlist (clickable) | 390×844 | [png](screens/after-v1-iphone-6-playing-a-setlist.png) | [SetlistPlay](mockup/SetlistPlay.dc.html) | #136 |
-| iPhone 7 · Hear which song is playing (app only) | 1250×838 | [png](screens/after-v1-iphone-7-hear-the-song.png) | [IdentifySong](mockup/IdentifySong.dc.html) | not planned (#49) |
+| iPhone 7 · Hear which song is playing (app only) | 1250×838 | [png](screens/after-v1-iphone-7-hear-the-song.png) | [IdentifySong](mockup/IdentifySong.dc.html) | #49 |
 | iPhone 8 · Report a problem | 390×844 | [png](screens/after-v1-iphone-8-report-a-problem.png) | [ReportPhone](mockup/ReportPhone.dc.html) | #51 |
 | iPad 1 · My tones and a saved tone | 1180×820 | [png](screens/after-v1-ipad-1-my-tones.png) | [IPadLibrary](mockup/IPadLibrary.dc.html) | #135 |
 | iPad 2 · Playing a setlist, Send as I go on | 1180×820 | [png](screens/after-v1-ipad-2-playing-a-setlist.png) | [IPadSetlist](mockup/IPadSetlist.dc.html) | #136 |
-| iPad 3 · Hear which song is playing (app only) | 1180×820 | [png](screens/after-v1-ipad-3-hear-the-song.png) | [IPadIdentify](mockup/IPadIdentify.dc.html) | not planned (#49) |
+| iPad 3 · Hear which song is playing (app only) | 1180×820 | [png](screens/after-v1-ipad-3-hear-the-song.png) | [IPadIdentify](mockup/IPadIdentify.dc.html) | #49 |
 | Web 1 · My tones and a saved tone | 1440×900 | [png](screens/after-v1-web-1-my-tones.png) | [WebLibrary](mockup/WebLibrary.dc.html) | #135 |
 | Web 2 · Playing a setlist, Send as I go off | 1440×900 | [png](screens/after-v1-web-2-playing-a-setlist.png) | [WebSetlist](mockup/WebSetlist.dc.html) | #136 |
 | Web 3 · Report a problem | 1440×900 | [png](screens/after-v1-web-3-report-a-problem.png) | [WebReport](mockup/WebReport.dc.html) | #51 |
@@ -88,3 +88,16 @@ Designed on 2026-12-22 from the backlog (#47), on the mock-up's page "Share a to
   in the same pull request as the issue that changed it.
 - Mock-up texts are English only and name example gear; the app's texts go in both catalogues and follow the
   naming rules in #18.
+
+## The native app (2.0)
+
+Designed on 2026-12-22 for the rebuild in Swift (#148), on the mock-up's page "Native Swift app". The look stays; these
+boards show what changes. Every other screen is rebuilt from the boards above. The website does not change. How to
+build it: [../native-app.md](../native-app.md).
+
+| Board | Size | Screenshot | Source | Built in |
+|---|---|---|---|---|
+| iPhone 1 · Find, with the tab bar | 390×844 | [png](screens/native-iphone-1-find.png) | [NativeFind](mockup/NativeFind.dc.html) | #153 |
+| iPhone 2 · A tone | 390×844 | [png](screens/native-iphone-2-a-tone.png) | [NativeTone](mockup/NativeTone.dc.html) | #153, #154 |
+| iPhone 3 · My tones, a row swiped | 390×844 | [png](screens/native-iphone-3-my-tones.png) | [NativeTones](mockup/NativeTones.dc.html) | #155 |
+| iPad · Sidebar and tone | 1180×820 | [png](screens/native-ipad-sidebar-and-tone.png) | [NativeIPad](mockup/NativeIPad.dc.html) | #153, #154 |

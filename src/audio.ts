@@ -37,6 +37,8 @@ let measuring: FrameStats[] | null = null;
 let inputLabel = '';
 let src: MediaStreamAudioSourceNode | null = null;
 let stream: MediaStream | null = null;
+/** Counts closeInput(): an input that is still opening then does not stay open. */
+let closes = 0;
 let snapA: number[] | null = null;
 let snapB: number[] | null = null;
 let collecting: { s: number[]; spectrum: number[]; n: number } | null = null;
@@ -68,9 +70,15 @@ async function openAudio(id: string): Promise<AudioFail | null> {
     actx = actx || new AudioContext();
     actx.resume().catch(() => {}); // still inside the click: iOS only starts audio after a gesture
     if (stream) stream.getTracks().forEach((t) => t.stop());
-    stream = await navigator.mediaDevices.getUserMedia({
+    const before = closes;
+    const opened = await navigator.mediaDevices.getUserMedia({
       audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
+    if (before !== closes) {
+      opened.getTracks().forEach((t) => t.stop()); // closeInput() came first
+      return null;
+    }
+    stream = opened;
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
     const curId = stream.getAudioTracks()[0].getSettings().deviceId;
     const k = devs.find((d) => dev().audioMatch.test(d.label));
@@ -132,6 +140,19 @@ export function listen(): Promise<AudioFail | null> {
 
 /** Whether the open input still gives sound: false once it is unplugged or its permission is taken back. */
 export const inputOpen = (): boolean => !!stream?.active;
+
+/** Lets go of the audio input, for another listener (hear.ts). "Listen" or the tone match opens it again. */
+export function closeInput(): void {
+  closes++;
+  tuneStopped = true; // a running tune goes back to its best tone
+  if (!stream) return;
+  stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  src?.disconnect();
+  src = null;
+  setStatus('audSt', '');
+  for (const id of ['snapBtn', 'measureBtn', 'tuneBtn']) $btn(id).disabled = true;
+}
 
 /** Every analyser frame goes to the watcher too, while the tone match is open. */
 let watcher: ((frame: FrameStats) => void) | null = null;
@@ -259,7 +280,7 @@ function snapshot(): void {
   setTimeout(() => {
     const c = collecting as { s: number[]; spectrum: number[]; n: number };
     collecting = null;
-    $btn('snapBtn').disabled = false;
+    $btn('snapBtn').disabled = !inputOpen();
     if (c.n < 20) {
       setStatus(st, t('snap.silent'), 'err');
       return;
@@ -360,7 +381,7 @@ async function measureTone(): Promise<void> {
     showCheck();
   } finally {
     measuring = null;
-    $btn('measureBtn').disabled = !an;
+    $btn('measureBtn').disabled = !inputOpen();
     $btn('checkBtn').disabled = false;
   }
 }
@@ -628,8 +649,8 @@ async function autoTune(): Promise<void> {
     tuning = false;
     measuring = null;
     $('tuneStop').hidden = true;
-    $btn('tuneBtn').disabled = !an;
-    $btn('measureBtn').disabled = !an;
+    $btn('tuneBtn').disabled = !inputOpen();
+    $btn('measureBtn').disabled = !inputOpen();
     $btn('checkBtn').disabled = false;
   }
 }

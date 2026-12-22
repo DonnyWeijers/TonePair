@@ -543,6 +543,28 @@ export const nl = {
   'fail.send.copyYourself': 'Kopiëren lukt niet. Open dit adres in Chrome of Edge op een computer: {url}',
   'fail.send.why': 'Waarom?',
 
+  // ---- hear which song is playing, in the iOS app (src/ui/hear.ts) ----
+  'hear.btn': 'Hoor welk nummer speelt',
+  'hear.listening': 'Luistert…',
+  'hear.hold': 'Houd je iPhone of iPad bij de speaker.',
+  'hear.how': 'De muziekherkenning van Apple (Shazam) luistert een paar seconden. TonePair bewaart geen geluid.',
+  'hear.close': 'Sluiten',
+  'hear.found': 'Dit speelt er',
+  'hear.get': 'Pak deze toon',
+  'hear.notThis': 'Niet dit nummer, luister opnieuw',
+  'hear.again': 'Luister opnieuw',
+  'hear.type': 'Typ de titel',
+  'hear.none': 'Geen nummer gehoord',
+  'hear.noneText': 'Het was te zacht, of er werd door de muziek heen gepraat. Ga dichter bij de speaker staan, of typ de titel.',
+  'hear.slow': 'Geen antwoord op tijd',
+  'hear.slowText': 'Het was te zacht, of de internetverbinding is traag. Probeer het opnieuw, of typ de titel.',
+  'hear.blocked': 'TonePair mag de microfoon niet gebruiken',
+  'hear.blockedText': 'De toegang tot de microfoon staat uit. Zet die aan, of typ de titel.',
+  'hear.offline': 'Je bent offline',
+  'hear.offlineText': 'Een nummer herkennen heeft internet nodig. Je recente nummers en bewaarde tonen werken nog.',
+  'hear.failed': 'Herkennen lukt nu niet',
+  'hear.failedText': 'De muziekherkenning van Apple gaf geen antwoord. Probeer het opnieuw, of typ de titel.',
+
   // ---- tone analysis (src/audio.ts) ----
   'audio.input': 'audio-ingang',
   'audio.listening': 'Luistert naar "{label}".',
