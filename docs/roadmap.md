@@ -63,8 +63,8 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | 27 | #158 Native app 10: parity, the owner's tests, the switch to 2.0 | #155, #156, #157 |
 
 #148 tracks the native app (TonePair 2.0): the iPhone and iPad app rebuilt in Swift, after the app of today has shipped
-as 1.x. **Its steps (18 to 27) wait for the owner's go on the plan**; do not pick them before #148 says building has
-started. Structure: [native-app.md](native-app.md).
+as 1.x. The owner said go on 2026-12-22: its steps (18 to 27) are built next to 1.x, in order. Structure:
+[native-app.md](native-app.md).
 
 #47 is the backlog of everything else; an item there gets its own issue and a place in this list when it is planned.
 
