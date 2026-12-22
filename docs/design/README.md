@@ -73,3 +73,16 @@ design decides and what it leaves for later.
   in the same pull request as the issue that changed it.
 - Mock-up texts are English only and name example gear; the app's texts go in both catalogues and follow the
   naming rules in #18.
+
+## The native app (2.0)
+
+Designed on 2026-12-22 for the rebuild in Swift (#148), on the mock-up's page "Native Swift app". The look stays; these
+boards show what changes. Every other screen is rebuilt from the boards above. The website does not change. How to
+build it: [../native-app.md](../native-app.md).
+
+| Board | Size | Screenshot | Source | Built in |
+|---|---|---|---|---|
+| iPhone 1 · Find, with the tab bar | 390×844 | [png](screens/native-iphone-1-find.png) | [NativeFind](mockup/NativeFind.dc.html) | #153 |
+| iPhone 2 · A tone | 390×844 | [png](screens/native-iphone-2-a-tone.png) | [NativeTone](mockup/NativeTone.dc.html) | #153, #154 |
+| iPhone 3 · My tones, a row swiped | 390×844 | [png](screens/native-iphone-3-my-tones.png) | [NativeTones](mockup/NativeTones.dc.html) | #155 |
+| iPad · Sidebar and tone | 1180×820 | [png](screens/native-ipad-sidebar-and-tone.png) | [NativeIPad](mockup/NativeIPad.dc.html) | #153, #154 |

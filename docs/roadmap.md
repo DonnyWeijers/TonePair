@@ -51,6 +51,20 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | 15 | #14 Tone-type targets for the tone match | #95, #96, and recordings from both devices |
 | done | #135 Saved tones: per song, a My tones list, export and import | |
 | 17 | #136 Setlists: Previous and Next, and Send as I go | #135 |
+| 18 | #149 Native app 1: Swift package, shared data and texts, vectors and CI | |
+| 19 | #150 Native app 2: tone rules and song search | #149 |
+| 20 | #151 Native app 3: Kemper engine on CoreMIDI | #150 |
+| 21 | #152 Native app 4: saved tones, setlists, files, the move of 1.x data | #150 |
+| 22 | #153 Native app 5: shell, first run, Find and the tone screen | #152 |
+| 23 | #154 Native app 6: device sheet, Send, Adjust live, failure states | #151, #153 |
+| 24 | #155 Native app 7: My tones, setlists, Shortcuts, song recognition, report a problem | #154 |
+| 25 | #156 Native app 8: tone check, match meter, tuning loop | #154 |
+| 26 | #157 Native app 9: FX100 | #154 |
+| 27 | #158 Native app 10: parity, the owner's tests, the switch to 2.0 | #155, #156, #157 |
+
+#148 tracks the native app (TonePair 2.0): the iPhone and iPad app rebuilt in Swift, after the app of today has shipped
+as 1.x. **Its steps (18 to 27) wait for the owner's go on the plan**; do not pick them before #148 says building has
+started. Structure: [native-app.md](native-app.md).
 
 #47 is the backlog of everything else; an item there gets its own issue and a place in this list when it is planned.
 
