@@ -2,7 +2,7 @@
 // symbol table, handshake, read the live tone and set live parameters. Ported from Amplifree, see NOTICE.md.
 
 import { t } from '../../i18n/index.ts';
-import { sleep, waitFor } from '../../lib/dom.ts';
+import { sleep, waitFor } from '../../lib/time.ts';
 import { ascii, concat, crc32, fmtVer, hex, le32, pad4, u32, view } from './bytes.ts';
 import { isAmpModel } from './models.ts';
 import { AF, COMMANDS_ALLOWED, setParamAllowed } from './constants.ts';

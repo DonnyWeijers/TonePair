@@ -164,6 +164,26 @@ async function heard(page: Page): Promise<number[]> {
 
 const savedTones = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tones') || '[]') as unknown[]);
 
+test('tone check: the sustained note gives its overtones, next to the riff', async ({ page }) => {
+  await page.addInitScript(fakeInput);
+  await open(page);
+  await search(page);
+  await page.click('#audBtn');
+  await expect(text(page, 'audSt')).toContainText('Luistert');
+  await page.click('#measureBtn');
+  await expect(text(page, 'measureSt')).toContainText('sla één noot aan', { timeout: 40_000 });
+  // a pick attack, the note, and the pause after it
+  for (const [gain, ms] of [[0.5, 200], [0.2, 1800], [0, 0]]) {
+    await page.evaluate((g) => (window as any).__setSig({ gain: g }), gain);
+    await page.waitForTimeout(ms);
+  }
+  await expect(text(page, 'measureSt')).toHaveText('Gemeten.', { timeout: 40_000 });
+  await expect(text(page, 'cmpType')).toContainText(/boventonen \(zelfde noot\) -\d+\.\d dB/);
+  await save(page);
+  const m = await page.evaluate(() => JSON.parse(localStorage.getItem('toneRefs')!)[0].m);
+  expect(Math.abs(m.note / 196 - 1)).toBeLessThan(0.02);
+});
+
 test('tone match without a saved tone says so and sends the player to the measurement', async ({ page }) => {
   const errors = await matchPage(page);
   await page.click('#checkBtn');

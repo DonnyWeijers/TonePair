@@ -1,0 +1,478 @@
+// Editing the live tone of the FX100: a full send with read-back, live knob changes behind a guard, and the watch on the
+// tone after a send. No page here: what the player set and what the player hears goes through EditorHost, so this runs
+// in the unit tests against a fake session. fx100.ts is the page side.
+// Safety: a setting is only written while the tone it was planned against is confirmed less than CONFIRM_MS ago.
+
+import { t } from '../../i18n/index.ts';
+import { sleep } from '../../lib/time.ts';
+import type { DeviceChange } from '../device.ts';
+import { fxBlock, fxEqual, fxPlan, fxSame, fxValue, type PlanItem } from './plan.ts';
+import type { Tone } from './records.ts';
+import type { Amplifi, SetItem } from './session.ts';
+import { sameSettings, sameTarget, verifyTone } from './verify.ts';
+
+/** What a finished send found when it read the tone back. */
+export interface Sent {
+  /** The amp model it switched to. */
+  target: string | undefined;
+  plan: PlanItem[];
+  now: Tone;
+  /** Labels of the settings with another value than was sent. */
+  wrong: string[];
+  /** Writes the FX100 did not confirm. */
+  refused: Set<PlanItem>;
+  retried: Set<PlanItem>;
+  /** Settings this tone has no place for. */
+  skip: string[];
+}
+
+/** The page around the FX100. */
+export interface EditorHost {
+  /** The knobs and the groups that are on. */
+  values(): Parameters<typeof fxPlan>[1];
+  enabled(): Parameters<typeof fxPlan>[2];
+  /** The amp model to switch to, when the player asked for that. */
+  ampTarget(): string | undefined;
+  /** "Adjust live" is on. */
+  live(): boolean;
+  stopLive(): void;
+  status(text: string, kind?: '' | 'ok' | 'err'): void;
+  /** Live editing or the watch stopped, because of `message`. */
+  interrupted(message: string): void;
+  /** The busy state changed. */
+  changed(): void;
+  /** What was known about the FX100 is not true any more. */
+  tellChange(what: DeviceChange): void;
+  /** Another tone is live on the FX100 and `tone` of the session is that one now. */
+  otherTone(): void;
+  /** Takes the last read-back off the page. */
+  clearReport(): void;
+  /** A send started; it ends in one of the three below. */
+  sendStarted(): void;
+  sendReport(sent: Sent): void;
+  /** `written` counts every write that went out, confirmed or not. */
+  sendStopped(written: number, total: number): void;
+  /** The old tone is back. */
+  sendReset(): void;
+}
+
+/** What the editor uses of the session. */
+export type EditorSession = Pick<Amplifi,
+  'ready' | 'tone' | 'changing' | 'liveCheck' | 'liveDone' | 'snapshot' | 'readLive' | 'loadAmp' | 'setParam' | 'queue' | 'cancelLive'>;
+
+export function createEditor(fx: EditorSession, host: EditorHost) {
+  let sending = false;
+  let interrupted = false;
+  let active: PlanItem[] = [];
+  let monitored: { tone: Tone; plan: PlanItem[] } | null = null;
+  let pollTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function stopMonitor(): void {
+    clearTimeout(pollTimer);
+    monitored = null;
+  }
+
+  function interrupt(message: string, what: DeviceChange = 'other'): void {
+    interrupted = true;
+    liveGen++;
+    fx.cancelLive();
+    host.clearReport();
+    host.interrupted(message);
+    host.tellChange(what);
+  }
+
+  /** A parameter event from the FX100. */
+  function event(block: string, param: string, value: number | boolean): void {
+    const name = param.replace(/State$/, '');
+    const item = (monitored?.plan ?? active).find(it => it.block === block && it.param === name);
+    if (item) {
+      const expected = monitored ? fxValue(monitored.tone, item) : item.v;
+      if (!fxEqual(expected, value)) interrupt(t('fx.changedOn', { label: item.label }));
+      return;
+    }
+    liveEvent(block, name, value);
+  }
+
+  // Live editing guard (#39). Outside a full send, live knob changes are planned against a tone that is confirmed by
+  // reading it again: before a write when the last confirmation is older than CONFIRM_MS, and every IDLE_MS while
+  // nothing happens. Another tone name, block model or FX layout (a delay moved to another slot) stops live editing
+  // before anything is written. A parameter event for a setting ToneMatch writes, with a value it did not send, stops
+  // it too. While a full send runs, its own checks apply and the guard sends nothing.
+  const CONFIRM_MS = 1500;
+  const IDLE_MS = 5000;
+  let guard: { tone: Tone; at: number } | null = null;
+  let confirming = false;
+  const heldKeys = new Set<string>();
+  /** Values sent live in the last ECHO_MS per "block.param", newest last: an event echoing one of them is
+   *  ToneMatch's own change. */
+  const ECHO_MS = 3000;
+  const sentLive = new Map<string, { v: number | boolean; at: number }[]>();
+  /** The value ToneMatch last sent live per "block.param": what the FX100 should hold now. */
+  const lastLive = new Map<string, number | boolean>();
+  /** The knob a queued live change came from, to hold it again when it is no longer confirmed when its turn comes. */
+  const liveKnobOf = new Map<string, string>();
+
+  /** A manual "Lees toon" is running: the live guard waits for the tone it reads. */
+  let rereading = false;
+  const liveOn = (): boolean => host.live() && !sending && !interrupted && !rereading && fx.ready;
+  /** Live-editing generation: every change is planned in one, and goes out only while it is still current. A new
+   *  read of the tone, an interruption, live off and a send each start a new one, also for a change already inside
+   *  the session waiting for a late reply. */
+  let liveGen = 0;
+
+  function resetGuard(): void {
+    liveGen++;
+    guard = null;
+    heldKeys.clear();
+    sentLive.clear();
+    lastLive.clear();
+    liveKnobOf.clear();
+    fx.cancelLive();
+  }
+
+  /** The value the FX100 held before each change in flight, to restore when the FX100 refuses it. */
+  const prevLive = new Map<string, number | boolean | undefined>();
+
+  /** Called as a live change leaves: only from then on is its echo ToneMatch's own. */
+  function remember(it: SetItem): void {
+    const key = it.block + '.' + it.param;
+    const now = Date.now();
+    const list = (sentLive.get(key) ?? []).filter((x) => now - x.at < ECHO_MS);
+    list.push({ v: it.v, at: now });
+    sentLive.set(key, list);
+    prevLive.set(key, lastLive.get(key));
+    lastLive.set(key, it.v);
+    host.tellChange('other'); // it does not play the tone that was sent any more
+  }
+
+  /** A live change the FX100 refused or did not confirm is not what it holds. */
+  function liveDone(it: SetItem, sent: boolean, ok: boolean): void {
+    if (!sent || ok || it.gen !== liveGen) return;
+    const key = it.block + '.' + it.param;
+    sentLive.set(key, (sentLive.get(key) ?? []).filter((x) => x.v !== it.v));
+    if (lastLive.get(key) === it.v) {
+      const prev = prevLive.get(key);
+      if (prev === undefined) lastLive.delete(key);
+      else lastLive.set(key, prev);
+    }
+  }
+
+  /** Right before a queued live change goes out: the tone must still be the one confirmed less than CONFIRM_MS ago.
+   *  If the confirmation is older (a slow answer held the queue), the change is held and confirmed again first. */
+  function stillConfirmed(it: SetItem): boolean {
+    if (it.gen !== liveGen || !liveOn() || !guard) return false;
+    if (Date.now() - guard.at <= CONFIRM_MS) {
+      remember(it);
+      return true;
+    }
+    const knob = liveKnobOf.get(it.block + '.' + it.param);
+    if (knob) {
+      heldKeys.add(knob);
+      setTimeout(() => void flushLive(), 0);
+    }
+    return false;
+  }
+
+  function liveEvent(block: string, param: string, value: number | boolean): void {
+    const base = guard?.tone ?? fx.tone;
+    if (!liveOn() || !base) return;
+    const item = fxPlan(base, host.values(), host.enabled()).plan.find((it) => it.block === block && it.param === param);
+    if (!item) return;
+    const key = block + '.' + param;
+    const now = Date.now();
+    // own changes: what was sent in the last few seconds (events can lag), and the value the FX100 should hold now
+    const recent = (sentLive.get(key) ?? []).filter((x) => now - x.at < ECHO_MS).map((x) => x.v);
+    const known = [...recent, lastLive.has(key) ? (lastLive.get(key) as number | boolean) : fxValue(base, item)];
+    if (!known.some((v) => fxEqual(v, value))) interrupt(t('fx.changedOn', { label: item.label }));
+  }
+
+  /** Reads the live tone and compares it with the one the knobs were planned against. The confirmation counts from
+   *  when the read was asked: the amp may have taken the tone long before its answer arrived. */
+  async function confirmTone(): Promise<boolean> {
+    const base = guard?.tone ?? fx.tone;
+    if (!base) return false;
+    confirming = true;
+    const gen = liveGen;
+    try {
+      const asked = Date.now();
+      const now = await fx.snapshot();
+      if (!liveOn() || gen !== liveGen) return false;
+      if (!sameTarget(base, now)) {
+        fx.tone = now;
+        interrupt(t('fx.live.otherTone'), 'target');
+        host.otherTone();
+        return false;
+      }
+      if (Date.now() - asked > CONFIRM_MS) {
+        interrupt(t('fx.live.tooSlow'));
+        return false;
+      }
+      guard = { tone: now, at: asked };
+      return true;
+    } catch {
+      if (liveOn()) interrupt(t('fx.live.rereadFailed'));
+      return false;
+    } finally {
+      confirming = false;
+    }
+  }
+
+  async function flushLive(): Promise<void> {
+    if (confirming) return; // the running confirmation sends the held keys
+    if (!guard || Date.now() - guard.at > CONFIRM_MS) {
+      if (!(await confirmTone())) {
+        heldKeys.clear();
+        return;
+      }
+    }
+    if (!liveOn() || !guard) {
+      heldKeys.clear();
+      return;
+    }
+    for (const key of heldKeys) {
+      for (const it of fxPlan(guard.tone, host.values(), host.enabled(), key).plan) {
+        liveKnobOf.set(it.block + '.' + it.param, key);
+        fx.queue({ ...it, gen: liveGen });
+      }
+    }
+    heldKeys.clear();
+  }
+
+  /** Idle check while live editing is on; nothing while a send, a confirmation or a live write is busy, or while the
+   *  full-send monitor runs (it reads the tone itself). */
+  function guardTick(): void {
+    if (!liveOn() || monitored || confirming || fx.changing) return;
+    if (guard && Date.now() - guard.at < IDLE_MS) return;
+    void confirmTone().then((ok) => {
+      // knob changes made while this check ran were held for it
+      if (!heldKeys.size) return;
+      if (ok) void flushLive();
+      else heldKeys.clear();
+    });
+  }
+
+  // Firmware may omit parameter events. Only poll while the last full-send report is current.
+  async function monitor(): Promise<void> {
+    const snapshot = monitored;
+    if (!snapshot || !fx.ready) return;
+    try {
+      const current = await fx.snapshot();
+      if (monitored !== snapshot) return;
+      if (!sameSettings(snapshot.tone, current, snapshot.plan)) {
+        const other = !sameTarget(snapshot.tone, current);
+        if (other) fx.tone = current; // the page names the tone that is live now
+        interrupt(t('fx.toneChanged'), other ? 'target' : 'other');
+        if (other) host.otherTone();
+        return;
+      }
+      pollTimer = setTimeout(monitor, 8000);
+    } catch {
+      if (monitored === snapshot) interrupt(t('fx.recheckFailed'));
+    }
+  }
+
+  function ensureActive(): void {
+    if (interrupted || !fx.ready) throw new Error(t('fx.checkInterrupted'));
+  }
+
+  /** Sends one knob (live), after the guard has confirmed the tone. */
+  function knob(key: string): void {
+    if (!liveOn() || !fx.tone) return;
+    heldKeys.add(key);
+    void flushLive();
+  }
+
+  /** The live tone by its name and layout, which is what sameTarget() compares. */
+  const toneKey = (tone: Tone | null | undefined): string => (tone ? [tone.name, ...tone.blocks.map((b) => b.symbol + ':' + b.flow)].join('|') : '');
+
+  /** The tone as it was read before a send, and what that send and any repeat after it changed: to send back when a send
+   *  stops partway. Not kept once the amp model was switched, because that also replaces settings ToneMatch does not send. */
+  let old: { tone: Tone; items: Map<string, PlanItem> } | null = null;
+  /** A send stopped partway and none was finished since: the tone read now may be part new, so it is never the old one. */
+  let mixed = false;
+
+  /** Sends the tone on the page, or with `back` the values from before a send that stopped partway. Up to the
+   *  first read it runs at once: right after the call `sending()` tells whether it started. `only`: the targetKey() the
+   *  player agreed to, another live tone stops it. */
+  async function send(back: typeof old = null, only?: string): Promise<void> {
+    if (!fx.ready) {
+      host.status(t('fx.connectFirst'), 'err');
+      return;
+    }
+    if (sending) return;
+    if (fx.changing) {
+      host.status(t('fx.waitChange'), 'err');
+      return;
+    }
+    host.clearReport();
+    host.sendStarted();
+    interrupted = false;
+    resetGuard();
+    const target = back ? undefined : host.ampTarget();
+    const original = fxBlock(fx.tone, 'Amp');
+    const values = { ...host.values() };
+    const enabled = { ...host.enabled() };
+    sending = true;
+    host.changed();
+    const written = new Set<PlanItem | 'amp'>();
+    let total = 0;
+    try {
+      host.status(t('fx.readingLive'));
+      // When the tone was last read, as in confirmTone: each write needs a read asked less than CONFIRM_MS before it
+      // leaves. A write that waited longer (a late reply to an earlier write, a slow link) reads the tone again first.
+      let fresh = Date.now();
+      let tone = await fx.readLive();
+      if (only !== undefined && toneKey(tone) !== only) throw new Error(t('fx.send.otherTone'));
+      if (back && !sameTarget(back.tone, tone)) throw new Error(t('fx.send.otherTone'));
+      // after a send that stopped partway the values from before it stay the old ones, but only for that same tone
+      if (!back && !mixed) old = { tone: structuredClone(tone), items: new Map() };
+      else if (!back && old && !sameTarget(old.tone, tone)) old = null;
+      if (target && fxBlock(tone, 'Amp') !== target) {
+        if (fxBlock(tone, 'Amp') !== original) throw new Error(t('fx.ampChanged'));
+        host.status(t('fx.switchingAmp', { target }));
+        fresh = Date.now();
+        old = null;
+        written.add('amp');
+        total = 1 + fxPlan(tone, values, enabled).plan.length; // the new model may have a setting more or less
+        tone = await fx.loadAmp(target);
+      }
+      const { plan, skip } = back
+        ? { plan: [...back.items.values()].map(it => ({ ...it, v: fxValue(back.tone, it)! })), skip: [] }
+        : fxPlan(tone, values, enabled);
+      total = plan.length + written.size;
+      // only what the old tone has a readable value for can go back
+      if (!back) for (const it of plan) if (old && fxValue(old.tone, it) !== null) old.items.set(it.block + '.' + it.param, it);
+      if (!plan.length) {
+        throw new Error(t('fx.nothingToSend'));
+      }
+      active = plan;
+      const refused = new Set<PlanItem>();
+      const ready = () => !interrupted && fx.ready && Date.now() - fresh <= CONFIRM_MS;
+      const refresh = async () => {
+        const asked = Date.now();
+        const now = await fx.snapshot();
+        ensureActive();
+        if (!sameTarget(tone, now)) {
+          fx.tone = now;
+          throw new Error(t('fx.send.otherTone'));
+        }
+        if (Date.now() - asked > CONFIRM_MS) throw new Error(t('fx.live.tooSlow'));
+        fresh = asked;
+      };
+      const write = async (it: PlanItem) => {
+        ensureActive();
+        if (!ready()) await refresh();
+        let held = false;
+        const leaves = () => {
+          if (!ready()) return !(held = true);
+          written.add(it);
+          return true;
+        };
+        let ok = await fx.setParam(it.block, it.param, it.kind, it.v, leaves);
+        if (held) {
+          // it waited too long to leave: confirm the tone again, then once more
+          ensureActive();
+          await refresh();
+          held = false;
+          ok = await fx.setParam(it.block, it.param, it.kind, it.v, leaves);
+          if (held) throw new Error(t('fx.send.tooSlow'));
+        }
+        ensureActive();
+        return ok;
+      };
+      for (const [i, it] of plan.entries()) {
+        host.status(t('fx.sending', { i: i + 1, n: plan.length, label: it.label }));
+        if (!(await write(it))) refused.add(it);
+      }
+      host.status(t('fx.readingBack'));
+      let readAt = 0;
+      const { back: now, retried } = await verifyTone(tone, plan, refused, async () => {
+        await sleep(300);
+        ensureActive();
+        readAt = Date.now();
+        const tone = await fx.readLive();
+        ensureActive();
+        fresh = readAt;
+        return tone;
+      }, write);
+      ensureActive();
+      const wrong = plan.filter(it => !fxSame(now, it)).map(it => it.label);
+      if (back) {
+        if (wrong.length) throw new Error(t('fx.notConfirmed', { list: wrong.join(', ') }));
+        old = null;
+        mixed = false;
+        host.sendReset();
+        host.status(t('fx.oldBack', { n: plan.length }), 'ok');
+        return;
+      }
+      mixed = false;
+      host.sendReport({ target, plan, now, wrong, refused, retried, skip });
+      monitored = { tone: now, plan };
+      guard = { tone: now, at: readAt }; // from when the last read was asked, as in confirmTone
+      pollTimer = setTimeout(monitor, 8000);
+    } catch (e) {
+      interrupted = true;
+      host.stopLive();
+      host.status(t('fx.failed', { error: (e as Error).message }), 'err');
+      if (written.size) mixed = true;
+      host.sendStopped(written.size, total);
+    } finally {
+      active = [];
+      sending = false;
+    }
+  }
+
+  /** Reads the tone on the FX100 again, after live editing stopped or another tone was chosen on it. */
+  async function reread(): Promise<void> {
+    // no live confirmation or change while the new tone is read: they belong to the tone before it
+    rereading = true;
+    host.changed();
+    resetGuard();
+    try {
+      await fx.readLive();
+      connected();
+      host.status(t('fx.reread'), 'ok');
+    } catch (e) {
+      interrupt((e as Error).message);
+    } finally {
+      rereading = false;
+    }
+  }
+
+  /** The tone was read anew: live editing may start. */
+  function connected(): void {
+    interrupted = false;
+    resetGuard();
+  }
+
+  fx.liveCheck = stillConfirmed;
+  fx.liveDone = liveDone;
+
+  return {
+    event,
+    /** To call every second: checks the tone while live editing is on and nothing happens. */
+    guardTick,
+    send: (only?: string) => send(null, only),
+    targetKey: () => toneKey(fx.tone),
+    sendOld: async () => { if (old) await send(old); },
+    canSendOld: () => !!old?.items.size && fx.ready && !sending,
+    forgetOld: () => { old = null; },
+    reread,
+    connected,
+    knob,
+    /** Live editing was switched on or off. False: it may not go on before the tone is read again. */
+    liveSwitched: (on: boolean): boolean => {
+      const refused = on && interrupted;
+      if (!on || refused) resetGuard();
+      return !refused;
+    },
+    /** The knobs changed or another device was chosen: a send that runs stops. */
+    stopSend: () => { if (sending) interrupted = true; },
+    sending: () => sending,
+    busy: () => sending || rereading || fx.changing,
+    livePending: () => confirming || heldKeys.size > 0 || fx.changing,
+    /** The report of the last send is still watched. */
+    monitoring: () => !!monitored,
+    stopMonitor,
+  };
+}

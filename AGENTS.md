@@ -27,8 +27,9 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
   send through `sendTone()` (`bar.ts`), and `autoOff()` (`action.ts`) decides when it goes off
 - `src/tone/` tone data (`data.ts`: presets, genre rules, artists, songs with their sources, tips, guitars), knob map (`params.ts`), `suggest.ts`,
   the tone check (`measure.ts`, `score.ts`) and its closed loop that turns the tone knobs (`tune.ts`)
-- `src/devices/` the `Device` interface (`device.ts`), `kemper.ts`, `amplifi/` (FX100 protocol: bytes, frames,
-  stream, records, session; `plan.ts` maps knobs to FX100 parameters; `fx100.ts` is the page side), `helix/` (preset
+- `src/devices/` the `Device` interface (`device.ts`), the Kemper (`kemper-stage.ts`: send, live and scan; `kemper.ts`
+  is the page side), `amplifi/` (FX100 protocol: bytes, frames, stream, records, session; `plan.ts` maps knobs to FX100
+  parameters; `editor.ts`: send and live; `fx100.ts` is the page side), `helix/` (preset
   file export, no connection: `hlx.ts` makes the `.hlx`, `helix.ts` is the page side, see `docs/helix-export.md`), `index.ts`
 - `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`), failure cards (`fail.ts`); `src/audio.ts` tone analysis; `src/search.ts` song search
 - `src/i18n/` the texts per language and `t()`; the language follows the browser (the app: its iOS language), with a
@@ -66,6 +67,8 @@ The iOS check on a pull request compiles both apps but does not open them. Never
 register a self-hosted runner on this public repository: both are the owner's.
 
 ## Changes
+- Sending, live changes and their checks go in a device's engine (`kemper-stage.ts`, `amplifi/editor.ts`), which knows
+  nothing of the page and is tested in `test/unit/` with a fake device; a unit test checks that it imports no page module.
 - A new device implements `Device` and is added to `DEVICES` in `src/devices/index.ts`; no device checks in the UI.
   A device that only exports a file implements `preset()` (the UI shows a download button, no connection).
 - Add a test when you change pure logic (tone rules, FX100 plan or protocol). Don't add tests for their own sake.

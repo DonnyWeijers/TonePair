@@ -25,6 +25,10 @@ export interface Step {
   body: string;
 }
 
+/** What changed on the device outside a send: the connection went away, another rig or tone, or something else (a value,
+ *  or a check that got no answer). */
+export type DeviceChange = 'link' | 'target' | 'other';
+
 export interface Device {
   // Text properties (name, short, sendTo, pill, sendLabel, audioHint) are in the page's language: implement them with t().
   readonly id: DeviceId;

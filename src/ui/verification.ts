@@ -3,6 +3,7 @@
 
 import { $, announce, notifyTop, setStatus } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
+import type { DeviceChange } from '../devices/device.ts';
 import { verdict, type Sent } from './action.ts';
 import { sendPulse } from './motion.ts';
 
@@ -25,10 +26,6 @@ const set = (next: Sent): void => {
   sent = next;
   notifyTop();
 };
-
-/** What changed on the device outside a send: the connection went away, another rig or tone, or something else (a value,
- *  or a check that got no answer). */
-export type DeviceChange = 'link' | 'target' | 'other';
 
 /** The device modules say so as soon as they notice: what the page knew about the device is not true any more. */
 export const tellChange = (what: DeviceChange): void => {

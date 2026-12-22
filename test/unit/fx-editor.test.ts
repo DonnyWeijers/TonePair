@@ -1,0 +1,218 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createEditor, type EditorSession, type Sent } from '../../src/devices/amplifi/editor.ts';
+import type { Param, Tone } from '../../src/devices/amplifi/records.ts';
+import type { SetItem } from '../../src/devices/amplifi/session.ts';
+import { sleep, waitFor } from '../../src/lib/time.ts';
+
+const f = (v: number): Param => ({ type: 3, f: v });
+const lead = (): Tone => ({
+  name: 'Lead',
+  blocks: [
+    { symbol: 'Amp', flow: 'PlexiLeadBrt', params: { Drive: f(0.1), Bass: f(0.1), Mid: f(0.1), Treble: f(0.1), Presence: f(0.1) } },
+    { symbol: 'FX4', flow: 'L6Plate', params: {} },
+    { symbol: 'GuitarProc', flow: null, params: { FX4Enable: { type: 1, i: 0 }, FX4Mix: f(0.1) } },
+  ],
+});
+/** What ToneMatch can set on that tone: five amp knobs, and the reverb's switch and mix. */
+const ITEMS = 7;
+
+/** An editor with a fake FX100 that holds `amp`, and what it wrote and told the page. */
+function setup() {
+  const amp = { tone: lead() };
+  const writes: string[] = [];
+  const log: string[] = [];
+  const reports: Sent[] = [];
+  const page = {
+    live: false,
+    values: { gain: 5, bass: 5, mid: 5, treble: 5, presence: 5, dly_mix: 3, rev_mix: 2 } as Record<string, number>,
+    target: undefined as string | undefined,
+  };
+  /** To bend one step: before a write leaves, and the answer to it. */
+  const bend = { write: async (_n: number): Promise<boolean> => true, read: async (): Promise<void> => {} };
+  const apply = (block: string, param: string, v: number | boolean) => {
+    writes.push(`${block}.${param}=${v}`);
+    const params = amp.tone.blocks.find((b) => b.symbol === block)!.params;
+    params[param] = typeof v === 'boolean' ? { type: 1, i: Number(v) } : f(v);
+  };
+  const snapshot = async () => {
+    await bend.read();
+    return structuredClone(amp.tone);
+  };
+  const fx = {
+    ready: true,
+    tone: lead() as Tone | null,
+    changing: false,
+    liveCheck: (_it: SetItem): boolean => false,
+    liveDone: (_it: SetItem, _sent: boolean, _ok: boolean): void => {},
+    snapshot,
+    readLive: async () => (fx.tone = await snapshot()),
+    loadAmp: async (model: string) => {
+      amp.tone.blocks[0].flow = model;
+      return (fx.tone = await snapshot());
+    },
+    setParam: async (block: string, param: string, _kind: 'b' | 'f', v: number | boolean, ready?: () => boolean) => {
+      if (ready && !ready()) return false;
+      const ok = await bend.write(writes.length + 1);
+      apply(block, param, v);
+      return ok;
+    },
+    queue: (it: SetItem) => { if (fx.liveCheck(it)) { apply(it.block, it.param, it.v); fx.liveDone(it, true, true); } },
+    cancelLive: () => {},
+  };
+  const editor = createEditor(fx as unknown as EditorSession, {
+    values: () => page.values,
+    enabled: () => ({ amp: true, eq: true, dly: true, rev: true }),
+    ampTarget: () => page.target,
+    live: () => page.live,
+    stopLive: () => { page.live = false; },
+    status: (text, kind) => { if (kind) log.push(`${kind}: ${text}`); },
+    interrupted: (message) => { page.live = false; log.push('interrupted: ' + message); },
+    changed: () => {},
+    tellChange: (what) => log.push('changed: ' + what),
+    otherTone: () => log.push('live tone: ' + fx.tone?.name),
+    clearReport: () => editor?.stopMonitor(), // as the report on the page does
+    sendStarted: () => log.push('started'),
+    sendReport: (sent) => { reports.push(sent); },
+    sendStopped: (written, total) => log.push(`stopped ${written}/${total}`),
+    sendReset: () => log.push('reset'),
+  });
+  return { amp, writes, log, reports, page, bend, fx, editor };
+}
+
+test('send: every setting goes out, is read back and reported', async () => {
+  const s = setup();
+  const sent = s.editor.send();
+  assert.equal(s.editor.sending(), true, 'busy from the call on');
+  await sent;
+  s.editor.stopMonitor();
+  assert.equal(s.editor.sending(), false);
+  assert.equal(s.writes.length, ITEMS);
+  assert.deepEqual([s.reports.length, s.reports[0].plan.length, s.reports[0].wrong], [1, ITEMS, []]);
+  assert.equal(s.reports[0].skip.length, 1, 'no delay in this tone');
+});
+
+test('send: nothing starts without a connection or during another change', async () => {
+  const s = setup();
+  s.fx.changing = true;
+  await s.editor.send();
+  s.fx.changing = false;
+  s.fx.ready = false;
+  await s.editor.send();
+  assert.equal(s.writes.length, 0);
+  assert.equal(s.log.filter((l) => l.startsWith('err')).length, 2);
+  assert.ok(!s.log.includes('started'));
+});
+
+test('send: another tone chosen halfway stops it, and that tone never gets the old values', async () => {
+  const s = setup();
+  s.bend.write = async (n) => {
+    if (n === 3) await sleep(1600); // slow enough that the next write needs a new check
+    if (n === 3) s.amp.tone.name = 'Other';
+    return true;
+  };
+  await s.editor.send();
+  assert.equal(s.writes.length, 3);
+  assert.ok(s.log.includes(`stopped 3/${ITEMS}`), s.log.join('\n'));
+  assert.equal(s.reports.length, 0);
+  s.bend.write = async () => true;
+  assert.equal(s.editor.canSendOld(), true);
+  await s.editor.sendOld();
+  assert.equal(s.writes.length, 3, 'nothing written to the other tone');
+});
+
+test('send: with the tone the player agreed to, another live tone stops it before the first write', async () => {
+  const s = setup();
+  const agreed = s.editor.targetKey();
+  await s.editor.send(agreed);
+  s.editor.stopMonitor();
+  assert.equal(s.writes.length, ITEMS);
+  s.amp.tone.name = 'Other';
+  await s.editor.send(agreed);
+  assert.equal(s.writes.length, ITEMS);
+  assert.ok(s.log.includes('stopped 0/0'), s.log.join('\n'));
+});
+
+test('send: after a stop the old values go back, also after a second try that stops', async () => {
+  const s = setup();
+  s.bend.write = async (n) => {
+    if (n === 3 || n === 5) s.editor.stopSend();
+    return true;
+  };
+  await s.editor.send();
+  assert.equal(s.writes.length, 3);
+  await s.editor.send(); // reads a half new tone: not the old one
+  assert.equal(s.writes.length, 5);
+  s.bend.write = async () => true;
+  await s.editor.sendOld();
+  assert.deepEqual(s.amp.tone, lead());
+  assert.ok(s.log.includes('reset'));
+  assert.equal(s.editor.canSendOld(), false);
+});
+
+test('send: a new amp model is loaded first, and then there is no old tone to go back to', async () => {
+  const s = setup();
+  s.page.target = 'Line6SuperClean';
+  s.bend.write = async (n) => {
+    if (n === 2) s.editor.stopSend();
+    return true;
+  };
+  await s.editor.send();
+  assert.equal(s.amp.tone.blocks[0].flow, 'Line6SuperClean');
+  assert.ok(s.log.includes(`stopped 3/${ITEMS + 1}`), s.log.join('\n'));
+  assert.equal(s.editor.canSendOld(), false);
+});
+
+test('live: a knob goes out only after the tone was read again', async () => {
+  const s = setup();
+  s.page.live = true;
+  s.page.values.bass = 7;
+  s.editor.knob('bass');
+  assert.equal(s.writes.length, 0);
+  assert.ok(await waitFor(() => s.writes.length === 1, 500));
+  assert.deepEqual(s.writes, ['Amp.Bass=0.7']);
+  s.editor.event('Amp', 'Bass', 0.7); // its echo
+  assert.equal(s.page.live, true);
+  s.editor.event('Amp', 'Bass', 0.2); // turned on the FX100
+  assert.equal(s.page.live, false);
+});
+
+test('live: another tone on the FX100 stops it before anything is written', async () => {
+  const s = setup();
+  s.page.live = true;
+  s.amp.tone.name = 'Other';
+  s.editor.knob('bass');
+  assert.ok(await waitFor(() => !s.page.live, 500));
+  assert.equal(s.writes.length, 0);
+  assert.deepEqual(s.log.slice(-2), ['changed: target', 'live tone: Other']);
+  assert.equal(s.editor.liveSwitched(true), false, 'the tone must be read first');
+  await s.editor.reread();
+  assert.equal(s.editor.liveSwitched(true), true);
+});
+
+test('live: switched off while the tone is read, nothing goes out', async () => {
+  const s = setup();
+  s.page.live = true;
+  s.bend.read = async () => {
+    s.page.live = false;
+    s.editor.liveSwitched(false);
+  };
+  s.editor.knob('bass');
+  await waitFor(() => !s.editor.livePending(), 500);
+  assert.equal(s.writes.length, 0);
+});
+
+test('live: a failed read, and an idle check that finds another tone, stop it', async () => {
+  const s = setup();
+  s.page.live = true;
+  s.bend.read = async () => { throw new Error('gone'); };
+  s.editor.knob('bass');
+  assert.ok(await waitFor(() => !s.page.live, 500));
+  s.bend.read = async () => {};
+  await s.editor.reread();
+  s.page.live = true;
+  s.amp.tone.name = 'Other';
+  s.editor.guardTick();
+  assert.ok(await waitFor(() => !s.page.live, 500));
+  assert.equal(s.writes.length, 0);
+});

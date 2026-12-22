@@ -2,6 +2,7 @@
 // and switches rigs on CC47 (performance) + CC50-54 (slot); K.names gives rigs a name by "perf:slot". Everything sent is recorded in window.__kemper.sent.
 // A rig change on the Stage itself without any message: set window.__kemper.rig.
 // Rig-name replies: K.nameDelay (ms), K.silent (no reply), K.otherName (the second input answers with this name).
+// K.nameBy: 'slot' or 'perf', a Stage that answers the slot or performance name question ($47) instead of the rig name.
 // K.mute: the Stage sends nothing back at all.
 // K.say(bytes): a message from the Stage. K.failSend: the output refuses every message. K.asked/K.answered: times.
 // K.trace: what the Stage saw and said, for the stress test (Date.now() times): rig-name replies on in1 (asked and
@@ -85,8 +86,9 @@
       if (value !== undefined) reply(frame(pg, num, value));
     }
 
-    if (d[0] === 0xf0 && d[6] === 0x43) {
-      const answer = (name) => [0xf0, 0, 0x20, 0x33, d[4], d[5], 0x03, ...d.slice(7, -1), ...[...name].map((c) => c.charCodeAt(0)), 0, 0xf7];
+    const nameAsked = { slot: [0x47, 0, 0, 0, 0, 0, 1], perf: [0x47, 0, 0, 0, 1, 0, 0] }[K.nameBy] || [0x43, 0, 0, 1];
+    if (d[0] === 0xf0 && nameAsked.every((b, i) => d[6 + i] === b)) {
+      const answer = (name) => [0xf0, 0, 0x20, 0x33, d[4], d[5], d[6] & 0x0f, ...d.slice(7, -1), ...[...name].map((c) => c.charCodeAt(0)), 0, 0xf7];
       K.asked.push(performance.now());
       const otherName = K.otherName;
       if (otherName) setTimeout(() => other.onmidimessage?.({ data: new Uint8Array(answer(otherName)) }), 5);

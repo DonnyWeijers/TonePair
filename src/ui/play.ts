@@ -8,6 +8,7 @@
 import { $, $btn, $in, $sel, announce } from '../lib/dom.ts';
 import { keepAwake } from '../lib/awake.ts';
 import { t, type Key } from '../i18n/index.ts';
+import type { DeviceChange } from '../devices/device.ts';
 import { dev } from '../devices/index.ts';
 import { vals } from '../state.ts';
 import { CATS, isCategory } from '../tone/data.ts';
@@ -23,7 +24,7 @@ import { playSong, sending } from './result.ts';
 import { tones } from './saved.ts';
 import { songFacts, songTitle } from './setlists.ts';
 import { openSheet } from './sheet.ts';
-import { hasReport, lastSend, type DeviceChange } from './verification.ts';
+import { hasReport, lastSend } from './verification.ts';
 import { playing, show } from './view.ts';
 
 interface Playing {
