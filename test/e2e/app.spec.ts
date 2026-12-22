@@ -707,6 +707,22 @@ test('Kemper: a block switched off and "niet wijzigen" leave the effect type alo
   expect(errors).toEqual([]);
 });
 
+test('Kemper: two effects in one slot are refused before anything is sent, and the page stays usable', async ({ page }) => {
+  const errors = await open(page, { kemper: true, storage: { slots: { drive: 'A', cmp: 'A', mod: 'MOD' } } });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toHaveText('Kies voor elk effect een eigen geldig slot.');
+  expect((await sent(page)).filter((m) => m[0] < 0xf0)).toEqual([]);
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+  await openBlock(page, 'cmp');
+  await page.selectOption('[data-s="cmp"]', 'B');
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
+  expect(errors).toEqual([]);
+});
+
 test('Kemper read-back: a retried effect type sends the settings of its slot again', async ({ page }) => {
   const errors = await open(page, { kemper: true });
   await page.click('#midiBtn');

@@ -521,6 +521,15 @@ function showResults(results: Result[], target: string): void {
 
 async function sendAll(): Promise<void> {
   if (busy) return;
+  let plan: Setting[];
+  try {
+    plan = settings(pageOf, vals, on, fxType);
+  } catch (e) {
+    // two blocks in one slot, or no valid value: said before anything is locked or sent
+    clearCheck();
+    setStatus('sendStatus', (e as Error).message, 'err');
+    return;
+  }
   busy = sending = true;
   notifyTop();
   armed = false;
@@ -542,7 +551,6 @@ async function sendAll(): Promise<void> {
   const original = route();
   const output = access?.outputs.get($sel('outSel').value);
   const input = access?.inputs.get($sel('inSel').value);
-  const plan = settings(pageOf, vals, on, fxType);
   let written = 0;
   try {
     if (!(await liveCheckDone())) throw new Error(t('kemper.checkBusy'));
