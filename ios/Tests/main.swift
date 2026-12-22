@@ -110,6 +110,10 @@ same("connection state: an unknown rig is no choice", rigs?.targetId, "")
 same("connection state: busy, more, help", rigs.map { "\($0.busy) \($0.more) \($0.showsHelp)" }, "true true true")
 same("connection state: no demo once connected", rigs.map { "\($0.showsDemo)" }, "false")
 let ready = PageConnection(withRigs.merging(["link": "ready", "targetId": "0:3"]) { $1 })
+same("connection bar: the chosen rig before the first send", PageConnection(withRigs.merging(["link": "ready", "targetReady": false]) { $1 })?.line, "Clean Rig")
+same(
+  "connection bar: an error before the rig",
+  PageConnection(withRigs.merging(["link": "ready", "targetReady": false, "kind": "err", "status": "No answer"]) { $1 })?.line, "No answer")
 same("connection steps: all done", ready.map { "\($0.stepNow) \($0.showsSteps) \($0.targetId)" }, "3 false 0:3")
 same("connection state: an unknown link shows no steps", conn.map { "\($0.link.rawValue) \($0.showsSteps) \($0.showsHelp)" }, "none false false")
 same("connection state: not a state", PageConnection(["op": "connection"]).map { _ in "state" }, nil)

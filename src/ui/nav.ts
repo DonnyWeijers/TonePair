@@ -13,7 +13,7 @@ let closing = false;
 /** The view goBack() leaves: an entry of a closed sheet over that same view is passed too. */
 let leaving: string | null = null;
 let onBack: (() => void) | null = null;
-let onView: ((view: string) => void) | null = null;
+let onView: ((view: string, sheetClosed: boolean) => void) | null = null;
 
 const state = (): Entry | null => {
   const s: unknown = history.state;
@@ -22,7 +22,7 @@ const state = (): Entry | null => {
 };
 
 /** `closeSheet` closes the open sheet and `showView` shows a view, both without touching the history. */
-export function initNav(closeSheet: () => void, showView: (view: string) => void): void {
+export function initNav(closeSheet: () => void, showView: (view: string, sheetClosed: boolean) => void): void {
   onBack = closeSheet;
   onView = showView;
   // a reload starts at home with no sheet; a state left by an earlier page load is replaced
@@ -30,14 +30,15 @@ export function initNav(closeSheet: () => void, showView: (view: string) => void
   addEventListener('popstate', () => {
     closing = false;
     // any entry other than the one pushed for the open sheet closes it: Back, and also Forward onto a stale entry
-    if (sheetEntry && state()?.n !== sheetEntry) {
+    const closes = !!sheetEntry && state()?.n !== sheetEntry;
+    if (closes) {
       sheetEntry = 0;
       onBack?.();
     }
     const view = state()?.view ?? 'home';
     if (leaving === view && state()?.back) return history.back();
     leaving = null;
-    onView?.(view);
+    onView?.(view, closes);
   });
 }
 

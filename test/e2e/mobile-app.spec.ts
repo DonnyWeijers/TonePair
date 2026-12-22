@@ -283,6 +283,9 @@ test('iOS app: the native connection screen gets the page state and acts through
   await Promise.all([page.waitForEvent('load'), act({ op: 'demo', on: true })]);
   await expect.poll(async () => (await state())?.demo?.on).toBe(true);
   await expect.poll(async () => (await state()).kind).toBe('ok');
+  // the simulation is only a Kemper: no "Demo" next to another device
+  expect(await act({ op: 'device', id: 'manual' })).toBe(true);
+  await expect.poll(async () => { const s = await state(); return [s.device, s.demo.on]; }).toEqual(['manual', false]);
   expect(errors).toEqual([]);
 });
 
@@ -299,6 +302,11 @@ test('iOS app: the native screen gets the steps, help and rigs, and a running se
   expect(JSON.stringify([s.steps, s.help])).not.toMatch(/Chrome|Edge|browser|computer/);
   expect(s.targets.map((x: { id: string }) => x.id)).toEqual(['current', '0:3']);
   await expect(page.locator('#sheet-device')).toBeHidden(); // all of this with the page's own sheet closed
+  // a rig chosen before connecting reaches the native picker too
+  expect(await act({ op: 'target', id: 'current' })).toBe(true);
+  await expect.poll(async () => (await state()).targetId).toBe('current');
+  await page.evaluate(() => { const r = document.getElementById('rigSel') as HTMLSelectElement; r.value = ''; r.dispatchEvent(new Event('change')) });
+  await expect.poll(async () => (await state()).targetId).toBe('');
   expect(await act({ op: 'connect' })).toBe(true);
   await expect.poll(async () => (await state()).link).toBe('target');
   expect(await act({ op: 'target', id: '9:9' })).toBe(false);
@@ -356,6 +364,17 @@ for (const size of [{ width: 390, height: 780 }, { width: 1180, height: 760 }]) 
     await expect(page.locator('#midiStatus')).toContainText('Actieve rig: "Clean Rig"'); // the result shows where Diagnose is
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
+
+    // the native bar stays above the tone match: its settings open and close over it, and the check goes on
+    await page.locator('#checkBtn').click();
+    await expect(page.locator('#matchView')).toBeVisible();
+    expect(await native(page, { op: 'more' })).toBe(true);
+    await expect(sheet).toBeVisible();
+    await sheet.locator('[data-close]').click();
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('#matchView')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#matchView')).toBeHidden();
 
     // no device: nothing more to set, so no empty sheet
     expect(await native(page, { op: 'device', id: 'manual' })).toBe(true);

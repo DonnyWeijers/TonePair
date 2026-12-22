@@ -62,7 +62,7 @@ struct ConnectionBar: View {
       .buttonStyle(.plain)
       .background(.bar)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Connection: \(name(s)). \(s.status)")
+      .accessibilityLabel("Connection: \(name(s)). \(s.line)")
       .accessibilityHint("Opens device, status and demo.")
       .accessibilityAddTraits(.isButton)
       .sheet(isPresented: $model.open) { ConnectionView(model: model) }
@@ -92,7 +92,7 @@ struct ConnectionView: View {
           Section("Status") {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
               Circle().fill(lamp(s.kind)).frame(width: 10, height: 10).accessibilityHidden(true)
-              Text(s.status).textSelection(.enabled)
+              if s.settled { Text("Connected") } else { Text(s.status).textSelection(.enabled) }
             }
             if s.showsSteps {
               ForEach(Array(s.steps.enumerated()), id: \.offset) { i, step in

@@ -25,3 +25,4 @@
 "Sending MIDI failed" = "MIDI versturen mislukt";
 "The MIDI output is gone." = "De MIDI-uitgang bestaat niet meer.";
 "Not sent: an earlier MIDI message was refused." = "Niet verstuurd: een eerder MIDI-bericht werd geweigerd.";
+"Connected" = "Verbonden";

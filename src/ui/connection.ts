@@ -72,7 +72,8 @@ export function connectionState(): ConnectionState {
     targetId: d.target(),
     busy: d.busy(),
     more: d.canSend(),
-    demo: { on: demo.checked, available: d.id === 'kemper' && usable(demo) },
+    // the simulation is a Kemper: with another device chosen, nothing is simulated
+    demo: { on: d.id === 'kemper' && demo.checked, available: d.id === 'kemper' && usable(demo) },
   };
 }
 

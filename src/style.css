@@ -173,7 +173,7 @@ span.fx-only,span.k-only{display:inline}
 .gtrrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .gtrrow input{flex:2 1 150px;min-width:0}.gtrrow select{flex:1 1 130px;min-width:0}.gtrrow button{padding:7px 12px}
 .demorow{margin-top:12px}.demorow .note{margin:6px 0 0}
-.demo #devChip::after{content:"demo";color:var(--accent)}
+.demo:not(.dev-fx100,.dev-manual) #devChip::after{content:"demo";color:var(--accent)}
 @media (max-width:1050px){
  .controls>*,.grid2>*{min-width:0}
  .card,.status{overflow-wrap:anywhere}

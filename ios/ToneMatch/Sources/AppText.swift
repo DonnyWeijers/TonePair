@@ -101,9 +101,11 @@ struct PageConnection: Equatable {
     demoAvailable = demo?["available"] as? Bool ?? false
   }
 
-  /// The bar's second line: the rig or tone once it is known, else the status. The page's target text is never
+  /// The bar's second line: the rig or tone the page will send to, else the status. The page's target text is never
   /// empty ("Geen rig gekozen"), so showing it whenever present would hide a status like "MIDI geweigerd".
-  var line: String { targetReady && !target.isEmpty ? target : status }
+  var line: String { (targetReady || settled) && !target.isEmpty ? target : status }
+  /// Connected, a rig or tone chosen and nothing wrong. The page's status line then still asks to choose a rig.
+  var settled: Bool { link == .ready && kind == .ok }
 
   /// The step that is asked for now; the ones before it are done, and steps.count means all are. As on the web
   /// (src/ui/chip.ts): only the last step, the rig, is left once the device is connected.
