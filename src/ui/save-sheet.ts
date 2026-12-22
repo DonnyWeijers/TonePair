@@ -67,8 +67,12 @@ function closeThen(then: () => void): void {
   closeSheet();
 }
 
-function openSave(): void {
+/** Opened from the tone match, which leaves the reference of the tone check as it is. */
+let matched = false;
+
+function openSave(fromMatch = false): void {
   if (!app.cur || sending()) return;
+  matched = fromMatch;
   $in(firstScope() === 'artist' ? 'saveArtist' : 'saveSong').checked = true;
   $in('saveName').value = filled = '';
   paint();
@@ -77,12 +81,12 @@ function openSave(): void {
 
 /** Saves a tone that was matched: at once when it is a new one, else in the sheet, which says what it replaces. */
 export function saveMatched(): void {
-  if (app.cur && replaces(toneFor(firstScope()))) openSave();
+  if (app.cur && replaces(toneFor(firstScope()))) openSave(true);
   else saveTone();
 }
 
 export function initSave(): void {
-  $('saveBtn').onclick = openSave;
+  $('saveBtn').onclick = () => openSave();
   $('saveSong').onchange = $('saveArtist').onchange = paint;
   $in('saveName').maxLength = MAX_NAME;
   $('saveForm').onsubmit = (event) => {
@@ -94,7 +98,7 @@ export function initSave(): void {
     const name = typed === toneTitle(toneFor(scope)) ? '' : typed;
     closeThen(() => {
       saveTone(scope, name);
-      document.dispatchEvent(new Event('tonematch:saved')); // the tone check keeps its measurement with it
+      if (!matched) document.dispatchEvent(new Event('tonematch:saved')); // the tone check keeps its measurement with it
     });
   };
   $('saveRemove').onclick = () => {

@@ -172,14 +172,15 @@ test('a change in another tab is not written away, and a slow search does not ch
   await save(page);
   expect((await stored(page)).map((x) => x.scope)).toEqual(['artist', 'song']);
   // the genre lookup of the next song answers while the sheet is open
-  let answer = () => {};
+  let answer: (() => void) | undefined;
   await page.route('https://musicbrainz.org/ws/2/artist/**', async (r) => {
     await new Promise<void>((done) => { answer = done });
     await r.fulfill({ json: { artists: [] } });
   });
   await page.locator('#cands button').nth(1).click();
   await page.click('#saveBtn');
-  answer();
+  await expect.poll(() => !!answer).toBe(true);
+  answer!();
   await page.waitForTimeout(600);
   await expect(text(page, 'songTitle')).toHaveText('Sultans of Swing');
   await page.keyboard.press('Escape');

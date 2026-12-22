@@ -230,6 +230,7 @@ export const nl = {
   // ---- saved tones (src/ui/result.ts, save-sheet.ts, library.ts) ----
   'saved.eyebrow': 'Jouw bewaarde toon',
   'saved.forSong': 'Bewaard voor dit nummer met {guitar} ({device}).',
+  'saved.forSongAny': 'Bewaard voor dit nummer met {guitar}, op elk apparaat.',
   'saved.forArtist': 'Bewaard voor elk nummer van {artist} met {guitar} ({device}).',
   'saved.forArtistAny': 'Bewaard voor elk nummer van {artist} met {guitar}, op elk apparaat.',
   'saved.otherType': 'Het voorstel is {type}.',

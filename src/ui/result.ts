@@ -91,7 +91,7 @@ export function toneNow(): SavedTone {
 /** What a saved tone is for, and where it differs from what ToneMatch would suggest. */
 function savedLine(tone: LibraryTone): string {
   const facts = { artist: tone.artist, guitar: guitarName(tone.guitar), device: deviceName(tone.device) };
-  const line = t(tone.scope === 'song' ? 'saved.forSong' : tone.device ? 'saved.forArtist' : 'saved.forArtistAny', facts);
+  const line = t(tone.scope === 'song' ? (tone.device ? 'saved.forSong' : 'saved.forSongAny') : tone.device ? 'saved.forArtist' : 'saved.forArtistAny', facts);
   const cur = app.cur;
   if (!cur || dev().adapts?.()) return line; // values shaped for the player's own amp do not compare
   const j = suggest(cur, undefined, songTypes()[songKey(cur)]);

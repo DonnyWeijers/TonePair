@@ -230,6 +230,7 @@ export const en: Messages = {
   // ---- saved tones (src/ui/result.ts, save-sheet.ts, library.ts) ----
   'saved.eyebrow': 'Your saved tone',
   'saved.forSong': 'Saved for this song with {guitar} ({device}).',
+  'saved.forSongAny': 'Saved for this song with {guitar}, on every device.',
   'saved.forArtist': 'Saved for every {artist} song with {guitar} ({device}).',
   'saved.forArtistAny': 'Saved for every {artist} song with {guitar}, on every device.',
   'saved.otherType': 'The suggestion is {type}.',
