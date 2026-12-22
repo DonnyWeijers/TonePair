@@ -347,7 +347,7 @@ export const en: Messages = {
   'check.ready2': 'Get ready for the second time…',
   'check.riff2': 'Play the same riff once more (2 of 2)… 4 seconds.',
   'check.mute': 'Let the riff ring out and mute the strings… then one note.',
-  'check.note': 'Now: pick one note, let it ring out and stay silent after it… 6 seconds. Or skip this.',
+  'check.note': 'Now: pick one note (the same one every time), let it ring out and stay silent after it… 6 seconds. Or skip this.',
   'check.done': 'Measured.',
   'check.doneNoDecay': 'Measured (without the ring-out).',
   'check.unsteady': 'Your two recordings differed a lot: the comparison is uncertain. Play the riff as evenly as you can and measure again.',

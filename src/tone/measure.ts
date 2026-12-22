@@ -47,6 +47,9 @@ export interface Note {
   upper: number;
 }
 
+/** The least share of overtones told apart: below it a note is simply clean, and hiss would count as overtones. */
+const UPPER_FLOOR_DB = -28;
+
 /** Pitches looked for: a little under the low D of a dropped tuning up to the 17th fret of the high E. */
 const NOTE_LO = 70;
 const NOTE_HI = 900;
@@ -95,7 +98,7 @@ export function noteIn(power: ArrayLike<number>, binHz: number): Note | null {
     }
   }
   const all = sum(f0 / 2, HI);
-  return { f0: weight > 0 ? mid / weight : f0, upper: Math.max(BAND_FLOOR_DB, 10 * Math.log10(sum(f0 * 4.5, HI) / all + 1e-12)) };
+  return { f0: weight > 0 ? mid / weight : f0, upper: Math.max(UPPER_FLOOR_DB, 10 * Math.log10(sum(f0 * 4.5, HI) / all + 1e-12)) };
 }
 
 /** From an analyser frame: `db` the spectrum in dB per bin (bins `binHz` apart) and `time` the samples. */
@@ -171,7 +174,7 @@ export interface Sustain {
   /** The level of the pause (dBFS). */
   noise: number | null;
   /** The note, from 0.3 to 1 s after the pick: the pick itself is gone, and a clean note has lost its first overtones
-   *  while a distorted one keeps them. */
+   *  while a distorted one keeps them. Null when the pause is not quiet: then the hiss would count as overtones. */
   note: Note | null;
 }
 
@@ -209,10 +212,11 @@ export function sustain(frames: FrameStats[]): Sustain | null {
   const drop = lv.findIndex((v, i) => i > p && v <= lv[p] - 20);
   const tail = lv.slice(Math.floor(lv.length * 0.8));
   const quiet = median(tail);
+  const noise = quiet <= lv[p] - 35 ? quiet : null;
   return {
     decay: drop < 0 ? null : frames[drop].t - frames[p].t,
-    noise: quiet <= lv[p] - 35 ? quiet : null,
-    note: steadyNote(frames.filter((f) => f.t >= frames[p].t + 300 && f.t <= frames[p].t + 1000)),
+    noise,
+    note: noise == null ? null : steadyNote(frames.filter((f) => f.t >= frames[p].t + 300 && f.t <= frames[p].t + 1000)),
   };
 }
 

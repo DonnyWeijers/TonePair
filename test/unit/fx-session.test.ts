@@ -72,7 +72,7 @@ for (const [what, act] of [['closes', 'closeEditor'], ['breaks', 'garble']] as c
   });
 }
 
-test('FX100 session: a command outside the allowed list never leaves', async () => {
+test('FX100 session: a setting or model outside the allowed list never leaves', async () => {
   const { fx, amp } = await connected();
   assert.equal(await fx.setParam('Amp', 'Volume', 'f', 0.5), false);
   await assert.rejects(fx.loadAmp('Chorus'));

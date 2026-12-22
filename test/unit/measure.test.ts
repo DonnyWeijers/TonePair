@@ -204,6 +204,13 @@ test('tone check: distortion reads as more overtones in the same note; another n
   assert.equal(row(m(207.7), clean)?.clear, false, 'a semitone up is close enough');
   assert.equal(row(m(220), clean), undefined);
   assert.equal(row(measurement(take1, take1), clean), undefined, 'the note was skipped');
+  // hiss is no distortion: under a quiet pause it makes no clear difference, above that nothing is measured
+  const hissy = (level: number) => {
+    const r = rng(9);
+    return measurement(take1, take1, sustain(frames(note(196).map((v) => v + (r() - 0.5) * level))));
+  };
+  assert.equal(row(hissy(0.004), clean)?.clear, false);
+  assert.equal(row(hissy(0.1), clean), undefined);
   // the pitch is kept with the reference; without it (an older reference) there is nothing to compare
   const saved = ref({ m: clean });
   assert.deepEqual(cleanRefs(JSON.parse(JSON.stringify([saved]))), [saved]);

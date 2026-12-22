@@ -347,7 +347,7 @@ export const nl = {
   'check.ready2': 'Klaar voor de tweede keer…',
   'check.riff2': 'Speel dezelfde riff nog een keer (2 van 2)… 4 seconden.',
   'check.mute': 'Laat de riff uitklinken en demp de snaren… dan één noot.',
-  'check.note': 'Nu: sla één noot aan, laat hem uitklinken en blijf daarna stil… 6 seconden. Of sla dit over.',
+  'check.note': 'Nu: sla één noot aan (elke keer dezelfde), laat hem uitklinken en blijf daarna stil… 6 seconden. Of sla dit over.',
   'check.done': 'Gemeten.',
   'check.doneNoDecay': 'Gemeten (zonder uitklinken).',
   'check.unsteady': 'Je twee opnames verschilden veel: de vergelijking is onzeker. Speel de riff zo gelijk mogelijk en meet opnieuw.',
