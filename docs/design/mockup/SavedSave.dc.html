@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Save a tone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0e}
+a{color:#f2a93b;text-decoration:none}a:hover{color:#ffcf7a}
+button,input,textarea{font:inherit}button{cursor:pointer}
+input::placeholder{color:#a2a6ad}
+button,a{transition:background-color 150ms cubic-bezier(.2,0,0,1),border-color 150ms cubic-bezier(.2,0,0,1),color 150ms cubic-bezier(.2,0,0,1)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ffcf7a;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #0b0c0e; color: #eceae6; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5"><div style="display: flex; align-items: center; gap: 10px; height: 64px; box-sizing: border-box; padding: 0 12px 0 16px; border-bottom: 1px solid #262a31"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"></rect><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><b style="font: 700 19px/1 'Space Grotesk', sans-serif; letter-spacing: -.02em; margin-right: auto">ToneMatch</b><button type="button" aria-label="Device: Kemper · Rig 3. Open device settings" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #262a31; border-radius: 999px; background: #15171b; color: #eceae6; font: 500 12px 'JetBrains Mono', monospace; white-space: nowrap"><span style="width: 8px; height: 8px; border-radius: 50%; background: #43d68a; box-shadow: 0 0 10px #43d68a"></span>Kemper · Rig 3</button></div>
+<div style="padding: 14px 16px">
+  <div style="display: flex; gap: 14px; align-items: center"><span style="width: 64px; height: 64px; border-radius: 10px; flex: none; background: linear-gradient(135deg,#7a1f1a,#d9862b)"></span><div><h1 style="margin: 0; font: 700 22px/1.15 'Space Grotesk', sans-serif">Sultans of Swing</h1><p style="margin: 2px 0 0; color: #c9c6c0">Dire Straits</p></div></div>
+  <p style="margin: 18px 0 0; text-align: center; font: 600 22px 'Space Grotesk', sans-serif; color: #f2a93b">Clean</p>
+</div><div style="position: absolute; inset: 0; background: rgba(5,6,8,.72)"></div>
+<div role="dialog" aria-label="Save this tone" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 10px 16px 28px; border-radius: 22px 22px 0 0; background: linear-gradient(180deg,#1b1e23,#15171b); border: 1px solid #323741; border-bottom: 0; box-shadow: 0 -24px 60px -20px rgba(0,0,0,.9)"><div style="width: 40px; height: 4px; border-radius: 2px; background: #3a3d44; margin: 0 auto 10px"></div><div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px"><h2 style="margin: 0 auto 0 0; font: 600 19px/1.2 'Space Grotesk', sans-serif; letter-spacing: -.01em">Save this tone</h2><button type="button" style="min-height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; border: 1px solid #323741; background: #101114; color: #eceae6; font-weight: 600; font-size: 14px; white-space: nowrap">Cancel</button></div>
+  <p style="margin: 0; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #a2a6ad; margin-bottom: 8px">Use it for</p>
+  <div role="radiogroup" aria-label="Use it for" style="display: flex; flex-direction: column; gap: 8px">
+    <button type="button" role="radio" aria-checked="true" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #f2a93b; background: rgba(242,169,59,.10); color: #eceae6; text-align: left"><span style="width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid #f2a93b; display: flex; align-items: center; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: #f2a93b"></span></span><span><b style="display: block; font-weight: 600">This song</b><span style="display: block; font-size: 12px; color: #c9c6c0">Sultans of Swing gets its own tone.</span></span></button>
+    <button type="button" role="radio" aria-checked="false" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; border-radius: 12px; border: 1px solid #323741; background: #101114; color: #eceae6; text-align: left"><span style="width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid #5b5f66"></span><span><b style="display: block; font-weight: 600">Every Dire Straits song</b><span style="display: block; font-size: 12px; color: #a2a6ad">For songs without a tone of their own. Replaces your Dire Straits tone of 3 December.</span></span></button>
+  </div>
+  <label for="saveName" style="display: block; font-size: 12px; color: #a2a6ad; margin: 16px 0 5px">Name</label>
+  <input id="saveName" type="text" value="Sultans of Swing" style="width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #323741; background: #101114; color: #eceae6; font-size: 16px">
+  <div style="display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px; border-radius: 12px; background: #101114; border: 1px solid #262a31"><span style="flex: none; margin-top: 1px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f2a93b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 7-3 1-2 2-5 5a3 3 0 01-4-4l5-5 2-2z"></path><path d="M4 20l3-3"></path></svg></span><span style="font-size: 13px; color: #c9c6c0"><b style="color: #eceae6">Humbuckers · Kemper</b><br>A tone belongs to the guitar and the device it was set on. Another guitar or device gets its own.</span></div>
+  <div style="margin-top: 16px"><button type="button" style="width: 100%; min-height: 52px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; border: 0; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px; white-space: nowrap">Save</button></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
