@@ -99,6 +99,13 @@ Run workflow). One-time setup:
    `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the whole text of the `.p8` file), `IOS_BUNDLE_ID`, `IOS_TEAM_ID`.
 3. Run the workflow once with *upload* off: it archives and signs without sending anything.
 
+**With the FX100 link.** Turn on *fx100* when you start the workflow. It then archives the scheme `ToneMatchSideload`,
+marks the build *TestFlight Internal Only* (App Store Connect does not take it for external testers or the App Store) and
+gives it a build number that ends in `.100`. Never submit such a build for review. Apple's Developer Program License
+Agreement, 3.3.7 A, holds for TestFlight too: only do this when Line 6 has put the app on the approved list of its MFi
+accessory and Apple's MFi Program has approved that. Line 6 needs the app name, version, bundle identifier (the secret
+`IOS_BUNDLE_ID`; keep it out of this repository), the protocol `com.line6.bt` and a description.
+
 The build number is the workflow's run number, so every upload is new. The app version is `MARKETING_VERSION` in
 `project.yml` (1.0.0 is the first App Store version; it has its own numbering, apart from the page's version in the
 footer); raise it for a new App Store version. The identifiers and the key stay in the secrets: never commit them.

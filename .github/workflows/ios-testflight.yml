@@ -15,6 +15,10 @@ on:
         description: Upload to App Store Connect (off = only check that archiving and signing work)
         type: boolean
         default: true
+      fx100:
+        description: The app with the FX100 link, for internal testers only (needs Line 6's approval, see ios/README.md)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -34,6 +38,9 @@ jobs:
     runs-on: macos-26
     environment: testflight
     timeout-minutes: 45
+    env:
+      SCHEME: ${{ inputs.fx100 && 'ToneMatchSideload' || 'ToneMatch' }}
+      FX100: ${{ inputs.fx100 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,13 +95,25 @@ jobs:
           umask 077
           key="$RUNNER_TEMP/AuthKey.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$key"
-          # The build number must be new for every upload: the run number, and the attempt for a re-run.
-          xcodebuild -project ios/ToneMatch.xcodeproj -scheme ToneMatch -configuration Release \
+          # The build number must be new for every upload: the run number, and the attempt for a re-run. A build with the
+          # FX100 link ends in .100, so it is easy to tell apart in App Store Connect.
+          build="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          if [ "$FX100" = true ]; then build="$build.100"; fi
+          xcodebuild -project ios/ToneMatch.xcodeproj -scheme "$SCHEME" -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ToneMatch.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
+            CURRENT_PROJECT_VERSION="$build" \
             archive
+      - name: The archive has the FX100 link only when asked
+        run: |
+          app="$RUNNER_TEMP/ToneMatch.xcarchive/Products/Applications/ToneMatch.app"
+          protocol=$(plutil -extract UISupportedExternalAccessoryProtocols.0 raw "$app/Info.plist" 2>/dev/null) || protocol=none
+          if [ "$FX100" = true ]; then expected=com.line6.bt; else expected=none; fi
+          if [ "$protocol" != "$expected" ]; then
+            echo "::error::Accessory protocol in the archive: $protocol, expected: $expected"
+            exit 1
+          fi
       - name: Export, and upload to App Store Connect when asked
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -109,6 +128,8 @@ jobs:
           plutil -insert signingStyle -string automatic "$options"
           plutil -insert teamID -string "$IOS_TEAM_ID" "$options"
           plutil -insert manageAppVersionAndBuildNumber -bool false "$options"
+          # "TestFlight Internal Only": App Store Connect refuses such a build for external testers and the App Store.
+          if [ "$FX100" = true ]; then plutil -insert testFlightInternalTestingOnly -bool true "$options"; fi
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/ToneMatch.xcarchive" \
             -exportOptionsPlist "$options" -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
