@@ -33,8 +33,10 @@ export function show(view: View): void {
 }
 
 export function initView(closeSheet: () => void): void {
-  initNav(closeSheet, (view) => {
+  initNav(closeSheet, (view, sheetClosed) => {
     if (current() === 'first-run') return;
+    // only the sheet on top closed (in the app it can open over the tone match): what is under it stays
+    if (sheetClosed && view === current()) return;
     // A dialog over the tone: Back closes it and stays on the tone. During a send the tone stays too, with its
     // progress and result (the guitar selector is locked from start to end of a send).
     const dialog = document.querySelector<HTMLDialogElement>('#matchView[open], #editValue[open]');

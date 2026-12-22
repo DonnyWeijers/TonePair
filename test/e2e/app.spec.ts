@@ -832,8 +832,7 @@ test('the tone type you send for a song is the suggestion the next time', async 
   await expect(text(page, 'aiStatus')).toHaveText('Klaar. Pas aan waar nodig. Verbind je Kemper om te versturen.');
   const suggested = await text(page, 'o_gain').textContent();
   await page.selectOption('#cat', { label: 'Crunch' });
-  await page.click('#sendBtn'); // not connected: nothing was sent, so nothing is kept
-  await expect(text(page, 'sendStatus')).not.toBeEmpty();
+  await expect(page.locator('#sendBtn')).toBeHidden(); // not connected: nothing was sent, so nothing is kept
   await search(page);
   await expect(page.locator('#cat option:checked')).toHaveText('Clean');
   await page.click('#midiBtn');

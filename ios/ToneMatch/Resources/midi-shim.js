@@ -4,6 +4,11 @@
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tmMidi;
   if (!handler || navigator.requestMIDIAccess) return;
 
+  // The page shows these errors, so they are in the app's language (window.ToneMatchApp, set before this script).
+  const EN = !!window.ToneMatchApp && window.ToneMatchApp.language === 'en';
+  const GONE = EN ? 'The MIDI output is not connected' : 'MIDI-uitgang is niet verbonden';
+  const LOST = EN ? 'An earlier MIDI message did not arrive: ' : 'Een eerder MIDI-bericht kwam niet aan: ';
+
   const inputs = new Map();
   const outputs = new Map();
   let access = null;
@@ -48,13 +53,13 @@
     // cannot land without its first part. A message held back for a refusal this page never saw (a port that came
     // back) counts as one too, so the output is always resumed.
     send(data) {
-      if (this.state !== 'connected') throw new DOMException('MIDI-uitgang is niet verbonden', 'InvalidStateError');
+      if (this.state !== 'connected') throw new DOMException(GONE, 'InvalidStateError');
       if (this.failed) {
         const reason = this.failed;
         this.failed = null;
         this.gen++;
         handler.postMessage({ op: 'resume', id: this.id }).catch(() => {});
-        throw new DOMException('Een eerder MIDI-bericht kwam niet aan: ' + reason, 'InvalidStateError');
+        throw new DOMException(LOST + reason, 'InvalidStateError');
       }
       this.connection = 'open';
       const gen = this.gen;

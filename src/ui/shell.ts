@@ -5,11 +5,10 @@ import { APP } from '../lib/env.ts';
 import { t } from '../i18n/index.ts';
 import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/index.ts';
 import { app } from '../state.ts';
+import { initBar, renderBar } from './bar.ts';
 import { initChip, renderChip } from './chip.ts';
 import { buildKnobs } from './knobs.ts';
 import { paintPart } from './part.ts';
-import { keepType } from './result.ts';
-import { hasReport } from './verification.ts';
 
 /** Status lines as they were before a device said why it cannot send: put back when it can again. */
 const before: Record<string, [text: string, className: string]> = {};
@@ -25,7 +24,6 @@ export function applyDevice(): void {
   b.classList.toggle('dev-file', !!d.preset);
   $sel('devSel').value = d.id;
   $('brandSub').textContent = t('brand.for', { name: d.name });
-  $('sendBtn').textContent = d.sendLabel;
   const ok = d.canSend();
   b.classList.toggle('nomidi', !ok);
   $btn('sendBtn').disabled = !ok;
@@ -49,6 +47,7 @@ export function applyDevice(): void {
 /** Only writes what changed (the MutationObserver would otherwise trigger itself). */
 function syncTop(): void {
   renderChip();
+  renderBar();
   const a = $('audSt').className;
   const led = 'led' + (a.includes('ok') ? ' ok' : a.includes('err') ? ' err' : '');
   if ($('ledAudio').className !== led) $('ledAudio').className = led;
@@ -56,10 +55,7 @@ function syncTop(): void {
 }
 
 export function initShell(): void {
-  $('sendBtn').onclick = async () => {
-    await dev().send();
-    if (hasReport()) keepType(); // a failed send leaves no report
-  };
+  initBar();
   initChip();
   $('devSel').onchange = async () => {
     for (const x of Object.values(DEVICES)) await x.release();
@@ -77,6 +73,7 @@ export function initShell(): void {
 
   // In the app: no home-screen tips or offline download (web-only); the native log (devices, MIDI ports) to the pasteboard, for a bug report.
   document.documentElement.classList.toggle('in-app', APP);
+  if (APP) $('emptySteps').innerHTML = t('empty.stepsApp'); // the device is chosen in the app's own bar
   const native = window.webkit?.messageHandlers?.tmApp;
   if (APP && native) {
     $('appLogRow').hidden = false;

@@ -27,9 +27,10 @@ WERKT MET JE VERSTERKER
 • Elke andere versterker: de waarden om zelf in te stellen.
 • Demo: een gesimuleerde Stage om verbinden, scannen en sturen te proberen zonder apparaat.
 
-TOONANALYSE
-Luister mee via USB-audio of de microfoon en vergelijk laag, mid en hoog tussen twee momentopnames, zodat je ziet wat
-een draai aan een knop doet. Het geluid wordt op je apparaat geanalyseerd en nooit opgenomen of verstuurd.
+TONE MATCH
+Bewaar de klank van je eigen rig als referentie, en "Check mijn toon" laat zien hoe dichtbij je bent en welke
+knop je het eerst probeert. Of luister mee via USB-audio of de microfoon en vergelijk laag, mid en hoog tussen twee
+momentopnames. Het geluid wordt op je apparaat geanalyseerd en nooit opgenomen of verstuurd.
 
 PRIVACY
 Geen account, geen advertenties, geen tracking. Nummers worden opgezocht bij iTunes Search van Apple, MusicBrainz en,

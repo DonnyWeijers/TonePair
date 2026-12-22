@@ -80,7 +80,7 @@ test('in the app: the app language decides and the page has no language menu', a
 /** Words that only Dutch uses; none of them is English. */
 const DUTCH = /\b(de|het|een|niet|geen|naar|voor|met|je|nog|stuur|sturen|verbind|kies|controleer|gewijzigd|antwoord|uitgang|ingang|verbonden|mislukt|gelezen|instellingen|toon|rig gekozen)\b/i;
 /** Every place where a device writes text for the player. */
-const SHOWN = ['midiStatus', 'scanSt', 'sendStatus', 'rigCount', 'rigSel', 'diag', 'fxStatus', 'fxLog', 'fxInfo', 'fxReadSt', 'fxPreview', 'fxBtn', 'devSteps', 'devHelpList', 'sheetState', 'chipState', 'fxNote', 'fx', 'aiStatus',
+const SHOWN = ['midiStatus', 'scanSt', 'sendStatus', 'rigCount', 'rigSel', 'diag', 'fxStatus', 'fxLog', 'fxInfo', 'fxReadSt', 'actionBar', 'checkSum', 'fxPreview', 'fxBtn', 'devSteps', 'devHelpList', 'sheetState', 'chipState', 'fxNote', 'fx', 'aiStatus',
   'sendBtn', 'scanBtn', 'chipTarget', 'chipName', 'brandSub', 'checkRows', 'rigList', 'verificationReport', 'audSt'];
 
 /** The texts on the page that hold Dutch, as "id: word". */
@@ -161,8 +161,8 @@ test.describe('English devices', () => {
     await search(page);
     await page.click('#matchBtn');
     await expect(text(page, 'scanSt')).toHaveText('First scan your rigs (below): the app chooses by rig name.');
-    await page.click('#sendBtn');
-    await expect(text(page, 'sendStatus')).toContainText('Choose the MIDI input and output of the Stage.');
+    await expect(page.locator('#sendBtn')).toBeHidden();
+    await expect(text(page, 'linkBtn')).toHaveText('Connect');
     expect(await dutchLeft(page)).toEqual([]);
     expect(errors).toEqual([]);
   });
@@ -177,8 +177,7 @@ test.describe('English devices', () => {
     await expect(page.locator('#devSteps')).toContainText('Update the FX100');
     await expect(page.locator('#devHelpList')).toContainText('Close the AMPLIFi Remote app');
     await search(page);
-    await page.click('#sendBtn');
-    await expect(text(page, 'sendStatus')).toHaveText('Connect the FX100 first ("Connect over Bluetooth").');
+    await expect(text(page, 'linkBtn')).toHaveText('Connect');
     await page.click('#fxBtn');
     await expect(text(page, 'fxStatus')).toHaveText('Connected. Changes go to the live tone of the FX100.', { timeout: 30_000 });
     await expect(text(page, 'fxInfo')).toContainText('Firmware 2.60.0 · live tone "Mock Tone"');

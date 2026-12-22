@@ -207,6 +207,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   #endif
 
   /// "connection": the page's connection state for the native connection screen.
+  /// "openConnection": opens that screen.
   /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
   /// not the iPhone's name or identifiers, and no MIDI port names (logPortName).
   private func appMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
@@ -228,6 +229,10 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
     case "connection":
       // the page's connection state, for the native connection screen (ConnectionView.swift)
       connection.state = PageConnection(body["state"])
+      reply(true, nil)
+    case "openConnection":
+      // the page asks to connect a device (its action bar): that is the native sheet's job
+      connection.open = true
       reply(true, nil)
     case "copyLog":
       let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
@@ -324,8 +329,8 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
       return
     }
     let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "Annuleer", style: .cancel) { _ in completionHandler(false) })
-    alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+    alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { _ in completionHandler(false) })
+    alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default) { _ in completionHandler(true) })
     host.present(alert, animated: true)
   }
 

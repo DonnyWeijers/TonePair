@@ -25,6 +25,20 @@ struct PageConnection: Equatable {
     let id: String
     let name: String
   }
+  /// A numbered step to connect, in the page's language.
+  struct Step: Equatable {
+    let title: String
+    let body: String
+  }
+  /// A rig to choose.
+  struct Target: Equatable, Identifiable {
+    let id: String
+    let label: String
+  }
+  /// How far the connection is (src/devices/device.ts Link).
+  enum Link: String {
+    case none, off, target, ready
+  }
   enum Kind: String {
     case ok, err
     case neutral = ""
@@ -35,8 +49,20 @@ struct PageConnection: Equatable {
   var kind: Kind
   /// The page's connect button text while it can be pressed.
   var connect: String?
+  var link: Link
+  var steps: [Step]
+  /// What to check when the device does not show up.
+  var help: [String]
   var target: String
   var targetReady: Bool
+  /// Rigs to choose from; empty when the device has none.
+  var targets: [Target]
+  /// The chosen rig, "" while none is.
+  var targetId: String
+  /// A send, scan or read runs: the page refuses a change now.
+  var busy: Bool
+  /// The page has more settings for this device (rig tools, Advanced).
+  var more: Bool
   var demoOn: Bool
   var demoAvailable: Bool
 
@@ -55,14 +81,45 @@ struct PageConnection: Equatable {
     connect = (d["connect"] as? String).map { String($0.prefix(100)) }
     target = String((d["target"] as? String ?? "").prefix(200))
     targetReady = d["targetReady"] as? Bool ?? false
+    link = Link(rawValue: d["link"] as? String ?? "") ?? Link.none
+    steps = (d["steps"] as? [[String: Any]] ?? []).prefix(10).compactMap { x in
+      guard let title = x["title"] as? String else { return nil }
+      return Step(title: String(title.prefix(200)), body: String((x["body"] as? String ?? "").prefix(500)))
+    }
+    help = (d["help"] as? [String] ?? []).prefix(10).map { String($0.prefix(500)) }
+    let rigs = (d["targets"] as? [[String: Any]] ?? []).compactMap { x -> Target? in
+      guard let id = x["id"] as? String, !id.isEmpty, let label = x["label"] as? String else { return nil }
+      return Target(id: id, label: String(label.prefix(200)))
+    }
+    let chosen = d["targetId"] as? String ?? ""
+    targets = rigs
+    targetId = rigs.contains { $0.id == chosen } ? chosen : ""
+    busy = d["busy"] as? Bool ?? false
+    more = d["more"] as? Bool ?? false
     let demo = d["demo"] as? [String: Any]
     demoOn = demo?["on"] as? Bool ?? false
     demoAvailable = demo?["available"] as? Bool ?? false
   }
 
-  /// The bar's second line: the rig or tone once it is known, else the status. The page's target text is never
+  /// The bar's second line: the rig or tone the page will send to, else the status. The page's target text is never
   /// empty ("Geen rig gekozen"), so showing it whenever present would hide a status like "MIDI geweigerd".
-  var line: String { targetReady && !target.isEmpty ? target : status }
+  var line: String { (targetReady || settled) && !target.isEmpty ? target : status }
+  /// Connected, a rig or tone chosen and nothing wrong. The page's status line then still asks to choose a rig.
+  var settled: Bool { link == .ready && kind == .ok }
+
+  /// The step that is asked for now; the ones before it are done, and steps.count means all are. As on the web
+  /// (src/ui/chip.ts): only the last step, the rig, is left once the device is connected.
+  var stepNow: Int {
+    switch link {
+    case .ready: return steps.count
+    case .target: return max(steps.count - 1, 0)
+    case .none, .off: return 0
+    }
+  }
+  var showsSteps: Bool { link != .none && stepNow < steps.count }
+  var showsHelp: Bool { link != .none && !help.isEmpty }
+  /// The demo is a way in, so it is offered until a device is connected, and always while it is on.
+  var showsDemo: Bool { device == "kemper" && (demoOn || link == .none || link == .off) }
 }
 
 /// An action of the connection screen as a call into the page (window.ToneMatchNative, src/ui/native.ts). The

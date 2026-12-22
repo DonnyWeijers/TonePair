@@ -173,9 +173,12 @@ test("iOS app: every text of the app's own screen has its Dutch in nl.lproj, and
   const strings = readFileSync('ios/ToneMatch/Resources/nl.lproj/Localizable.strings', 'utf8');
   const table = new Map([...strings.matchAll(/^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$/gm)].map((m) => [m[1], m[2]]));
   const swift = readFileSync('ios/ToneMatch/Sources/ConnectionView.swift', 'utf8');
+  // texts outside SwiftUI: String(localized: "…") in the MIDI bridge and the page's confirm panel
+  const plain = ['MIDIBridge', 'PageView'].map((f) => readFileSync(`ios/ToneMatch/Sources/${f}.swift`, 'utf8')).join('\n');
   // the arguments SwiftUI looks up: a literal (with \(…) as %@) in a view or modifier that takes a LocalizedStringKey
-  const keys = [...swift.matchAll(/(?:Section|Picker|LabeledContent|Toggle|Button|Text|navigationTitle|accessibilityLabel|accessibilityHint)\(\s*"((?:[^"\\]|\\.)*)"/g)]
+  const keys = [...swift.matchAll(/(?:Section|Picker|DisclosureGroup|LabeledContent|Toggle|Button|Text|navigationTitle|accessibilityLabel|accessibilityHint)\(\s*"((?:[^"\\]|\\.)*)"/g)]
     .map((m) => m[1].replace(/\\\([^)]*\)\)?/g, '%@'));
+  keys.push(...[...plain.matchAll(/String\(localized: "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]));
   assert.ok(keys.length >= 9);
   assert.deepEqual([...new Set(keys)].sort(), [...table.keys()].sort());
   for (const [k, v] of table) assert.equal(placeholders(v.replace(/%@/g, '{x}')).length, (k.match(/%@/g) ?? []).length, k);

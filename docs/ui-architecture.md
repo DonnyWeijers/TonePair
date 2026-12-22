@@ -108,10 +108,10 @@ and a scrolling body.
 sheet.** The native screen was added for App Review guideline 4.2 and the app has not been reviewed yet. On the web
 the page shows the chip and the sheet.
 
-**Until the native part lands,** the page keeps its own chip and the whole sheet in the app as well. The web part of #86
-went first: the state (`steps`, `help`, `targets`, `targetId`) and the `target` action are there for the native sheet to
-use, but it does not draw them yet, so hiding the page's parts would leave the app without a rig choice. The Swift change
-hides them and adds the `more` action and `openConnection`.
+**As built (#86, #127).** The web part went first; the native sheet followed with the steps, help, rig picker and More
+settings. Two additions: the state has `busy` (the native pickers are disabled while a send, scan or read runs) and
+`more` (whether the page's sheet has anything for this device), and in the app the page's sheet keeps the status line of
+part 2, because Diagnose writes its result there.
 
 ### One state, two renderers
 
@@ -256,9 +256,15 @@ the live tone, and every send reads it again first.
 
 - "Keep as it is" sets `kept`. The chip stays amber and the main button becomes Check my tone.
 - "Send the old tone back" (#88) is offered only when the device read the values before the send started, and it
-  is a guarded send like any other. Today only the FX100 path reads first.
+  is a guarded send like any other. Today only the FX100 path reads first. It keeps those values over a repeat that also
+  stops partway, and offers nothing once the amp model was switched: that replaces settings ToneMatch does not send.
 - "A browser that cannot send" is not a bar state. It is a failure card (#88) whose main button chooses the manual
   device; the bar is then in `none`.
+
+- **As built (#88, part 1).** The bar is `src/ui/bar.ts`. Each job has its own button, so `sendBtn` only ever sends:
+  `sendBtn`, `linkBtn` (Connect, Choose a rig) and `checkBtn`, which is always there and steps back to a small button
+  when it is not the main one. The full text of a verified send and "Send again" (the same tone once more) are in the
+  check sheet. An attempt that writes nothing does not clear `lost`. Still to do: the failure cards, and Listen as a sheet.
 
 ### How the state changes
 
