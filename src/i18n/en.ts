@@ -170,6 +170,7 @@ export const en: Messages = {
   'appLog.idle': 'For a bug report: version, system and what the app did with the devices.',
   'foot.licenses': 'Licenses and attributions',
   'hero.title': 'Find the <em>right tone</em>.',
+  'empty.stepsApp': '<li><b>Search</b> for a song</li><li><b>Turn</b> the knobs until it fits your guitar</li><li><b>Send</b> the tone to your device (choose it in the bar at the top), or copy the values by hand</li>',
   'empty.steps': '<li><b>Search</b> for a song</li><li><b>Turn</b> the knobs until it fits your guitar</li><li><b>Send</b> the tone to your device (choose it at the top right), or copy the values by hand</li>',
   'search.field': 'Song, artist or Spotify link',
   'audio.canvas': 'Measured frequency spectrum in dB. Band values are in the table.',

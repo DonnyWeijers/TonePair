@@ -2,7 +2,7 @@
 // whose native side is faked here and forwards to the simulated Kemper (test/mocks/kemper.js).
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { open, openBlock, search, text } from './fixtures.ts';
+import { native, open, openBlock, search, text } from './fixtures.ts';
 
 const SHIM = readFileSync('ios/ToneMatch/Resources/midi-shim.js', 'utf8');
 
@@ -11,6 +11,9 @@ function fakeApp(): void {
   const w = window as any;
   const sim = navigator.requestMIDIAccess(); // the simulated Kemper's own MIDIAccess
   delete (navigator as any).requestMIDIAccess; // WebKit has no Web MIDI: only the shim provides it
+  // the same in a local run with Chromium, which has both of its own
+  delete (Navigator.prototype as any).requestMIDIAccess;
+  delete (Navigator.prototype as any).serial;
   const b64 = (d: Uint8Array) => btoa(String.fromCharCode(...d));
   const list = (m: ReadonlyMap<string, MIDIPort>) => [...m.values()].map((p) => ({ id: p.id, name: p.name, manufacturer: '' }));
   w.__appMidi = { sent: 0, refused: new Set<string>() };
@@ -31,6 +34,10 @@ function fakeApp(): void {
           if (msg.op === 'connection') {
             // like PageBridge: the native connection screen takes the page's state
             (w.__conn ||= []).push((msg as any).state);
+            return true;
+          }
+          if (msg.op === 'openConnection') {
+            w.__opened = (w.__opened || 0) + 1; // like PageBridge: the native sheet opens
             return true;
           }
           if (msg.op !== 'copyLog') throw new Error('unknown op ' + msg.op);
@@ -84,7 +91,7 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   await expect(text(page, 'midiStatus')).toContainText('Sluit de Stage met een USB-kabel aan op de iPhone of iPad');
   await expect(text(page, 'fxNote')).toContainText('Instellingen > Bluetooth');
   await expect(page.getByText('Op beginscherm en offline')).toBeHidden(); // web only
-  await page.click('#midiBtn');
+  expect(await native(page, { op: 'connect' })).toBe(true);
   await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   await page.click('#testBtn');
   await expect(text(page, 'midiStatus')).toContainText('Verbinding in twee richtingen werkt. Actieve rig: "Clean Rig"');
@@ -114,13 +121,13 @@ test('iOS app: the Kemper status and diagnosis give no browser advice', async ({
     m.outOnly = !m.none;
   });
   const errors = await open(page);
-  await page.click('#midiBtn');
+  expect(await native(page, { op: 'connect' })).toBe(true);
   await expect(text(page, 'midiStatus')).toContainText('ziet geen enkel MIDI-apparaat');
   await expect(text(page, 'midiStatus')).toContainText('open de app opnieuw');
   await expect(text(page, 'midiStatus')).not.toContainText(/Chrome|Edge|browser/i);
   await page.evaluate(() => sessionStorage.setItem('plugged', '1'));
   await page.reload();
-  await page.click('#midiBtn');
+  expect(await native(page, { op: 'connect' })).toBe(true);
   await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   await page.click('#testBtn');
   await expect(text(page, 'diag')).toContainText('Geen Kemper-poort zichtbaar');
@@ -135,7 +142,7 @@ test('iOS app: a send that CoreMIDI refuses stops the send with the reason', asy
   await page.addInitScript(fakeApp);
   await page.addInitScript(SHIM);
   await open(page);
-  await page.click('#midiBtn');
+  expect(await native(page, { op: 'connect' })).toBe(true);
   await page.click('#testBtn');
   await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
   await search(page);
@@ -151,7 +158,7 @@ test('iOS app: one refused NRPN selector stops the send, the rest of that change
   await page.addInitScript(fakeApp);
   await page.addInitScript(SHIM);
   const errors = await open(page);
-  await page.click('#midiBtn');
+  expect(await native(page, { op: 'connect' })).toBe(true);
   await page.click('#testBtn');
   await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
   await search(page);
@@ -174,7 +181,7 @@ test('iOS app: an output held for a refusal this page never saw is resumed after
   await page.addInitScript(fakeApp);
   await page.addInitScript(SHIM);
   const errors = await open(page);
-  await page.click('#midiBtn');
+  expect(await native(page, { op: 'connect' })).toBe(true);
   await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
   // the app still holds this output from before (a port that went away and came back with the same id)
   await page.evaluate(() => (window as any).__appMidi.refused.add('out1'));
@@ -188,6 +195,7 @@ test('iOS app: an output held for a refusal this page never saw is resumed after
 // Only the search bridge: the App Store build has no FX100 link and WebKit has no Web Serial.
 function fakeSearchApp(): void {
   const w = window as any;
+  delete (Navigator.prototype as any).serial; // Chromium has it
   w.webkit = {
     messageHandlers: {
       tmApp: {
@@ -210,7 +218,7 @@ test('iOS app: FX100 by hand shows the values and tips, no connection controls a
   await page.addInitScript(fakeSearchApp);
   const errors = await open(page);
   expect(await page.evaluate(() => 'serial' in navigator)).toBe(false);
-  await page.selectOption('#devSel', 'fx100');
+  expect(await native(page, { op: 'device', id: 'fx100' })).toBe(true);
   await expect(text(page, 'fxStatus')).toContainText('Deze versie van de app maakt geen verbinding met de FX100');
   await search(page);
   // the knobs the FX100 has, with values to copy and a tip per block
@@ -242,7 +250,7 @@ test('iOS app: the native connection screen gets the page state and acts through
   const errors = await open(page);
   type State = { device: string; devices: { id: string }[]; status: string; kind: string; connect: string | null; target: string; demo: { on: boolean; available: boolean } };
   const state = () => page.evaluate(() => (window as any).__conn.at(-1)) as Promise<State>;
-  const act = (a: unknown) => page.evaluate((a) => (window as any).ToneMatchNative.connection(a), a);
+  const act = (a: unknown) => native(page, a);
   await expect.poll(async () => (await state())?.device).toBe('kemper');
   let s = await state();
   expect(s.devices.map((d) => d.id)).toEqual(['kemper', 'fx100', 'manual']);
@@ -275,6 +283,9 @@ test('iOS app: the native connection screen gets the page state and acts through
   await Promise.all([page.waitForEvent('load'), act({ op: 'demo', on: true })]);
   await expect.poll(async () => (await state())?.demo?.on).toBe(true);
   await expect.poll(async () => (await state()).kind).toBe('ok');
+  // the simulation is only a Kemper: no "Demo" next to another device
+  expect(await act({ op: 'device', id: 'manual' })).toBe(true);
+  await expect.poll(async () => { const s = await state(); return [s.device, s.demo.on]; }).toEqual(['manual', false]);
   expect(errors).toEqual([]);
 });
 
@@ -284,13 +295,18 @@ test('iOS app: the native screen gets the steps, help and rigs, and a running se
   await page.addInitScript(SHIM);
   const errors = await open(page, { storage: { rigs: [{ perf: 0, slot: 3, name: 'Rig P1-3' }] } });
   const state = () => page.evaluate(() => (window as any).__conn.at(-1));
-  const act = (a: unknown) => page.evaluate((a) => (window as any).ToneMatchNative.connection(a), a);
+  const act = (a: unknown) => native(page, a);
   await expect.poll(async () => (await state())?.link).toBe('off');
   const s = await state();
   expect(s.steps).toHaveLength(3);
   expect(JSON.stringify([s.steps, s.help])).not.toMatch(/Chrome|Edge|browser|computer/);
   expect(s.targets.map((x: { id: string }) => x.id)).toEqual(['current', '0:3']);
   await expect(page.locator('#sheet-device')).toBeHidden(); // all of this with the page's own sheet closed
+  // a rig chosen before connecting reaches the native picker too
+  expect(await act({ op: 'target', id: 'current' })).toBe(true);
+  await expect.poll(async () => (await state()).targetId).toBe('current');
+  await page.evaluate(() => { const r = document.getElementById('rigSel') as HTMLSelectElement; r.value = ''; r.dispatchEvent(new Event('change')) });
+  await expect.poll(async () => (await state()).targetId).toBe('');
   expect(await act({ op: 'connect' })).toBe(true);
   await expect.poll(async () => (await state()).link).toBe('target');
   expect(await act({ op: 'target', id: '9:9' })).toBe(false);
@@ -305,4 +321,82 @@ test('iOS app: the native screen gets the steps, help and rigs, and a running se
   await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd', { timeout: 15_000 });
   await expect(page.locator('#rigSel')).toHaveValue('0:3');
   expect(errors).toEqual([]);
+});
+
+for (const size of [{ width: 390, height: 780 }, { width: 1180, height: 760 }]) {
+  test(`iOS app, ${size.width} px: one place to connect: the page hides its chip, asks for the native screen and keeps the rig tools and Advanced`, async ({ page }) => {
+    // #127, docs/ui-architecture.md section 4
+    await page.setViewportSize(size);
+    await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+    await page.addInitScript(fakeApp);
+    await page.addInitScript(SHIM);
+    const errors = await open(page);
+    const state = () => page.evaluate(() => (window as any).__conn.at(-1));
+    const opened = () => page.evaluate(() => (window as any).__opened || 0);
+    const sheet = page.locator('#sheet-device');
+    await expect(page.locator('#devChip')).toBeHidden();
+    await expect(page.locator('#emptySteps')).toContainText('in de balk bovenaan');
+    await search(page);
+
+    // Connect in the action bar opens the native screen, not the page's sheet
+    await page.locator('#linkBtn').click();
+    await expect.poll(opened).toBe(1);
+    await expect(sheet).toBeHidden();
+    expect(await native(page, { op: 'connect' })).toBe(true);
+
+    // Choose a rig opens the page's sheet, with the rig, its tools and Advanced only
+    await expect.poll(async () => (await state()).link).toBe('target');
+    await page.locator('#linkBtn').click();
+    await expect(sheet).toBeVisible();
+    expect(await opened()).toBe(1);
+    for (const id of ['devSel', 'midiBtn', 'fxBtn', 'devSteps', 'devHelp', 'demoPart']) await expect(page.locator('#' + id), id).toBeHidden();
+    for (const id of ['midiStatus', 'rigSel', 'matchBtn', 'devAdvanced']) await expect(page.locator('#' + id), id).toBeVisible();
+    await sheet.locator('#rigSel').selectOption('current');
+    await sheet.locator('[data-close]').click();
+    await expect(sheet).toBeHidden();
+    await expect.poll(async () => { const s = await state(); return [s.link, s.targetId, s.busy, s.more]; }).toEqual(['ready', 'current', false, true]);
+
+    // "More settings" of the native screen
+    expect(await native(page, { op: 'more' })).toBe(true);
+    await expect(sheet).toBeVisible();
+    await sheet.locator('#devAdvanced > summary').click();
+    await sheet.locator('#testBtn').click();
+    await expect(page.locator('#midiStatus')).toContainText('Actieve rig: "Clean Rig"'); // the result shows where Diagnose is
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+
+    // the native bar stays above the tone match: its settings open and close over it, and the check goes on
+    await page.locator('#checkBtn').click();
+    await expect(page.locator('#matchView')).toBeVisible();
+    expect(await native(page, { op: 'more' })).toBe(true);
+    await expect(sheet).toBeVisible();
+    await sheet.locator('[data-close]').click();
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('#matchView')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#matchView')).toBeHidden();
+
+    // no device: nothing more to set, so no empty sheet
+    expect(await native(page, { op: 'device', id: 'manual' })).toBe(true);
+    await expect.poll(async () => (await state()).more).toBe(false);
+    expect(await native(page, { op: 'more' })).toBe(false);
+    await expect(sheet).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('iOS app in English: a refused MIDI message gives an English reason', async ({ page }) => {
+  await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+  await page.addInitScript(fakeApp);
+  await page.addInitScript(() => { (window as any).ToneMatchApp = Object.freeze({ platform: 'ios', version: 'test', language: 'en' }) });
+  await page.addInitScript(SHIM);
+  await open(page);
+  expect(await native(page, { op: 'connect' })).toBe(true);
+  await page.click('#testBtn');
+  await expect(text(page, 'midiStatus')).toContainText('"Clean Rig"');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.evaluate(() => ((window as any).__appMidi.failAt = (window as any).__appMidi.sent + 20));
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('An earlier MIDI message did not arrive: ');
 });

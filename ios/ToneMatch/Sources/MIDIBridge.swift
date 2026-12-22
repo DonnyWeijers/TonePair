@@ -9,11 +9,12 @@ enum MIDIBridgeError: LocalizedError {
   case noPort(String)
   case held(String)
 
+  /// "Name: message": the page shows the message, so it is in the app's language.
   var errorDescription: String? {
     switch self {
-    case .os(let what, let st): return "InvalidStateError: \(what) mislukt (CoreMIDI \(st))."
-    case .noPort(let id): return "InvalidAccessError: MIDI-uitgang \(id) bestaat niet (meer)."
-    case .held(let id): return "HeldError: niet verstuurd naar \(id): een eerder bericht werd geweigerd."
+    case .os(let what, let st): return "InvalidStateError: \(what) (CoreMIDI \(st))."
+    case .noPort: return "InvalidAccessError: " + String(localized: "The MIDI output is gone.")
+    case .held: return "HeldError: " + String(localized: "Not sent: an earlier MIDI message was refused.")
     }
   }
 }
@@ -50,13 +51,13 @@ final class MIDIBridge {
         self?.onChange?()
       }
     }
-    guard st == noErr else { throw MIDIBridgeError.os("MIDI starten", st) }
+    guard st == noErr else { throw MIDIBridgeError.os(String(localized: "Starting MIDI failed"), st) }
     st = MIDIInputPortCreateWithBlock(client, "ToneMatch in" as CFString, &inPort) { [weak self] list, refCon in
       self?.received(list, tag: Int(bitPattern: refCon))
     }
-    guard st == noErr else { throw MIDIBridgeError.os("MIDI-ingang maken", st) }
+    guard st == noErr else { throw MIDIBridgeError.os(String(localized: "Opening the MIDI input failed"), st) }
     st = MIDIOutputPortCreate(client, "ToneMatch out" as CFString, &outPort)
-    guard st == noErr else { throw MIDIBridgeError.os("MIDI-uitgang maken", st) }
+    guard st == noErr else { throw MIDIBridgeError.os(String(localized: "Opening the MIDI output failed"), st) }
     started = true
     connectSources()
     let p = ports()
@@ -104,9 +105,9 @@ final class MIDIBridge {
       _ = MIDIPacketListAdd(list, size, first, 0, bytes.count, buf.baseAddress!)
     }
     // MIDIPacketListAdd returns NULL when the message does not fit; the list then has no packet to send.
-    guard list.pointee.numPackets == 1 else { throw MIDIBridgeError.os("MIDI-bericht samenstellen", -1) }
+    guard list.pointee.numPackets == 1 else { throw MIDIBridgeError.os(String(localized: "Building the MIDI message failed"), -1) }
     let st = MIDISend(outPort, dst, list)
-    if st != noErr { throw MIDIBridgeError.os("MIDI versturen", st) }
+    if st != noErr { throw MIDIBridgeError.os(String(localized: "Sending MIDI failed"), st) }
   }
 
   /// Listen to every source, like the page does (it picks the input that answers). Called again on every CoreMIDI

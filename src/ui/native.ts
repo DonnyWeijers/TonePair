@@ -4,6 +4,7 @@
 // code and its safety checks are the same as on the web.
 
 import { APP } from '../lib/env.ts';
+import { $ } from '../lib/dom.ts';
 import { connectionAction, connectionState, type ConnectionAction } from './connection.ts';
 
 export function initNative(): void {
@@ -25,6 +26,7 @@ export function initNative(): void {
     subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'inert'],
   });
   document.addEventListener('tonematch:top', soon);
+  $('rigSel').addEventListener('change', soon); // before a connection nothing else on the page changes with the rig
   window.ToneMatchNative = Object.freeze({ connection: (a: ConnectionAction) => connectionAction(a) });
   post();
 }
