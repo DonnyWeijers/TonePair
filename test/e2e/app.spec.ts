@@ -861,7 +861,8 @@ test('a search without results says so, without blaming the connection', async (
   const errors = await open(page, { tracks: [] });
   await page.fill('#term', 'zzzz');
   await page.click('#goBtn');
-  await expect(text(page, 'aiStatus')).toHaveText('Niets gevonden voor "zzzz". Probeer titel + artiest in het zoekveld.');
+  await expect(text(page, 'searchFail')).toContainText('Niets gevonden voor "zzzz".');
+  await expect(text(page, 'searchFail')).not.toContainText('internet');
   await expect(page.locator('#goBtn')).toBeEnabled();
   expect(errors).toEqual([]);
 });

@@ -1,6 +1,6 @@
 # Privacy policy / Privacyverklaring
 
-ToneMatch (the web page and the iPhone/iPad app). Last changed: 2026-12-21.
+ToneMatch (the web page and the iPhone/iPad app). Last changed: 2026-12-22.
 Nederlands: zie hieronder.
 
 ## English
@@ -29,7 +29,7 @@ cookie of its own.
 |---|---|---|
 | Apple iTunes Search API (`itunes.apple.com`) | every song search | your search text |
 | Apple artwork servers (`is1.mzstatic.com` and similar) | when a song you pick has a cover, and for your recent songs when the start screen opens | nothing beyond the request for that image |
-| MusicBrainz (`musicbrainz.org`) | when you pick a song, and as a fallback when iTunes cannot be reached | the artist name, or your search text |
+| MusicBrainz (`musicbrainz.org`) | when you pick a song, and when iTunes finds nothing or cannot be reached | the artist name, or your search text |
 | Spotify oEmbed (`open.spotify.com`) | only when you paste a Spotify link | that link |
 
 Links you choose to open (the store link next to a cover, the version number in the footer) open the other site
@@ -76,7 +76,7 @@ apparaat-ID of eigen cookie mee.
 |---|---|---|
 | Apple iTunes Search API (`itunes.apple.com`) | bij elke zoekopdracht | je zoektekst |
 | Apple-servers voor hoesjes (`is1.mzstatic.com` en vergelijkbaar) | als een nummer dat je kiest een hoesje heeft, en voor je recente nummers als het beginscherm opent | niets behalve het verzoek om die afbeelding |
-| MusicBrainz (`musicbrainz.org`) | als je een nummer kiest, en als iTunes niet bereikbaar is | de naam van de artiest, of je zoektekst |
+| MusicBrainz (`musicbrainz.org`) | als je een nummer kiest, en als iTunes niets vindt of niet bereikbaar is | de naam van de artiest, of je zoektekst |
 | Spotify oEmbed (`open.spotify.com`) | alleen als je een Spotify-link plakt | die link |
 
 Links die je zelf opent (de winkellink naast een hoesje, het versienummer onderaan) openen de andere site zoals elke

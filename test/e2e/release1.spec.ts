@@ -38,12 +38,13 @@ for (const size of sizes) {
   });
 }
 
-test('the tone analysis shows one Listen entry until audio is open', async ({ page }) => {
+test('the tone analysis shows one Listen button until audio is open', async ({ page }) => {
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = async () => new MediaStreamAudioDestinationNode(new AudioContext()).stream;
   });
   await open(page);
   await search(page);
+  await page.click('#listenBtn');
   await expect(page.locator('#audBtn')).toHaveText('Luister mee');
   await expect(page.locator('#audTools')).toBeHidden();
   await expect(page.locator('#bandT')).toBeHidden();
@@ -96,7 +97,7 @@ test('every control reached with the Tab key has the amber focus outline', async
     expect(style.outline, style.id).toBe('solid');
     expect(style.colour, style.id).toBe('rgb(242, 169, 59)');
   }
-  for (const id of ['goBtn', 'devChip', 'linkBtn', 'saveBtn', 'audBtn']) expect(seen.has(id), id).toBe(true);
+  for (const id of ['goBtn', 'devChip', 'linkBtn', 'saveBtn', 'listenBtn']) expect(seen.has(id), id).toBe(true);
 });
 
 test('a long send result grows the bar and the scroll padding follows it', async ({ page }) => {

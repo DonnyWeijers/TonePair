@@ -117,6 +117,7 @@ test('tone check: measure, keep as reference, measure a darker tone, see what ch
   expect(last.map((r: { song: string }) => r.song)).toEqual(['']);
   expect(last[0].category).toBe(other);
 
+  await page.click('#listenBtn');
   await page.getByRole('button', { name: /Verwijder referentie/ }).click();
   await expect(text(page, 'refList')).toBeEmpty();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toneRefs')!))).toEqual([]);
@@ -134,7 +135,7 @@ async function matchPage(page: Page, rejectFirst = false) {
       const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       let refused = false;
       navigator.mediaDevices.getUserMedia = async (c) => {
-        if (!refused) { refused = true; throw new Error('Permission denied') }
+        if (!refused) { refused = true; throw new DOMException('Permission denied', 'NotAllowedError') }
         return real(c);
       };
     });
@@ -173,6 +174,7 @@ test('tone match without a saved tone says so and sends the player to the measur
   await expect(page.locator('#mvMeter')).toBeHidden();
   await page.click('#mvMsgBtn');
   await expect(page.locator('#matchView')).toBeHidden();
+  await expect(page.locator('#sheet-listen')).toBeVisible();
   await expect(page.locator('#measureBtn')).toBeFocused();
   expect(errors).toEqual([]);
 });
@@ -180,12 +182,13 @@ test('tone match without a saved tone says so and sends the player to the measur
 test('tone match: a refused input shows the error and Retry opens the meter', async ({ page }) => {
   const errors = await matchPage(page, true);
   await page.click('#checkBtn');
-  await expect(text(page, 'mvMsgText')).toContainText('ToneMatch hoort je ingang niet: Permission denied');
-  await expect(page.locator('#mvMsgBtn')).toHaveText('Opnieuw proberen');
-  await page.click('#mvMsgBtn');
+  const retry = page.locator('#mvFail').getByRole('button', { name: 'Opnieuw proberen' });
+  await expect(text(page, 'mvFail')).toContainText('ToneMatch hoort je gitaar niet');
+  await expect(retry).toBeFocused();
+  await retry.click();
   // the input opens now; with no saved tone the screen goes on to say so instead of the error
   await expect(text(page, 'mvMsgText')).toContainText('Er is nog geen bewaarde toon');
-  await expect(text(page, 'mvMsgText')).not.toContainText('hoort je ingang niet');
+  await expect(page.locator('#mvFail')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -240,8 +243,8 @@ test('tone match: with Solo shown it asks for the rhythm part first; an input th
   await expect(page.locator('#partChips [data-part=rhythm]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#mvD0')).toContainText('dB', { timeout: 10_000 });
   await page.evaluate(() => (window as any).__stream.getTracks().forEach((x: MediaStreamTrack) => x.stop()));
-  await expect(text(page, 'mvMsgText')).toContainText('de ingang is weg');
-  await page.click('#mvMsgBtn');
+  await expect(text(page, 'mvFail')).toContainText('De audio-ingang is weg');
+  await page.locator('#mvFail').getByRole('button', { name: 'Opnieuw proberen' }).click();
   await expect(page.locator('#mvD0')).toContainText('dB', { timeout: 10_000 });
   expect(errors).toEqual([]);
 });
