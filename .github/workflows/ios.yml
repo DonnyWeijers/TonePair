@@ -1,24 +1,55 @@
 name: iOS
+# Free: GitHub's standard Mac runners cost nothing for a public repository. No self-hosted runner here: a pull request
+# from a fork could run code on it.
 on:
   pull_request:
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    types: [opened, synchronize, reopened, ready_for_review]
+    # The app holds the page, so a change to the page or its build is checked too.
+    paths: &paths
+      - 'ios/**'
+      - 'src/**'
+      - 'scripts/build.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tonematch-sw.js'
+      - '.github/workflows/ios.yml'
   push:
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    branches: [main]
+    paths: *paths
   workflow_dispatch:
+    inputs: &inputs
+      simulator:
+        description: Also open the app on an iPhone and an iPad simulator (about 13 minutes)
+        type: boolean
+        default: false
+  workflow_call: # ios-testflight.yml runs this check, with the simulators, before it signs
+    inputs: *inputs
 permissions:
   contents: read
 jobs:
   build:
     # Unsigned builds: checks that both apps compile, and gives the sideload app as an .ipa to sign yourself (SideStore).
-    runs-on: macos-15
+    # Before TestFlight it also opens the App Store app on an iPhone and an iPad.
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: macos-26 # the same image as ios-testflight.yml
+    timeout-minutes: 30
+    concurrency:
+      group: ios-check-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: MIDI parser tests
         run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/ToneMatch/Sources/MIDIParsing.swift ios/ToneMatch/Sources/AppText.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
+      - name: Build the page from this commit
+        run: npm ci && npm run build
       - run: brew install xcodegen
-      - run: ios/setup.sh
+      - name: Generate the Xcode project with that page
+        run: |
+          ios/setup.sh | tee "$RUNNER_TEMP/setup.log"
+          grep -q '^page: ../dist/ToneMatch.html$' "$RUNNER_TEMP/setup.log"
       - name: Bundle id from setup.sh reached the project
         run: grep -q 'PRODUCT_BUNDLE_IDENTIFIER = io.github.tonematch.app;' ios/ToneMatch.xcodeproj/project.pbxproj
       # Two apps (project.yml): ToneMatch for the App Store, ToneMatchSideload with the FX100 link.
@@ -65,3 +96,16 @@ jobs:
         with:
           name: ToneMatch-ios-sideload-unsigned
           path: ios/out/ToneMatch-sideload-unsigned.ipa
+      - name: The App Store app opens on an iPhone and an iPad simulator
+        if: ${{ inputs.simulator }}
+        run: |
+          xcodebuild -project ios/ToneMatch.xcodeproj -scheme ToneMatch -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          ios/smoke.sh ios/build/simulator/Build/Products/Debug-iphonesimulator/ToneMatch.app ios/out/screens
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() && inputs.simulator }}
+        with:
+          name: ToneMatch-ios-screens
+          path: ios/out/screens
+          if-no-files-found: ignore
