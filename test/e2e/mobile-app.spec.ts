@@ -17,7 +17,6 @@ function fakeApp(): void {
   const b64 = (d: Uint8Array) => btoa(String.fromCharCode(...d));
   const list = (m: ReadonlyMap<string, MIDIPort>) => [...m.values()].map((p) => ({ id: p.id, name: p.name, manufacturer: '' }));
   w.__appMidi = { sent: 0, refused: new Set<string>() };
-  w.__appLog = 0;
   w.webkit = {
     messageHandlers: {
       tmApp: {
@@ -48,9 +47,10 @@ function fakeApp(): void {
             (w.__awake ||= []).push((msg as any).on); // like PageBridge: the idle timer
             return true;
           }
-          if (msg.op !== 'copyLog') throw new Error('unknown op ' + msg.op);
-          w.__appLog++;
-          return 12;
+          if (msg.op === 'readLog') return { version: '1.0.0', system: 'iPhone, iOS 26.1', lines: ['14:02:11  MIDI: uitgangen Kemper-poort, ingangen Kemper-poort'] };
+          if (msg.op !== 'copy') throw new Error('unknown op ' + msg.op);
+          w.__copied = (msg as any).text; // like PageBridge: the pasteboard
+          return true;
         },
       },
       tmMidi: {
@@ -111,9 +111,25 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
   expect(await page.evaluate(() => (window as any).__appMidi.sent)).toBeGreaterThan(150);
-  await page.click('#appLogBtn');
-  await expect(page.locator('#appLogStatus')).toHaveText('Gekopieerd (12 regels). Plak het in je foutmelding.');
-  expect(await page.evaluate(() => (window as any).__appLog)).toBe(1);
+  // a problem report: with the app's own log and version, copied through the app, shared with its share sheet
+  await page.evaluate(() => {
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async (d: { files: File[] }) => { (window as any).__shared = [d.files[0].name, await d.files[0].text()] },
+    });
+  });
+  await page.locator('.foot [data-report]').click();
+  const report = text(page, 'repText');
+  await expect(report).toContainText('iPhone/iPad-app 1.0.0 · iPhone, iOS 26.1');
+  await expect(report).toContainText('App-log (1 regels)\n  14:02:11  MIDI: uitgangen Kemper-poort');
+  await expect(report).toContainText(/Laatst gestuurd om [\d:]+: 40 van 40 bevestigd/);
+  await expect(report).not.toContainText('Clean Rig');
+  await page.locator('#repCopy').click();
+  await expect(text(page, 'repSt')).toHaveText('Gekopieerd.');
+  expect(await page.evaluate(() => (window as any).__copied)).toBe(await report.textContent());
+  await expect(page.locator('#repGo')).toHaveText('Deel het verslag…');
+  await page.locator('#repGo').click();
+  await expect.poll(() => page.evaluate(() => (window as any).__shared)).toEqual(['tonepair-verslag.txt', await report.textContent()]);
   expect(errors).toEqual([]);
 });
 

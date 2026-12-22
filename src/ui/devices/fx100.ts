@@ -202,6 +202,7 @@ export const fx100: Device = {
   targetKey: editor.targetKey,
   chooseTarget: () => false,
   busy: editor.busy,
+  log: () => [{ title: t('conn.btLog'), lines: logLines }],
   noSendText,
   noteText: () =>
     t('fx.note'),

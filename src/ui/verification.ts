@@ -4,6 +4,7 @@
 import { $, announce, notifyTop, setStatus } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
 import type { DeviceChange } from '../devices/device.ts';
+import type { LastSend } from '../report.ts';
 import { verdict, type Sent } from './action.ts';
 import { sendPulse } from './motion.ts';
 
@@ -19,6 +20,10 @@ export interface CheckRow {
 }
 
 export const hasReport = (): boolean => !$('verificationReport').hidden;
+
+/** How the last send ended: kept for a problem report when a turned knob clears the check. */
+let ended: LastSend | null = null;
+export const lastEnded = (): LastSend | null => ended;
 
 let sent: Sent = { kind: 'idle' };
 export const lastSend = (): Sent => sent;
@@ -44,6 +49,7 @@ export function sendStarted(): void {
 /** A started send ended without a read-back, after the path's own clean-up and message. `written` counts every write
  *  that went out, confirmed or not: with some written the device may be part old, part new. */
 export function sendStopped(written: number, total: number): void {
+  ended = { at: Date.now(), ok: written, total, open: [], stopped: true };
   set(!written && partway ? partway : { kind: 'stopped', written, total });
   // the path's message was announced just now; said again with what it means for the device
   if (written) announce([$('sendStatus').textContent, t('bar.lost', { n: written, total })].join(' '), true);
@@ -89,6 +95,7 @@ export function showReport(rows: CheckRow[], explanation: string, cleanup?: () =
   }
   $('verificationReport').hidden = false;
   const { ok, total, skipped } = verdict(rows);
+  ended = { at: Date.now(), ok, total, open: rows.filter((r) => !r.skipped && !r.matches).map((r) => r.label) };
   if (ok < total || !total) return set({ kind: 'unconfirmed', ok, total, skipped, kept: false });
   sendPulse(); // from the send button, which makes way for the result
   set({ kind: 'verified', ok, skipped });

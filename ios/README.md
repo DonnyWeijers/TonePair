@@ -105,7 +105,7 @@ footer); raise it for a new App Store version. The identifiers and the key stay 
 1. Connect the Stage's USB-B port to the iPhone or iPad: a USB-B to USB-C cable, or for Lightning the Lightning to
    USB 3 Camera Adapter. Close other MIDI apps.
 2. Tab **TonePair**: tap the bar at the top, choose the Kemper and *Verbind MIDI*, then *Meer instellingen >
-   Geavanceerd > Diagnose*. The app log (the **FX100-test** tab in the
+   Geavanceerd > Diagnose*. The app log (in *Meld een probleem*, and on the **FX100-test** tab in the
    sideload app) also lists the MIDI ports the app sees.
 
 ### Kemper hardware checklist (#35, not run yet)
@@ -122,6 +122,8 @@ OS versions here.
 - [ ] Plug in a second MIDI device during a rig-name read: the read still completes.
 - [ ] *Check my tone*: the app asks for the microphone, and the meters follow the guitar (USB audio or microphone).
 - [ ] Microphone switched off for TonePair in Settings: *Check my tone* says so, and *Open Settings* opens the app's page there.
+- [ ] *Meld een probleem* (bottom of the page): the text names no rig, *Deel het verslag…* opens the share sheet and Mail gets the file,
+      *Kopieer de tekst* pastes in Notes, and *Open een GitHub-issue* opens Safari with the text ready to paste.
 - [ ] Delete one of your own guitars: the app asks first; *Annuleer* keeps it, *OK* deletes it.
 
 ## Find an accessory's protocol name

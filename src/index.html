@@ -84,6 +84,7 @@
    <p class="note" id="checkNote"></p>
   </div>
   <button type="button" class="alt wide" id="againBtn" data-i18n="bar.sendAgain">Stuur opnieuw</button>
+  <button type="button" class="link" data-report data-i18n="report.title">Meld een probleem</button>
  </div>
 </dialog>
 <dialog class="sheet" id="sheet-listen" aria-labelledby="sheetListenT">
@@ -199,6 +200,7 @@
     <details><summary data-i18n="conn.monitor">MIDI-monitor</summary><pre id="mon">–</pre></details>
    </div>
    <details class="fx-only"><summary data-i18n="conn.btLog">Bluetooth-log</summary><pre id="fxLog" style="max-height:260px;white-space:pre-wrap">–</pre></details>
+   <button type="button" class="link" data-report data-i18n="report.title">Meld een probleem</button>
   </details>
  </div>
 </dialog>
@@ -254,6 +256,24 @@
   <div class="status" id="toSetSt"></div>
   <ul id="toSetList"></ul>
   <form id="toSetForm"><label><span data-i18n="set.toNew">Of in een nieuwe setlist</span><input id="toSetName" type="text" autocomplete="off"></label><button data-i18n="set.make">Maak</button></form>
+ </div>
+</dialog>
+<dialog class="sheet" id="sheet-report" aria-labelledby="sheetReportT">
+ <div class="sheet-head"><h2 id="sheetReportT" data-i18n="report.title">Meld een probleem</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
+ <div class="sheet-body">
+  <p class="reppromise"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="report.promise">TonePair verstuurt niets vanzelf. Jij leest het verslag eerst en kiest waar het heen gaat.</span></p>
+  <label><span data-i18n="report.what">Wat ging er mis? (mag leeg blijven)</span><textarea id="repWhat" rows="2" maxlength="2000"></textarea></label>
+  <div class="rephead"><h3 class="ctl-title" id="repTextT" data-i18n="report.contents">Wat er in het verslag staat</h3><span class="note" id="repSize"></span></div>
+  <pre id="repText" tabindex="0" role="region" aria-labelledby="repTextT"></pre>
+  <label class="tick"><input type="checkbox" id="repSongs"> <span data-i18n="report.songs">Zet er ook de nummers in die ik opzocht</span></label>
+  <div class="repacts">
+   <button type="button" id="repGo"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="down" d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path class="up" d="M12 15V4M8 8l4-4 4 4M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="repGoT"></span></button>
+   <button type="button" class="alt" id="repCopy"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="report.copy">Kopieer de tekst</span></button>
+   <a class="btn" id="repGit" href="https://github.com/DonnyWeijers/tonematch/issues/new" target="_blank" rel="noopener" data-i18n="report.github">Open een GitHub-issue</a>
+  </div>
+  <div class="status" id="repSt"></div>
+  <p class="note" id="repNote"></p>
+  <p class="note"><a href="https://github.com/DonnyWeijers/tonematch/blob/main/SUPPORT.md" target="_blank" rel="noopener" data-i18n="report.support">Het mailadres staat op de hulppagina</a></p>
  </div>
 </dialog>
 <header class="top">
@@ -454,7 +474,7 @@
 </div>
 <p class="foot"><a id="ver" target="_blank" rel="noopener">TonePair</a> · <span data-i18n="foot.independent">TonePair is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</span></p>
 <p class="foot langrow"><label><span lang="nl">Taal</span> · <span lang="en">Language</span> <select id="langSel"></select></label></p>
-<p class="foot" id="appLogRow" hidden><button class="alt" id="appLogBtn" data-i18n="appLog.btn">Kopieer app-log</button> <span id="appLogStatus" role="status" data-i18n="appLog.idle">Voor een foutmelding: versie, systeem en wat de app met de apparaten deed.</span></p>
+<p class="foot"><button type="button" class="alt" data-report aria-haspopup="dialog" data-i18n="report.title">Meld een probleem</button></p>
 <details class="legal" id="privacy"><summary>Privacy</summary><pre id="privacyText"><!-- @privacy --></pre></details>
 <details class="legal"><summary data-i18n="foot.licenses">Licenties en bronvermelding</summary><pre id="notices"><!-- @notices --></pre></details>
 

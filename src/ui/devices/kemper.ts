@@ -7,6 +7,7 @@ import { settings, slotError, to14, type Result, type Setting } from '../../devi
 import { createStage, hex2, NAMEQ } from '../../devices/kemper-stage.ts';
 import { clearReport, hasReport, sendReset, sendStarted, sendStopped, showReport, tellChange } from '../verification.ts';
 import { APP, IOS } from '../../lib/env.ts';
+import { hide } from '../../lib/private.ts';
 import { app, fxType, on, vals } from '../../state.ts';
 import { CATS, isCategory, type Category } from '../../tone/data.ts';
 import { G, SLOT, TYPE_PARAM, type SlotName } from '../../tone/params.ts';
@@ -53,6 +54,7 @@ function fillPorts(): void {
   const pi = $sel('inSel').value;
   const o = [...access.outputs.values()];
   const i = [...access.inputs.values()];
+  for (const p of [...o, ...i]) hide('port', p.name ?? '');
   setStatus(
     'midiStatus',
     o.length
@@ -275,9 +277,12 @@ function checklist(add: (ok: boolean | null, text: string) => void): void {
   add(null, t(APP ? 'diag.checklistApp' : 'diag.checklist'));
 }
 
+/** The last diagnosis, for a problem report. */
+let diagnosis: string[] = [];
+
 async function diagnose(): Promise<void> {
   const st = 'midiStatus';
-  const L: string[] = [];
+  const L: string[] = diagnosis = [];
   const add = (ok: boolean | null, t: string) => {
     L.push((ok === true ? '✔ ' : ok === false ? '✖ ' : '• ') + t);
     $('diag').textContent = L.join('\n');
@@ -424,6 +429,10 @@ export const kemper: Device = {
     return true;
   },
   busy: () => stage.busy,
+  log: () => [
+    { title: t('conn.monitor'), lines: ($('mon').textContent ?? '').split('\n').filter((x) => x.startsWith('[')).reverse() },
+    { title: t('conn.diagTitle'), lines: diagnosis.flatMap((x) => x.split('\n')) },
+  ],
   noSendText: noMidi,
   noteText: () =>
     t('kemper.note'),

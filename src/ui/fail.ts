@@ -1,10 +1,11 @@
 // Failure cards (docs/design, "Failure states"): what happened and what still works, one main button that fixes it or
 // tries again, and always another way out. Red when access is blocked, amber when something is only partly there,
-// grey when there is nothing. Error codes go under Details. The cards of the tone analysis and of a browser that cannot
+// grey when there is nothing. Error codes go under Details, and every card can open a problem report (report.ts). The cards of the tone analysis and of a browser that cannot
 // send are here; the search fills its own (result.ts).
 
 import { $, announce, esc } from '../lib/dom.ts';
 import { APP, IOS } from '../lib/env.ts';
+import { noteError } from '../lib/errors.ts';
 import { t } from '../i18n/index.ts';
 import { dev } from './devices/index.ts';
 import type { AudioFail } from '../audio.ts';
@@ -58,7 +59,14 @@ export function showFailure(host: HTMLElement, f: Failure, quiet = false): void 
     d.innerHTML = `<summary>${esc(f.more.title)}</summary><ul class="note">${f.more.lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
     host.append(d);
   }
+  const report = document.createElement('button');
+  report.type = 'button';
+  report.className = 'link';
+  report.dataset.report = '';
+  report.textContent = t('report.title');
+  host.append(report);
   host.hidden = false;
+  if (!quiet && f.kind !== 'none') noteError([f.title, ...(f.more?.lines ?? [])].join(' '));
   if (!quiet) announce(f.title + '. ' + f.text, true);
 }
 
