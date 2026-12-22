@@ -40,6 +40,10 @@ function fakeApp(): void {
             w.__opened = (w.__opened || 0) + 1; // like PageBridge: the native sheet opens
             return true;
           }
+          if (msg.op === 'openSettings') {
+            w.__settings = (w.__settings || 0) + 1;
+            return true;
+          }
           if (msg.op !== 'copyLog') throw new Error('unknown op ' + msg.op);
           w.__appLog++;
           return 12;
@@ -399,4 +403,42 @@ test('iOS app in English: a refused MIDI message gives an English reason', async
   await page.evaluate(() => ((window as any).__appMidi.failAt = (window as any).__appMidi.sent + 20));
   await page.click('#sendBtn');
   await expect(text(page, 'sendStatus')).toContainText('An earlier MIDI message did not arrive: ');
+});
+
+test('iOS app: a blocked microphone opens Settings, a failed search names the connection, and the FX100 is set by hand', async ({ page }) => {
+  await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+  await page.addInitScript(fakeApp);
+  await page.addInitScript(SHIM);
+  await page.addInitScript(() => {
+    // WebKit without a secure context or a device has none of its own
+    const media = navigator.mediaDevices ?? new EventTarget();
+    (media as any).getUserMedia = async () => { throw new DOMException('denied', 'NotAllowedError') };
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: media });
+  });
+  const errors = await open(page);
+  await search(page);
+  await page.click('#checkBtn');
+  const mic = page.locator('#mvFail');
+  await expect(mic).toContainText('Zet Microfoon aan');
+  await mic.getByRole('button', { name: 'Open Instellingen' }).click();
+  expect(await page.evaluate(() => (window as any).__settings)).toBe(1);
+  await mic.getByRole('button', { name: 'Sla de check over' }).click();
+  await expect(page.locator('#matchView')).toBeHidden();
+
+  // the App Store build has no link to the FX100: no browser advice, no link to copy
+  expect(await native(page, { op: 'device', id: 'fx100' })).toBe(true);
+  const card = page.locator('#noSend');
+  await expect(card).toContainText('Deze app kan niet met de FX100 praten');
+  await expect(card).not.toContainText('Chrome');
+  await expect(card.locator('.failacts button')).toHaveCount(1);
+  await card.getByRole('button', { name: 'Stel de knoppen met de hand in' }).click();
+  await expect(card).toBeHidden();
+
+  // the app's own fetch and MusicBrainz both fail
+  await page.evaluate(() => { (window as any).webkit.messageHandlers.tmApp.postMessage = async () => { throw new Error('Error: niet bereikbaar') } });
+  await page.route('https://musicbrainz.org/ws/2/recording/**', (r) => r.abort());
+  await page.fill('#term', 'purple rain');
+  await page.click('#goBtn');
+  await expect(text(page, 'searchFail')).toContainText('Controleer je internetverbinding');
+  expect(errors).toEqual([]);
 });

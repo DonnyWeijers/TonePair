@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asTrack, normUrl } from '../../src/search.ts';
+import { asTrack, fuzzyQuery, normUrl } from '../../src/search.ts';
 
 const base = { trackName: 'Song', artistName: 'Artist' };
 
@@ -88,4 +88,11 @@ test('normUrl: other links and plain text give an empty string', () => {
   ]) {
     assert.equal(normUrl(u), '', u);
   }
+});
+
+test('fuzzyQuery: longer words loosely, in title or artist, and nothing typed becomes query syntax', () => {
+  assert.equal(fuzzyQuery('Sultans of Swingg!'), '(recording:sultans~ OR artist:sultans~) AND (recording:of OR artist:of) AND (recording:swingg~ OR artist:swingg~)');
+  assert.equal(fuzzyQuery('AC/DC "OR" *:*'), '(recording:ac OR artist:ac) AND (recording:dc OR artist:dc) AND (recording:or OR artist:or)');
+  assert.equal(fuzzyQuery('Beyoncé'), '(recording:beyoncé~ OR artist:beyoncé~)');
+  assert.equal(fuzzyQuery(' -- '), '');
 });

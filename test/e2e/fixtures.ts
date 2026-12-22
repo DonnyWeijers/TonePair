@@ -40,6 +40,8 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
     return r.fulfill({ contentType: 'text/javascript', body: `${cb}(${JSON.stringify({ results: o.tracks ?? SULTANS })})` });
   });
   await page.route('https://musicbrainz.org/ws/2/artist/**', (r) => r.fulfill({ json: { artists: [{ tags: [{ name: 'rock', count: 9 }] }] } }));
+  // the loose search after no results (search.ts); a test that wants suggestions routes it again
+  await page.route('https://musicbrainz.org/ws/2/recording/**', (r) => r.fulfill({ json: { recordings: [] } }));
   reachControls(page);
   await page.goto('https://tonematch.test/');
   return errors;
@@ -76,16 +78,23 @@ export async function closeDevice(page: Page): Promise<void> {
   await expect(page.locator('#sheet-device')).toBeHidden();
 }
 
-/** The connection and rig controls live in the device sheet, which covers the page while it is open. The page's
- *  shorthand actions (page.click('#midiBtn'), page.selectOption('#rigSel', ...)) go where a player would go first: they
+/** The connection and rig controls live in the device sheet and the tone analysis in the listen sheet, which cover the
+ *  page while they are open. The page's shorthand actions (page.click('#midiBtn'), page.selectOption('#rigSel', ...)) go where a player would go first: they
  *  open the sheet for a control in it, and close it for one on the page. Locators (page.locator(...).click()) do not. */
 function reachControls(page: Page): void {
   const go = async (selector: string) => {
     const at = await page.locator(selector).first().evaluate((el) => {
       const open = document.querySelector('dialog[open]');
-      return { inside: !!el.closest('#sheet-device'), advanced: !!el.closest('#devAdvanced') && !el.closest('#devAdvanced > summary'), open: open?.id ?? '' };
+      return { inside: !!el.closest('#sheet-device'), listen: !!el.closest('#sheet-listen'), advanced: !!el.closest('#devAdvanced') && !el.closest('#devAdvanced > summary'), open: open?.id ?? '' };
     }, undefined, { timeout: 5000 }).catch(() => null);
-    if (at?.inside) await openDevice(page, at.advanced);
+    if (at?.open === 'sheet-listen' && !at.listen) {
+      await page.locator('#sheet-listen [data-close]').click();
+      await expect(page.locator('#sheet-listen')).toBeHidden();
+    }
+    if (at?.listen) {
+      if (at.open === 'sheet-device') await closeDevice(page);
+      if (at.open !== 'sheet-listen') await page.locator('#listenBtn').click();
+    } else if (at?.inside) await openDevice(page, at.advanced);
     else if (at?.open === 'sheet-device') await closeDevice(page);
   };
   for (const name of ['click', 'selectOption', 'check', 'uncheck', 'fill', 'focus'] as const) {

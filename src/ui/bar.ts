@@ -35,7 +35,8 @@ export function renderBar(): void {
   put($('sendBtn'), 'hidden', !sends);
   if (links && label) put($('linkBtn'), 'textContent', t(label));
   put($('linkBtn'), 'hidden', !links);
-  $('checkBtn').classList.toggle('alt', op !== 'check');
+  // a browser that cannot send: the main button is the one on that card (fail.ts)
+  $('checkBtn').classList.toggle('alt', op !== 'check' || !$('noSend').hidden);
 
   // what the read-back said
   put($('sentChip'), 'hidden', !hasReport());

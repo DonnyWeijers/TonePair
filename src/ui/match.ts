@@ -14,10 +14,12 @@ import { BANDS, compare, findRef, liveMeasurement, SILENT_DB, take, type FrameSt
 import { CATS, isCategory } from '../tone/data.ts';
 import { score, type Score } from '../tone/score.ts';
 import { firstTurn, TUNE_KNOBS, type Turn } from '../tone/tune.ts';
-import { conditions, describe, inputOpen, knobName, listen, REFUSED, refs, watchFrames } from '../audio.ts';
+import { type AudioFail, conditions, describe, inputOpen, knobName, listen, REFUSED, refs, watchFrames } from '../audio.ts';
+import { audioFailure, failMain, showFailure } from './fail.ts';
 import { setKnob } from './knobs.ts';
 import { activePart, switchPart } from './part.ts';
 import { saveTone } from './result.ts';
+import { openSheet } from './sheet.ts';
 
 const TICKS = 60;
 /** The score is taken over this much playing. */
@@ -83,7 +85,7 @@ function onFrame(f: FrameStats): void {
   if (!ref) return;
   if (!inputOpen()) {
     watchFrames(null);
-    return blocked(t('match.lost'));
+    return blocked({ why: 'lost' });
   }
   const noise = ref.capture === 'file' ? undefined : ref.m.v.noise;
   if (20 * Math.log10(f.rms + 1e-9) > (noise ?? USUAL_NOISE) + ABOVE_NOISE_DB) loudest = Math.max(loudest, f.level);
@@ -231,11 +233,16 @@ function message(text: string, button: string, action: () => void): void {
   say(text);
 }
 
-const blocked = (error: string): void => message(t('match.blocked', { error }), t('match.retry'), () => void begin());
+function blocked(e: AudioFail): void {
+  $('mvMeter').hidden = true;
+  $('mvLive').hidden = true;
+  showFailure($('mvFail'), audioFailure(e, () => void begin(), () => leave()));
+  failMain($('mvFail'))?.focus({ preventScroll: true });
+}
 
 /** Starts listening and comparing; also the retry after a refused input. */
 async function begin(): Promise<void> {
-  $('mvMsg').hidden = true;
+  $('mvMsg').hidden = $('mvFail').hidden = true;
   $('mvMeter').hidden = false;
   $('mvLive').hidden = true;
   ref = null;
@@ -254,15 +261,12 @@ async function begin(): Promise<void> {
       void begin();
     });
   }
-  const error = await listen();
+  const fail = await listen();
   if (!dialog().open) return;
-  if (error) return blocked(error);
+  if (fail) return blocked(fail);
   const found = findRef(refs(), conditions());
   if (!found.ref) {
-    return message(t('match.noRef', { artist: app.cur?.artist ?? '' }), t('match.measure'), () => leave(() => {
-      $('audBtn').scrollIntoView({ block: 'center' });
-      $('measureBtn').focus({ preventScroll: true });
-    }));
+    return message(t('match.noRef', { artist: app.cur?.artist ?? '' }), t('match.measure'), () => leave(() => openSheet('listen', 'measure')));
   }
   ref = found.ref;
   $('mvLive').hidden = false;

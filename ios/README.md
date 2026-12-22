@@ -115,6 +115,7 @@ OS versions here.
 - [ ] App to the background and back: the MIDI connection still works, or the page says it must reconnect.
 - [ ] Plug in a second MIDI device during a rig-name read: the read still completes.
 - [ ] *Check my tone*: the app asks for the microphone, and the meters follow the guitar (USB audio or microphone).
+- [ ] Microphone switched off for ToneMatch in Settings: *Check my tone* says so, and *Open Settings* opens the app's page there.
 - [ ] Delete one of your own guitars: the app asks first; *Annuleer* keeps it, *OK* deletes it.
 
 ## Find an accessory's protocol name

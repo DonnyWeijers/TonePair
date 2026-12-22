@@ -6,13 +6,14 @@ import { t } from '../i18n/index.ts';
 import { dev, noteText, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
-import { artistTags, findTracks, normUrl, spotifyTitle, type Track } from '../search.ts';
+import { artistTags, findTracks, normUrl, similarTracks, spotifyTitle, type Track } from '../search.ts';
 import { app, fxChosen, fxType, on, vals, type Song } from '../state.ts';
 import { onFor } from '../tone/chain.ts';
 import { CATS, DEFAULT_GUITAR, EXAMPLES, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES } from '../tone/params.ts';
 import { cleanSaved, genreList, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
+import { failMain, showFailure, type Failure } from './fail.ts';
 import { buildKnobs, initKnobHint, knobsTurned } from './knobs.ts';
 import { tintFromCover } from './tint.ts';
 import { show as showView, wide } from './view.ts';
@@ -72,6 +73,7 @@ function show(j: Suggestion): void {
   fillVals(j.params, !j.saved);
   $('songTitle').textContent = j.song || '?';
   $('songArtist').textContent = j.artist || '?';
+  $('songArtist').hidden = $('songSep').hidden = j.artist === j.song; // a tone type picked without a song (ownType)
   $('desc').textContent = j.description || '';
   const gear = recordingGear(j.gear);
   $('recGear').hidden = !gear;
@@ -261,6 +263,7 @@ const markCand = (chosen: Element | null): void => {
 };
 
 async function pick(hit: Track, cachedTags?: string): Promise<void> {
+  newSearch();
   if (!wide()) $('cands').innerHTML = ''; // two panes keep the list next to the tone
   $btn('goBtn').disabled = true;
   $('aiStatus').textContent = t('search.genre');
@@ -292,8 +295,65 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
   }
 }
 
+/** Counts searches and picks: what an earlier one still looks up is not shown any more. */
+let turn = 0;
+function newSearch(): number {
+  $('searchFail').hidden = true;
+  return ++turn;
+}
+
+/** The candidates: a tap shows the tone for that song. */
+function listTracks(tracks: Track[]): void {
+  $('cands').innerHTML = '';
+  for (const hit of tracks) {
+    const b = document.createElement('button');
+    b.className = 'alt';
+    b.append(...songRow(hit.trackName, asSong(hit)));
+    b.onclick = () => {
+      if ($btn('goBtn').disabled || b.getAttribute('aria-current') === 'true') return; // it is on screen: keep the player's changes
+      markCand(b);
+      return pick(hit);
+    };
+    $('cands').appendChild(b);
+  }
+}
+
+/** A tone without a song from the search: the card for what was typed, with the tone type list ready to choose from.
+ *  What was typed stands in for the artist too, so an artist ToneMatch knows still gives its tone. */
+function ownType(typed: string): void {
+  if ($btn('goBtn').disabled || sending()) return;
+  newSearch();
+  $('cands').innerHTML = '';
+  setStatus('aiStatus', '');
+  const name = typed || t('search.own');
+  app.cur = { song: name, artist: name, genre: '' };
+  $('art').replaceChildren();
+  tintFromCover($('songhead'), undefined, () => false);
+  $('srcNote').hidden = true;
+  show(analyse());
+  showView('tone');
+  replay($('result'), 'enter');
+  $sel('cat').focus();
+}
+
+/** The search did not give a song. `typed` is empty for a link, which says nothing about the song. */
+function searchFailed(why: 'none' | 'offline' | 'unreachable', term: string, typed: string, refocus: boolean): void {
+  const pickType: Failure['main'] = [t('fail.pick'), () => ownType(typed)];
+  const card = $('searchFail');
+  setStatus('aiStatus', '');
+  showFailure(card, why === 'none'
+    ? {
+        kind: 'none', icon: 'search', title: t('fail.none'), text: t('search.none', { term }), main: pickType,
+        more: { title: t('fail.tips'), lines: [t('fail.tip1'), t('fail.tip2'), t('fail.tip3')] },
+      }
+    : { kind: 'partly', icon: 'offline', title: t(`fail.${why}`), text: t(`fail.${why}Text`), main: [t('fail.retry'), () => void search()], others: [pickType] });
+  if (refocus) failMain(card)?.focus({ preventScroll: true });
+}
+
 async function search(): Promise<void> {
   if ($btn('goBtn').disabled) return;
+  const refocus = $('searchFail').contains(document.activeElement); // "Try again" goes away with its card
+  const mine = newSearch();
   const query = $in('term').value.trim();
   const url = normUrl(query);
   const st = 'aiStatus';
@@ -307,7 +367,7 @@ async function search(): Promise<void> {
     return;
   }
   if (!navigator.onLine) {
-    setStatus(st, t('search.offline'), 'err');
+    searchFailed('offline', query, url ? '' : query, refocus);
     return;
   }
   $in('term').blur();
@@ -322,26 +382,21 @@ async function search(): Promise<void> {
   try {
     const res = await findTracks(term);
     if (!res.length) {
-      setStatus(st, t('search.none', { term }), 'err');
+      searchFailed('none', term, term, refocus);
       $btn('goBtn').disabled = false;
+      const similar = await similarTracks(term);
+      if (mine !== turn || !similar.length) return;
+      $(st).textContent = t('search.didYouMean');
+      listTracks(similar);
       return;
     }
     if (res.length === 1) return pick(res[0]);
     $(st).textContent = t('search.which');
-    $('cands').innerHTML = '';
-    for (const hit of res) {
-      const b = document.createElement('button');
-      b.className = 'alt';
-      b.append(...songRow(hit.trackName, asSong(hit)));
-      b.onclick = () => {
-        if ($btn('goBtn').disabled || b.getAttribute('aria-current') === 'true') return; // it is on screen: keep the player's changes
-        markCand(b);
-        return pick(hit);
-      };
-      $('cands').appendChild(b);
-    }
+    listTracks(res);
+    if (refocus) $('cands').querySelector('button')?.focus();
   } catch (e) {
-    setStatus(st, t('search.failedNet', { error: (e as Error).message }), 'err');
+    console.warn(e);
+    searchFailed('unreachable', term, url ? '' : query, refocus);
   }
   $btn('goBtn').disabled = false;
 }
