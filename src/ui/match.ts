@@ -18,7 +18,7 @@ import { type AudioFail, conditions, describe, inputOpen, knobName, listen, REFU
 import { audioFailure, failMain, showFailure } from './fail.ts';
 import { setKnob } from './knobs.ts';
 import { activePart, switchPart } from './part.ts';
-import { saveTone } from './result.ts';
+import { saveTone } from './save-sheet.ts';
 import { openSheet } from './sheet.ts';
 
 const TICKS = 60;
@@ -295,7 +295,7 @@ export function initMatch(): void {
   });
   $('mvBack').onclick = () => leave();
   $('mvTryBtn').onclick = tryIt;
-  // the same tone as "Remember for artist" saves; the reference of the tone check stays as it is
+  // saved at once, for what the save sheet starts with; the reference of the tone check stays as it is
   const remember = () => {
     if (locked()) return;
     saveTone();

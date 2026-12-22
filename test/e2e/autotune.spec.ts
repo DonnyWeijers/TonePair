@@ -2,7 +2,7 @@
 // low-pass filter follows the page's Treble and Presence knobs, so turning them changes what is measured.
 // Real time: each round takes about 7 s.
 import { expect, test } from '@playwright/test';
-import { open, search, text } from './fixtures.ts';
+import { open, save, search, text } from './fixtures.ts';
 
 function fakeAmp(): void {
   navigator.mediaDevices.getUserMedia = async () => {
@@ -39,7 +39,7 @@ test('auto-tune: turns Treble and Presence on the device until the tone matches 
   await page.click('#measureBtn');
   await page.locator('#measureSkip').click({ timeout: 20_000 });
   await expect(text(page, 'measureSt')).toHaveText('Gemeten (zonder uitklinken).', { timeout: 20_000 });
-  await page.click('#saveBtn');
+  await save(page);
   await expect(text(page, 'sendStatus')).toContainText('bewaard als referentie');
 
   // a darker tone, then the loop
@@ -119,6 +119,7 @@ test('reference from an audio file: measured in the page, kept for the song, com
   await expect(text(page, 'cmpRef')).toContainText('Referentie: Sultans of Swing · opname uit bestand');
   // kept from the sheet itself; a new measurement takes the button away until there is a result again
   await page.click('#measureSave');
+  await page.locator('#saveGo').click();
   await expect(text(page, 'measureSt')).toContainText('bewaard als referentie');
   await page.click('#measureBtn');
   await expect(page.locator('#measureSave')).toBeHidden();

@@ -2,7 +2,7 @@
 // low-pass filter the test turns, so "less high" is a known change). Real time: each measurement takes about 10 s.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { open, search, text } from './fixtures.ts';
+import { open, save, search, text } from './fixtures.ts';
 
 function fakeInput(): void {
   const w = window as any;
@@ -57,15 +57,13 @@ test('tone check: measure, keep as reference, measure a darker tone, see what ch
   await expect(text(page, 'cmpType')).toContainText('nog niet vastgesteld');
   await expect(text(page, 'cmpType')).not.toContainText('%');
 
-  await page.click('#saveBtn');
+  await save(page);
   await expect(text(page, 'sendStatus')).toContainText('De toonmeting is bewaard als referentie.');
   await expect(text(page, 'refList')).toContainText('alle nummers');
-  // the saved settings keep their own key and shape; the reference holds numbers only
-  const stored = await page.evaluate(() => ({ artists: JSON.parse(localStorage.getItem('artists')!), refs: JSON.parse(localStorage.getItem('toneRefs')!) }));
-  expect(stored.artists.queen).toEqual(legacy.queen);
-  const added = Object.entries(stored.artists as Record<string, object>).filter(([k]) => k !== 'queen');
-  expect(added).toHaveLength(1);
-  expect(added[0][1]).toEqual({ category: expect.any(String), params: expect.any(Object) });
+  // the earlier version's list is left as it is; the reference holds numbers only
+  const stored = await page.evaluate(() => ({ artists: JSON.parse(localStorage.getItem('artists')!), tones: JSON.parse(localStorage.getItem('tones')!), refs: JSON.parse(localStorage.getItem('toneRefs')!) }));
+  expect(stored.artists).toEqual(legacy);
+  expect(stored.tones).toEqual([expect.objectContaining({ scope: 'song', song: 'Sultans of Swing', artist: 'Dire Straits', guitar: 'hb', device: 'kemper', category: expect.any(String), params: expect.any(Object) })]);
   expect(stored.refs).toHaveLength(1); // the broken entries are gone
   expect(Object.keys(stored.refs[0]).sort()).toEqual(['artist', 'at', 'capture', 'category', 'device', 'guitar', 'm', 'rig', 'song']);
   for (const v of Object.values(stored.refs[0].m.v)) expect(typeof v).toBe('number');
@@ -90,7 +88,7 @@ test('tone check: measure, keep as reference, measure a darker tone, see what ch
   await page.click('#measureBtn');
   await expect(text(page, 'measureSt')).toContainText('Te weinig signaal', { timeout: 20_000 });
   await expect(page.locator('#measureBtn')).toBeEnabled();
-  await page.click('#saveBtn');
+  await save(page);
   await expect(text(page, 'sendStatus')).toContainText('Opgeslagen');
   await expect(text(page, 'sendStatus')).not.toContainText('toonmeting');
   expect(await refsNow()).toEqual(kept);
@@ -100,18 +98,18 @@ test('tone check: measure, keep as reference, measure a darker tone, see what ch
   await measure();
   const other = await page.locator('#cat option').evaluateAll((os, v) => (os as HTMLOptionElement[]).map((o) => o.value).find((x) => x !== v), await page.locator('#cat').inputValue());
   await page.selectOption('#cat', other!);
-  await page.click('#saveBtn');
+  await save(page);
   await expect(text(page, 'sendStatus')).toContainText('niet bewaard: de toon is veranderd');
   expect(await refsNow()).toEqual(kept);
 
   // kept for this song, then for the whole artist while on this song: the song's own one goes, or it would still win
   await measure();
   await page.check('#refSong');
-  await page.click('#saveBtn');
+  await save(page);
   await expect(text(page, 'sendStatus')).toContainText('bewaard als referentie voor dit nummer');
   expect((await refsNow()).map((r: { song: string }) => r.song).sort()).toEqual(['', 'Sultans of Swing']);
   await page.uncheck('#refSong');
-  await page.click('#saveBtn');
+  await save(page);
   await expect(text(page, 'sendStatus')).toContainText('bewaard als referentie.');
   const last = await refsNow();
   expect(last.map((r: { song: string }) => r.song)).toEqual(['']);
@@ -164,7 +162,7 @@ async function heard(page: Page): Promise<number[]> {
   return now;
 }
 
-const savedTones = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('artists') || '{}') as Record<string, unknown>);
+const savedTones = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tones') || '[]') as unknown[]);
 
 test('tone match without a saved tone says so and sends the player to the measurement', async ({ page }) => {
   const errors = await matchPage(page);
@@ -224,12 +222,12 @@ test('tone match: a matched tone is remembered from the screen, but not while a 
   await inert(page, true); // a send makes the knobs inert
   await page.locator('#mvRemember').click({ force: true });
   await expect(page.locator('#matchView')).toBeVisible();
-  expect(await savedTones(page)).toEqual({});
+  expect(await savedTones(page)).toEqual([]);
   await inert(page, false);
   await page.click('#mvRemember');
   await expect(page.locator('#matchView')).toBeHidden();
   await expect(text(page, 'sendStatus')).toContainText('Opgeslagen');
-  expect(Object.keys(await savedTones(page))).toHaveLength(1);
+  expect(await savedTones(page)).toHaveLength(1);
   expect(errors).toEqual([]);
 });
 
@@ -305,18 +303,18 @@ test('tone match: three tries lead to the stuck exits', async ({ page }) => {
 
   await page.click('#mvKeep'); // closes without saving
   await expect(page.locator('#matchView')).toBeHidden();
-  expect(await savedTones(page)).toEqual({});
+  expect(await savedTones(page)).toEqual([]);
 
   await page.click('#checkBtn'); // a new check starts with three new tries
   await threeTries();
   await page.click('#mvOther');
   await expect(page.locator('#cat')).toBeFocused();
-  expect(await savedTones(page)).toEqual({});
+  expect(await savedTones(page)).toEqual([]);
 
   await page.click('#checkBtn');
   await threeTries();
   await page.click('#mvMine');
   await expect(page.locator('#matchView')).toBeHidden();
-  expect(Object.keys(await savedTones(page))).toHaveLength(1);
+  expect(await savedTones(page)).toHaveLength(1);
   expect(errors).toEqual([]);
 });

@@ -1,7 +1,7 @@
 // The page in English (#32): an English browser gets it, the language menu switches and remembers, and in the app the
 // app's language decides. The other specs run in Dutch (locale nl-NL in playwright.config.ts).
 import { expect, test, type Page } from '@playwright/test';
-import { open, search, text } from './fixtures.ts';
+import { open, save, search, text } from './fixtures.ts';
 
 test.describe('English browser', () => {
   test.use({ locale: 'en-US' });
@@ -31,9 +31,9 @@ test.describe('English browser', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('#k_gain')).toHaveAttribute('aria-label', 'Amplifier: Gain');
     await expect(page.locator('#k_gain')).toHaveAttribute('aria-valuetext', /^\d\.\d of 10$/);
-    await expect(page.locator('#saveBtn')).toHaveAttribute('aria-label', 'Remember for artist');
-    await page.click('#saveBtn');
-    await expect(text(page, 'sendStatus')).toHaveText('Saved for Dire Straits with this guitar.');
+    await expect(page.locator('#saveBtn')).toHaveAttribute('aria-label', 'Save this tone');
+    await save(page);
+    await expect(text(page, 'sendStatus')).toHaveText('Saved for Sultans of Swing with this guitar and device.');
     await expect(page.locator('#bandT tr').first()).toContainText('Low 80–250 Hz');
     await expect(page.locator('#measureBtn')).toHaveText('Measure tone');
     await expect(page.locator('.foot').first()).toContainText('not affiliated with Kemper GmbH');

@@ -1,9 +1,9 @@
-// Search, the suggested tone card (tone type with previous and next, the guitar selector and its sheet), and "Onthoud
-// voor artiest" (remember for artist).
+// Search and the tone card: the suggested or the saved tone, its tone type with previous and next, and the guitar
+// selector with its sheet. Saving is in save-sheet.ts, the list of saved tones in library.ts.
 
 import { $, $btn, $in, $sel, esc, setStatus, store } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
-import { dev, noteText, readyText } from '../devices/index.ts';
+import { deviceName, dev, noteText, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
 import { artistTags, findTracks, normUrl, similarTracks, spotifyTitle, type Track } from '../search.ts';
@@ -11,8 +11,9 @@ import { app, fxChosen, fxType, on, vals, type Song } from '../state.ts';
 import { onFor } from '../tone/chain.ts';
 import { CATS, DEFAULT_GUITAR, EXAMPLES, GTR, isCategory, PRESET, REC, type Settings } from '../tone/data.ts';
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
+import { findTone, sameSound, type LibraryTone } from '../tone/library.ts';
 import { FX_TYPES } from '../tone/params.ts';
-import { cleanSaved, genreList, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
+import { genreList, knobValues, pickupNote, recordingGear, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
 import { initAmps } from './amps.ts';
 import { failMain, showFailure, type Failure } from './fail.ts';
 import { buildKnobs, initKnobHint, knobsTurned } from './knobs.ts';
@@ -20,10 +21,13 @@ import { tintFromCover } from './tint.ts';
 import { show as showView, wide } from './view.ts';
 import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
 import { replay } from './motion.ts';
+import { loadTones, OLD_KEY, setTones, tones } from './saved.ts';
 import { closeSheet, initSheets, openSheet } from './sheet.ts';
 
 /** The user's own guitars (see guitars.ts). */
 let own: OwnGuitar[] = [];
+export const ownGuitars = (): OwnGuitar[] => own;
+export const guitarName = (id: string): string => guitarOf(id, own).name;
 
 const fillVals = (src: Settings | null, useOffsets = true): void => {
   Object.assign(vals, knobValues(src, useOffsets ? guitarOf($sel('gtr').value, own).offsets : {}));
@@ -63,21 +67,110 @@ function gtrNote(): void {
   previewAmp(true);
 }
 
-const savedTones = (): Record<string, SavedTone> => {
-  const raw: unknown = store.get('artists', {});
-  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, SavedTone>) : {};
-};
+/** The saved tone the card was opened with from the list, which can be one its song would not get by itself (another
+ *  device, or a copy). Undefined: the song gets its own (findTone). */
+let picked: LibraryTone | undefined;
+/** The player asked for the suggestion of a song that has a saved tone. */
+let plain = false;
+/** The saved tone on the card, until another tone type, song or guitar. */
+let shown: LibraryTone | undefined;
+/** Id of the saved tone that was on the card and is not in the list any more; it comes back with an undo. */
+let removed = '';
+export const shownTone = (): LibraryTone | undefined => shown;
+
+/** The saved tone for the song on the card, also while its suggestion is shown. */
+const toneForCard = (): LibraryTone | undefined => picked ?? (app.cur ? findTone(tones(), app.cur, $sel('gtr').value, dev().id) : undefined);
+
+/** The tone on the card as it would be saved: the rhythm part, whichever part is shown. */
+export function toneNow(): SavedTone {
+  const rhythm = rhythmSnap();
+  const types = Object.fromEntries(Object.entries(rhythm.fxType).filter(([g]) => rhythm.fxChosen[g]));
+  return { category: $sel('cat').value, params: { ...rhythm.vals }, ...(Object.keys(types).length ? { types } : {}) };
+}
+
+/** What a saved tone is for, and where it differs from what ToneMatch would suggest. */
+function savedLine(tone: LibraryTone): string {
+  const facts = { artist: tone.artist, guitar: guitarName(tone.guitar), device: deviceName(tone.device) };
+  const line = t(tone.scope === 'song' ? 'saved.forSong' : tone.device ? 'saved.forArtist' : 'saved.forArtistAny', facts);
+  const cur = app.cur;
+  if (!cur || dev().adapts?.()) return line; // values shaped for the player's own amp do not compare
+  const j = suggest(cur, undefined, songTypes()[songKey(cur)]);
+  if (j.category !== tone.category) return line + ' ' + t('saved.otherType', { type: isCategory(j.category) ? CATS[j.category] : j.category });
+  const suggested = knobValues(j.params, guitarOf(tone.guitar, own).offsets);
+  const knobs = Object.values(dev().groups()).flatMap((g) => Object.entries(g.p));
+  const off = knobs.filter(([k]) => k in tone.params && k in suggested && Math.abs(tone.params[k] - suggested[k]) > 0.05).map(([, p]) => p[1]);
+  if (!off.length) return line;
+  return line + ' ' + (off.length > 3 ? t('saved.diffMany', { n: off.length }) : t('saved.diff', { list: off.join(', ') }));
+}
+
+/** The header and the save button for the saved tone on the card, or for a suggestion. */
+function paintSaved(): void {
+  $('songhead').classList.toggle('saved', !!shown);
+  $('eyebrow').textContent = t(shown ? 'saved.eyebrow' : 'result.eyebrow');
+  const other = !shown && toneForCard();
+  $('savedToggle').hidden = !shown && !other && !removed;
+  $('savedToggle').textContent = t(shown || !other ? 'saved.showSuggestion' : 'saved.showMine');
+  paintSave();
+}
+
+/** The save button says "Saved" while the card holds a saved tone without changes. */
+export function paintSave(): void {
+  const saved = !!shown && !$('result').hidden && sameSound({ ...shown, params: { ...toneNow().params, ...shown.params } }, toneNow());
+  const b = $('saveBtn');
+  if (b.classList.contains('saved') !== saved) b.classList.toggle('saved', saved);
+  $('saveT').hidden = !saved;
+  const label = t(saved ? 'save.saved' : 'save.btn');
+  b.setAttribute('aria-label', label);
+  b.title = label;
+}
+
+/** After saving: the card holds this saved tone now, with the knobs as they are. */
+export function tonesSaved(tone: LibraryTone): void {
+  picked = shown = tone;
+  plain = trying = false;
+  removed = '';
+  rememberType(null); // the saved tone carries the tone type now
+  $('desc').textContent = savedLine(tone);
+  paintSaved();
+}
+
+/** The list changed. The knobs stay as they are, also when the tone on the card was removed. */
+function tonesChanged(): void {
+  const now = tones();
+  picked = picked && now.find((x) => x.id === picked!.id);
+  const was = shown;
+  shown = now.find((x) => x.id === (was?.id ?? removed));
+  if (was && !shown) removed = was.id;
+  if (app.cur && !$('result').hidden) {
+    if (shown) $('desc').textContent = savedLine(shown);
+    else if (was) $('desc').textContent = t('saved.removed');
+    paintSaved();
+  }
+  renderRecent();
+  document.dispatchEvent(new Event('tonematch:tones'));
+}
+
+/** Another device was chosen: whether the card should show another tone for it. */
+export function deviceChanged(): boolean {
+  renderRecent();
+  document.dispatchEvent(new Event('tonematch:tones'));
+  if (picked?.device && picked.device !== dev().id) picked = undefined;
+  if (!app.cur || $('result').hidden || plain) return false;
+  return toneForCard()?.id !== shown?.id && !trying;
+}
 
 /** Whether the tone type on the card is one the user is trying out, not a suggestion. Nothing is stored for it. */
 let trying = false;
 
 function show(j: Suggestion): void {
   trying = false;
+  shown = j.saved ? toneForCard() : undefined;
+  removed = '';
   fillVals(j.params, !j.saved);
   $('songTitle').textContent = j.song || '?';
   $('songArtist').textContent = j.artist || '?';
   $('songArtist').hidden = $('songSep').hidden = !!j.typed;
-  $('desc').textContent = j.description || '';
+  $('desc').textContent = describe(j);
   const gear = recordingGear(j.gear);
   $('recGear').hidden = !gear;
   $('recText').textContent = [gear, pickupNote(j.gear, guitarOf($sel('gtr').value, own))].filter(Boolean).join(' ');
@@ -95,6 +188,7 @@ function show(j: Suggestion): void {
   switchPart(rememberedPart(), false);
   gtrNote();
   $('result').hidden = false; // before fillRigSel: the automatic rig choice needs a suggestion on the page
+  paintSaved();
   fillRigSel();
 }
 
@@ -104,9 +198,11 @@ const toneType = (): void => {
   $('toneType').textContent = isCategory(c) ? CATS[c] : '';
 };
 
-/** What the app suggests for a song; `own` false leaves out the tone type the user sent for it before. */
-const suggestFor = (c: Song, own = true): Suggestion =>
-  suggest(c, cleanSaved(savedTones()[savedKey(c.artist, $sel('gtr').value)]), own ? songTypes()[songKey(c)] : undefined);
+const describe = (j: Suggestion): string => (j.saved && shown ? savedLine(shown) : j.description || '');
+
+/** What the app suggests for a song: its saved tone first. */
+const suggestFor = (c: Song): Suggestion =>
+  suggest(c, findTone(tones(), c, $sel('gtr').value, dev().id), songTypes()[songKey(c)]);
 
 /** A row in a list of songs: the title, and under it the artist and the tone type the app would suggest. The type
  *  is only named when it is known from what the row has (artist, genre), not when it would be a guess. */
@@ -121,7 +217,10 @@ function songRow(title: string, song: Song): [HTMLElement, HTMLElement] {
 }
 
 /** The suggestion for the current song; `own` false leaves out the tone type the user sent for it before. */
-const analyse = (own = true): Suggestion => suggestFor(app.cur as NonNullable<typeof app.cur>, own);
+const analyse = (own = true): Suggestion => {
+  const cur = app.cur as NonNullable<typeof app.cur>;
+  return suggest(cur, plain ? undefined : toneForCard(), own ? songTypes()[songKey(cur)] : undefined);
+};
 
 /** The tone type the user sent per song ("artist|song"), newest last; local only. */
 const songTypes = (): Record<string, string> => {
@@ -151,7 +250,9 @@ function settled(): void {
   const now = analyse();
   if (!trying || now.category !== $sel('cat').value) return;
   trying = false;
-  $('desc').textContent = now.description;
+  shown = now.saved ? toneForCard() : undefined;
+  $('desc').textContent = describe(now);
+  paintSaved();
 }
 
 /** `tags` is missing when the lookup failed: the next pick asks MusicBrainz again. */
@@ -230,6 +331,13 @@ function renderRecent(): void {
       void pick(track, tags);
     };
     li.append(cover, b);
+    if (findTone(tones(), asSong(track), $sel('gtr').value, dev().id)) {
+      const mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.setAttribute('role', 'img');
+      mark.setAttribute('aria-label', t('saved.mark'));
+      li.append(mark);
+    }
     if (covered) {
       const store = outLink(storeUrl(track), 'Apple Music');
       store.className = 'store';
@@ -265,7 +373,7 @@ const markCand = (chosen: Element | null): void => {
   for (const b of $('cands').children) b.setAttribute('aria-current', String(b === chosen));
 };
 
-async function pick(hit: Track, cachedTags?: string): Promise<void> {
+async function pick(hit: Track, cachedTags?: string, tone?: LibraryTone): Promise<void> {
   newSearch();
   if (!wide()) $('cands').innerHTML = ''; // two panes keep the list next to the tone
   $btn('goBtn').disabled = true;
@@ -282,6 +390,7 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
     $('art').replaceChildren();
     const shown = artwork($('art'), hit);
     app.cur = asSong(hit, tags);
+    choose(tone);
     const cur = app.cur;
     tintFromCover($('songhead'), shown, () => app.cur === cur);
     show(analyse());
@@ -296,6 +405,28 @@ async function pick(hit: Track, cachedTags?: string): Promise<void> {
   } finally {
     $btn('goBtn').disabled = false;
   }
+}
+
+/** Another song on the card, with the saved tone it was opened with, if any. */
+function choose(tone?: LibraryTone): void {
+  picked = tone;
+  plain = false;
+  if (!tone || $sel('gtr').value === tone.guitar || !guitarList(own).some(([id]) => id === tone.guitar)) return;
+  $sel('gtr').value = tone.guitar;
+  store.set('gtr', tone.guitar);
+  renderRecent();
+}
+
+/** Shows a saved tone on the card, as a recent song would be. Nothing is sent. */
+export async function openTone(tone: LibraryTone): Promise<void> {
+  if ($btn('goBtn').disabled || sending()) return;
+  if (shown?.id === tone.id && !$('result').hidden) return showView('tone'); // it is open: keep the player's changes
+  markCand(null);
+  if (tone.scope === 'artist') return showTyped({ song: tone.artist, artist: tone.artist, genre: tone.genre ?? '', typed: true }, tone);
+  const known = recent.find((r) => songKey(asSong(r.track)) === songKey({ ...tone, genre: '' }));
+  await (known
+    ? pick(known.track, known.tags, tone)
+    : pick({ trackName: tone.song, artistName: tone.artist, primaryGenreName: tone.genre ?? '', year: tone.year }, tone.genre ? '' : undefined, tone));
 }
 
 /** Counts searches and picks: what an earlier one still looks up is not shown any more. */
@@ -329,14 +460,21 @@ function ownType(typed: string): void {
   $('cands').innerHTML = '';
   setStatus('aiStatus', '');
   const name = typed || t('search.own');
-  app.cur = { song: name, artist: name, genre: '', typed: true };
+  showTyped({ song: name, artist: name, genre: '', typed: true });
+  $sel('cat').focus();
+}
+
+/** The card without a song from the search: a tone type the player picks, or a saved tone for every song by an artist. */
+function showTyped(cur: Song, tone?: LibraryTone): void {
+  newSearch();
+  app.cur = cur;
+  choose(tone);
   $('art').replaceChildren();
   tintFromCover($('songhead'), undefined, () => false);
   $('srcNote').hidden = true;
   show(analyse());
   showView('tone');
   replay($('result'), 'enter');
-  $sel('cat').focus();
 }
 
 /** The search did not give a song. `typed` is empty for a link, which says nothing about the song. */
@@ -416,7 +554,7 @@ function fillGuitars(want: string): void {
 }
 
 /** A send locks the guitar selector: the guitar sheet changes nothing while it runs. */
-const sending = (): boolean => $sel('gtr').disabled;
+export const sending = (): boolean => $sel('gtr').disabled;
 
 /** After a change to the user's guitars: store, list again and show the tone for the chosen one. */
 function ownChanged(choose = $sel('gtr').value): void {
@@ -425,6 +563,22 @@ function ownChanged(choose = $sel('gtr').value): void {
   renderOwn();
   $sel('gtr').dispatchEvent(new Event('change'));
 }
+
+/** The guitars after an import added some. */
+export function setGuitars(next: OwnGuitar[]): void {
+  if (next === own) return;
+  own = next;
+  store.set('guitars', own);
+  const chosen = $sel('gtr').value;
+  fillGuitars(chosen);
+  renderOwn();
+}
+
+/** The tones of earlier versions, by "artist|guitar". */
+const oldTones = (): Record<string, unknown> => {
+  const raw: unknown = store.get(OLD_KEY, {});
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+};
 
 const TRIMS = (): [number, string][] => [[-1, t('guitar.quieter')], [0, t('guitar.usual')], [1, t('guitar.louder')]];
 
@@ -469,26 +623,13 @@ function renderOwn(): void {
     del.onclick = () => {
       if (sending() || !confirm(t('guitar.removeConfirm', { name: g.name }))) return;
       own = own.filter((x) => x !== g);
-      store.set('artists', withoutGuitar(savedTones(), g.id));
+      store.set(OLD_KEY, withoutGuitar(oldTones(), g.id));
+      setTones(tones().filter((x) => x.guitar !== g.id));
       ownChanged();
     };
     row.append(name, base, trim, del);
     box.append(row);
   }
-}
-
-/** Remembers the knobs for this artist and guitar. */
-export function saveTone(): void {
-  const cur = app.cur;
-  if (!cur) return;
-  const a = savedTones();
-  const rhythm = rhythmSnap(); // a remembered tone is the rhythm part, whichever part is shown
-  const types = Object.fromEntries(Object.entries(rhythm.fxType).filter(([g]) => rhythm.fxChosen[g]));
-  a[savedKey(cur.artist, $sel('gtr').value)] = { category: $sel('cat').value, params: { ...rhythm.vals }, ...(Object.keys(types).length ? { types } : {}) };
-  store.set('artists', a);
-  rememberType(null); // the remembered tone carries the tone type now
-  settled();
-  setStatus('sendStatus', t('save.done', { artist: cur.artist }), 'ok');
 }
 
 export function initResult(): void {
@@ -506,9 +647,10 @@ export function initResult(): void {
     store.set('recentTracks', []);
     renderRecent();
   };
+  loadTones([...recent.map((r) => r.track.artistName), ...EXAMPLES.map((e) => e.artist)], tonesChanged);
   // the guitars of earlier versions become the user's own, as far as something still refers to them
   const stored: unknown = store.get('gtr', DEFAULT_GUITAR);
-  own = migrate(cleanGuitars(store.get('guitars', [])), stored, Object.keys(savedTones()));
+  own = migrate(cleanGuitars(store.get('guitars', [])), stored, [...Object.keys(oldTones()), ...tones().map((x) => '|' + x.guitar)]);
   if (own.length !== cleanGuitars(store.get('guitars', [])).length) store.set('guitars', own);
   // a stored key from another version or an edited store may not be a guitar any more
   fillGuitars(typeof stored === 'string' ? stored : DEFAULT_GUITAR);
@@ -540,6 +682,8 @@ export function initResult(): void {
   $('live').onchange = () => dev().onLiveToggle();
   $('gtr').onchange = () => {
     store.set('gtr', $sel('gtr').value);
+    if (picked && picked.guitar !== $sel('gtr').value) picked = undefined;
+    plain = false;
     renderRecent();
     if (!app.cur || $('result').hidden) return gtrNote();
     const tried = trying ? $sel('cat').value : '';
@@ -556,7 +700,14 @@ export function initResult(): void {
     event.preventDefault();
     void search();
   };
-  $('saveBtn').onclick = saveTone;
+  $('savedToggle').onclick = () => {
+    if (!app.cur || sending()) return;
+    plain = !!shown;
+    show(analyse());
+  };
+  // turning a knob or choosing an effect type changes whether the card still holds the saved tone
+  // (captured: a knob's own input event does not bubble; after its handler, which sets the value)
+  for (const kind of ['input', 'change']) $('groups').addEventListener(kind, () => { if (shown) setTimeout(paintSave); }, true);
   $('cat').addEventListener('change', () => {
     if (!app.cur || $('result').hidden) return;
     const c = $sel('cat').value;
@@ -565,6 +716,8 @@ export function initResult(): void {
       const suggested = [analyse(), analyse(false)].find((s) => s.category === c);
       if (suggested) return show(suggested);
       trying = true;
+      shown = undefined;
+      removed = '';
       $('desc').textContent = t('save.trying', { type: CATS[c] });
       const part = rememberedPart();
       fillVals(PRESET[c]);
@@ -576,6 +729,7 @@ export function initResult(): void {
       switchPart(part, false);
       gtrNote();
       fillRigSel();
+      paintSaved();
     }
   });
 }

@@ -269,6 +269,54 @@ span.fx-only,span.k-only{display:inline}
  #cands:not(:empty)~#history{display:none}
 }
 #cands:not(:empty)~#examples{display:none}
+/* ---------- saved tones: the header of one, the save sheet, the list and the import ---------- */
+button.link{display:inline-flex;align-items:center;min-height:32px;padding:0;border:0;background:none;box-shadow:none;color:var(--accent);font-weight:500;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.songhead.saved .eyebrow{display:block}
+#saveBtn.saved{display:inline-flex;width:auto;padding:0 14px;gap:8px;border-color:var(--accent);background:rgba(242,169,59,.14);color:var(--accent2)}
+#saveBtn.saved path{fill:currentColor}
+@media (max-width:600px){#saveBtn.saved{width:44px;padding:0}#saveT{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}} /* the filled mark says it: the main button needs the room */
+button.danger{color:#ff8a7d}
+.sheet fieldset{border:0;margin:0;padding:0;min-width:0}
+.picks{display:grid;gap:8px}
+.picks label{position:relative;display:grid;grid-template-columns:22px 1fr;column-gap:14px;align-items:center;padding:12px 14px;min-height:44px;background:var(--bg2);border:1px solid var(--line2);border-radius:12px;cursor:pointer;font-size:13px}
+.picks input{grid-row:1/3;width:20px;height:20px;margin:0;padding:0;accent-color:var(--accent)}
+.picks b{color:var(--ink);font-size:14.5px}.picks label>span,.picks label>b{grid-column:2;overflow-wrap:anywhere}
+.picks label:has(input:checked){border-color:var(--accent);background:rgba(242,169,59,.14)}
+#saveForm>*+*,#impForm>*+*{margin-top:14px}
+.facts{padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg2);overflow-wrap:anywhere}.facts .note{margin:2px 0 0}
+#saveForm .wide,#impForm .wide{min-height:48px}
+#libBtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:10px 14px;border-radius:12px;text-align:left}
+#libBtn svg{color:var(--accent);flex:none}#libBtn span{display:flex;flex-direction:column;line-height:1.35}
+#recent .mark{flex:none;width:14px;height:18px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+#library{display:none}
+[data-view=library] #library{display:block}
+[data-view=library] .hero{display:none}
+@media (max-width:899px){[data-view=library] .mainc{display:none}}
+@media (min-width:900px){#library{grid-column:1;padding:24px}}
+#library.drop{outline:2px dashed var(--accent);outline-offset:-6px}
+.libhead{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.libhead h2{margin:0;font:700 26px/1.1 var(--disp);letter-spacing:-.03em}.libhead h2:focus{outline:none}
+button#libBack{background:none;border-color:transparent;margin-left:-10px}
+.libtools{display:flex;flex-wrap:wrap;gap:8px}.libtools input{flex:1 1 150px;width:auto}.libtools button{min-height:44px;padding:0 14px}
+.libmsg{display:flex;align-items:center;gap:12px;min-height:12px}.libmsg:has(#libUndo:not([hidden])){margin-top:10px;padding:4px 6px 4px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg2)}
+.libmsg .status{flex:1;margin:0;overflow-wrap:anywhere}.libmsg .status:empty{display:none}.libmsg button{min-height:44px}
+#libList h3{margin:16px 0 8px}#libList ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.librow{position:relative;display:flex;align-items:center;gap:10px;padding:6px;border:1px solid var(--line2);border-radius:12px;background:var(--bg2)}
+.librow.on{border-color:var(--accent);background:rgba(242,169,59,.14)}
+.librow .cover{display:block;width:44px;height:44px;border-radius:8px;box-shadow:none}.librow .cover::after{inset:16px}
+.libopen{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:4px;border:0;border-radius:8px;background:none;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.libopen b{color:var(--ink);font-weight:600}
+button.libmore{border-color:transparent;background:none;font-size:18px}
+.libmenu{position:absolute;right:6px;top:calc(100% - 4px);z-index:5;display:grid;min-width:210px;padding:6px;border:1px solid var(--line2);border-radius:12px;background:#23272d;box-shadow:0 20px 40px -10px #000}
+.libmenu button{min-height:44px;border:0;background:none;text-align:left}.libmenu button:hover{background:var(--line2)}.libmenu .danger{border-top:1px solid var(--line2);border-radius:0 0 8px 8px}
+.librename{display:flex;gap:8px;flex:1;min-width:0}.librename button{min-height:44px;padding:0 14px}
+.impline{margin:0;font-weight:600;color:var(--ink);font-size:14px}#impForm>.impline+.impline{margin-top:6px}#impForm h3{margin-bottom:0;font:500 11px var(--mono)}.sheet legend{padding:0}
+.seg{display:flex;gap:4px;margin-top:8px;padding:4px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.seg label{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:4px 6px;border-radius:9px;font-weight:600;font-size:13px;cursor:pointer}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--line2);color:var(--ink)}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.tip.warn::before{content:"!"}.tip.warn ul{margin:4px 0 0;padding-left:18px;overflow-wrap:anywhere}
 /* ---------- first run ---------- */
 .firsthead{display:flex;align-items:center;gap:14px;margin-bottom:22px}
 .steps{display:flex;gap:6px;flex:1}

@@ -1,0 +1,55 @@
+# The tone file
+
+What Export in "My tones" writes and Import reads (`src/tone/tone-file.ts`): one JSON file, `*.tones.json`. It is made
+and read in the page; it goes nowhere by itself.
+
+```json
+{
+ "format": "guitar-tones",
+ "version": 1,
+ "made": "2026-12-22T14:00:00.000Z",
+ "tones": [
+  {
+   "id": "tmb1x2y30abc",
+   "name": "Rehearsal",
+   "for": "song",
+   "artist": "Dire Straits",
+   "song": "Sultans of Swing",
+   "guitar": { "type": "sc", "name": "My red one", "output": 1 },
+   "device": "kemper",
+   "type": "clean",
+   "values": { "gain": 1.6, "bass": 4.5, "mid": 5.5, "treble": 6.4, "presence": 5.5 },
+   "effects": { "drive": "Green Scream", "mod": null },
+   "changed": "2026-12-20T19:30:00.000Z"
+  },
+  { "for": "artist", "artist": "AC/DC", "guitar": { "type": "hb" }, "type": "crunch", "values": { "gain": 5.2 } }
+ ],
+ "setlists": []
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `format`, `version` | Always `guitar-tones` and `1`. A higher version is refused; a change an older reader would get wrong raises it |
+| `made` | When the file was made; optional |
+| `id` | Tells the tones of one file apart, for its setlists. An import gives every new tone an id of its own |
+| `name` | The player's name for the tone; optional |
+| `for` | `song` (then `song` is there) or `artist`: every song by the artist without a tone of its own |
+| `guitar` | `type` is a key of `GTR` in `src/tone/data.ts`. `name` and `output` (-1 quieter, 1 louder than usual) only for the player's own guitar |
+| `device` | `kemper`, `fx100`, `helix` or `manual`. Left out for a tone of before tones had a device: it fits every one |
+| `type` | The tone type, a key of `CATS` |
+| `values` | 0 to 10 per knob, by the keys of `G` in `src/tone/params.ts`, and `tone` for an amp with one tone knob. A missing knob gets its default |
+| `effects` | Only what the player chose: the effect type per block, by its name in `FX_TYPES`; `null` leaves the device's effect as it is |
+| `changed` | When the tone was last saved; optional |
+| `setlists` | Songs in order (#136); empty until then |
+
+## Import
+
+- Nothing changes until Import is pressed. The file is checked first, as a whole (readable, format, version) and per tone.
+- A tone with a value that is not a number from 0 to 10, a key, tone type, device, guitar type or effect that is not
+  known, or without an artist, song, guitar or values is left out and named. The others go on.
+- A tone is already here when one for the same song or artist, guitar and device is. The same values and name: nothing
+  to do. Else the player chooses for all of them: keep mine, use the file, or keep both (the file's goes after mine, so
+  the song keeps mine).
+- An own guitar with the same name and pickup type is the same guitar; another is added to My guitars.
+- Extra fields are ignored.
