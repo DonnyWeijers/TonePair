@@ -78,7 +78,7 @@ export const toneNl: ToneText = {
       amp: 'Marshall JCM800, Soldano of Mesa Rectifier (lead/channel 2). Gain 7-8.5.',
       cab: '4x12 Marshall met V30. Character 5-6.',
       drive: 'Type: Green Scream of Booster als lead-boost, Drive 1-3, Tone 6, Volume 6-8.',
-      dly: 'Type: Analog/Tape Delay, Mix 2-3.5, Feedback 3-4.5 (gedoteerde achtste: stel tempo/noot op de Stage in).',
+      dly: 'Type: Analog/Tape Delay, Mix 2-3.5, Feedback 3-4.5 (gedoteerde achtste: stel tempo/noot op de Kemper in).',
       rev: 'Type: Plate/Hall, Mix 2-3, Time 4-5.',
       mod: 'Optioneel: Phaser of Flanger, Rate 2-3, Depth 3-4.',
     },

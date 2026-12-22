@@ -57,6 +57,7 @@ struct PageView: UIViewRepresentable {
       if #available(iOS 16.4, *) { wv.isInspectable = true }  // Safari > Develop on a Mac; never in a release build
     #endif
     context.coordinator.webView = wv
+    ShortcutRunner.shared.webView = wv
     context.coordinator.followTextSize(wv)
     context.coordinator.load(wv)
     return wv

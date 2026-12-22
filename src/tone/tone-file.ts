@@ -69,6 +69,8 @@ export interface ImportPlan {
   exists: { mine: LibraryTone; file: LibraryTone }[];
   /** Already here, exactly the same. */
   same: number;
+  /** The ids here of those. */
+  sameIds: string[];
   out: { name: string; why: LeftOut }[];
   /** Setlists to add. A song refers to a tone as the file has it, by the id in `fresh` or `exists`, or to one that
    *  is already here. */
@@ -132,7 +134,7 @@ export function planImport(text: string, tones: LibraryTone[], guitars: OwnGuita
   if (!file || file.format !== FORMAT || typeof file.version !== 'number') return 'format';
   if (file.version > VERSION) return 'newer';
   if (file.version !== VERSION || !Array.isArray(file.tones)) return 'format';
-  const plan: ImportPlan = { made: time(file.made), fresh: [], exists: [], same: 0, out: [], sets: [], sameSets: 0, own: guitars };
+  const plan: ImportPlan = { made: time(file.made), fresh: [], exists: [], same: 0, sameIds: [], out: [], sets: [], sameSets: 0, own: guitars };
   const found: LibraryTone[] = [];
   /** Id in the file to id here. */
   const ids = new Map<string, string>();
@@ -171,6 +173,7 @@ export function planImport(text: string, tones: LibraryTone[], guitars: OwnGuita
     return !mine;
   });
   plan.same = found.length - rest.length;
+  plan.sameIds = [...here.values()];
   for (const file of rest) {
     const mine = match(file, false);
     if (mine) plan.exists.push({ mine, file });

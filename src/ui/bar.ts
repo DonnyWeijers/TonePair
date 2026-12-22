@@ -38,7 +38,7 @@ export function renderBar(): void {
   const focused = document.activeElement;
   put($('sendBtn'), 'textContent', sends && label ? t(label) : d.sendLabel);
   put($('sendBtn'), 'hidden', !sends);
-  if (links && label) put($('linkBtn'), 'textContent', t(label));
+  if (links && label) put($('linkBtn'), 'textContent', (op === 'target' && d.chooseText) || t(label));
   put($('linkBtn'), 'hidden', !links);
   // a browser that cannot send: the main button is the one on that card (fail.ts)
   $('checkBtn').classList.toggle('alt', op !== 'check' || !$('noSend').hidden);
@@ -91,10 +91,10 @@ async function send(path: () => Promise<void> | undefined): Promise<boolean> {
   const status = $('sendStatus');
   const sent = lastSend();
   const ran = sent !== before;
-  if (ran && (sent.kind === 'verified' || sent.kind === 'unconfirmed')) heard = { target: targetNow(), title, tone };
+  if (ran && (sent.kind === 'verified' || sent.kind === 'unconfirmed' || sent.kind === 'unchecked')) heard = { target: targetNow(), title, tone };
   else if (ran && sent.kind === 'stopped') heard = undefined; // also with nothing written: it may be another rig
   // a failed send leaves no report; a preset file has none, its status says whether it was made
-  if (hasReport() || (dev().preset && status.classList.contains('ok'))) keepType();
+  if (hasReport() || sent.kind === 'unchecked' || (dev().preset && status.classList.contains('ok'))) keepType();
   $('checkSum').textContent = status.textContent;
   // a verified send is the chip; its full text is in the check sheet, until something else is said here
   if (lastSend().kind === 'verified' && status.classList.contains('ok')) status.classList.add('sent');

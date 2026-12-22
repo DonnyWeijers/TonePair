@@ -24,6 +24,7 @@ import { playing, show as showView, wide } from './view.ts';
 import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
 import { replay } from './motion.ts';
 import { loadTones, OLD_KEY, setTones, tones } from './saved.ts';
+import { openLink } from './share.ts';
 import { closeSheet, initSheets, openedSheet, openSheet } from './sheet.ts';
 
 /** The user's own guitars (see guitars.ts). */
@@ -129,7 +130,7 @@ export function paintSave(): void {
 /** After saving: the card holds this saved tone now, with the knobs as they are. */
 export function tonesSaved(tone: LibraryTone): void {
   picked = shown = tone;
-  plain = trying = false;
+  plain = trying = looking = false;
   removed = '';
   rememberType(null); // the saved tone carries the tone type now
   $('desc').textContent = savedLine(tone);
@@ -167,9 +168,11 @@ export function deviceChanged(): boolean {
 
 /** Whether the tone type on the card is one the user is trying out, not a suggestion. Nothing is stored for it. */
 let trying = false;
+/** The card shows somebody else's tone (a link): sending it does not make it the suggestion or the player's own. */
+let looking = false;
 
 function show(j: Suggestion): void {
-  trying = false;
+  trying = looking = false;
   shown = j.saved ? toneForCard() : undefined;
   removed = '';
   fillVals(j.params, !j.saved);
@@ -249,7 +252,7 @@ function rememberType(category: string | null): void {
 /** After a send: the tone type that went out is the suggestion for this song next time. The type ToneMatch suggests
  *  by itself needs no note, which also keeps its exact values. */
 export function keepType(): void {
-  if (!app.cur || $('result').hidden) return;
+  if (!app.cur || $('result').hidden || looking) return;
   const c = $sel('cat').value;
   rememberType(c === analyse(false).category ? null : c);
   settled();
@@ -441,12 +444,28 @@ function choose(tone?: LibraryTone, playWith?: string): void {
   renderRecent();
 }
 
-/** Shows a saved tone on the card, as a recent song would be. Nothing is sent. */
-export async function openTone(tone: LibraryTone): Promise<void> {
+/** Shows a saved tone on the card, as a recent song would be. Nothing is sent. `asSaved`: with the values and the part it
+ *  was saved with, also when it is open and the player changed it. */
+export async function openTone(tone: LibraryTone, asSaved = false): Promise<void> {
   if ($btn('goBtn').disabled || sending()) return;
-  if (shown?.id === tone.id && !$('result').hidden) return showView('tone'); // it is open: keep the player's changes
+  if (!asSaved && shown?.id === tone.id && !$('result').hidden) return showView('tone'); // it is open: keep the player's changes
   markCand(null);
-  if (tone.scope === 'artist') return showTyped({ song: tone.artist, artist: tone.artist, genre: tone.genre ?? '', typed: true }, tone);
+  if (tone.scope === 'artist') showTyped({ song: tone.artist, artist: tone.artist, genre: tone.genre ?? '', typed: true }, tone);
+  else await openSong(tone);
+  if (asSaved && shown?.id === tone.id && !sending()) switchPart('rhythm', false, false);
+}
+
+/** Puts a tone on the card that is not saved, with the guitar the player has now. Saving it is the player's choice. */
+export async function lookAtTone(tone: LibraryTone): Promise<void> {
+  await openTone({ ...tone, guitar: $sel('gtr').value }, true);
+  if (shown?.id !== tone.id) return;
+  picked = shown = undefined;
+  trying = looking = true; // the card keeps these values: they are not the suggestion
+  $('desc').textContent = t('shared.look');
+  paintSaved();
+}
+
+async function openSong(tone: LibraryTone): Promise<void> {
   const known = recent.find((r) => songKey(asSong(r.track)) === songKey({ ...tone, genre: '' }));
   await (known
     ? pick(known.track, known.tags, tone)
@@ -549,6 +568,10 @@ async function search(): Promise<void> {
   const refocus = $('searchFail').contains(document.activeElement); // "Try again" goes away with its card
   const mine = newSearch();
   const query = $in('term').value.trim();
+  if (openLink(query)) {
+    $in('term').value = '';
+    return;
+  }
   const url = normUrl(query);
   const st = 'aiStatus';
   $('cands').innerHTML = '';
@@ -769,6 +792,7 @@ export function initResult(): void {
       const suggested = [analyse(), analyse(false)].find((s) => s.category === c);
       if (suggested) return show(suggested);
       trying = true;
+      looking = false;
       shown = undefined;
       removed = '';
       $('desc').textContent = t('save.trying', { type: CATS[c] });

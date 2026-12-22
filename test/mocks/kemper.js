@@ -3,6 +3,7 @@
 // A rig change on the Stage itself without any message: set window.__kemper.rig.
 // Rig-name replies: K.nameDelay (ms), K.silent (no reply), K.otherName (the second input answers with this name).
 // K.nameBy: 'slot' or 'perf', a Stage that answers the slot or performance name question ($47) instead of the rig name.
+// K.product: the only product type this model answers and takes in SysEx (0: an older Profiler). Without it: every type.
 // K.mute: the Stage sends nothing back at all.
 // K.say(bytes): a message from the Stage. K.failSend: the output refuses every message. K.asked/K.answered: times.
 // K.trace: what the Stage saw and said, for the stress test (Date.now() times): rig-name replies on in1 (asked and
@@ -38,7 +39,7 @@
     }
     values.set(pg * 128 + num, value);
   }
-  const frame = (pg, num, value) => [240, 0, 32, 51, 2, 1, 1, 0, pg, num, value >> 7, value & 127, 247];
+  const frame = (pg, num, value) => [240, 0, 32, 51, K.product ?? 2, 1, 1, 0, pg, num, value >> 7, value & 127, 247];
   K.turn = () => reply(frame(10, 4, 17));
   // A footswitch on the Stage: another rig, reported over MIDI (UI to MIDI on) or not at all.
   K.foot = (slot, reported) => {
@@ -70,6 +71,7 @@
       if (d[1] === 6) high = d[2];
       if (d[1] === 38) { set(page, number, high * 128 + d[2]); log({ k: 'write', rig: K.rig, pg: page, num: number, v: high * 128 + d[2] }) }
     }
+    if (d[0] === 240 && K.product !== undefined && d[4] !== K.product) return;
     if (d[0] === 240 && d[6] === 1) { set(d[8], d[9], d[10] * 128 + d[11]); log({ k: 'write', rig: K.rig, pg: d[8], num: d[9], v: d[10] * 128 + d[11] }) }
     if (d[0] === 240 && d[6] === 65 && d.length === 11) {
       const [pg, num] = d.slice(8, 10);

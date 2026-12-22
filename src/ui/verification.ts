@@ -58,6 +58,12 @@ export function sendStopped(written: number, total: number): void {
   if (written) announce([$('sendStatus').textContent, t('bar.lost', { n: written, total })].join(' '), true);
 }
 
+/** Everything went out to a device that gives no answer: there is nothing to compare. */
+export function sendOnly(n: number): void {
+  ended = { at: Date.now(), device: device(), ok: n, total: n, open: [], unchecked: true };
+  set({ kind: 'unchecked', n });
+}
+
 /** Forgets the last send: the device was let go. */
 export const sendReset = (): void => set({ kind: 'idle' });
 
@@ -77,11 +83,11 @@ let onClear: (() => void) | undefined;
 export function clearReport(): void {
   onClear?.();
   onClear = undefined;
-  if (hasReport()) setStatus('sendStatus', '');
+  if (hasReport() || sent.kind === 'unchecked') setStatus('sendStatus', '');
   $('verificationReport').hidden = true;
   $('checkRows').replaceChildren();
   // a send that runs or stopped partway is not a check: a change on the page does not undo it
-  if (sent.kind === 'verified' || sent.kind === 'unconfirmed') sendReset();
+  if (sent.kind === 'verified' || sent.kind === 'unconfirmed' || sent.kind === 'unchecked') sendReset();
 }
 
 export function showReport(rows: CheckRow[], explanation: string, cleanup?: () => void): void {

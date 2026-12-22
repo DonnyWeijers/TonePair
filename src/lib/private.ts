@@ -25,7 +25,7 @@ const ALWAYS: Record<string, Kind> = {
   artist: 'song', song: 'song', term: 'song', guitar: 'name', file: 'name', set: 'name',
 };
 /** The texts in which these are private; elsewhere {name} is a knob or an effect, {text} and {target} an answer or a model. */
-const NAMED = /^(?:save|lib|imp|set|guitar|file|amp)\.|^fx\.(?:info|targetLive|log\.liveTone)$/;
+const NAMED = /^(?:save|share|shared|short|lib|imp|set|guitar|file|amp)\.|^fx\.(?:info|targetLive|log\.liveTone)$/;
 
 /** Called by t() for every text with values in it. */
 export function hideParams(key: string, params: Record<string, string | number>): void {
@@ -33,6 +33,7 @@ export function hideParams(key: string, params: Record<string, string | number>)
     if (typeof value !== 'string') continue;
     const kind = Object.hasOwn(ALWAYS, p) ? ALWAYS[p]
       : p === 'name' && NAMED.test(key) ? 'name'
+      : p === 'title' && key.startsWith('short.') ? 'song'
       : p === 'text' && key === 'diag.answered' ? 'rig'
       : p === 'text' && key === 'fx.log.badFrames' ? 'name'
       : p === 'label' && key === 'audio.listening' ? 'name' // a headset can be called after its owner

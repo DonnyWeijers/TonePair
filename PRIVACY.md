@@ -22,9 +22,12 @@ What stays on your device
 - In the iPhone and iPad app, "Hear which song is playing" listens through the microphone for at most 20 seconds after
   you tap it. Apple's ShazamKit makes a signature (a digital fingerprint) of the sound on the device and sends that to
   Apple to find the song. The sound itself is not stored or sent, and cannot be made again from the signature.
-- The connection to your amplifier (Kemper over MIDI, Line 6 AMPLIFi FX100 over Bluetooth) is local between your
+- The connection to your amplifier (Kemper or other gear over MIDI, Line 6 AMPLIFi FX100 over Bluetooth) is local between your
   device and the amplifier.
 - A preset file for Line 6 Helix / HX is made on your device. It goes only where you save or share it.
+- "Share with a link" makes a link and a QR code on your device. The tone is in the part of the link after the `#`, which
+  a browser does not send to the website. In the app the link starts with `tonepair.don.sh`, the TonePair website; whoever
+  opens it loads that page. The link holds the song, the artist, the values and the name you gave the tone.
 - "Report a problem" makes a text on your device: the version, your browser or device type and system version, the
   amplifier you chose, your guitar's pickup type, how the last send ended, the last errors and the log of the
   connection (in the app also crashes of earlier runs, which iOS reports to the app). Names of rigs, ports, tones and
@@ -82,9 +85,12 @@ Wat op je apparaat blijft
 - In de app voor iPhone en iPad luistert "Hoor welk nummer speelt" hoogstens 20 seconden via de microfoon nadat je erop
   tikt. ShazamKit van Apple maakt op het apparaat een signatuur (een digitale vingerafdruk) van het geluid en stuurt die
   naar Apple om het nummer te vinden. Het geluid zelf wordt niet bewaard of verstuurd, en is niet uit de signatuur terug te halen.
-- De verbinding met je versterker (Kemper via MIDI, Line 6 AMPLIFi FX100 via Bluetooth) loopt alleen tussen je
+- De verbinding met je versterker (Kemper of andere apparatuur via MIDI, Line 6 AMPLIFi FX100 via Bluetooth) loopt alleen tussen je
   apparaat en de versterker.
 - Een presetbestand voor Line 6 Helix / HX wordt op je apparaat gemaakt. Het gaat alleen naar waar je het bewaart of deelt.
+- "Deel met een link" maakt een link en een QR-code op je apparaat. De toon zit in het deel van de link na de `#`, dat een
+  browser niet naar de website stuurt. In de app begint de link met `tonepair.don.sh`, de website van TonePair; wie hem
+  opent, laadt die pagina. In de link staan het nummer, de artiest, de waarden en de naam die je de toon gaf.
 - "Meld een probleem" maakt een tekst op je apparaat: de versie, je browser of soort apparaat en systeemversie, de
   gekozen versterker, het type elementen van je gitaar, hoe de laatste keer sturen afliep, de laatste fouten en het log
   van de verbinding (in de app ook crashes van eerdere keren, die iOS aan de app meldt). Namen van rigs, poorten, tonen

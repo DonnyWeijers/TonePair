@@ -48,7 +48,7 @@ export type ConnectionAction =
 const usable = (el: HTMLInputElement | HTMLButtonElement): boolean => !el.disabled && !dev().busy();
 
 function connectButton(): HTMLButtonElement | null {
-  const id = ({ kemper: 'midiBtn', fx100: 'fxBtn' } as Record<string, string>)[dev().id];
+  const id = ({ kemper: 'midiBtn', fx100: 'fxBtn', midi: 'ccBtn' } as Record<string, string>)[dev().id];
   const b = id ? $btn(id) : null;
   return b && usable(b) ? b : null;
 }

@@ -7,7 +7,7 @@ import { t, type Key } from '../i18n/index.ts';
 import { sleep, waitFor } from '../lib/time.ts';
 import { TYPE_PARAM } from '../tone/params.ts';
 import type { DeviceChange } from './device.ts';
-import { parameter, query, verify, type Result, type Setting } from './kemper-check.ts';
+import { HEADERS, parameter, query, verify, type Result, type Setting } from './kemper-check.ts';
 
 export interface Rig {
   perf: number;
@@ -70,11 +70,7 @@ export const NAMEQ: Record<string, { t: Key; b: number[] }> = {
   slot47: { t: 'kemper.q.slot47', b: [0x47, 0, 0, 0, 0, 0, 1] },
   perf47: { t: 'kemper.q.perf47', b: [0x47, 0, 0, 0, 1, 0, 0] },
 };
-const HDR = [
-  [2, 0x7f],
-  [0, 0],
-];
-const buildReq = (key: string, h: number): number[] => [0xf0, 0, 0x20, 0x33, ...HDR[h], ...NAMEQ[key].b, 0xf7];
+const buildReq = (key: string, h: number): number[] => [0xf0, 0, 0x20, 0x33, ...(HEADERS[h] ?? HEADERS[0]), ...NAMEQ[key].b, 0xf7];
 
 export const hex2 = (d: ArrayLike<number>): string => Array.from(d, (b) => b.toString(16).padStart(2, '0')).join(' ');
 
@@ -166,7 +162,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   function write(page: number, num: number, x: number): void {
     const hi = x >> 7;
     const lo = x & 127;
-    if (host.route().proto === 'sysex') out([0xf0, 0x00, 0x20, 0x33, 0x02, 0x7f, 0x01, 0x00, page, num, hi, lo, 0xf7]);
+    if (host.route().proto === 'sysex') out([0xf0, 0x00, 0x20, 0x33, ...header(), 0x01, 0x00, page, num, hi, lo, 0xf7]);
     else {
       const c = 0xb0 | chn();
       out([c, 99, page]);
@@ -179,6 +175,8 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   let rigs: Rig[] = kept.rigs;
   let scanning = false;
   let nameMethod: NameMethod = kept.nameMethod;
+  /** The header this Kemper answered the name question with: settings are written and read with the same one. */
+  const header = (): readonly [number, number] => HEADERS[nameMethod.h ?? 0] ?? HEADERS[0];
 
   /** After a rig check got no answer in time, its reply may still come: replies carry no request id, so for this
    *  long nothing answers the next rig check, and a late reply is dropped. */
@@ -484,7 +482,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
         resolve(value);
       }};
       try {
-        out(query(item));
+        out(query(item, header()));
       } catch (e) {
         clearTimeout(timer);
         waiting = undefined;
@@ -652,9 +650,9 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     rawLog = [];
     let hit: Probe['hit'] = null;
     outer: for (const key of Object.keys(NAMEQ)) {
-      for (const h of [0, 1]) {
+      for (const h of HEADERS.keys()) {
         const a = await askString(buildReq(key, h), 1000);
-        tried(key, HDR[h], a);
+        tried(key, [...HEADERS[h]], a);
         if (a) {
           host.useInput(a.port.id);
           hit = { key, h, name: a.text };

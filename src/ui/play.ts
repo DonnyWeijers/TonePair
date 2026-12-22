@@ -105,6 +105,21 @@ async function step(by: -1 | 1): Promise<void> {
   else renderPlay();
 }
 
+/** Next or Previous from outside the page (shortcuts.ts), with what came of it in words. */
+export async function stepTo(by: -1 | 1): Promise<{ ok: boolean; text: string }> {
+  if (!now || !playing()) return { ok: false, text: t('short.noSet') };
+  if (locked()) return { ok: false, text: t('short.busy') };
+  if (!now.set.songs[now.at + by]) return { ok: false, text: t(by > 0 ? 'short.last' : 'short.first') };
+  const armed = now.armed !== undefined;
+  await step(by);
+  if (!now) return { ok: false, text: t('short.noSet') };
+  const song = [songTitle(now.set.songs[now.at]), t('play.pos', { n: now.at + 1, total: now.set.songs.length })].join('. ') + '.';
+  if (!armed) return { ok: true, text: song + ' ' + t('short.notSent') };
+  const kind = lastSend().kind;
+  const ok = (kind === 'verified' || kind === 'unchecked') && !now.failed;
+  return { ok, text: [song, ok ? t(kind === 'unchecked' ? 'short.sentOnly' : 'short.sent', { target: dev().targetLabel() }) : now.failed || lostText() || now.note || t('short.unconfirmed')].join(' ') };
+}
+
 async function sendNow(): Promise<void> {
   if (!now || locked()) return;
   now.failed = '';
@@ -122,8 +137,8 @@ async function sendNow(): Promise<void> {
 function sent(ran: boolean): void {
   if (!now) return;
   const kind = lastSend().kind;
-  if (ran && kind === 'verified') now.sent.add(now.at);
-  now.failed = ran && hasReport() ? '' : ($('sendStatus').textContent ?? '');
+  if (ran && (kind === 'verified' || kind === 'unchecked')) now.sent.add(now.at);
+  now.failed = ran && (hasReport() || kind === 'unchecked') ? '' : ($('sendStatus').textContent ?? '');
   checkAuto(ran);
   renderPlay();
 }
@@ -154,8 +169,9 @@ function status(state: string): { text: string; kind: '' | 'ok' | 'err' } {
   if (state === 'lost') return { text: [now.failed, lostText()].filter(Boolean).join(' '), kind: 'err' };
   if (now.failed) return { text: now.failed, kind: 'err' };
   if (state === 'off') return { text: t('play.notLinked'), kind: '' };
-  if (state === 'target') return { text: t('play.noTarget'), kind: '' };
+  if (state === 'target') return { text: dev().chooseText ?? t('play.noTarget'), kind: '' };
   if (s.kind === 'verified') return { text: t('play.sent', { target: dev().targetLabel(), n: s.ok }) + (s.skipped ? t('bar.skipped', { n: s.skipped }) : ''), kind: 'ok' };
+  if (s.kind === 'unchecked') return { text: $('sendStatus').textContent ?? '', kind: '' };
   if (s.kind === 'unconfirmed') return { text: t('bar.partly', { ok: s.ok, total: s.total }), kind: 'err' };
   const heard = onDevice();
   if (!heard) return { text: t('play.notSent'), kind: '' };
@@ -198,7 +214,7 @@ export function renderPlay(): void {
   put($('playAutoRow'), 'hidden', !can);
   put($in('playAuto'), 'checked', auto);
   put($in('playAuto'), 'disabled', !auto && link !== 'ready');
-  put($('playAutoN'), 'textContent', auto ? t('play.autoOn', { target: dev().targetLabel() }) : now.note || t('play.autoNote'));
+  put($('playAutoN'), 'textContent', auto ? t(dev().unchecked ? 'play.autoOnOnly' : 'play.autoOn', { target: dev().targetLabel() }) : now.note || t('play.autoNote'));
   put($('playAsk'), 'hidden', now.asked === undefined);
 
   const next = set.songs[at + 1];
@@ -274,6 +290,7 @@ function toggle(): void {
     announce(now.note, true);
   } else {
     now.asked = targetNow();
+    $('playAskN').textContent = t(dev().unchecked ? 'play.askNoteOnly' : 'play.askNote');
     $('playAskT').textContent = t('play.ask', { target: dev().targetLabel() });
   }
   $in('playAuto').checked = now.armed !== undefined;
