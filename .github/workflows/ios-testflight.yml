@@ -24,6 +24,8 @@ jobs:
   # A broken app never reaches the signing step or the approval.
   check:
     uses: ./.github/workflows/ios.yml
+    with:
+      simulator: true
   testflight:
     needs: check
     # App Store Connect only accepts builds made with Xcode 26 or later; this image's default Xcode is 26.x.

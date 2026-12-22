@@ -39,6 +39,19 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 `npm ci`, then `npm test` (typecheck, unit tests, build, browser tests) or `npm run build`. Without Node or browsers
 locally, run them in `mcr.microsoft.com/playwright:v1.66.0-noble` (the version must match `@playwright/test`).
 
+## Testing the iOS app
+Only for changes to `ios/`, or to the page where it can look or behave differently in the app.
+1. `npm test` passes first.
+2. Commit, then run `mac-test tonematch` when that command exists: it builds the app on the owner's Mac, opens it on an
+   iPhone and an iPad simulator and takes about 3 minutes. Look at both screenshots: "passed" only says that the app
+   opened and kept running. Without the command, say in the pull request that the app was not opened.
+3. Exit 1: read the log, fix, repeat. After three failed runs for one issue, stop and ask the owner.
+4. Exit 75 or 255 (busy, on battery, asleep or away): try once more after 10 minutes, then open the pull request and say
+   that the app was not opened.
+
+The iOS check on a pull request compiles both apps but does not open them. Never start `ios-testflight.yml` or
+register a self-hosted runner on this public repository: both are the owner's.
+
 ## Changes
 - A new device implements `Device` and is added to `DEVICES` in `src/devices/index.ts`; no device checks in the UI.
 - Add a test when you change pure logic (tone rules, FX100 plan or protocol). Don't add tests for their own sake.

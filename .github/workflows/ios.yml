@@ -18,13 +18,19 @@ on:
     branches: [main]
     paths: *paths
   workflow_dispatch:
-  workflow_call: # ios-testflight.yml runs this check before it signs
+    inputs: &inputs
+      simulator:
+        description: Also open the app on an iPhone and an iPad simulator (about 13 minutes)
+        type: boolean
+        default: false
+  workflow_call: # ios-testflight.yml runs this check, with the simulators, before it signs
+    inputs: *inputs
 permissions:
   contents: read
 jobs:
   build:
-    # Unsigned builds: checks that both apps compile and that the App Store app opens on an iPhone and an iPad, and gives
-    # the sideload app as an .ipa to sign yourself (SideStore).
+    # Unsigned builds: checks that both apps compile, and gives the sideload app as an .ipa to sign yourself (SideStore).
+    # Before TestFlight it also opens the App Store app on an iPhone and an iPad.
     if: ${{ !github.event.pull_request.draft }}
     runs-on: macos-26 # the same image as ios-testflight.yml
     timeout-minutes: 30
@@ -91,13 +97,14 @@ jobs:
           name: ToneMatch-ios-sideload-unsigned
           path: ios/out/ToneMatch-sideload-unsigned.ipa
       - name: The App Store app opens on an iPhone and an iPad simulator
+        if: ${{ inputs.simulator }}
         run: |
           xcodebuild -project ios/ToneMatch.xcodeproj -scheme ToneMatch -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
           ios/smoke.sh ios/build/simulator/Build/Products/Debug-iphonesimulator/ToneMatch.app ios/out/screens
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: ${{ always() && inputs.simulator }}
         with:
           name: ToneMatch-ios-screens
           path: ios/out/screens
