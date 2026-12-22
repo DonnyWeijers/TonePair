@@ -17,7 +17,8 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
 - FX100 safety: the app only sends the commands in `COMMANDS_ALLOWED` (`src/devices/amplifi/constants.ts`): read,
   and set a parameter of the live tone. Never add saving, preset loading or firmware commands without the owner's OK.
 - Kemper safety: only write after `prepareTarget()` has checked the active rig by name.
-- No personal data in this public repo (names, hostnames, serial numbers).
+- No personal data in this public repo (names, hostnames, serial numbers). The contact address in `SUPPORT.md` is there at
+  the owner's request; keep it in that one place.
 
 ## Layout
 - `src/tone/library.ts` the saved tones and which one a song gets, `tone-file.ts` their export and import

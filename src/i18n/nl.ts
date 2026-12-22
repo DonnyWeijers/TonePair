@@ -199,7 +199,7 @@ export const nl = {
   'search.failed': 'Mislukt: {error}',
   'search.unreachable': 'niet bereikbaar',
   'search.timeout': 'timeout',
-  'src.appleMusic': 'Bekijk in Apple Music',
+  'src.appleMusic': 'Beluister op Apple Music',
   'src.tags': 'Genre-tags:',
   'src.noTags': 'Genre-tags waren niet bereikbaar: het voorstel gebruikt alleen het genre.',
   'conf.hoog': 'hoog',

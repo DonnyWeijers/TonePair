@@ -698,7 +698,7 @@ test('sources are credited, and a failed tag lookup is asked again instead of re
   await search(page);
   const note = page.locator('#srcNote');
   await expect(note).toContainText('Genre-tags waren niet bereikbaar');
-  await expect(note.getByRole('link', { name: 'Bekijk in Apple Music' })).toHaveAttribute('href', /^https:\/\/music\.apple\.com\/search\?term=Sultans/);
+  await expect(page.locator('#storeBadge').getByRole('link', { name: 'Beluister op Apple Music' })).toHaveAttribute('href', /^https:\/\/music\.apple\.com\/search\?term=Sultans/);
   expect(asked).toBe(2); // one retry
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('recentTracks') || '[]')[0].tags)).toBeUndefined();
   fail = false;

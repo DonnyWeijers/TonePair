@@ -24,14 +24,13 @@ What stays on your device
 - A preset file for Line 6 Helix / HX is made on your device. It goes only where you save or share it.
 
 What is sent to other services, and when
-TonePair asks these services for song information only when you do something that needs it, and for the covers of
-your recent songs. Like every internet request, each one also shows your IP address to that service. TonePair sends no name, account, device identifier or
+TonePair asks these services for song information only when you do something that needs it. Like every internet request, each one also shows your IP address to that service. TonePair sends no name, account, device identifier or
 cookie of its own.
 
 | Service | When | What TonePair sends |
 |---|---|---|
 | Apple iTunes Search API (`itunes.apple.com`) | every song search | your search text |
-| Apple artwork servers (`is1.mzstatic.com` and similar) | when a song you pick has a cover, and for your recent songs when the start screen opens | nothing beyond the request for that image |
+| Apple artwork servers (`is1.mzstatic.com` and similar) | when a song you pick has a cover | nothing beyond the request for that image |
 | MusicBrainz (`musicbrainz.org`) | when you pick a song, and when iTunes finds nothing or cannot be reached | the artist name, or your search text |
 | Spotify oEmbed (`open.spotify.com`) | only when you paste a Spotify link | that link |
 
@@ -74,14 +73,13 @@ Wat op je apparaat blijft
 - Een presetbestand voor Line 6 Helix / HX wordt op je apparaat gemaakt. Het gaat alleen naar waar je het bewaart of deelt.
 
 Wat naar andere diensten gaat, en wanneer
-TonePair vraagt deze diensten alleen om informatie over een nummer als je iets doet waarvoor dat nodig is, en om
-de hoesjes van je recente nummers. Zoals bij elk verzoek via internet ziet die dienst daarbij ook je IP-adres. TonePair stuurt geen naam, account,
+TonePair vraagt deze diensten alleen om informatie over een nummer als je iets doet waarvoor dat nodig is. Zoals bij elk verzoek via internet ziet die dienst daarbij ook je IP-adres. TonePair stuurt geen naam, account,
 apparaat-ID of eigen cookie mee.
 
 | Dienst | Wanneer | Wat TonePair stuurt |
 |---|---|---|
 | Apple iTunes Search API (`itunes.apple.com`) | bij elke zoekopdracht | je zoektekst |
-| Apple-servers voor hoesjes (`is1.mzstatic.com` en vergelijkbaar) | als een nummer dat je kiest een hoesje heeft, en voor je recente nummers als het beginscherm opent | niets behalve het verzoek om die afbeelding |
+| Apple-servers voor hoesjes (`is1.mzstatic.com` en vergelijkbaar) | als een nummer dat je kiest een hoesje heeft | niets behalve het verzoek om die afbeelding |
 | MusicBrainz (`musicbrainz.org`) | als je een nummer kiest, en als iTunes niets vindt of niet bereikbaar is | de naam van de artiest, of je zoektekst |
 | Spotify oEmbed (`open.spotify.com`) | alleen als je een Spotify-link plakt | die link |
 
