@@ -76,7 +76,8 @@ fork, it runs that code on the owner's Mac.
 4. Exit 75 or 255 (busy, on battery, asleep or away): try once more after 10 minutes, then open the pull request and say
    that the app was not opened.
 
-The iOS check on a pull request compiles both apps but does not open them. Never start `ios-testflight.yml` or
+The iOS check on a pull request compiles both apps, on the owner's Mac when it is available (then it opens the app too), else on
+GitHub's. Never start `ios-testflight.yml` or
 register a self-hosted runner on this public repository: both are the owner's.
 
 ## Changes

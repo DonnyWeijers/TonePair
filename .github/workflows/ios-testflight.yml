@@ -32,6 +32,8 @@ jobs:
       simulator: true
   testflight:
     needs: check
+    # Named, because the check always skips its MacBook job here, and a skipped job can skip everything after it.
+    if: ${{ !cancelled() && needs.check.result == 'success' }}
     # App Store Connect only accepts builds made with Xcode 26 or later; this image's default Xcode is 26.x.
     runs-on: macos-26
     environment: testflight

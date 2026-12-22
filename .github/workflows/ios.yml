@@ -1,11 +1,14 @@
 name: iOS
-# Free: GitHub's standard Mac runners cost nothing for a public repository. No self-hosted runner here: a pull request
-# from a fork could run code on it.
+# The owner's pull requests are checked on the owner's MacBook, and on a Mac of GitHub when the MacBook gives no answer: asleep,
+# away, or busy too long. Everyone else's, a start by hand and the check before TestFlight always use GitHub's Macs, which cost
+# nothing for a public repository. No self-hosted runner here: a pull request from a fork could run code on it. The MacBook is
+# a runner of a private repository, which only builds the owner's commits (docs/testing.md).
+# Not repeated on main: a merge needs an up-to-date branch, so the pull request already checked the same code.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     # The app holds the page, so a change to the page or its build is checked too.
-    paths: &paths
+    paths:
       - 'ios/**'
       - 'src/**'
       - 'scripts/build.mjs'
@@ -14,9 +17,6 @@ on:
       - 'tsconfig.json'
       - 'tonematch-sw.js'
       - '.github/workflows/ios.yml'
-  push:
-    branches: [main]
-    paths: *paths
   workflow_dispatch:
     inputs: &inputs
       simulator:
@@ -28,10 +28,61 @@ on:
 permissions:
   contents: read
 jobs:
+  macbook:
+    # Without the token (a fork never gets it) this says so and GitHub's Mac does the work. Only a failed app fails this job.
+    if: >-
+      ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login == github.repository_owner }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    concurrency:
+      group: ios-macbook-${{ github.ref }}
+      cancel-in-progress: true
+    outputs:
+      done: ${{ steps.mac.outputs.done }}
+    steps:
+      - name: Ask the MacBook
+        id: mac
+        env:
+          GH_TOKEN: ${{ secrets.MACBOOK_TOKEN }} # may only start and read workflows of that private repository
+          API: repos/${{ github.repository_owner }}/homelab/actions
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set +e -uo pipefail
+          run=""
+          stop() { [[ -z "$run" ]] || gh api -X POST "$API/runs/$run/cancel" --silent || true; }
+          fallback() { echo "::notice::$1: a Mac of GitHub does this check"; stop; exit 0; }
+          trap 'stop; exit 130' INT TERM
+          [[ -n "$GH_TOKEN" ]] || fallback "No token for the MacBook"
+          run=$(gh api -X POST "$API/workflows/tonematch-mac.yml/dispatches" -F return_run_details=true -f ref=main \
+            -f "inputs[pr]=$PR" -f "inputs[sha]=$SHA" -f "inputs[release]=true" -f "inputs[patience]=5" --jq .workflow_run_id) || run=""
+          [[ "$run" =~ ^[0-9]+$ ]] || { run=""; fallback "The MacBook's workflow did not start"; }
+          echo "Run $run in the private repository"
+          while ((SECONDS < 1500)); do
+            sleep 15 & wait $!
+            jobs=$(gh api "$API/runs/$run/jobs") || continue
+            # The step names come from tonematch-mac.yml
+            mac=$(jq -r '.jobs[] | select(.name == "mac") | .status' <<< "$jobs")
+            app=$(jq -r '.jobs[] | select(.name == "mac") | .steps[]? | select(.name == "The app passed") | .conclusion // ""' <<< "$jobs")
+            case "$app" in
+              success) echo "done=true" >> "$GITHUB_OUTPUT"; echo "The app passed on the MacBook"; exit 0 ;;
+              failure) echo "::error::The app failed on the MacBook. The log is in run $run of the private repository"; exit 1 ;;
+            esac
+            if jq -e '(.jobs | length > 0) and all(.jobs[]; .status == "completed")' <<< "$jobs" > /dev/null; then
+              fallback "The MacBook was busy, or refused this commit"
+            fi
+            if [[ "$mac" != in_progress ]] && ((SECONDS > 240)); then fallback "The MacBook is asleep or away"; fi
+          done
+          fallback "The MacBook took too long"
   build:
+    needs: macbook
     # Unsigned builds: checks that both apps compile, and gives the sideload app as an .ipa to sign yourself (SideStore).
     # Before TestFlight it also opens the App Store app on an iPhone and an iPad.
-    if: ${{ !github.event.pull_request.draft }}
+    if: >-
+      ${{ !cancelled() && !github.event.pull_request.draft && needs.macbook.outputs.done != 'true'
+      && contains(fromJSON('["success", "skipped"]'), needs.macbook.result) }}
     runs-on: macos-26 # the same image as ios-testflight.yml
     timeout-minutes: 30
     concurrency:
