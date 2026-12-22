@@ -222,7 +222,7 @@ for (const width of [390, 1180]) {
     expect(await axe()).toEqual([]);
     await page.evaluate((r) => localStorage.setItem('recentTracks', JSON.stringify(r)), recent);
     await page.reload();
-    await expect(page.locator('#recent img')).toHaveCount(1);
+    await expect(page.locator('#recent .recent')).toHaveCount(2);
     expect(await axe()).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });

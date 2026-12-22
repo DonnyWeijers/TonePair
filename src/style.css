@@ -243,7 +243,8 @@ span.fx-only,span.k-only{display:inline}
 .cover img{display:block;width:100%;height:100%;border-radius:inherit;position:relative;z-index:1}
 .cover a{display:block;width:100%;height:100%;border-radius:inherit;position:relative;z-index:1}
 /* Apple's badge, as it is: at least 30px high, with free space around it */
-.badge{display:inline-block;margin:10px 0 4px;padding:4px 4px 4px 0}.badge img{display:block;height:36px;width:auto}
+.badge{display:block;width:fit-content;margin-top:6px;padding:4px 4px 4px 0}.badge img{display:block;height:36px;width:auto}
+@media (max-width:600px){.badge img{height:30px}}
 #srcNote{margin-top:6px}#srcNote a{color:inherit}
 #examples,#history{margin-top:18px}
 #history .ctl-title{margin:0}#examples .ctl-title{margin:0 0 8px}
