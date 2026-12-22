@@ -323,7 +323,7 @@ async function fxSend(back: typeof old = null): Promise<void> {
   sendStarted();
   interrupted = false;
   resetGuard();
-  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('savedToggle')];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('play'), $('savedToggle')];
   for (const element of locked) element.inert = true;
   for (const id of ['cat', 'gtr', 'live', 'saveBtn']) $in(id).disabled = true;
   const target = !back && $in('fxChangeAmp').checked ? suggestedAmp($sel('cat').value, FX.ids) : undefined;

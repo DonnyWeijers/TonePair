@@ -1,0 +1,355 @@
+// Setlists (#136): making one, playing it, and that playing sends only when a button says Send.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { open, text } from './fixtures.ts';
+
+const T = (id: string, artist: string, song: string, gain: number, device: string, category = 'clean') => ({
+  id, name: '', scope: 'song', artist, song, guitar: 'hb', device, category, params: { gain }, at: 1766000000000, genre: 'Rock',
+});
+const seed = (device: string) => ({
+  device,
+  tones: [T('a', 'Dire Straits', 'Sultans of Swing', 1.1, device), T('b', 'AC/DC', 'Back in Black', 5.2, device, 'crunch'), T('c', 'Jimi Hendrix', 'Little Wing', 3.3, device)],
+  setlists: [{ id: 's1', name: 'Vrijdag', songs: [{ artist: 'Dire Straits', song: 'Sultans of Swing', tone: 'a' }, { artist: 'AC/DC', song: 'Back in Black', tone: 'b' }, { artist: 'Metallica', song: 'Enter Sandman', genre: 'Metal' }, { artist: 'Jimi Hendrix', song: 'Little Wing', tone: 'c' }] }],
+  rigs: [{ perf: 0, slot: 3, name: 'Rig P1-3' }, { perf: 0, slot: 4, name: 'Rig P1-4' }],
+});
+const songs = (page: Page) => page.locator('#setSongs b').allTextContents();
+const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('setlists') || '[]') as { name: string; songs: { song: string; tone?: string }[] }[]);
+const axe = async (page: Page) => {
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+};
+const start = async (page: Page) => {
+  await page.click('#setsBtn');
+  await page.locator('#setList .libopen').first().click();
+  await page.click('#setStart');
+  await expect(text(page, 'playSong')).toHaveText('Sultans of Swing');
+};
+const turnOn = async (page: Page) => {
+  await page.locator('#playAuto').click();
+  await expect(page.locator('#playAuto')).not.toBeChecked(); // it only asks
+  await page.click('#playYes');
+  await expect(page.locator('#playAuto')).toBeChecked();
+};
+
+for (const [width, height] of [[390, 844], [1180, 820], [1440, 900]]) {
+  test(`setlists at ${width}x${height}: make, order, play with the keys, restart, export and import`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const s = seed('kemper');
+    const errors = await open(page, { storage: { tones: s.tones, recentTracks: [{ track: { trackName: 'Song 2', artistName: 'Blur', primaryGenreName: 'Rock' }, tags: '' }] } });
+    await expect(text(page, 'setsCount')).toHaveText('Nog geen setlists');
+    await page.click('#setsBtn');
+    await axe(page);
+    await page.click('#setNew');
+    await expect(page.locator('#setName')).toBeFocused();
+    await page.keyboard.type('Vrijdag');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#setStart')).toBeDisabled();
+    await page.click('#setAdd');
+    for (const name of ['Back in Black', 'Sultans of Swing', 'Song 2']) await page.locator('.addrow', { hasText: name }).click();
+    await axe(page);
+    await page.locator('#sheet-addsong [data-close]').click();
+    expect(await songs(page)).toEqual(['Back in Black', 'Sultans of Swing', 'Song 2']);
+    await expect(page.locator('#setSongs li').nth(2)).toContainText('gebruikt het voorstel');
+    await axe(page);
+
+    // the keyboard moves a row, says where it is and keeps the focus on it
+    await page.locator('.grip').nth(1).focus();
+    await page.keyboard.press('ArrowUp');
+    expect(await songs(page)).toEqual(['Sultans of Swing', 'Back in Black', 'Song 2']);
+    await expect(page.locator('#announceOk')).toHaveText('Sultans of Swing staat nu op 1 van 3.');
+    await expect(page.locator('.grip').first()).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    expect(await songs(page)).toEqual(['Back in Black', 'Song 2', 'Sultans of Swing']);
+    // and so does dragging its handle
+    const grip = async (n: number) => (await page.locator('.grip').nth(n).boundingBox())!;
+    const [from, to] = [await grip(2), await grip(0)];
+    await page.mouse.move(from.x + 20, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 20, to.y + 60, { steps: 5 });
+    await page.mouse.move(to.x + 20, to.y + 2, { steps: 5 });
+    await page.mouse.up();
+    expect(await songs(page)).toEqual(['Sultans of Swing', 'Back in Black', 'Song 2']);
+    // take one out and put it back
+    await page.locator('.rowx').nth(1).click();
+    expect(await songs(page)).toEqual(['Sultans of Swing', 'Song 2']);
+    await expect(page.locator('#libUndo')).toBeFocused();
+    await page.keyboard.press('Enter');
+    expect(await songs(page)).toEqual(['Sultans of Swing', 'Back in Black', 'Song 2']);
+
+    // play: no connection, so it only shows
+    await page.click('#setStart');
+    await expect(text(page, 'playPos')).toHaveText('Nummer 1 van 3');
+    await expect(page.locator('#playCore dd').first()).toHaveText('1.1');
+    await expect(text(page, 'playNextN')).toHaveText('Back in Black');
+    await expect(page.locator('#playAuto')).toBeDisabled();
+    for (const id of ['playPrev', 'playNext']) expect((await page.locator('#' + id).boundingBox())!.height).toBeGreaterThanOrEqual(96);
+    await expect(page.locator('#playNext')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#playList')).toBeVisible({ visible: width >= 900 });
+    await axe(page);
+    await page.keyboard.press('ArrowRight');
+    await expect(text(page, 'playSong')).toHaveText('Back in Black');
+    await page.keyboard.press('PageDown');
+    await expect(text(page, 'playSong')).toHaveText('Song 2');
+    await expect(page.locator('#playNext')).toBeDisabled();
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('PageUp');
+    await page.keyboard.press('ArrowLeft');
+    await expect(text(page, 'playSong')).toHaveText('Sultans of Swing');
+    // not while a sheet is open
+    await page.locator('#devChip').click();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#sheet-device')).toBeHidden();
+    await expect(text(page, 'playSong')).toHaveText('Sultans of Swing');
+    await page.locator(width >= 900 ? '#playEnd' : '#playClose').click();
+    await expect(page.locator('#play')).toBeHidden();
+    await expect(page.locator('#setSongs li')).toHaveCount(3);
+
+    // a restart keeps the setlist and does not go on playing
+    await page.click('#setStart');
+    await page.reload();
+    await expect(page.locator('#play')).toBeHidden();
+    await expect(text(page, 'setsCount')).toHaveText('1 setlist');
+    await page.click('#setsBtn');
+    await page.locator('#setList .libopen').click();
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#setExport')]);
+    expect(file.suggestedFilename()).toBe('vrijdag.tones.json');
+    const body = readFileSync(await file.path());
+    expect(JSON.parse(String(body)).tones).toHaveLength(2);
+    await page.click('#setDelete');
+    await expect(page.locator('#libUndo')).toBeFocused();
+    await expect(page.locator('#setList li')).toHaveCount(0);
+    await page.setInputFiles('#libFile', { name: 'v.tones.json', mimeType: 'application/json', buffer: body });
+    await expect(text(page, 'impGo')).toHaveText('Importeer 1 setlist');
+    await page.locator('#impGo').click();
+    await expect(page.locator('#setList li')).toHaveCount(1);
+    await expect.poll(async () => (await stored(page))[0].songs.map((x) => x.tone)).toEqual(['a', 'b', undefined]);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('a tone goes into a setlist from its menu; without it the song uses the suggestion, and an undo brings it back', async ({ page }) => {
+  const errors = await open(page, { storage: { ...seed('kemper'), setlists: [] } });
+  await page.click('#libBtn');
+  const row = page.locator('#libList .librow', { hasText: 'Little Wing' });
+  await row.locator('.libmore').click();
+  await row.getByRole('button', { name: 'Zet in een setlist' }).click();
+  await page.locator('#toSetName').fill('Zaterdag');
+  await page.keyboard.press('Enter');
+  await expect(text(page, 'toSetSt')).toHaveText('Little Wing staat in Zaterdag.');
+  await page.locator('#toSetList .addrow').click();
+  await page.locator('#sheet-toset [data-close]').click();
+  expect((await stored(page)).map((x) => [x.name, x.songs.length])).toEqual([['Zaterdag', 2]]);
+  await row.locator('.libmore').click();
+  await row.getByRole('button', { name: 'Verwijder' }).click();
+  await page.click('#tabSets');
+  await expect(page.locator('#libUndo')).toBeVisible();
+  await page.click('#libUndo');
+  await page.click('#tabSets');
+  await page.locator('#setList .libopen').click();
+  await expect(page.locator('#setSongs li').first()).toContainText('Jimi Hendrix · Clean');
+  await page.click('#setBack');
+  await page.click('#tabTones');
+  await row.locator('.libmore').click();
+  await row.getByRole('button', { name: 'Verwijder' }).click();
+  await page.click('#tabSets');
+  await page.locator('#setList .libopen').click();
+  await expect(page.locator('#setSongs li').first()).toContainText('Geen bewaarde toon');
+  expect(errors).toEqual([]);
+});
+
+for (const device of ['kemper', 'fx100'] as const) {
+  test.describe(device, () => {
+    test.describe.configure({ timeout: 90_000 });
+    const writes = (page: Page) => page.evaluate((d) => (d === 'kemper' ? (window as any).__kemper.sent.length : (window as any).__fx.sets.length) as number, device);
+    const connected = async (page: Page) => {
+      const errors = await open(page, { kemper: device === 'kemper', fx100: device === 'fx100' ? {} : false, storage: seed(device) });
+      // counts the reports of sends: each is one read-back
+      await page.evaluate(() => {
+        (window as any).__reports = [];
+        document.addEventListener('tonematch:sent', () => (window as any).__reports.push([document.getElementById('playSong')!.textContent, document.querySelectorAll('#checkRows tr').length > 0]));
+      });
+      if (device === 'kemper') {
+        await page.click('#midiBtn');
+        await page.selectOption('#rigSel', '0:3');
+      } else {
+        await page.click('#fxBtn');
+        await expect(text(page, 'fxStatus')).toContainText('Verbonden', { timeout: 30_000 });
+      }
+      await start(page);
+      return errors;
+    };
+    const done = (page: Page) => expect(page.locator('#play')).not.toHaveAttribute('inert', /.*/, { timeout: 30_000 });
+    const verified = (page: Page) => expect(text(page, 'playSt')).toContainText('gecontroleerd', { timeout: 30_000 });
+
+    test('Next only shows; Send sends once; "Send as I go" sends each song once and ignores keys during a send', async ({ page }) => {
+      const errors = await connected(page);
+      await page.waitForTimeout(1500);
+      const before = await writes(page);
+      await page.click('#playNext');
+      await page.keyboard.press('ArrowRight');
+      await page.click('#playPrev');
+      await expect(text(page, 'playSong')).toHaveText('Back in Black');
+      await expect(page.locator('#playCore dd').first()).toHaveText('5.2');
+      await page.waitForTimeout(500);
+      expect(await writes(page)).toBe(before);
+      await expect(text(page, 'playSt')).toHaveText('Nog niet gestuurd.');
+
+      await page.click('#playSend');
+      await verified(page);
+      await done(page);
+      expect(await writes(page)).toBeGreaterThan(before);
+      await expect(page.locator('#playSend')).toBeHidden();
+      await page.click('#playNext');
+      await expect(text(page, 'playSt')).toHaveText(`Nog niet gestuurd: de ${device === 'kemper' ? 'Kemper' : 'FX100'} speelt nog Back in Black.`);
+      await expect(page.locator('#playRows .mark').nth(1)).toHaveText('✓');
+
+      await turnOn(page);
+      await expect(text(page, 'playAskT')).toContainText(device === 'kemper' ? 'Rig P1-3' : 'Mock Tone');
+      await expect(text(page, 'playPrevT')).toHaveText('Stuur vorige');
+      await expect(text(page, 'playNextT')).toHaveText('Stuur volgende');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('#play')).toHaveAttribute('inert', /.*/);
+      await page.keyboard.press('ArrowLeft'); // during the send: nothing, also not later
+      await page.keyboard.press('PageUp');
+      await verified(page);
+      await done(page);
+      await page.waitForTimeout(500);
+      await expect(text(page, 'playSong')).toHaveText('Little Wing');
+      await expect(page.locator('#playAuto')).toBeChecked();
+      await page.click('#playPrev');
+      await done(page);
+      await expect(text(page, 'playSong')).toHaveText('Enter Sandman');
+      await verified(page);
+      expect(await page.evaluate(() => (window as any).__reports)).toEqual([['Back in Black', true], ['Little Wing', true], ['Enter Sandman', true]]);
+
+      // ending it turns it off, and it does not come back
+      await page.click('#playEnd');
+      await page.click('#setStart');
+      await expect(page.locator('#playAuto')).not.toBeChecked();
+      expect(errors).toEqual([]);
+    });
+
+    test('another rig or tone, and a lost connection, turn "Send as I go" off without a write', async ({ page }) => {
+      const errors = await connected(page);
+      await turnOn(page);
+      await page.waitForTimeout(1500);
+      let before = await writes(page);
+      if (device === 'kemper') {
+        await page.selectOption('#rigSel', '0:4');
+        await page.locator('#sheet-device [data-close]').click();
+      } else {
+        await page.evaluate(() => (window as any).__fx.rename('Other tone'));
+        await page.locator('#devChip').click();
+        await page.locator('#fxReadBtn').click();
+        await page.locator('#sheet-device [data-close]').click();
+      }
+      await expect(page.locator('#playAuto')).not.toBeChecked({ timeout: 15_000 });
+      await expect(text(page, 'playAutoN')).toHaveText('Uit: er is een andere rig of toon gekozen.');
+      await expect(page.locator('#sheet-device')).toBeHidden();
+      before = await writes(page);
+      await page.click('#playNext');
+      await page.waitForTimeout(500);
+      expect(await writes(page)).toBe(before);
+
+      if (device === 'kemper') {
+        await turnOn(page);
+        await page.evaluate(() => (window as any).__kemper.unplug());
+        await expect(page.locator('#playAuto')).not.toBeChecked();
+        await expect(text(page, 'playAutoN')).toHaveText('Uit: de verbinding viel weg.');
+        await page.evaluate(() => (window as any).__kemper.plug());
+        await page.waitForTimeout(300);
+        await expect(page.locator('#playAuto')).not.toBeChecked();
+      }
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+test('Kemper: a wrong rig stops the send before a write, turns the switch off and leaves the view usable', async ({ page }) => {
+  const errors = await open(page, { kemper: true, storage: seed('kemper') });
+  await page.click('#midiBtn');
+  await page.selectOption('#rigSel', '0:3');
+  await start(page);
+  await turnOn(page);
+  await page.evaluate(() => { (window as any).__kemper.ignoreSelect = true; }); // stays on "Clean Rig"
+  await page.click('#playNext');
+  await expect(page.locator('#playAuto')).not.toBeChecked({ timeout: 15_000 });
+  await expect(text(page, 'playAutoN')).toHaveText('Uit: het sturen is niet gelukt.');
+  await expect(text(page, 'playSt')).toContainText('Clean Rig');
+  await expect(text(page, 'playSend')).not.toHaveText('Sturen…');
+  expect(await page.evaluate(() => (window as any).__kemper.trace.filter((x: { k: string }) => x.k === 'write').length)).toBe(0);
+  await page.click('#playNext'); // only shows now
+  await expect(text(page, 'playSong')).toHaveText('Enter Sandman');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as any).__kemper.trace.filter((x: { k: string }) => x.k === 'write').length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+for (const [mode, why] of [['wrong', 'Uit: niet alles is bevestigd.'], ['disconnect', 'Uit: '], ['rig', 'Uit: het sturen is niet gelukt.']] as const) {
+  test(`Kemper: a send that ends "${mode}" turns the switch off`, async ({ page }) => {
+    const errors = await open(page, { kemper: true, storage: { ...seed('kemper'), proto: 'sysex' } });
+    await page.click('#midiBtn');
+    await page.selectOption('#rigSel', '0:3');
+    await start(page);
+    await turnOn(page);
+    await page.evaluate((m) => { (window as any).__kemper.mode = m; }, mode);
+    await page.click('#playNext');
+    await expect(text(page, 'playAutoN')).toContainText(why, { timeout: 20_000 });
+    await expect(page.locator('#playAuto')).not.toBeChecked();
+    await expect(page.locator('#play')).not.toHaveAttribute('inert', /.*/);
+    await expect(text(page, 'playSend')).not.toHaveText('Sturen…');
+    await expect(text(page, 'playNextT')).toHaveText('Volgende');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('Kemper: "the active rig" can change with a footswitch, so it is not offered for "Send as I go"', async ({ page }) => {
+  await open(page, { kemper: true, storage: seed('kemper') });
+  await page.click('#midiBtn');
+  await page.selectOption('#rigSel', 'current');
+  await start(page);
+  await page.locator('#playAuto').click();
+  await expect(page.locator('#playAuto')).not.toBeChecked();
+  await expect(page.locator('#playAsk')).toBeHidden();
+  await expect(text(page, 'playAutoN')).toContainText('Kies eerst een rig uit de lijst');
+});
+
+for (const device of ['manual', 'helix']) {
+  test(`${device}: playing shows the values, without Send and without the switch`, async ({ page }) => {
+    const errors = await open(page, { storage: seed(device) });
+    await start(page);
+    await expect(page.locator('#playCore dd').first()).toHaveText('1.1');
+    await expect(page.locator('#playSend')).toBeHidden();
+    await expect(page.locator('#playAutoRow')).toBeHidden();
+    await page.keyboard.press('PageDown');
+    await expect(text(page, 'playSong')).toHaveText('Back in Black');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the screen stays on while a setlist plays, and is asked for again when the page comes back', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__locks = [];
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => {
+      const lock = Object.assign(new EventTarget(), { held: true, release: async () => { lock.held = false; lock.dispatchEvent(new Event('release')); } });
+      w.__locks.push(lock);
+      return lock;
+    } } });
+  });
+  await open(page, { storage: seed('manual') });
+  const held = () => page.evaluate(() => (window as any).__locks.map((l: { held: boolean }) => l.held));
+  await start(page);
+  await expect.poll(held).toEqual([true]);
+  await page.evaluate(() => { (window as any).__locks[0].release(); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect.poll(held).toEqual([false, true]);
+  await page.goBack();
+  await expect(page.locator('#play')).toBeHidden();
+  await expect.poll(held).toEqual([false, false]);
+});

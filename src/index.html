@@ -217,7 +217,7 @@
  </form>
 </dialog>
 <dialog class="sheet" id="sheet-import" aria-labelledby="sheetImportT">
- <div class="sheet-head"><h2 id="sheetImportT" data-i18n="imp.title">Importeer tonen</h2><button type="button" class="alt" data-close data-i18n="value.cancel">Annuleren</button></div>
+ <div class="sheet-head"><h2 id="sheetImportT" data-i18n="imp.title">Importeer tonen en setlists</h2><button type="button" class="alt" data-close data-i18n="value.cancel">Annuleren</button></div>
  <form class="sheet-body" id="impForm">
   <div class="facts"><b id="impFile"></b><p class="note" id="impMade"></p></div>
   <h3 class="ctl-title" data-i18n="imp.what">Wat er gebeurt</h3>
@@ -236,6 +236,25 @@
   <button id="impGo" class="wide"></button>
   <p class="note" data-i18n="imp.note">Er verandert niets tot je op Importeer drukt.</p>
  </form>
+</dialog>
+<dialog class="sheet" id="sheet-addsong" aria-labelledby="sheetAddT">
+ <div class="sheet-head"><h2 id="sheetAddT" data-i18n="set.add">Voeg een nummer toe</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
+ <div class="sheet-body">
+  <input type="search" id="addFind" autocomplete="off" placeholder="Filter op nummer of artiest" aria-label="Filter op nummer of artiest" data-i18n-attr="placeholder=lib.find;aria-label=lib.find">
+  <div class="status" id="addSt"></div>
+  <p class="note" id="addNone"></p>
+  <h3 class="ctl-title" id="addTonesT" data-i18n="set.addTones">Mijn tonen</h3><ul id="addTones"></ul>
+  <h3 class="ctl-title" id="addRecentT" data-i18n="set.addRecent">Recent gekozen</h3><ul id="addRecent"></ul>
+ </div>
+</dialog>
+<dialog class="sheet" id="sheet-toset" aria-labelledby="sheetToSetT">
+ <div class="sheet-head"><h2 id="sheetToSetT" data-i18n="lib.toSet">Zet in een setlist</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
+ <div class="sheet-body">
+  <p class="facts"><b id="toSetTone"></b></p>
+  <div class="status" id="toSetSt"></div>
+  <ul id="toSetList"></ul>
+  <form id="toSetForm"><label><span data-i18n="set.toNew">Of in een nieuwe setlist</span><input id="toSetName" type="text" autocomplete="off"></label><button data-i18n="set.make">Maak</button></form>
+ </div>
 </dialog>
 <header class="top">
  <div class="brand">
@@ -269,6 +288,7 @@
  <div class="status" id="aiStatus"></div>
  <div id="cands"></div>
  <button type="button" class="alt" id="libBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span><b data-i18n="lib.title">Mijn tonen</b><small class="row2" id="libCount"></small></span></button>
+ <button type="button" class="alt" id="setsBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h10M4 11h10M4 16h6M18 6v10m0 0a2.4 2.4 0 1 1-2.4-2.4A2.4 2.4 0 0 1 18 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b data-i18n="set.title">Setlists</b><small class="row2" id="setsCount"></small></span></button>
  <div id="history" hidden>
   <div class="histhead"><p class="ctl-title" data-i18n="history.title">Recent gekozen</p><button class="alt" id="clearHistory" type="button" data-i18n="history.clear">Geschiedenis wissen</button></div>
   <ul id="recent"></ul>
@@ -284,20 +304,55 @@
  </details>
 </section>
 
-<section class="card" id="library" aria-labelledby="libT">
- <div class="libhead"><button type="button" class="alt icon" id="libBack" aria-label="Terug" data-i18n-attr="aria-label=lib.back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="libT" tabindex="-1" data-i18n="lib.title">Mijn tonen</h2></div>
+<section class="card" id="library" aria-labelledby="libT" data-tab="tones">
+ <div class="libhead inlist"><button type="button" class="alt icon" id="libBack" aria-label="Terug" data-i18n-attr="aria-label=lib.back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="libT" tabindex="-1" data-i18n="lib.title">Mijn tonen</h2></div>
+ <div class="libhead inset"><button type="button" class="alt icon" id="setBack" aria-label="Terug naar de setlists" data-i18n-attr="aria-label=set.back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="setT" class="sr" tabindex="-1"></h2><form id="setNameForm"><input id="setName" type="text" autocomplete="off" enterkeyhint="done" aria-label="Naam van de setlist" data-i18n-attr="aria-label=set.name"></form></div>
+ <div class="seg inlist"><button type="button" id="tabTones" aria-pressed="true" data-i18n="lib.tabTones">Tonen</button><button type="button" id="tabSets" aria-pressed="false" data-i18n="set.title">Setlists</button></div>
+ <div class="libmsg"><div class="status" id="libSt"></div><button type="button" class="alt" id="libUndo" hidden data-i18n="lib.undo">Zet terug</button></div>
+ <div class="intones">
  <div class="libtools">
   <input type="search" id="libFind" autocomplete="off" placeholder="Filter op nummer of artiest" aria-label="Filter op nummer of artiest" data-i18n-attr="placeholder=lib.find;aria-label=lib.find">
   <button type="button" class="alt" id="libImport" data-i18n="lib.import">Importeer</button>
   <button type="button" class="alt" id="libExport" data-i18n="lib.export">Exporteer</button>
   <input type="file" id="libFile" accept=".json,application/json" hidden>
  </div>
- <div class="libmsg"><div class="status" id="libSt"></div><button type="button" class="alt" id="libUndo" hidden data-i18n="lib.undo">Zet terug</button></div>
  <p class="sub" id="libEmpty" data-i18n="lib.empty">Zoek een nummer, draai aan de knoppen tot het klopt en bewaar de toon. Hij staat dan hier. Heb je een bestand met tonen, importeer het dan.</p>
  <p class="sub" id="libNone" hidden data-i18n="lib.nothing">Geen toon met die naam.</p>
  <div id="libList"></div>
  <p class="note" data-i18n="lib.note">Tonen blijven op dit apparaat. Exporteer ze om een kopie te bewaren of om ze op een ander apparaat te zetten.</p>
+ </div>
+ <div class="insets">
+  <p class="sub" id="setsEmpty" data-i18n="set.empty">Zet de nummers van een repetitie of optreden op volgorde, elk met zijn toon, en loop ze met één knop of een pedaal langs.</p>
+  <ul id="setList"></ul>
+  <button type="button" class="alt addbtn" id="setNew" data-i18n="set.create">Nieuwe setlist</button>
+ </div>
+ <div class="inset">
+  <div class="setbar"><p class="note" id="setFacts"></p><button type="button" id="setStart" data-i18n="set.start">Start</button></div>
+  <ol id="setSongs"></ol>
+  <p class="note" id="setHint" data-i18n="set.hint">Sleep een nummer aan de streepjes, of kies de streepjes en druk op pijl omhoog of omlaag.</p>
+  <button type="button" class="alt addbtn" id="setAdd" aria-haspopup="dialog" data-i18n="set.add">Voeg een nummer toe</button>
+  <div class="setfoot"><button type="button" class="alt" id="setExport" data-i18n="set.export">Exporteer deze setlist</button><button type="button" class="alt danger" id="setDelete" data-i18n="lib.delete">Verwijder</button></div>
+ </div>
 </section>
+
+<div id="play">
+<section class="card" id="playList" aria-labelledby="playListT">
+ <div class="libhead"><h2 id="playListT"></h2><button type="button" class="alt" id="playEnd" data-i18n="play.end">Stop</button></div>
+ <ol id="playRows"></ol>
+</section>
+<section class="card" id="playNow" aria-labelledby="playT">
+ <div class="playhead"><button type="button" class="alt icon" id="playClose" aria-label="Stop de setlist" data-i18n-attr="aria-label=play.close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div><h2 id="playT" tabindex="-1"></h2><p id="playPos"></p></div></div>
+ <div class="playsong"><p id="playSong"></p><p id="playArtist"></p><p id="playType"></p></div>
+ <dl id="playCore"></dl>
+ <div class="playsend"><p id="playSt" class="playst"></p><button type="button" class="alt" id="playCheck" aria-haspopup="dialog" hidden data-i18n="play.check">Bekijk de controle</button><button type="button" id="playSend"></button></div>
+ <div class="playbar">
+  <div id="playAsk" role="alertdialog" aria-labelledby="playAskT" aria-describedby="playAskN" hidden><b id="playAskT"></b><p id="playAskN" data-i18n="play.askNote">Volgende en Vorige sturen de toon dan meteen. Elke keer wordt eerst gecontroleerd of het de goede is, en daarna worden de waarden teruggelezen. Het gaat uit als er iets misgaat of verandert, en als je de setlist stopt.</p><div class="row"><button type="button" class="alt" id="playNo" data-i18n="play.no">Niet nu</button><button type="button" id="playYes" data-i18n="play.yes">Zet aan</button></div></div>
+  <label class="switch" id="playAutoRow"><input type="checkbox" role="switch" id="playAuto" aria-describedby="playAutoN"><span><b data-i18n="play.auto">Stuur onderweg</b><small class="row2" id="playAutoN"></small></span></label>
+  <div class="steps2"><button type="button" class="alt" id="playPrev"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="playPrevT"></b></button><button type="button" class="step alt" id="playNext"><span><b id="playNextT"></b><small id="playNextN"></small></span><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <p class="note" data-i18n="play.keys">Een bladerpedaal of de pijltoetsen doen hetzelfde.</p>
+ </div>
+</section>
+</div>
 
 <div class="mainc">
 

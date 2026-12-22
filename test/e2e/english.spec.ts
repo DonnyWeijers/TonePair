@@ -48,6 +48,24 @@ test.describe('English browser', () => {
     await expect(page.locator('#sheet-import')).toContainText('"Paranoid" is not complete.');
     expect(await page.locator('#sheet-import').innerText()).not.toMatch(DUTCH);
     await page.keyboard.press('Escape');
+    // a setlist: its sheets, the editor and playing it
+    await page.locator('.libmore').click();
+    await page.locator('.libmenu').getByRole('button', { name: 'Add to a setlist' }).click();
+    await page.locator('#toSetName').fill('Friday');
+    await page.keyboard.press('Enter');
+    await expect(text(page, 'toSetSt')).toHaveText('Sultans of Swing is in Friday.');
+    expect(await page.locator('#sheet-toset').innerText()).not.toMatch(DUTCH);
+    await page.locator('#sheet-toset [data-close]').click();
+    await page.click('#tabSets');
+    expect(await page.locator('#library').innerText()).not.toMatch(DUTCH);
+    await page.locator('#setList .libopen').click();
+    await expect(text(page, 'setFacts')).toContainText('1 song');
+    expect(await page.locator('#library').innerText()).not.toMatch(DUTCH);
+    await page.click('#setStart');
+    await expect(text(page, 'playPos')).toHaveText(/Song 1 of 1/i);
+    expect(await page.locator('#play').innerText()).not.toMatch(DUTCH);
+    await page.click('#playEnd');
+    await page.click('#setBack');
     await page.click('#libBack');
     await expect(page.locator('#bandT tr').first()).toContainText('Low 80–250 Hz');
     await expect(page.locator('#measureBtn')).toHaveText('Measure tone');

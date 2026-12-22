@@ -47,3 +47,28 @@ export function verdict(rows: { matches: boolean; skipped?: boolean }[]): { ok: 
   const sent = rows.filter((r) => !r.skipped);
   return { ok: sent.filter((r) => r.matches).length, total: sent.length, skipped: rows.length - sent.length };
 }
+
+/** Why "Send as I go" (play.ts) turns itself off. */
+export type AutoOff = 'link' | 'target' | 'unconfirmed' | 'stopped' | 'end';
+
+/** What decides whether "Send as I go" may stay on: `armed` and `target` identify the target it was turned on for and
+ *  the one now; `ended` is true right after a send, which has to have ended verified. */
+export interface AutoCheck {
+  playing: boolean;
+  link: Link;
+  armed: string;
+  target: string;
+  sent: Sent;
+  ended?: boolean;
+}
+
+/** The first reason that applies; null while it may stay on. */
+export function autoOff(c: AutoCheck): AutoOff | null {
+  if (!c.playing) return 'end';
+  if (c.link !== 'ready') return 'link';
+  if (c.target !== c.armed) return 'target';
+  if (c.sent.kind === 'unconfirmed') return 'unconfirmed';
+  // a send can also end before it starts, without any report
+  if (c.sent.kind === 'stopped' || (c.ended && c.sent.kind !== 'verified')) return 'stopped';
+  return null;
+}

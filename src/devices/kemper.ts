@@ -534,7 +534,7 @@ async function sendAll(): Promise<void> {
     input.disabled = true;
     return () => { input.disabled = was; };
   });
-  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('savedToggle'), $('rigList')];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('play'), $('savedToggle'), $('rigList')];
   for (const element of locked) element.inert = true;
   // the target, ports and tone of the click: taken before waiting, since a port change can still move the
   // (locked) port choices while the send waits for a running live check
@@ -945,6 +945,7 @@ export const kemper: Device = {
   ],
   targets: () => [...$sel('rigSel').options].filter((o) => o.value).map((o) => ({ id: o.value, label: o.textContent ?? '' })),
   target: () => $sel('rigSel').value,
+  targetFixed: () => $sel('rigSel').value !== 'current',
   chooseTarget: (id) => {
     const rig = $sel('rigSel');
     if (busy || rig.disabled || !id || ![...rig.options].some((o) => o.value === id)) return false;

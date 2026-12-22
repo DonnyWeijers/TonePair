@@ -9,9 +9,9 @@ Short version: ToneMatch has no accounts, no analytics, no advertising and no se
 ToneMatch is sent to the makers of ToneMatch.
 
 What stays on your device
-- Your settings, saved tones, your guitars and recently picked songs are stored in the browser's or the app's local
+- Your settings, saved tones, setlists, your guitars and recently picked songs are stored in the browser's or the app's local
   storage (`localStorage`). They never leave the device by themselves. "Export" in "My tones" makes a file with your
-  tones, their songs and your guitars' names; you decide where it goes. "Import" reads a file on the device.
+  tones, setlists, their songs and your guitars' names; you decide where it goes. "Import" reads a file on the device.
   "Geschiedenis wissen" removes the recent songs; clearing
   the site data (or deleting the app) removes everything.
 - The audio input (the amplifier's USB audio or a microphone, only when you start the tone analysis yourself) is

@@ -1,38 +1,44 @@
-// Which view the page shows: the first run, home (search and songs), the library (saved tones) or the tone. The view is one attribute, data-view
-// on <body>; style.css decides what that shows: one view at a time below 900 px, home or the library next to
-// the tone from there. The history belongs to nav.ts.
+// Which view the page shows: the first run, home (search and songs), the library (saved tones and setlists), one setlist
+// ('set'), the tone, or a setlist that is played ('setlist'). The view is one attribute, data-view on <body>; style.css
+// decides what that shows: one view at a time below 900 px, home, the library or a setlist next to the tone from there.
+// Playing takes both panes. The history belongs to nav.ts.
 
 import { $, $sel } from '../lib/dom.ts';
 import { goBack, initNav, setEntry } from './nav.ts';
 
-export type View = 'first-run' | 'home' | 'library' | 'tone';
+export type View = 'first-run' | 'home' | 'library' | 'set' | 'tone' | 'setlist';
 
 /** Two panes (search and songs left, the tone right) rather than one column. The 900 px is the same as in
  *  src/style.css: a media query cannot read a custom property. */
 export const wide = (): boolean => matchMedia('(min-width: 900px)').matches;
 
 const current = (): string | undefined => document.body.dataset.view;
+/** Whether a setlist is being played: nothing else may put a tone on the card then. */
+export const playing = (): boolean => current() === 'setlist';
+/** The views that replace the songs in the left pane, each with a history entry of its own. */
+const isPane = (view: string | undefined): boolean => view === 'library' || view === 'set';
 
 /** Where the focus goes when the control that had it is not on screen any more. */
-const HEAD: Record<View, string> = { 'first-run': 'firstT', home: 'homeT', library: 'libT', tone: 'song' };
+const HEAD: Record<View, string> = { 'first-run': 'firstT', home: 'homeT', library: 'libT', set: 'setT', tone: 'song', setlist: 'playT' };
 
 function apply(view: View): void {
   const from = current();
   if (from === view) return;
   document.body.dataset.view = view;
+  if (from === 'setlist') document.dispatchEvent(new Event('tonematch:ended'));
   // two panes: the tone is on screen already, only the left pane changes
-  if (wide() && view !== 'first-run' && view !== 'library' && from !== 'library') return;
+  if (wide() && (view === 'home' || view === 'tone') && (from === 'home' || from === 'tone')) return;
   $(HEAD[view]).focus({ preventScroll: true });
 }
 
-/** Shows a view. Opening the library adds a history entry, and so does opening the tone in one column, so Back returns
- *  to the songs or the saved tones. In two panes the library stays next to the tone. */
+/** Shows a view. Opening the library, a setlist or playing it adds a history entry, and so does opening the tone in one
+ *  column, so Back returns to where it was opened from. In two panes the library stays next to the tone. */
 export function show(view: View): void {
   const from = current();
-  if (from === view || (from === 'library' && view === 'tone' && wide())) return;
-  setEntry(view, view === 'library' || (!wide() && (from === 'home' || from === 'library') && view === 'tone'));
+  if (from === view || (isPane(from) && view === 'tone' && wide())) return;
+  setEntry(view, isPane(view) || view === 'setlist' || (!wide() && (from === 'home' || isPane(from)) && view === 'tone'));
   apply(view);
-  if (!wide() || view === 'library') scrollTo(0, 0);
+  if (!wide() || isPane(view) || view === 'setlist') scrollTo(0, 0);
 }
 
 export function initView(closeSheet: () => void): void {
@@ -46,11 +52,13 @@ export function initView(closeSheet: () => void): void {
     dialog?.close();
     if (dialog || $sel('gtr').disabled) {
       const stay = current();
-      if (view !== stay && (stay === 'tone' || stay === 'library')) setEntry(stay, stay === 'library' || !wide());
+      if (view !== stay && stay && stay !== 'home') setEntry(stay, stay !== 'tone' || !wide());
       return;
     }
-    // a tone entry of an earlier page load has no tone any more
-    apply(view === 'library' ? 'library' : view === 'tone' && !$('result').hidden ? 'tone' : 'home');
+    // a tone entry of an earlier page load has no tone any more; Forward does not play an ended setlist again, and a
+    // setlist can be deleted
+    if (view === 'set' || view === 'setlist') apply($('library').dataset.set ? 'set' : 'library');
+    else apply(view === 'library' ? 'library' : view === 'tone' && !$('result').hidden ? 'tone' : 'home');
   });
   $('backBtn').onclick = $('libBack').onclick = () => { if (!goBack()) show('home') };
 }

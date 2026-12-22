@@ -17,6 +17,8 @@ the native sheet has, and its Connect button opens the native sheet. The page re
 (`src/ui/native.ts`, message `connection` on `tmApp`) and the sheet's actions go through the page's own controls
 (`window.ToneMatchNative`), so there is one copy of the device logic.
 
+**Screen stays on** while the page plays a setlist: message `awake` on `tmApp` sets the idle timer.
+
 **Two apps from one source** (`project.yml`):
 
 | Scheme | For | FX100 | Diagnostics tab |

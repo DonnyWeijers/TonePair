@@ -4,16 +4,20 @@
 // Every button has one job. A send starts only from a button that says "Send", through Device.send() or
 // Device.sendOld(), which check the rig or read the live tone first.
 
-import { $, $btn } from '../lib/dom.ts';
+import { $, $btn, $sel } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
 import { dev } from '../devices/index.ts';
 import { actionState, mainOf } from './action.ts';
 import { openDevice } from './chip.ts';
+import { app, fxType, vals } from '../state.ts';
+import { sameSound } from '../tone/library.ts';
+import type { SavedTone } from '../tone/suggest.ts';
 import { keepType } from './result.ts';
 import { closeSheet, openedSheet, openSheet } from './sheet.ts';
 import { hasReport, keepResult, lastSend } from './verification.ts';
 
-const put = <T extends object, K extends keyof T>(el: T, p: K, v: T[K]): void => {
+/** Only writes what changed: the page's MutationObserver asks for a render on every change. */
+export const put = <T extends object, K extends keyof T>(el: T, p: K, v: T[K]): void => {
   if (el[p] !== v) el[p] = v;
 };
 
@@ -62,11 +66,33 @@ export function lostText(): string {
   return sent.kind === 'stopped' && sent.written ? t('bar.lost', { n: sent.written, total: sent.total }) : '';
 }
 
-async function send(path: () => Promise<void> | undefined): Promise<void> {
+/** The target as the device names it, to notice that it is another one. */
+export const targetNow = (): string => [dev().id, dev().target(), dev().targetLabel()].join('|');
+
+/** The tone that was sent last, and to which target: what the device plays until the next send. */
+let heard: { target: string; title: string; tone: SavedTone } | undefined;
+const cardTone = (): SavedTone => ({ category: $sel('cat').value, params: { ...vals }, types: { ...fxType } });
+
+/** What the device plays as far as the page knows: the song sent last, and whether that is the tone on the card.
+ *  Undefined after a send that stopped partway, and for another target. */
+export function onDevice(): { title: string; same: boolean } | undefined {
+  if (heard?.target !== targetNow()) return undefined;
+  return { title: heard.title, same: sameSound(heard.tone, cardTone()) };
+}
+
+/** Whether the send ran: false when the device refused it before it started. */
+async function send(path: () => Promise<void> | undefined): Promise<boolean> {
+  const before = lastSend();
+  const tone = cardTone();
+  const title = app.cur?.song ?? '';
   // disabling the button for the send drops the focus
   const had = $('actionBar').contains(document.activeElement);
   await path();
   const status = $('sendStatus');
+  const sent = lastSend();
+  const ran = sent !== before;
+  if (ran && (sent.kind === 'verified' || sent.kind === 'unconfirmed')) heard = { target: targetNow(), title, tone };
+  else if (ran && sent.kind === 'stopped' && sent.written) heard = undefined;
   // a failed send leaves no report; a preset file has none, its status says whether it was made
   if (hasReport() || (dev().preset && status.classList.contains('ok'))) keepType();
   $('checkSum').textContent = status.textContent;
@@ -74,17 +100,25 @@ async function send(path: () => Promise<void> | undefined): Promise<void> {
   if (lastSend().kind === 'verified' && status.classList.contains('ok')) status.classList.add('sent');
   if (had && document.activeElement === document.body)
     ['sendBtn', 'linkBtn', 'checkBtn'].map($btn).find((b) => !b.hidden && !b.disabled)?.focus({ preventScroll: true });
+  return ran;
+}
+
+/** The one send of a tone, for the action bar and for the playing view: Device.send(), which checks the target first.
+ *  The event says whether it ran. */
+export async function sendTone(): Promise<void> {
+  const ran = await send(() => dev().send());
+  document.dispatchEvent(new CustomEvent('tonematch:sent', { detail: ran }));
 }
 
 export function initBar(): void {
-  $('sendBtn').onclick = () => send(() => dev().send());
-  $('undoBtn').onclick = () => send(() => dev().sendOld?.());
+  $('sendBtn').onclick = () => void sendTone();
+  $('undoBtn').onclick = () => void send(() => dev().sendOld?.());
   $('linkBtn').onclick = () => openDevice(dev().link() === 'target' ? 'target' : undefined);
   $('keepBtn').onclick = keepResult;
   $('sentChip').onclick = () => openSheet('check');
   // sending the same tone once more, such as after another rig was chosen on the Stage itself
   $('againBtn').onclick = () => {
     closeSheet();
-    if (!$btn('sendBtn').disabled) void send(() => dev().send());
+    if (!$btn('sendBtn').disabled) void sendTone();
   };
 }

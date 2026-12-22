@@ -55,6 +55,9 @@ export interface Device {
   /** Targets to choose from (Kemper: the rigs) and the chosen one ('' for none); empty for a device without them. */
   targets(): { id: string; label: string }[];
   target(): string;
+  /** False when target() is whatever is active on the device (Kemper: "the active rig"), which can change there without
+   *  the page knowing. Left out: a send checks that it still is the chosen one. */
+  targetFixed?(): boolean;
   /** Chooses a target as the user would; false, and nothing changes, when it is unknown or the device is busy. */
   chooseTarget(id: string): boolean;
   /** Whether a send, scan, diagnosis or read runs: the device, its target and the demo must not change now. */
