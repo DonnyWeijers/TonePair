@@ -1,9 +1,11 @@
-# ToneMatch
+# TonePair
 
-![ToneMatch: search a song, get a suggested tone, turn the knobs, pick the device](docs/demo.gif)
+Called ToneMatch before December 2026. The repository, the release file and the code keep that name.
+
+![TonePair: search a song, get a suggested tone, turn the knobs, pick the device](docs/demo.gif)
 
 A single-page web app for guitar multi-effects processors and profilers: paste a Spotify link or search by title
-and artist, and ToneMatch suggests a tone for your guitar and sends it to your device. The interface is in Dutch and
+and artist, and TonePair suggests a tone for your guitar and sends it to your device. The interface is in Dutch and
 English: it follows your browser's language, and the menu at the bottom of the page switches it.
 
 ## Features
@@ -19,6 +21,8 @@ English: it follows your browser's language, and the menu at the bottom of the p
 - **Bewaar deze toon** (save this tone): keeps your adjusted tone for the song or for every song by the artist, with the
   guitar and the device it was set on. **Mijn tonen** (my tones) lists them, with rename, copy, delete, and export to
   and import from a [file](docs/tone-file.md).
+- **Setlists**: songs in order, each with its tone, to step through at a rehearsal or a gig with large buttons, the arrow
+  keys or a page-turner pedal. Next only shows the tone, unless you turn on **Stuur onderweg** (send as I go).
 - **Device choice**: Kemper Profiler Stage, Line 6 AMPLIFi FX100, Line 6 Helix / HX (a preset file to import with HX
   Edit), or no device: the values for any amp, to set by hand. Remembered in the browser.
 - **Demo**: a simulated Stage in the connection panel, to try connecting, scanning and sending without hardware.
@@ -86,24 +90,24 @@ Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeij
 
 **Line 6 AMPLIFi FX100**
 
-1. Update the FX100 with Line 6 Updater (ToneMatch refuses firmware older than 1.0.4) and pair it in the computer's
+1. Update the FX100 with Line 6 Updater (TonePair refuses firmware older than 1.0.4) and pair it in the computer's
    Bluetooth settings. Only one device can control the FX100 at a time: close the AMPLIFi Remote app on your phone or
    tablet first. On a Mac, allow the browser under System Settings > Privacy & Security > Bluetooth.
 2. Press **Verbind via Bluetooth** and choose the FX100. The panel shows the firmware and the live tone.
 3. Keep the current amp or enable **Versterkermodel wisselen bij sturen** for one send. This experimental option
    previews an available model for the tone type. Turn the volume down first. Choose cab and effects on the FX100.
-   ToneMatch sets Drive, Bass, Mid, Treble and Presence,
+   TonePair sets Drive, Bass, Mid, Treble and Presence,
    and mix and on/off of the delay (a delay or echo model in FX1–FX3) and the reverb (FX4).
 4. Press **Stuur naar FX100** and open **Controle per instelling**. The report lists sent and returned values,
    skipped controls, and commands without confirmation. A stable mismatch gets one retry on the same live tone.
    Model loads, rejected commands and missing values are never retried. Save on the FX100 to keep the result.
-5. While the report is current, ToneMatch checks FX100 parameter events and rereads the live tone every eight
+5. While the report is current, TonePair checks FX100 parameter events and rereads the live tone every eight
    seconds. A change to a checked control, tone or model invalidates the report and pauses live edits.
    Use **Lees toon** to refresh before resuming. Local edits and disconnects end the check.
-6. During **Live bijsturen** after that, ToneMatch reads the live tone again before a write when the last read is
+6. During **Live bijsturen** after that, TonePair reads the live tone again before a write when the last read is
    more than 1.5 s old, checked again when the write leaves the queue, and every 5 s while idle. Another tone, amp
    or effect model, or a delay in another FX slot pauses live edits before anything is written; so does a parameter
-   event with a value other than the one ToneMatch sent last (or in the last 3 s).
+   event with a value other than the one TonePair sent last (or in the last 3 s).
 
 If the FX100 doesn't connect or a setting isn't confirmed, open an issue with the text from **Bluetooth-log**.
 
@@ -117,16 +121,16 @@ If the FX100 doesn't connect or a setting isn't confirmed, open an issue with th
 
 Without a way to send, the page hides the send controls and explains why; search, the suggested tone, the knobs,
 *Bewaar deze toon* and the tone analysis still work. Set the values by hand on the device; on an iPad, put the
-AMPLIFi Remote app next to ToneMatch in Split View. The tone analysis
+AMPLIFi Remote app next to TonePair in Split View. The tone analysis
 needs Profiler OS 9 or newer on the Kemper; with the FX100, connect it over USB.
 
 ## How the FX100 connection works
 
 The FX100 has no MIDI. It is controlled over Bluetooth, like Line 6's AMPLIFi Remote app: ASCII link sync, frames
 with a CRC-16, a stream per service (editor and preset library) with flow control, and commands that address
-parameters through the symbol table the amp sends on connect. ToneMatch's code is a JavaScript port of
+parameters through the symbol table the amp sends on connect. TonePair's code is a JavaScript port of
 [Amplifree](https://github.com/zz9pa/Amplifree) (Apache-2.0, tested on an AMPLIFi 150), reduced to connecting,
-reading the live tone and editing it. With explicit opt-in, ToneMatch loads a live Amp model and checks
+reading the live tone and editing it. With explicit opt-in, TonePair loads a live Amp model and checks
 it before setting knobs. The command whitelist excludes preset saves, preset loads, changes to other models
 and firmware commands.
 
@@ -147,7 +151,7 @@ numbering of the earlier `ToneMatch-vNN.html` files.
 
 The tone logic is device-neutral; only sending is device-specific. A new device needs a way in from the browser
 (Web MIDI, Web Serial or WebUSB), a safe target (the active preset, checked before writing, or the live tone), a map
-from ToneMatch's 0–10 settings to its parameters (hide what it lacks), and read-only plus live-edit commands only.
+from TonePair's 0–10 settings to its parameters (hide what it lacks), and read-only plus live-edit commands only.
 In code: implement the `Device` interface in `src/devices/` and add it to `DEVICES` in `src/devices/index.ts`.
 
 ## Development
@@ -167,4 +171,9 @@ The full privacy policy, in English and Dutch, is [PRIVACY.md](PRIVACY.md); the 
 [Apache License 2.0](LICENSE). Contributions are accepted under the same license. The AMPLIFi protocol code is
 derived from Amplifree, Copyright 2026 Amplifree contributors, also Apache-2.0: see [NOTICE.md](NOTICE.md).
 
-ToneMatch is an independent tool and is not affiliated with Kemper GmbH, Line 6, Yamaha Guitar Group or Spotify.
+The Apache license covers the code, not the genre tags that TonePair looks up at MusicBrainz. Those are
+[CC BY-NC-SA 3.0](https://musicbrainz.org/doc/About/Data_License): non-commercial use, with credit, which the page gives
+under each song. TonePair is free, without ads or purchases. A paid version, or one with ads or purchases, first needs
+an [agreement with MetaBrainz](https://metabrainz.org/supporters/account-type) or another genre source.
+
+TonePair is an independent tool and is not affiliated with Kemper GmbH, Line 6, Yamaha Guitar Group or Spotify.

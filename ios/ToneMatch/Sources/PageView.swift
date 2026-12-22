@@ -28,7 +28,7 @@ struct PageView: UIViewRepresentable {
     // Names the app in the User-Agent of the page's requests: MusicBrainz asks for application, version and a
     // contact URL. "Mobile/15E148" is the default value, kept so the header still reads as an iPhone or iPad.
     cfg.applicationNameForUserAgent =
-      "Mobile/15E148 ToneMatch/\(version) ( https://github.com/DonnyWeijers/tonematch )"
+      "Mobile/15E148 TonePair/\(version) ( https://github.com/DonnyWeijers/tonematch )"
     // The app's language (en or nl, iOS Settings per app): the page speaks it too (src/i18n).
     let language = Bundle.main.preferredLocalizations.first?.hasPrefix("nl") == true ? "nl" : "en"
     uc.addUserScript(
@@ -259,6 +259,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   /// "connection": the page's connection state for the native connection screen.
   /// "openConnection": opens that screen.
   /// "openSettings": the app's page in the Settings app, to allow the microphone.
+  /// "awake": keeps the screen on while a setlist is played.
   /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
   /// not the iPhone's name or identifiers, and no MIDI port names (logPortName).
   private func appMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
@@ -289,10 +290,13 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
       // the microphone was refused: iOS asks only once, the switch is on the app's page in Settings
       if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
       reply(true, nil)
+    case "awake":
+      UIApplication.shared.isIdleTimerDisabled = body["on"] as? Bool ?? false
+      reply(true, nil)
     case "copyLog":
       let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
       let d = UIDevice.current
-      UIPasteboard.general.string = "ToneMatch \(version), \(d.model), \(d.systemName) \(d.systemVersion)\n" + log.text
+      UIPasteboard.general.string = "TonePair \(version), \(d.model), \(d.systemName) \(d.systemVersion)\n" + log.text
       reply(log.lines.count, nil)
     default:
       reply(nil, "TypeError: onbekende opdracht \(op)")
@@ -391,6 +395,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   /// Load the page again; settings and saved tones are in its localStorage, so they come back with it.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     log.add("De pagina is door iOS gestopt en opnieuw geladen.")
+    UIApplication.shared.isIdleTimerDisabled = false  // a setlist does not go on after this
     #if FX100
       link.close()
     #endif

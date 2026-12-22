@@ -255,6 +255,6 @@ test('the format in docs/tone-file.md is what the import reads', async ({ page }
   await open(page);
   await page.click('#libBtn');
   await page.setInputFiles('#libFile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(example) });
-  await expect(text(page, 'impFresh')).toHaveText('Nieuw: 2 tonen');
+  await expect(text(page, 'impFresh')).toHaveText('Nieuw: 2 tonen en 1 setlist');
   await expect(page.locator('#impOut')).toBeHidden();
 });

@@ -45,18 +45,18 @@ final class MIDIBridge {
 
   func start() throws {
     if started { return }
-    var st = MIDIClientCreateWithBlock("ToneMatch" as CFString, &client) { [weak self] _ in
+    var st = MIDIClientCreateWithBlock("TonePair" as CFString, &client) { [weak self] _ in
       DispatchQueue.main.async {
         self?.connectSources()
         self?.onChange?()
       }
     }
     guard st == noErr else { throw MIDIBridgeError.os(String(localized: "Starting MIDI failed"), st) }
-    st = MIDIInputPortCreateWithBlock(client, "ToneMatch in" as CFString, &inPort) { [weak self] list, refCon in
+    st = MIDIInputPortCreateWithBlock(client, "TonePair in" as CFString, &inPort) { [weak self] list, refCon in
       self?.received(list, tag: Int(bitPattern: refCon))
     }
     guard st == noErr else { throw MIDIBridgeError.os(String(localized: "Opening the MIDI input failed"), st) }
-    st = MIDIOutputPortCreate(client, "ToneMatch out" as CFString, &outPort)
+    st = MIDIOutputPortCreate(client, "TonePair out" as CFString, &outPort)
     guard st == noErr else { throw MIDIBridgeError.os(String(localized: "Opening the MIDI output failed"), st) }
     started = true
     connectSources()

@@ -6,6 +6,7 @@
 import { t, type Key } from '../i18n/index.ts';
 import { sleep, waitFor } from '../lib/time.ts';
 import { TYPE_PARAM } from '../tone/params.ts';
+import type { DeviceChange } from './device.ts';
 import { parameter, query, verify, type Result, type Setting } from './kemper-check.ts';
 
 export interface Rig {
@@ -37,6 +38,8 @@ export interface StageHost {
   scanStatus(text: string, kind?: '' | 'ok' | 'err'): void;
   /** The connection, target or busy state changed. */
   changed(): void;
+  /** What was known about the Stage is not true any more. */
+  tellChange(what: DeviceChange): void;
   /** A received message, for the MIDI monitor. */
   monitor(line: string): void;
   /** Takes the last read-back off the page. */
@@ -130,6 +133,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
           waiting.finish(reply.value);
         } else if (observed.has(key) && observed.get(key) !== reply.value) {
           warnChanged(t('kemper.settingChanged'));
+          host.tellChange('other');
         }
       }
     }
@@ -140,6 +144,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
       ((d[1] === 47 && d[2] === echo.perf) || (d[1] >= 50 && d[1] <= 54 && d[1] - 49 === echo.slot));
     if (sel && ((d[0] & 0xf0) === 0xc0 || (rigCC && !own))) {
       rigChanges++;
+      if (!busy) host.tellChange('target'); // a scan or a send that runs deals with it itself
       if (armed) {
         warnChanged(t('kemper.rigChanged'));
         host.scanStatus(t('kemper.rigSwitched'), 'err');
@@ -407,6 +412,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
       warnChanged(t('kemper.liveStopped', { error: (e as Error).message }));
       return;
     }
+    host.tellChange('other'); // it does not play the tone that was sent any more
     if (heldWrites.size) flushAt(lastLiveFlush + TYPE_MS);
   }
 
@@ -587,7 +593,10 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     if (!cur || cur.state !== 'connected' || cur.id !== posFrom) forgetPosition(cur?.state === 'connected' ? cur.id : '');
     // a chosen port that went away or was replaced: whatever was asked over it is no longer known to be answered by it
     const gone = (id: string, ports: MIDIInputMap | MIDIOutputMap): boolean => !!id && ports.get(id)?.state !== 'connected';
-    if (gone(was.input, access.inputs) || gone(was.output, access.outputs) || (was.input && was.input !== now.input) || (was.output && was.output !== now.output)) linkBreaks++;
+    if (gone(was.input, access.inputs) || gone(was.output, access.outputs) || (was.input && was.input !== now.input) || (was.output && was.output !== now.output)) {
+      linkBreaks++;
+      host.tellChange('link');
+    }
     if (armed && (was.input !== now.input || was.output !== now.output ||
         access.inputs.get(was.input)?.state !== 'connected' || access.outputs.get(was.output)?.state !== 'connected')) warnChanged(t('kemper.portChanged'));
     listen();

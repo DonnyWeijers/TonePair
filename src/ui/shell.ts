@@ -10,6 +10,7 @@ import { initChip, renderChip } from './chip.ts';
 import { renderNoSend } from './fail.ts';
 import { buildKnobs } from './knobs.ts';
 import { paintPart } from './part.ts';
+import { renderPlay } from './play.ts';
 import { deviceChanged } from './result.ts';
 
 /** Status lines as they were before a device said why it cannot send: put back when it can again. */
@@ -61,6 +62,7 @@ export function applyDevice(): void {
 function syncTop(): void {
   renderChip();
   renderBar();
+  renderPlay();
   const a = $('audSt').className;
   const led = 'led' + (a.includes('ok') ? ' ok' : a.includes('err') ? ' err' : '');
   if ($('ledAudio').className !== led) $('ledAudio').className = led;
@@ -80,7 +82,7 @@ export function initShell(): void {
   // Version from <meta name="version">, the same as the git tag
   const v = document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content || '';
   const a = $<HTMLAnchorElement>('ver');
-  a.textContent = 'ToneMatch ' + (v ? 'v' + v : t('foot.noVersion'));
+  a.textContent = 'TonePair ' + (v ? 'v' + v : t('foot.noVersion'));
   a.href = 'https://github.com/DonnyWeijers/tonematch/' + (v ? 'releases/tag/v' + v : 'releases');
   a.title = t('foot.releaseNotes');
 

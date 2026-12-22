@@ -9,9 +9,9 @@
 <meta name="version" content="@VERSION@"><!-- semantic version of this release, same as the git tag v@VERSION@ -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ToneMatch">
+<meta name="apple-mobile-web-app-title" content="TonePair">
 <meta name="theme-color" content="#0b0c0e">
-<title>ToneMatch · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
+<title>TonePair · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
 <style>
 <!-- @style -->
 </style>
@@ -129,7 +129,7 @@
   </div>
   <div id="refList"></div>
   <h4 data-i18n="tune.title">Automatisch bijregelen</h4>
-  <p class="note" data-i18n="tune.help">Speel je riff steeds opnieuw. ToneMatch meet, vergelijkt met je referentie, draait één toonknop (Bass, Mid, Treble of Presence) en meet weer, tot de toon past of geen knop meer helpt. Zet eerst "Live bijsturen" aan.</p>
+  <p class="note" data-i18n="tune.help">Speel je riff steeds opnieuw. TonePair meet, vergelijkt met je referentie, draait één toonknop (Bass, Mid, Treble of Presence) en meet weer, tot de toon past of geen knop meer helpt. Zet eerst "Live bijsturen" aan.</p>
   <div class="row">
    <button class="alt" id="tuneBtn" disabled data-i18n="tune.btn">Regel automatisch bij</button>
    <button class="alt" id="tuneStop" hidden data-i18n="tune.stop">Stop</button>
@@ -151,7 +151,7 @@
     <div><b id="sheetState"></b>
      <div class="status" id="midiStatus" data-i18n="conn.midiIdle">Nog niet verbonden. Gebruik Chrome of Edge.</div>
      <div class="status" id="fxStatus" data-i18n="conn.idle">Nog niet verbonden.</div>
-     <p class="note file-only" id="fileNote" data-i18n="conn.fileNote">Er is niets verbonden: ToneMatch maakt een presetbestand dat je zelf importeert met de editor van het apparaat.</p>
+     <p class="note file-only" id="fileNote" data-i18n="conn.fileNote">Er is niets verbonden: TonePair maakt een presetbestand dat je zelf importeert met de editor van het apparaat.</p>
      <p class="note fx-only" id="fxInfo"></p>
     </div>
    </div>
@@ -159,7 +159,7 @@
    <div class="k-only web-only"><button id="midiBtn" class="wide" data-i18n="conn.midi">Verbind MIDI</button></div>
    <div class="fx-only web-only">
     <button id="fxBtn" class="wide" data-i18n="conn.bt">Verbind via Bluetooth</button>
-    <p class="note" id="fxNote" data-i18n="conn.fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. ToneMatch past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
+    <p class="note" id="fxNote" data-i18n="conn.fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. TonePair past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
    </div>
    <details class="web-only" id="devHelp"><summary data-i18n="conn.help">Zie je je apparaat niet?</summary><ul class="note" id="devHelpList"></ul></details>
   </section>
@@ -174,7 +174,7 @@
    <div class="row" style="margin-top:10px"><button class="alt" id="matchBtn" style="flex:1" data-i18n="rig.match">Kies passende rig</button><button class="alt" id="selBtn" style="flex:1" data-i18n="rig.load">Laad gekozen rig</button></div>
    <label class="switch" style="margin-top:8px"><input type="checkbox" id="autoRig"> <span data-i18n="rig.auto">Kies bij elk voorstel automatisch de rig die bij het advies past</span></label>
    <div class="status" id="scanSt"></div>
-   <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. ToneMatch controleert eerst via de rignaam dat die rig actief is. Versterker en cabinet zitten in de rig zelf en zijn via MIDI niet te wisselen: de app kiest daarom de rig waarvan de naam past bij het advies (bijvoorbeeld "Plexi" of "Recto"). Scan eerst je rigs.</p>
+   <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. TonePair controleert eerst via de rignaam dat die rig actief is. Versterker en cabinet zitten in de rig zelf en zijn via MIDI niet te wisselen: de app kiest daarom de rig waarvan de naam past bij het advies (bijvoorbeeld "Plexi" of "Recto"). Scan eerst je rigs.</p>
    <details><summary id="rigCount" data-i18n="rig.notScanned">Nog niet gescand.</summary>
     <p class="note" data-i18n="rig.scanNote">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Stage in Performance mode en doe dit niet tijdens een optreden.</p>
     <div class="grid2" style="margin-top:10px;align-items:end">
@@ -217,7 +217,7 @@
  </form>
 </dialog>
 <dialog class="sheet" id="sheet-import" aria-labelledby="sheetImportT">
- <div class="sheet-head"><h2 id="sheetImportT" data-i18n="imp.title">Importeer tonen</h2><button type="button" class="alt" data-close data-i18n="value.cancel">Annuleren</button></div>
+ <div class="sheet-head"><h2 id="sheetImportT" data-i18n="imp.title">Importeer tonen en setlists</h2><button type="button" class="alt" data-close data-i18n="value.cancel">Annuleren</button></div>
  <form class="sheet-body" id="impForm">
   <div class="facts"><b id="impFile"></b><p class="note" id="impMade"></p></div>
   <h3 class="ctl-title" data-i18n="imp.what">Wat er gebeurt</h3>
@@ -237,10 +237,29 @@
   <p class="note" data-i18n="imp.note">Er verandert niets tot je op Importeer drukt.</p>
  </form>
 </dialog>
+<dialog class="sheet" id="sheet-addsong" aria-labelledby="sheetAddT">
+ <div class="sheet-head"><h2 id="sheetAddT" data-i18n="set.add">Voeg een nummer toe</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
+ <div class="sheet-body">
+  <input type="search" id="addFind" autocomplete="off" placeholder="Filter op nummer of artiest" aria-label="Filter op nummer of artiest" data-i18n-attr="placeholder=lib.find;aria-label=lib.find">
+  <div class="status" id="addSt"></div>
+  <p class="note" id="addNone"></p>
+  <h3 class="ctl-title" id="addTonesT" data-i18n="set.addTones">Mijn tonen</h3><ul id="addTones"></ul>
+  <h3 class="ctl-title" id="addRecentT" data-i18n="set.addRecent">Recent gekozen</h3><ul id="addRecent"></ul>
+ </div>
+</dialog>
+<dialog class="sheet" id="sheet-toset" aria-labelledby="sheetToSetT">
+ <div class="sheet-head"><h2 id="sheetToSetT" data-i18n="lib.toSet">Zet in een setlist</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
+ <div class="sheet-body">
+  <p class="facts"><b id="toSetTone"></b></p>
+  <div class="status" id="toSetSt"></div>
+  <ul id="toSetList"></ul>
+  <form id="toSetForm"><label><span data-i18n="set.toNew">Of in een nieuwe setlist</span><input id="toSetName" type="text" autocomplete="off"></label><button data-i18n="set.make">Maak</button></form>
+ </div>
+</dialog>
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div><b>ToneMatch</b><small id="brandSub" data-i18n="brand.sub">voor Kemper Profiler Stage</small></div>
+  <div><b>TonePair</b><small id="brandSub" data-i18n="brand.sub">voor Kemper Profiler Stage</small></div>
  </div>
  <button type="button" class="pill web-only" id="devChip" aria-haspopup="dialog"><span class="sr" data-i18n="chip.device">Apparaat:</span><i class="led" id="chipLed" aria-hidden="true"></i><span class="chip-t"><span id="chipName"></span><span id="chipSep"> · </span><span id="chipTarget" data-i18n="top.noRig">Geen rig gekozen</span></span><span class="sr" id="chipState"></span></button>
 </header>
@@ -269,6 +288,7 @@
  <div class="status" id="aiStatus"></div>
  <div id="cands"></div>
  <button type="button" class="alt" id="libBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span><b data-i18n="lib.title">Mijn tonen</b><small class="row2" id="libCount"></small></span></button>
+ <button type="button" class="alt" id="setsBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h10M4 11h10M4 16h6M18 6v10m0 0a2.4 2.4 0 1 1-2.4-2.4A2.4 2.4 0 0 1 18 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b data-i18n="set.title">Setlists</b><small class="row2" id="setsCount"></small></span></button>
  <div id="history" hidden>
   <div class="histhead"><p class="ctl-title" data-i18n="history.title">Recent gekozen</p><button class="alt" id="clearHistory" type="button" data-i18n="history.clear">Geschiedenis wissen</button></div>
   <ul id="recent"></ul>
@@ -280,24 +300,59 @@
  <details class="web-only"><summary data-i18n="home.title">Op beginscherm en offline</summary>
   <p class="note" data-i18n="home.ios">Op iPhone of iPad: open in Safari, tik op Deel en kies ‘Zet op beginscherm’. Open de app één keer online vanuit het beginscherm.</p>
   <p class="note" id="offlineInfo" data-i18n="offline.info">Bewaar de HTML voor offline gebruik. Nieuwe nummers zoeken vereist internet.</p>
-  <a href="./" id="download" download="ToneMatch.html" data-i18n="offline.download">Bewaar offline kopie met recente nummers</a>
+  <a href="./" id="download" download="TonePair.html" data-i18n="offline.download">Bewaar offline kopie met recente nummers</a>
  </details>
 </section>
 
-<section class="card" id="library" aria-labelledby="libT">
- <div class="libhead"><button type="button" class="alt icon" id="libBack" aria-label="Terug" data-i18n-attr="aria-label=lib.back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="libT" tabindex="-1" data-i18n="lib.title">Mijn tonen</h2></div>
+<section class="card" id="library" aria-labelledby="libT" data-tab="tones">
+ <div class="libhead inlist"><button type="button" class="alt icon" id="libBack" aria-label="Terug" data-i18n-attr="aria-label=lib.back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="libT" tabindex="-1" data-i18n="lib.title">Mijn tonen</h2></div>
+ <div class="libhead inset"><button type="button" class="alt icon" id="setBack" aria-label="Terug naar de setlists" data-i18n-attr="aria-label=set.back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="setT" class="sr" tabindex="-1"></h2><form id="setNameForm"><input id="setName" type="text" autocomplete="off" enterkeyhint="done" aria-label="Naam van de setlist" data-i18n-attr="aria-label=set.name"></form></div>
+ <div class="seg inlist"><button type="button" id="tabTones" aria-pressed="true" data-i18n="lib.tabTones">Tonen</button><button type="button" id="tabSets" aria-pressed="false" data-i18n="set.title">Setlists</button></div>
+ <div class="libmsg"><div class="status" id="libSt"></div><button type="button" class="alt" id="libUndo" hidden data-i18n="lib.undo">Zet terug</button></div>
+ <div class="intones">
  <div class="libtools">
   <input type="search" id="libFind" autocomplete="off" placeholder="Filter op nummer of artiest" aria-label="Filter op nummer of artiest" data-i18n-attr="placeholder=lib.find;aria-label=lib.find">
   <button type="button" class="alt" id="libImport" data-i18n="lib.import">Importeer</button>
   <button type="button" class="alt" id="libExport" data-i18n="lib.export">Exporteer</button>
   <input type="file" id="libFile" accept=".json,application/json" hidden>
  </div>
- <div class="libmsg"><div class="status" id="libSt"></div><button type="button" class="alt" id="libUndo" hidden data-i18n="lib.undo">Zet terug</button></div>
  <p class="sub" id="libEmpty" data-i18n="lib.empty">Zoek een nummer, draai aan de knoppen tot het klopt en bewaar de toon. Hij staat dan hier. Heb je een bestand met tonen, importeer het dan.</p>
  <p class="sub" id="libNone" hidden data-i18n="lib.nothing">Geen toon met die naam.</p>
  <div id="libList"></div>
  <p class="note" data-i18n="lib.note">Tonen blijven op dit apparaat. Exporteer ze om een kopie te bewaren of om ze op een ander apparaat te zetten.</p>
+ </div>
+ <div class="insets">
+  <p class="sub" id="setsEmpty" data-i18n="set.empty">Zet de nummers van een repetitie of optreden op volgorde, elk met zijn toon, en loop ze met één knop of een pedaal langs.</p>
+  <ul id="setList"></ul>
+  <button type="button" class="alt addbtn" id="setNew" data-i18n="set.create">Nieuwe setlist</button>
+ </div>
+ <div class="inset">
+  <div class="setbar"><p class="note" id="setFacts"></p><button type="button" id="setStart" data-i18n="set.start">Start</button></div>
+  <ol id="setSongs"></ol>
+  <p class="note" id="setHint" data-i18n="set.hint">Sleep een nummer aan de streepjes, of kies de streepjes en druk op pijl omhoog of omlaag.</p>
+  <button type="button" class="alt addbtn" id="setAdd" aria-haspopup="dialog" data-i18n="set.add">Voeg een nummer toe</button>
+  <div class="setfoot"><button type="button" class="alt" id="setExport" data-i18n="set.export">Exporteer deze setlist</button><button type="button" class="alt danger" id="setDelete" data-i18n="lib.delete">Verwijder</button></div>
+ </div>
 </section>
+
+<div id="play">
+<section class="card" id="playList" aria-labelledby="playListT">
+ <div class="libhead"><h2 id="playListT"></h2><button type="button" class="alt" id="playEnd" data-i18n="play.end">Stop</button></div>
+ <ol id="playRows"></ol>
+</section>
+<section class="card" id="playNow" aria-labelledby="playT">
+ <div class="playhead"><button type="button" class="alt icon" id="playClose" aria-label="Stop de setlist" data-i18n-attr="aria-label=play.close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div><h2 id="playT" tabindex="-1"></h2><p id="playPos"></p></div></div>
+ <div class="playsong"><p id="playSong"></p><p id="playArtist"></p><p id="playType"></p></div>
+ <dl id="playCore"></dl>
+ <div class="playsend"><p id="playSt" class="playst"></p><button type="button" class="alt" id="playCheck" aria-haspopup="dialog" hidden data-i18n="play.check">Bekijk de controle</button><button type="button" id="playSend"></button></div>
+ <div class="playbar">
+  <div id="playAsk" role="alertdialog" aria-labelledby="playAskT" aria-describedby="playAskN" hidden><b id="playAskT"></b><p id="playAskN" data-i18n="play.askNote">Volgende en Vorige sturen de toon dan meteen. Elke keer wordt eerst gecontroleerd of het de goede is, en daarna worden de waarden teruggelezen. Het gaat uit als er iets misgaat of verandert, en als je de setlist stopt.</p><div class="row"><button type="button" class="alt" id="playNo" data-i18n="play.no">Niet nu</button><button type="button" id="playYes" data-i18n="play.yes">Zet aan</button></div></div>
+  <label class="switch" id="playAutoRow"><input type="checkbox" role="switch" id="playAuto" aria-describedby="playAutoN"><span><b data-i18n="play.auto">Stuur onderweg</b><small class="row2" id="playAutoN"></small></span></label>
+  <div class="steps2"><button type="button" class="alt" id="playPrev"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="playPrevT"></b></button><button type="button" class="step alt" id="playNext"><span><b id="playNextT"></b><small id="playNextN"></small></span><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <p class="note" data-i18n="play.keys">Een bladerpedaal of de pijltoetsen doen hetzelfde.</p>
+ </div>
+</section>
+</div>
 
 <div class="mainc">
 
@@ -396,7 +451,7 @@
 </div>
 
 </div>
-<p class="foot"><a id="ver" target="_blank" rel="noopener">ToneMatch</a> · <span data-i18n="foot.independent">ToneMatch is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</span></p>
+<p class="foot"><a id="ver" target="_blank" rel="noopener">TonePair</a> · <span data-i18n="foot.independent">TonePair is een onafhankelijk hulpmiddel en niet verbonden aan Kemper GmbH, Line 6, Yamaha Guitar Group of Spotify.</span></p>
 <p class="foot langrow"><label><span lang="nl">Taal</span> · <span lang="en">Language</span> <select id="langSel"></select></label></p>
 <p class="foot" id="appLogRow" hidden><button class="alt" id="appLogBtn" data-i18n="appLog.btn">Kopieer app-log</button> <span id="appLogStatus" role="status" data-i18n="appLog.idle">Voor een foutmelding: versie, systeem en wat de app met de apparaten deed.</span></p>
 <details class="legal" id="privacy"><summary>Privacy</summary><pre id="privacyText"><!-- @privacy --></pre></details>

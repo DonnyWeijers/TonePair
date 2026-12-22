@@ -7,7 +7,7 @@ import { on, vals } from '../../state.ts';
 import { G, type Group } from '../../tone/params.ts';
 import type { Device } from '../device.ts';
 import { fmtVer } from './bytes.ts';
-import { clearReport, sendReset, sendStarted, sendStopped, showReport, type CheckRow } from '../../ui/verification.ts';
+import { clearReport, sendReset, sendStarted, sendStopped, showReport, tellChange, type CheckRow } from '../../ui/verification.ts';
 import { createEditor, type Sent } from './editor.ts';
 import { fxBlock, fxSame, fxValue } from './plan.ts';
 import { suggestedAmp } from './models.ts';
@@ -64,6 +64,8 @@ const editor = createEditor(FX, {
     setStatus('sendStatus', t('fx.liveOff', { message }), 'err');
   },
   changed: notifyTop,
+  tellChange,
+  otherTone: () => fxUi(),
   clearReport,
   sendStarted,
   sendReport,
@@ -88,7 +90,12 @@ export function previewAmp(reset = false): void {
     : t('fx.previewKeep', { current, target });
 }
 
+let linked = false;
+
 function fxUi(): void {
+  const lost = linked && !FX.ready;
+  linked = FX.ready;
+  if (lost) tellChange('link');
   if (!FX.ready && editor.monitoring()) clearReport();
   if (!FX.ready) $('fxReadSt').textContent = '';
   previewAmp();
@@ -135,7 +142,7 @@ async function fxSend(run: () => Promise<void>): Promise<void> {
   if (editor.sending()) return;
   const sent = run();
   if (!editor.sending()) return; // it said why it did not start
-  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('savedToggle')];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('play'), $('savedToggle')];
   for (const element of locked) element.inert = true;
   for (const id of ['cat', 'gtr', 'live', 'saveBtn']) $in(id).disabled = true;
   $btn('sendBtn').disabled = true;
@@ -190,6 +197,7 @@ export const fx100: Device = {
   help: () => [...(APP ? [] : [t('fx.help1')]), t('fx.help2'), t('fx.help3'), t('fx.help4')],
   targets: () => [],
   target: () => '',
+  targetKey: editor.targetKey,
   chooseTarget: () => false,
   busy: editor.busy,
   noSendText,
@@ -201,7 +209,7 @@ export const fx100: Device = {
     g === 'amp'
       ? text.replace(new RegExp('^' + t('tip.ampLead')), t('tip.fxLead')).replace(new RegExp(t('tip.profile'), 'g'), t('tip.fxModel'))
       : text,
-  send: () => fxSend(editor.send),
+  send: (only) => fxSend(() => editor.send(only)),
   sendOld: () => fxSend(editor.sendOld),
   canSendOld: editor.canSendOld,
   invalidateCheck: () => {

@@ -11,7 +11,7 @@ import { show } from './view.ts';
 
 const DONE = 'onboarded';
 /** Written by the user's own choices in earlier versions: any of them means this is not a first visit. */
-const SETTINGS = [DONE, 'device', 'gtr', 'guitars', 'artists', 'tones', 'songTypes', 'songParts', 'recentTracks', 'rigs', 'toneRefs', 'knobHintSeen'];
+const SETTINGS = [DONE, 'device', 'gtr', 'guitars', 'artists', 'tones', 'setlists', 'songTypes', 'songParts', 'recentTracks', 'rigs', 'toneRefs', 'knobHintSeen'];
 
 const card = (name: string, value: string, title: string, line: string, chosen: string): string =>
   `<label><input type="radio" name="${name}" value="${esc(value)}"${value === chosen ? ' checked' : ''}><b>${esc(title)}</b><span>${esc(line)}</span></label>`;

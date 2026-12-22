@@ -3,6 +3,7 @@
 
 import { $, announce, notifyTop, setStatus } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
+import type { DeviceChange } from '../devices/device.ts';
 import { verdict, type Sent } from './action.ts';
 import { sendPulse } from './motion.ts';
 
@@ -24,6 +25,11 @@ export const lastSend = (): Sent => sent;
 const set = (next: Sent): void => {
   sent = next;
   notifyTop();
+};
+
+/** The device modules say so as soon as they notice: what the page knew about the device is not true any more. */
+export const tellChange = (what: DeviceChange): void => {
+  document.dispatchEvent(new CustomEvent('tonematch:device', { detail: what }));
 };
 
 /** The send that stopped partway before the one that runs now: still true when that one writes nothing. */

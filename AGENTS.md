@@ -1,7 +1,10 @@
-# ToneMatch: notes for agents
+# TonePair (repository: tonematch): notes for agents
 
 A static web app that suggests a guitar tone for a song and sends it to a Kemper Profiler Stage (Web MIDI) or a
 Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-contained HTML file; there is no backend.
+
+The product is called **TonePair** wherever a user can read it (#18). The repository, file names, code identifiers and
+comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which is a name of Line 6.
 
 ## Rules
 - **UI text is Dutch and English, code and comments are English.** A user-visible text goes in both catalogues in
@@ -20,6 +23,8 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 - `src/tone/library.ts` the saved tones and which one a song gets, `tone-file.ts` their export and import
   (`docs/tone-file.md`); `src/ui/saved.ts` keeps the list, `save-sheet.ts` and `library.ts` are the save sheet and the
   "My tones" view
+- `src/tone/setlist.ts` the setlists; `src/ui/setlists.ts` edits them, `play.ts` plays one. "Send as I go" there may only
+  send through `sendTone()` (`bar.ts`), and `autoOff()` (`action.ts`) decides when it goes off
 - `src/tone/` tone data (`data.ts`: presets, genre rules, artists, songs with their sources, tips, guitars), knob map (`params.ts`), `suggest.ts`,
   the tone check (`measure.ts`, `score.ts`) and its closed loop that turns the tone knobs (`tune.ts`)
 - `src/devices/` the `Device` interface (`device.ts`), the Kemper (`kemper-stage.ts`: send, live and scan; `kemper.ts`

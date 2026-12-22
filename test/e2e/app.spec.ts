@@ -26,7 +26,7 @@ test('fonts: part of the page, loading it asks no other server', async ({ page }
 test('search, suggestion, guitars, remembered tone and version', async ({ page }) => {
   const errors = await open(page);
   const version = await page.locator('meta[name="version"]').getAttribute('content');
-  await expect(text(page, 'ver')).toHaveText('ToneMatch v' + version);
+  await expect(text(page, 'ver')).toHaveText('TonePair v' + version);
   await expect(text(page, 'ver')).toHaveAttribute('href', 'https://github.com/DonnyWeijers/tonematch/releases/tag/v' + version);
   await search(page);
   await expect(text(page, 'song')).toHaveText('Sultans of Swing – Dire Straits');

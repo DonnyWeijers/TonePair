@@ -37,18 +37,20 @@ This note describes what to build, not what exists: a name marked *new* is not i
 
 ## 2. Screen model
 
-Five views. The page shows one of them, or two side by side on a wide screen.
+Seven views. The page shows one of them, or two side by side on a wide screen.
 
 | View | Shows | Enters when |
 |---|---|---|
 | `first-run` | Two questions: device, guitar | First open with nothing stored (#90) |
 | `home` | Search, recent songs, example songs | Start; Back from `tone` |
-| `library` | The saved tones: open, rename, copy, delete, export, import (#135) | "My tones" on `home` |
+| `library` | Two tabs: the saved tones (open, rename, copy, delete, export, import; #135) and the setlists (#136) | "My tones" or "Setlists" on `home` |
+| `set` | One setlist: its name, the order, add and remove songs, Start | A setlist in `library` |
+| `setlist` | Playing it: the song and its values in large type, Previous, Next, Send | "Start" in `set` |
 | `tone` | Song header, summary, fine-tune, action bar | A song, a tone type or a saved tone is chosen |
 | `match` | Tone match meter | "Check my tone" (#96) |
 
 - **No router.** The view is one attribute, `data-view` on `<body>`, written only by `show(view)` in `src/ui/view.ts`
-  (*new*, #90). All five views are sections of `src/index.html`; CSS decides which are visible. Until #90 the page
+  (*new*, #90). All views are sections of `src/index.html`; CSS decides which are visible. Until #90 the page
   keeps today's rule (`#result` hidden until there is a suggestion).
 - **History without URLs.** One module owns the history, `src/ui/nav.ts` (*new*, lands in #84 for the sheet; #90 adds
   views). An entry's state is `{ view, sheet }`, pushed with `history.pushState` and no URL change, so it works from
@@ -66,7 +68,9 @@ Five views. The page shows one of them, or two side by side on a wide screen.
 | `first-run` | Full screen | Full screen, cards side by side |
 | `home` | Full screen | Left pane; the right pane shows the empty state |
 | `library` | Full screen, replaces `home` | Left pane, replaces `home`; the tone stays right |
-| `tone` | Full screen, replaces `home` or `library` | Right pane; `home` or `library` stays left |
+| `set` | Full screen, replaces `library` | Left pane, replaces `library`; the tone stays right |
+| `setlist` | Full screen, replaces `set` | Both panes: the songs left, the one that plays right |
+| `tone` | Full screen, replaces `home`, `library` or `set` | Right pane; what was left stays left |
 | `match` | Full screen, replaces `tone` | Right pane, replaces `tone`; `home` stays left |
 
 - Two panes are CSS grid on the same markup (#91). No element is moved by script when the width changes.
@@ -316,6 +320,12 @@ the live tone, and every send reads it again first.
 - The bar shows "verified" only from a read-back. A partial send says how many settings landed.
 - Colours: red (`--hot`) only when the device may be half changed or access is blocked, amber (`--accent`) for
   partial results, grey (`--mute`) for nothing found, green (`--ok`) for verified. State is always text too.
+- **Playing a setlist** (`src/ui/play.ts`) puts each song on the tone card, which is out of view then, and has a Send
+  button of its own: `sendTone()` in `bar.ts`, the same send as the bar's. Previous and Next only show. With "Send as I
+  go" on they send too and say so ("Send next"). It is off at every start, asks first with the target's name, and turns
+  itself off when the link is not `ready`, the target is another one, a send does not end verified or the setlist ends
+  (`autoOff()` in `action.ts`). It is not offered for a target the page cannot follow (`targetFixed()`: the Kemper's
+  "active rig"). While a send runs the whole view is inert and a key is ignored, not kept for later.
 - `#sendStatus` is a live region (#79). The bar announces a state change once and does not move focus.
 
 ## 6. Signal chain

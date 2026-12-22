@@ -44,6 +44,10 @@ function fakeApp(): void {
             w.__settings = (w.__settings || 0) + 1;
             return true;
           }
+          if (msg.op === 'awake') {
+            (w.__awake ||= []).push((msg as any).on); // like PageBridge: the idle timer
+            return true;
+          }
           if (msg.op !== 'copyLog') throw new Error('unknown op ' + msg.op);
           w.__appLog++;
           return 12;
@@ -113,6 +117,22 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   expect(errors).toEqual([]);
 });
 
+test('iOS app: playing a setlist keeps the screen on through the app, and ending it lets go', async ({ page }) => {
+  await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
+  await page.addInitScript(fakeApp);
+  await page.addInitScript(SHIM);
+  const errors = await open(page, { storage: { setlists: [{ id: 's1', name: 'Vrijdag', songs: [{ artist: 'Metallica', song: 'Enter Sandman', genre: 'Metal' }] }] } });
+  await page.click('#setsBtn');
+  await page.locator('#setList .libopen').click();
+  await page.click('#setStart');
+  await expect(text(page, 'playSong')).toHaveText('Enter Sandman');
+  expect(await page.evaluate(() => (window as any).__awake)).toEqual([true]);
+  await page.locator('#playClose, #playEnd').filter({ visible: true }).click();
+  await expect(page.locator('#play')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).__awake)).toEqual([true, false]);
+  expect(errors).toEqual([]);
+});
+
 test('iOS app: the Kemper status and diagnosis give no browser advice', async ({ page }) => {
   // #29: "herstart Chrome" and "naar Chrome" do not apply in the app, and since #65 they also show in the native sheet
   await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
@@ -136,7 +156,7 @@ test('iOS app: the Kemper status and diagnosis give no browser advice', async ({
   await page.click('#testBtn');
   await expect(text(page, 'diag')).toContainText('Geen Kemper-poort zichtbaar');
   await expect(text(page, 'diag')).toContainText('CHECKLIST'); // the checklist that line points to
-  await expect(text(page, 'diag')).toContainText('Sluit daarna ToneMatch helemaal af en open de app opnieuw');
+  await expect(text(page, 'diag')).toContainText('Sluit daarna TonePair helemaal af en open de app opnieuw');
   await expect(text(page, 'diag')).not.toContainText(/Chrome|Edge|Windows|systeemvak/);
   expect(errors).toEqual([]);
 });
@@ -241,7 +261,7 @@ test('iOS app: FX100 by hand shows the values and tips, no connection controls a
   await expect(page.locator('#fxLog')).toBeHidden();
   // no visible text that says the app controls, connects to or sends to the FX100
   const visible = await page.evaluate(() => document.body.innerText);
-  expect(visible).not.toMatch(/Stuur naar|Verbind via|Lees toon|Live bijsturen|ToneMatch past .* aan|zet .* op de live toon/i);
+  expect(visible).not.toMatch(/Stuur naar|Verbind via|Lees toon|Live bijsturen|TonePair past .* aan|zet .* op de live toon/i);
   expect(visible).not.toMatch(/Chrome|Edge \d|of Edge|Web Serial/); // browser advice ("Edge of breakup" is a tone type)
   expect(errors).toEqual([]);
 });

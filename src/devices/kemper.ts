@@ -5,7 +5,7 @@ import { t, type Key } from '../i18n/index.ts';
 import { $, $btn, $in, $sel, esc, notifyTop, setStatus, store } from '../lib/dom.ts';
 import { settings, slotError, to14, type Result, type Setting } from './kemper-check.ts';
 import { createStage, hex2, NAMEQ } from './kemper-stage.ts';
-import { clearReport, hasReport, sendReset, sendStarted, sendStopped, showReport } from '../ui/verification.ts';
+import { clearReport, hasReport, sendReset, sendStarted, sendStopped, showReport, tellChange } from '../ui/verification.ts';
 import { APP, IOS } from '../lib/env.ts';
 import { app, fxType, on, vals } from '../state.ts';
 import { CATS, isCategory, type Category } from '../tone/data.ts';
@@ -29,6 +29,7 @@ const stage = createStage({
   sendStatus: (text, kind) => setStatus('sendStatus', text, kind),
   scanStatus: (text, kind) => setStatus('scanSt', text, kind),
   changed: notifyTop,
+  tellChange,
   monitor: (line) => {
     $('mon').textContent = (line + '\n' + $('mon').textContent).split('\n').slice(0, 60).join('\n');
   },
@@ -115,7 +116,7 @@ async function sendAll(): Promise<void> {
     input.disabled = true;
     return () => { input.disabled = was; };
   });
-  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('savedToggle'), $('rigList')];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('play'), $('savedToggle'), $('rigList')];
   for (const element of locked) element.inert = true;
   try {
     await sent;
@@ -410,6 +411,9 @@ export const kemper: Device = {
   ],
   targets: () => [...$sel('rigSel').options].filter((o) => o.value).map((o) => ({ id: o.value, label: o.textContent ?? '' })),
   target: () => $sel('rigSel').value,
+  // with the rig's name: a scan can find another rig in the same slot
+  targetKey: () => [...['rigSel', 'outSel', 'inSel', 'ch', 'proto'].map((id) => $in(id).value), kemper.targetLabel()].join('|'),
+  targetFixed: () => $sel('rigSel').value !== 'current',
   chooseTarget: (id) => {
     const rig = $sel('rigSel');
     if (stage.busy || rig.disabled || !id || ![...rig.options].some((o) => o.value === id)) return false;
@@ -508,6 +512,7 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
       await action();
     } finally {
       stage.busy = false;
+      tellChange('other'); // another rig may be loaded now
       $btn('sendBtn').disabled = !kemper.canSend();
       $sel('devSel').disabled = false;
       pickPending();

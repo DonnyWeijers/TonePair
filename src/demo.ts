@@ -29,7 +29,7 @@ interface SimPort {
 /** A MIDIAccess with one simulated Stage. */
 function simulatedStage(later: (run: () => void) => void = (run) => setTimeout(run, 5)) {
   const port = (id: string, type: 'input' | 'output'): SimPort => ({
-    id, type, name: NAME, manufacturer: 'ToneMatch demo', state: 'connected', connection: 'open', onmidimessage: null,
+    id, type, name: NAME, manufacturer: 'TonePair demo', state: 'connected', connection: 'open', onmidimessage: null,
     async open() {},
   });
   const input = port('demo-in', 'input');

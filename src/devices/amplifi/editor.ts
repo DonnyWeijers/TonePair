@@ -5,6 +5,7 @@
 
 import { t } from '../../i18n/index.ts';
 import { sleep } from '../../lib/time.ts';
+import type { DeviceChange } from '../device.ts';
 import { fxBlock, fxEqual, fxPlan, fxSame, fxValue, type PlanItem } from './plan.ts';
 import type { Tone } from './records.ts';
 import type { Amplifi, SetItem } from './session.ts';
@@ -40,6 +41,10 @@ export interface EditorHost {
   interrupted(message: string): void;
   /** The busy state changed. */
   changed(): void;
+  /** What was known about the FX100 is not true any more. */
+  tellChange(what: DeviceChange): void;
+  /** Another tone is live on the FX100 and `tone` of the session is that one now. */
+  otherTone(): void;
   /** Takes the last read-back off the page. */
   clearReport(): void;
   /** A send started; it ends in one of the three below. */
@@ -67,12 +72,13 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     monitored = null;
   }
 
-  function interrupt(message: string): void {
+  function interrupt(message: string, what: DeviceChange = 'other'): void {
     interrupted = true;
     liveGen++;
     fx.cancelLive();
     host.clearReport();
     host.interrupted(message);
+    host.tellChange(what);
   }
 
   /** A parameter event from the FX100. */
@@ -136,6 +142,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     sentLive.set(key, list);
     prevLive.set(key, lastLive.get(key));
     lastLive.set(key, it.v);
+    host.tellChange('other'); // it does not play the tone that was sent any more
   }
 
   /** A live change the FX100 refused or did not confirm is not what it holds. */
@@ -191,7 +198,9 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       const now = await fx.snapshot();
       if (!liveOn() || gen !== liveGen) return false;
       if (!sameTarget(base, now)) {
-        interrupt(t('fx.live.otherTone'));
+        fx.tone = now;
+        interrupt(t('fx.live.otherTone'), 'target');
+        host.otherTone();
         return false;
       }
       if (Date.now() - asked > CONFIRM_MS) {
@@ -250,7 +259,10 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       const current = await fx.snapshot();
       if (monitored !== snapshot) return;
       if (!sameSettings(snapshot.tone, current, snapshot.plan)) {
-        interrupt(t('fx.toneChanged'));
+        const other = !sameTarget(snapshot.tone, current);
+        if (other) fx.tone = current; // the page names the tone that is live now
+        interrupt(t('fx.toneChanged'), other ? 'target' : 'other');
+        if (other) host.otherTone();
         return;
       }
       pollTimer = setTimeout(monitor, 8000);
@@ -270,6 +282,9 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     void flushLive();
   }
 
+  /** The live tone by its name and layout, which is what sameTarget() compares. */
+  const toneKey = (tone: Tone | null | undefined): string => (tone ? [tone.name, ...tone.blocks.map((b) => b.symbol + ':' + b.flow)].join('|') : '');
+
   /** The tone as it was read before a send, and what that send and any repeat after it changed: to send back when a send
    *  stops partway. Not kept once the amp model was switched, because that also replaces settings ToneMatch does not send. */
   let old: { tone: Tone; items: Map<string, PlanItem> } | null = null;
@@ -277,8 +292,9 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   let mixed = false;
 
   /** Sends the tone on the page, or with `back` the values from before a send that stopped partway. Up to the
-   *  first read it runs at once: right after the call `sending()` tells whether it started. */
-  async function send(back: typeof old = null): Promise<void> {
+   *  first read it runs at once: right after the call `sending()` tells whether it started. `only`: the targetKey() the
+   *  player agreed to, another live tone stops it. */
+  async function send(back: typeof old = null, only?: string): Promise<void> {
     if (!fx.ready) {
       host.status(t('fx.connectFirst'), 'err');
       return;
@@ -306,6 +322,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       // leaves. A write that waited longer (a late reply to an earlier write, a slow link) reads the tone again first.
       let fresh = Date.now();
       let tone = await fx.readLive();
+      if (only !== undefined && toneKey(tone) !== only) throw new Error(t('fx.send.otherTone'));
       if (back && !sameTarget(back.tone, tone)) throw new Error(t('fx.send.otherTone'));
       // after a send that stopped partway the values from before it stay the old ones, but only for that same tone
       if (!back && !mixed) old = { tone: structuredClone(tone), items: new Map() };
@@ -335,7 +352,10 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         const asked = Date.now();
         const now = await fx.snapshot();
         ensureActive();
-        if (!sameTarget(tone, now)) throw new Error(t('fx.send.otherTone'));
+        if (!sameTarget(tone, now)) {
+          fx.tone = now;
+          throw new Error(t('fx.send.otherTone'));
+        }
         if (Date.now() - asked > CONFIRM_MS) throw new Error(t('fx.live.tooSlow'));
         fresh = asked;
       };
@@ -432,7 +452,8 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     event,
     /** To call every second: checks the tone while live editing is on and nothing happens. */
     guardTick,
-    send: () => send(),
+    send: (only?: string) => send(null, only),
+    targetKey: () => toneKey(fx.tone),
     sendOld: async () => { if (old) await send(old); },
     canSendOld: () => !!old?.items.size && fx.ready && !sending,
     forgetOld: () => { old = null; },

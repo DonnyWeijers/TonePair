@@ -69,6 +69,8 @@ function setup() {
     status: (text, kind) => { if (kind) log.push(`${kind}: ${text}`); },
     interrupted: (message) => { page.live = false; log.push('interrupted: ' + message); },
     changed: () => {},
+    tellChange: (what) => log.push('changed: ' + what),
+    otherTone: () => log.push('live tone: ' + fx.tone?.name),
     clearReport: () => editor?.stopMonitor(), // as the report on the page does
     sendStarted: () => log.push('started'),
     sendReport: (sent) => { reports.push(sent); },
@@ -117,6 +119,18 @@ test('send: another tone chosen halfway stops it, and that tone never gets the o
   assert.equal(s.editor.canSendOld(), true);
   await s.editor.sendOld();
   assert.equal(s.writes.length, 3, 'nothing written to the other tone');
+});
+
+test('send: with the tone the player agreed to, another live tone stops it before the first write', async () => {
+  const s = setup();
+  const agreed = s.editor.targetKey();
+  await s.editor.send(agreed);
+  s.editor.stopMonitor();
+  assert.equal(s.writes.length, ITEMS);
+  s.amp.tone.name = 'Other';
+  await s.editor.send(agreed);
+  assert.equal(s.writes.length, ITEMS);
+  assert.ok(s.log.includes('stopped 0/0'), s.log.join('\n'));
 });
 
 test('send: after a stop the old values go back, also after a second try that stops', async () => {
@@ -170,6 +184,7 @@ test('live: another tone on the FX100 stops it before anything is written', asyn
   s.editor.knob('bass');
   assert.ok(await waitFor(() => !s.page.live, 500));
   assert.equal(s.writes.length, 0);
+  assert.deepEqual(s.log.slice(-2), ['changed: target', 'live tone: Other']);
   assert.equal(s.editor.liveSwitched(true), false, 'the tone must be read first');
   await s.editor.reread();
   assert.equal(s.editor.liveSwitched(true), true);

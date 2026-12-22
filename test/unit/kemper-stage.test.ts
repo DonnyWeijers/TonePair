@@ -26,12 +26,13 @@ async function setup(route: Partial<Route> = {}, kept: { rigs?: Rig[]; nameMetho
   const kemper = (globalThis as unknown as { __kemper: Mock }).__kemper;
   const page = {
     route: { device: 'kemper', rig: 'current', input: 'in1', output: 'out1', channel: 1, proto: 'nrpn', ...route } as Route,
-    live: false, status: '', scan: '', started: 0,
+    live: false, status: '', scan: '', started: 0, told: [] as string[],
     report: null as Parameters<StageHost['sendReport']>[0] | null, stopped: null as [number, number] | null,
   };
   const stage = createStage({
     route: () => ({ ...page.route }),
     useInput: (id) => { page.route.input = id },
+    tellChange: (what) => { page.told.push(what) },
     live: () => page.live, stopLive: () => { page.live = false },
     sendStatus: (text) => { page.status = text }, scanStatus: (text) => { page.scan = text },
     changed() {}, monitor() {}, clearReport() { page.report = null },
@@ -138,6 +139,11 @@ test('Kemper engine: live writes are paced, end with the last value, and stop on
   s.kemper.foot(2, true);
   await waitFor(() => !s.page.live, 1000);
   assert.deepEqual([s.page.live, s.stage.armed], [false, false]);
+  assert.equal(s.page.told.at(-1), 'target');
+  s.kemper.unplug();
+  await sleep(20);
+  assert.equal(s.page.told.at(-1), 'link');
+  s.kemper.plug();
   const n = s.writes().length;
   s.stage.liveWrite(10, 4, 99);
   await sleep(100);

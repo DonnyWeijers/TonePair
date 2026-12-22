@@ -16,19 +16,19 @@ test('helix: a preset file instead of a connection, with the values on the card'
   await search(page);
   await expect(page.locator('.dial')).toHaveCount(12);
   await expect(text(page, 'aiStatus')).toHaveText('Klaar. Pas aan waar nodig en download het presetbestand voor de Helix.');
-  await expect(page.locator('#grp_amp .rec')).toHaveText('ToneMatch kiest de US Deluxe Nrm-versterker met het 1x12 US Deluxe-cabinet voor dit toontype.');
+  await expect(page.locator('#grp_amp .rec')).toHaveText('TonePair kiest de US Deluxe Nrm-versterker met het 1x12 US Deluxe-cabinet voor dit toontype.');
   await expect(page.locator('#sendBtn')).toBeEnabled();
 
   await page.focus('#k_gain');
   await page.keyboard.press('PageUp');
   const gain = Number(await page.locator('#o_gain').innerText());
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#sendBtn')]);
-  expect(download.suggestedFilename()).toBe('ToneMatch - Sultans of Swing.hlx');
+  expect(download.suggestedFilename()).toBe('TonePair - Sultans of Swing.hlx');
   const file = JSON.parse(readFileSync((await download.path())!, 'utf8'));
   expect(file.schema).toBe('L6Preset');
   expect(file.data.meta.name).toBe('Sultans of Swing');
   expect(file.data.tone.dsp0.block1.Drive).toBeCloseTo(gain / 10, 5);
-  await expect(text(page, 'sendStatus')).toContainText('ToneMatch - Sultans of Swing.hlx');
+  await expect(text(page, 'sendStatus')).toContainText('TonePair - Sultans of Swing.hlx');
   await page.focus('#k_gain');
   await page.keyboard.press('PageUp');
   await expect(text(page, 'sendStatus')).toHaveText(''); // the file no longer matches the card

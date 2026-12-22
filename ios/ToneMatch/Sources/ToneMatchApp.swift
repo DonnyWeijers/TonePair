@@ -30,7 +30,7 @@ struct ToneMatchApp: App {
             PageView(log: log, connection: connection, link: link)
               .ignoresSafeArea(edges: .bottom)
           }
-          .tabItem { Label("ToneMatch", systemImage: "guitars") }
+          .tabItem { Label("TonePair", systemImage: "guitars") }
           DiagnosticsView()
             .tabItem { Label("FX100-test", systemImage: "stethoscope") }
         }
