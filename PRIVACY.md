@@ -9,10 +9,10 @@ Short version: TonePair has no accounts, no analytics, no advertising and no ser
 TonePair is sent to the makers of TonePair.
 
 What stays on your device
-- Your settings, saved tones, your guitars and amps, and recently picked songs are stored in the browser's or the app's local
-  storage (`localStorage`). They never leave the device by themselves. "Export" in "My tones" makes a file with your
-  tones, their songs and your guitars' names; you decide where it goes. "Import" reads a file on the device.
-  "Clear history" removes the recent songs; clearing
+- Your settings, saved tones, setlists, your guitars and amps, and recently picked songs are stored in the browser's or
+  the app's local storage (`localStorage`). They never leave the device by themselves. "Export" in "My tones" makes a
+  file with your tones, setlists, their songs and your guitars' names; you decide where it goes. "Import" reads a file
+  on the device. "Clear history" removes the recent songs; clearing
   the site data (or deleting the app) removes everything.
 - The audio input (the amplifier's USB audio or a microphone, only when you start the tone analysis yourself) is
   analysed on the device. The sound is not recorded, stored or sent anywhere. When you keep a tone measurement as a
@@ -59,9 +59,9 @@ Kort: TonePair heeft geen accounts, geen statistieken, geen advertenties en geen
 TonePair doet gaat naar de makers van TonePair.
 
 Wat op je apparaat blijft
-- Je instellingen, bewaarde tonen, je gitaren en versterkers en recent gekozen nummers staan in de lokale opslag van de browser of
-  de app (`localStorage`). Ze verlaten het apparaat niet vanzelf. "Exporteer" bij "Mijn tonen" maakt een bestand met je
-  tonen, hun nummers en de namen van je gitaren; jij bepaalt waar het heen gaat. "Importeer" leest een bestand op het
+- Je instellingen, bewaarde tonen, setlists, je gitaren en versterkers en recent gekozen nummers staan in de lokale
+  opslag van de browser of de app (`localStorage`). Ze verlaten het apparaat niet vanzelf. "Exporteer" bij "Mijn tonen" maakt een bestand met je
+  tonen, setlists, hun nummers en de namen van je gitaren; jij bepaalt waar het heen gaat. "Importeer" leest een bestand op het
   apparaat. "Geschiedenis wissen" haalt de recente nummers weg; de
   sitegegevens wissen (of de app verwijderen) haalt alles weg.
 - De audio-ingang (de USB-audio van de versterker of een microfoon, alleen als je zelf de toonanalyse start) wordt

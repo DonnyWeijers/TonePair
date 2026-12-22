@@ -55,6 +55,9 @@ export interface Device {
   /** Targets to choose from (Kemper: the rigs) and the chosen one ('' for none); empty for a device without them. */
   targets(): { id: string; label: string }[];
   target(): string;
+  /** False when target() is whatever is active on the device (Kemper: "the active rig"), which can change there without
+   *  the page knowing. Left out: a send checks that it still is the chosen one. */
+  targetFixed?(): boolean;
   /** Chooses a target as the user would; false, and nothing changes, when it is unknown or the device is busy. */
   chooseTarget(id: string): boolean;
   /** Whether a send, scan, diagnosis or read runs: the device, its target and the demo must not change now. */
@@ -82,8 +85,12 @@ export interface Device {
   /** The effect blocks a tone type turns on, in signal order, for a device that does not set them itself. */
   chain?(category: string): ChainItem[];
 
-  /** Sends all knobs (the "Send to ..." button). A device with `preset` hands the user a file instead. */
-  send(): Promise<void>;
+  /** What identifies the target and the way to it, as far as the page knows: another value is another target. */
+  targetKey?(): string;
+  /** Sends all knobs (the "Send to ..." button). A device with `preset` hands the user a file instead. `only`: the
+   *  targetKey() the player agreed to. A device that finds its target out during the send (FX100: the live tone)
+   *  stops before the first write when it is another one; the Kemper always sends to the chosen rig or stops. */
+  send(only?: string): Promise<void>;
   /** For a device without a connection that imports a preset file (the user imports it with the vendor's editor): the
    *  file for the current knobs. The page then shows a download button, no connection and no live adjusting. */
   preset?(): PresetFile;

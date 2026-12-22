@@ -21,6 +21,8 @@ English: it follows your browser's language, and the menu at the bottom of the p
 - **Bewaar deze toon** (save this tone): keeps your adjusted tone for the song or for every song by the artist, with the
   guitar and the device it was set on. **Mijn tonen** (my tones) lists them, with rename, copy, delete, and export to
   and import from a [file](docs/tone-file.md).
+- **Setlists**: songs in order, each with its tone, to step through at a rehearsal or a gig with large buttons, the arrow
+  keys or a page-turner pedal. Next only shows the tone, unless you turn on **Stuur onderweg** (send as I go).
 - **Device choice**: Kemper Profiler Stage, Line 6 AMPLIFi FX100, Line 6 Helix / HX (a preset file to import with HX
   Edit), or no device: the values for any amp, to set by hand. Remembered in the browser.
 - **Demo**: a simulated Stage in the connection panel, to try connecting, scanning and sending without hardware.

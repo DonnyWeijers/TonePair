@@ -20,7 +20,7 @@ const dflt: Record<string, number> = {};
 export const knobsTurned = (): boolean => Object.keys(dflt).some((k) => vals[k] !== dflt[k]);
 
 /** A value as the device's knobs show it: 0-10, or the scale of the player's own amp. */
-function fmt(v: number): string {
+export function fmt(v: number): string {
   const scale = dev().scale?.();
   const shown = showValue(v, scale);
   return scale === 'clock' ? t('amp.clock', { h: shown }) : shown;

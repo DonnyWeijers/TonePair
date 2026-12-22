@@ -231,6 +231,9 @@ test('tone match: a matched tone is remembered from the screen, but not while a 
   // a tone that is replaced goes through the save sheet, which says so; the reference stays as it is
   const refs = await page.evaluate(() => localStorage.getItem('toneRefs'));
   await page.evaluate(() => (window as any).__setSig({ gain: 0.3, cutoff: 6000 }));
+  await page.click('#measureBtn'); // a measurement that the save button of the tone check would keep
+  await page.locator('#measureSkip').click({ timeout: 20_000 });
+  await expect(text(page, 'measureSt')).toContainText('Gemeten', { timeout: 20_000 });
   await page.click('#checkBtn');
   await expect(page.locator('#mvRemember')).toBeVisible({ timeout: 15_000 });
   await page.click('#mvRemember');

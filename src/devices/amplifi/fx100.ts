@@ -7,7 +7,7 @@ import { on, vals } from '../../state.ts';
 import { G, type Group } from '../../tone/params.ts';
 import type { Device } from '../device.ts';
 import { fmtVer } from './bytes.ts';
-import { clearReport, sendReset, sendStarted, sendStopped, showReport, type CheckRow } from '../../ui/verification.ts';
+import { clearReport, sendReset, sendStarted, sendStopped, showReport, tellChange, type CheckRow, type DeviceChange } from '../../ui/verification.ts';
 import { sameSettings, sameTarget, verifyTone } from './verify.ts';
 import type { Tone } from './records.ts';
 import { fxBlock, fxPlan, fxSame, fxValue, fxEqual, type PlanItem } from './plan.ts';
@@ -61,7 +61,7 @@ function stopMonitor(): void {
   monitored = null;
 }
 
-function changed(message: string): void {
+function changed(message: string, what: DeviceChange = 'other'): void {
   interrupted = true;
   liveGen++;
   FX.cancelLive();
@@ -71,6 +71,7 @@ function changed(message: string): void {
   previewAmp();
   fxLog(message);
   setStatus('sendStatus', t('fx.liveOff', { message }), 'err');
+  tellChange(what);
 }
 
 function fxEvent(block: string, param: string, value: number | boolean): void {
@@ -133,6 +134,7 @@ function remember(it: SetItem): void {
   sentLive.set(key, list);
   prevLive.set(key, lastLive.get(key));
   lastLive.set(key, it.v);
+  tellChange('other'); // it does not play the tone that was sent any more
 }
 
 /** A live change the FX100 refused or did not confirm is not what it holds. */
@@ -188,7 +190,9 @@ async function confirmTone(): Promise<boolean> {
     const now = await FX.snapshot();
     if (!liveOn() || gen !== liveGen) return false;
     if (!sameTarget(base, now)) {
-      changed(t('fx.live.otherTone'));
+      FX.tone = now;
+      changed(t('fx.live.otherTone'), 'target');
+      fxUi();
       return false;
     }
     if (Date.now() - asked > CONFIRM_MS) {
@@ -247,7 +251,10 @@ async function monitor(): Promise<void> {
     const current = await FX.snapshot();
     if (monitored !== snapshot) return;
     if (!sameSettings(snapshot.tone, current, snapshot.plan)) {
-      changed(t('fx.toneChanged'));
+      const other = !sameTarget(snapshot.tone, current);
+      if (other) FX.tone = current; // the page names the tone that is live now
+      changed(t('fx.toneChanged'), other ? 'target' : 'other');
+      if (other) fxUi();
       return;
     }
     pollTimer = setTimeout(monitor, 8000);
@@ -277,7 +284,12 @@ export function previewAmp(reset = false): void {
     : t('fx.previewKeep', { current, target });
 }
 
+let linked = false;
+
 function fxUi(): void {
+  const lost = linked && !FX.ready;
+  linked = FX.ready;
+  if (lost) tellChange('link');
   if (!FX.ready && monitored) clearReport();
   if (!FX.ready) $('fxReadSt').textContent = '';
   previewAmp();
@@ -307,8 +319,11 @@ let old: { tone: Tone; items: Map<string, PlanItem> } | null = null;
 /** A send stopped partway and none was finished since: the tone read now may be part new, so it is never the old one. */
 let mixed = false;
 
+/** The live tone by its name and layout, which is what sameTarget() compares. */
+const toneKey = (tone: Tone | null | undefined): string => (tone ? [tone.name, ...tone.blocks.map((b) => b.symbol + ':' + b.flow)].join('|') : '');
+
 /** Sends the tone on the page, or with `back` the values from before a send that stopped partway. */
-async function fxSend(back: typeof old = null): Promise<void> {
+async function fxSend(back: typeof old = null, only?: string): Promise<void> {
   const st = 'sendStatus';
   if (!FX.ready) {
     setStatus(st, t('fx.connectFirst'), 'err');
@@ -323,7 +338,7 @@ async function fxSend(back: typeof old = null): Promise<void> {
   sendStarted();
   interrupted = false;
   resetGuard();
-  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('savedToggle')];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('play'), $('savedToggle')];
   for (const element of locked) element.inert = true;
   for (const id of ['cat', 'gtr', 'live', 'saveBtn']) $in(id).disabled = true;
   const target = !back && $in('fxChangeAmp').checked ? suggestedAmp($sel('cat').value, FX.ids) : undefined;
@@ -346,6 +361,7 @@ async function fxSend(back: typeof old = null): Promise<void> {
     // leaves. A write that waited longer (a late reply to an earlier write, a slow link) reads the tone again first.
     let fresh = Date.now();
     let tone = await FX.readLive();
+    if (only !== undefined && toneKey(tone) !== only) throw new Error(t('fx.send.otherTone'));
     if (back && !sameTarget(back.tone, tone)) throw new Error(t('fx.send.otherTone'));
     // after a send that stopped partway the values from before it stay the old ones, but only for that same tone
     if (!back && !mixed) old = { tone: structuredClone(tone), items: new Map() };
@@ -375,7 +391,10 @@ async function fxSend(back: typeof old = null): Promise<void> {
       const asked = Date.now();
       const now = await FX.snapshot();
       ensureActive();
-      if (!sameTarget(tone, now)) throw new Error(t('fx.send.otherTone'));
+      if (!sameTarget(tone, now)) {
+        FX.tone = now;
+        throw new Error(t('fx.send.otherTone'));
+      }
       if (Date.now() - asked > CONFIRM_MS) throw new Error(t('fx.live.tooSlow'));
       fresh = asked;
     };
@@ -503,6 +522,7 @@ export const fx100: Device = {
   help: () => [...(APP ? [] : [t('fx.help1')]), t('fx.help2'), t('fx.help3'), t('fx.help4')],
   targets: () => [],
   target: () => '',
+  targetKey: () => toneKey(FX.tone),
   chooseTarget: () => false,
   busy: () => sending || rereading || FX.changing,
   noSendText,
@@ -514,7 +534,7 @@ export const fx100: Device = {
     g === 'amp'
       ? text.replace(new RegExp('^' + t('tip.ampLead')), t('tip.fxLead')).replace(new RegExp(t('tip.profile'), 'g'), t('tip.fxModel'))
       : text,
-  send: () => fxSend(),
+  send: (only) => fxSend(null, only),
   sendOld: async () => { if (old) await fxSend(old); },
   canSendOld: () => !!old?.items.size && FX.ready && !sending,
   invalidateCheck: () => {

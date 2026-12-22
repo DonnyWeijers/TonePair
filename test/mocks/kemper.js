@@ -53,6 +53,10 @@
     access.onstatechange?.({ port: output });
   };
   K.unplug = () => plugged('disconnected');
+  // As in Chrome: a port that goes away is not in the list any more. K.second() adds another output next to the Stage.
+  K.second = () => { const o = port('out2', 'output'); o.name = 'Audio interface'; o.send = (d) => (K.sentOther ||= []).push([...d]); access.outputs.set('out2', o); access.onstatechange?.({ port: o }) };
+  K.away = () => { input.state = output.state = 'disconnected'; access.inputs.delete('in1'); access.outputs.delete('out1'); access.onstatechange?.({ port: output }) };
+  K.return = () => { input.state = output.state = 'connected'; access.inputs.set('in1', input); access.outputs.set('out1', output); access.onstatechange?.({ port: output }) };
   K.plug = () => plugged('connected');
   const other = port('in2', 'input');
   other.name = 'Other MIDI device';

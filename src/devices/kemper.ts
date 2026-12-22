@@ -4,7 +4,7 @@
 import { t, type Key } from '../i18n/index.ts';
 import { $, $btn, $in, $sel, esc, notifyTop, setStatus, sleep, store, waitFor } from '../lib/dom.ts';
 import { parameter, query, settings, slotError, to14, verify, type Result, type Setting } from './kemper-check.ts';
-import { clearReport, hasReport, sendReset, sendStarted, sendStopped, showReport } from '../ui/verification.ts';
+import { clearReport, hasReport, sendReset, sendStarted, sendStopped, showReport, tellChange } from '../ui/verification.ts';
 import { APP, IOS } from '../lib/env.ts';
 import { app, fxType, on, vals } from '../state.ts';
 import { CATS, isCategory, type Category } from '../tone/data.ts';
@@ -83,7 +83,10 @@ function fillPorts(): void {
   }
   // a chosen port that went away or was replaced: whatever was asked over it is no longer known to be answered by it
   const gone = (id: string, ports: MIDIInputMap | MIDIOutputMap): boolean => !!id && ports.get(id)?.state !== 'connected';
-  if (gone(pi, access.inputs) || gone(po, access.outputs) || (pi && pi !== $sel('inSel').value) || (po && po !== $sel('outSel').value)) linkBreaks++;
+  if (gone(pi, access.inputs) || gone(po, access.outputs) || (pi && pi !== $sel('inSel').value) || (po && po !== $sel('outSel').value)) {
+    linkBreaks++;
+    tellChange('link');
+  }
   if (armed && (pi !== $sel('inSel').value || po !== $sel('outSel').value ||
       access.inputs.get(pi)?.state !== 'connected' || access.outputs.get(po)?.state !== 'connected')) warnChanged(t('kemper.portChanged'));
   listen();
@@ -115,6 +118,7 @@ function onMsg(p: MIDIInput, m: MIDIMessageEvent): void {
         waiting.finish(reply.value);
       } else if (observed.has(key) && observed.get(key) !== reply.value) {
         warnChanged(t('kemper.settingChanged'));
+        tellChange('other');
       }
     }
   }
@@ -125,6 +129,7 @@ function onMsg(p: MIDIInput, m: MIDIMessageEvent): void {
     ((d[1] === 47 && d[2] === echo.perf) || (d[1] >= 50 && d[1] <= 54 && d[1] - 49 === echo.slot));
   if (sel && ((d[0] & 0xf0) === 0xc0 || (rigCC && !own))) {
     rigChanges++;
+    if (!busy) tellChange('target'); // a scan or a send that runs deals with it itself
     if (armed) {
       warnChanged(t('kemper.rigChanged'));
       setStatus('scanSt', t('kemper.rigSwitched'), 'err');
@@ -416,6 +421,7 @@ async function flushLiveWrites(): Promise<void> {
     warnChanged(t('kemper.liveStopped', { error: (e as Error).message }));
     return;
   }
+  tellChange('other'); // it does not play the tone that was sent any more
   if (heldWrites.size) flushAt(lastLiveFlush + TYPE_MS);
 }
 
@@ -534,7 +540,7 @@ async function sendAll(): Promise<void> {
     input.disabled = true;
     return () => { input.disabled = was; };
   });
-  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('savedToggle'), $('rigList')];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('play'), $('savedToggle'), $('rigList')];
   for (const element of locked) element.inert = true;
   // the target, ports and tone of the click: taken before waiting, since a port change can still move the
   // (locked) port choices while the send waits for a running live check
@@ -542,9 +548,10 @@ async function sendAll(): Promise<void> {
   const original = route();
   const output = access?.outputs.get($sel('outSel').value);
   const input = access?.inputs.get($sel('inSel').value);
-  const plan = settings(pageOf, vals, on, fxType);
+  let plan: Setting[] = [];
   let written = 0;
   try {
+    plan = settings(pageOf, vals, on, fxType); // refuses two blocks in one slot
     if (!(await liveCheckDone())) throw new Error(t('kemper.checkBusy'));
     pinnedOut = output;
     pinned = input;
@@ -945,6 +952,9 @@ export const kemper: Device = {
   ],
   targets: () => [...$sel('rigSel').options].filter((o) => o.value).map((o) => ({ id: o.value, label: o.textContent ?? '' })),
   target: () => $sel('rigSel').value,
+  // with the rig's name: a scan can find another rig in the same slot
+  targetKey: () => [...['rigSel', 'outSel', 'inSel', 'ch', 'proto'].map((id) => $in(id).value), kemper.targetLabel()].join('|'),
+  targetFixed: () => $sel('rigSel').value !== 'current',
   chooseTarget: (id) => {
     const rig = $sel('rigSel');
     if (busy || rig.disabled || !id || ![...rig.options].some((o) => o.value === id)) return false;
@@ -1043,6 +1053,7 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
       await action();
     } finally {
       busy = false;
+      tellChange('other'); // another rig may be loaded now
       $btn('sendBtn').disabled = !kemper.canSend();
       $sel('devSel').disabled = false;
       pickPending();
