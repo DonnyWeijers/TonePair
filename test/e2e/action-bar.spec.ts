@@ -34,7 +34,7 @@ test('Kemper: Connect, Choose a rig, Send, then Check my tone; the chip opens th
   await expect(page.locator('#sendStatus')).toBeHidden();
   await chip.click();
   await expect(page.locator('#sheet-check')).toBeVisible();
-  await expect(text(page, 'checkSum')).toContainText('Opslaan doe je op de Stage.');
+  await expect(text(page, 'checkSum')).toContainText('Opslaan doe je op de Kemper.');
   await expect(page.locator('#checkRows tr')).toHaveCount(40);
   // the same tone once more, such as after another rig was chosen on the Stage
   await page.locator('#againBtn').click();

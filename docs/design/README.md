@@ -60,6 +60,21 @@ design decides and what it leaves for later.
 | Web 2 · Playing a setlist, Send as I go off | 1440×900 | [png](screens/after-v1-web-2-playing-a-setlist.png) | [WebSetlist](mockup/WebSetlist.dc.html) | #136 |
 | Web 3 · Report a problem | 1440×900 | [png](screens/after-v1-web-3-report-a-problem.png) | [WebReport](mockup/WebReport.dc.html) | #51 |
 
+## Share a tone, other gear over MIDI
+
+Designed on 2026-12-22 from the backlog (#47), on the mock-up's page "Share a tone, other gear". The owner picked both.
+
+| Board | Size | Screenshot | Source | Built for |
+|---|---|---|---|---|
+| iPhone 1 · Share a tone | 390×844 | [png](screens/share-midi-iphone-1-share-a-tone.png) | [ShareTone](mockup/ShareTone.dc.html) | #48 |
+| iPhone 2 · A shared tone arrives | 390×844 | [png](screens/share-midi-iphone-2-a-tone-arrives.png) | [ShareArrives](mockup/ShareArrives.dc.html) | #48 |
+| iPhone 3 · Other gear: set it up | 390×844 | [png](screens/share-midi-iphone-3-other-gear-set-up.png) | [MidiSetup](mockup/MidiSetup.dc.html) | #47 |
+| iPhone 4 · Other gear: sent, not checked | 390×844 | [png](screens/share-midi-iphone-4-other-gear-sent.png) | [MidiSend](mockup/MidiSend.dc.html) | #47 |
+| iPad 1 · A shared tone arrives | 1180×820 | [png](screens/share-midi-ipad-1-a-tone-arrives.png) | [IPadShareArrives](mockup/IPadShareArrives.dc.html) | #48 |
+| iPad 2 · Other gear | 1180×820 | [png](screens/share-midi-ipad-2-other-gear.png) | [IPadMidi](mockup/IPadMidi.dc.html) | #47 |
+| Web 1 · Share a tone | 1440×900 | [png](screens/share-midi-web-1-share-a-tone.png) | [WebShare](mockup/WebShare.dc.html) | #48 |
+| Web 2 · Other gear | 1440×900 | [png](screens/share-midi-web-2-other-gear.png) | [WebMidi](mockup/WebMidi.dc.html) | #47 |
+
 ## About the mock-up files
 
 - The screenshots show each board as it opens. The boards are clickable in the live mock-up (tone types, signal

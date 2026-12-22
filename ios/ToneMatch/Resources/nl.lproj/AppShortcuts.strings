@@ -1,0 +1,7 @@
+/* What you say to Siri (Shortcuts.swift), Dutch. The keys are the English phrases. */
+"Next song in ${applicationName}" = "Volgend nummer in ${applicationName}";
+"${applicationName} next song" = "${applicationName} volgend nummer";
+"Previous song in ${applicationName}" = "Vorig nummer in ${applicationName}";
+"${applicationName} previous song" = "${applicationName} vorig nummer";
+"Send a tone with ${applicationName}" = "Stuur een toon met ${applicationName}";
+"Send my tone with ${applicationName}" = "Stuur mijn toon met ${applicationName}";

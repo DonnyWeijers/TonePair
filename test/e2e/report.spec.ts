@@ -27,9 +27,9 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await page.locator('.foot [data-report]').click();
     await expect(page.locator('#sheet-report')).toBeVisible();
     const report = text(page, 'repText');
-    await expect(report).toContainText('Apparaat: Kemper Profiler Stage · verbinding: ready');
+    await expect(report).toContainText('Apparaat: Kemper Profiler · verbinding: ready');
     await expect(report).toContainText('Gitaar: Humbuckers · Taal: Nederlands');
-    await expect(report).toContainText(/Laatst gestuurd om [\d:]+ \(Stage\): \d+ van 40 bevestigd/);
+    await expect(report).toContainText(/Laatst gestuurd om [\d:]+ \(Kemper\): \d+ van 40 bevestigd/);
     await expect(report).toContainText(/boom https:\/\/itunes\.apple\.com\/… \(\d+:\d+\)/);
     await expect(report).toContainText('MIDI-monitor (');
     await expect(report).toContainText('Diagnose-resultaat (');
@@ -94,7 +94,7 @@ test('problem report: a send that stopped partway keeps its device when another 
   await page.selectOption('#devSel', 'manual');
   await closeDevice(page);
   await page.locator('.foot [data-report]').click();
-  await expect(text(page, 'repText')).toContainText(/Laatst gestuurd om [\d:]+ \(Stage\): gestopt na [1-9]\d* van 40/);
+  await expect(text(page, 'repText')).toContainText(/Laatst gestuurd om [\d:]+ \(Kemper\): gestopt na [1-9]\d* van 40/);
 });
 
 test.describe('English', () => {

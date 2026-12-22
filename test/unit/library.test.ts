@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { OwnGuitar } from '../../src/tone/guitars.ts';
-import { byArtist, cleanTones, duplicate, findTone, fromArtists, newId, putTone, replacedBy, type LibraryTone } from '../../src/tone/library.ts';
+import { byArtist, cleanTones, duplicate, findTone, fromArtists, newId, putTone, replacedBy, toneByName, type LibraryTone } from '../../src/tone/library.ts';
 import { applyImport, exportTones, planImport, type ImportPlan } from '../../src/tone/tone-file.ts';
 
 const tone = (o: Partial<LibraryTone> = {}): LibraryTone => ({
@@ -54,6 +54,30 @@ test('lookup: this song, then the artist, then an earlier version\'s tone, each 
   assert.equal(findTone([artist, any, mine], song, 'hb', 'kemper'), mine);
   assert.equal(findTone([artist, any], song, 'hb', 'kemper'), any);
   assert.equal(findTone([mine, artist], { ...song, typed: true }, 'hb', 'kemper'), artist);
+});
+
+test('a tone by the name said to a shortcut: whole names first, this guitar and device, never a guess between songs', () => {
+  const sultans = tone(), gig = tone({ name: 'Gig clean', song: 'Lady Writer' }), queen = forArtist({ artist: 'Queen' });
+  const black = tone({ artist: 'AC/DC', song: 'Back in Black' }), black2 = tone({ artist: 'Amy Winehouse', song: 'Back to Black' });
+  const list = [sultans, tone({ guitar: 'sc' }), tone({ song: 'Money', device: 'fx100' }), gig, queen, black, black2];
+  const by = (name: string, guitar = 'hb') => toneByName(list, name, guitar, 'kemper');
+  assert.equal(by('sultans of swing'), sultans);
+  assert.equal(by('Sultans of Swing by Dire Straits', 'sc'), list[1]);
+  assert.equal(by('Sultans of Swing', 'p90'), sultans); // no tone for that guitar: the first one there is
+  assert.equal(by('sultans'), sultans);
+  assert.equal(by('gig clean'), gig);
+  assert.equal(by('queen'), queen);
+  assert.equal(by('black'), 'several');
+  assert.equal(by('back in black'), black);
+  const jump = tone({ artist: 'Van Halen', song: 'Jump' }), hurt = tone({ artist: 'Johnny Cash', song: 'Hurt' }), hurt2 = tone({ artist: 'Nine Inch Nails', song: 'Hurt' });
+  const live = tone({ artist: 'Pink Floyd', song: 'Comfortably Numb - Live' }), kurenai = tone({ artist: 'X Japan', song: '\u7d05' });
+  const more = (name: string) => toneByName([jump, hurt, hurt2, live, kurenai], name, 'hb', 'kemper');
+  for (const name of ['Jump by Van Halen', 'jump van van halen', 'Van Halen Jump', 'jump']) assert.equal(more(name), jump, name);
+  assert.equal(more('Hurt'), 'several'); // the whole title, of two songs
+  assert.equal(more('Hurt by Johnny Cash'), hurt);
+  assert.equal(more('Comfortably Numb by Pink Floyd'), live);
+  assert.equal(more('\u7d05'), kurenai);
+  for (const none of ['Money', '', 'an', 'Bohemian Rhapsody']) assert.equal(by(none), undefined, none);
 });
 
 test('saving replaces the tone for the same, and a copy never takes the place of the original', () => {

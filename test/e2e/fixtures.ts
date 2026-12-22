@@ -13,6 +13,8 @@ const SULTANS = [
 export interface Options {
   fx100?: Record<string, unknown> | false;
   kemper?: boolean;
+  /** A MIDI interface with gear that gives no answer. */
+  cc?: boolean;
   /** Remove Web Serial (Playwright's Chromium has it). */
   noSerial?: boolean;
   storage?: Record<string, unknown>;
@@ -32,6 +34,7 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
     await page.addInitScript(mock('fx100'));
   }
   if (o.kemper) await page.addInitScript(mock('kemper'));
+  if (o.cc) await page.addInitScript(mock('cc'));
   if (o.noSerial) await page.addInitScript(() => { delete (Navigator.prototype as { serial?: unknown }).serial });
   await page.route('https://tonematch.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
   await page.route('https://open.spotify.com/oembed**', (r) => r.fulfill({ json: { title: 'Sultans of Swing' } }));

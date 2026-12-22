@@ -27,6 +27,7 @@ export function applyDevice(): void {
   b.classList.toggle('dev-fx100', d.id === 'fx100');
   b.classList.toggle('dev-kemper', d.id !== 'fx100');
   b.classList.toggle('dev-manual', d.id === 'manual');
+  b.classList.toggle('dev-cc', d.id === 'midi');
   b.classList.toggle('dev-file', !!d.preset);
   $sel('devSel').value = d.id;
   $('brandSub').textContent = t('brand.for', { name: d.name });
@@ -97,6 +98,12 @@ export function initShell(): void {
 
   new MutationObserver(syncTop).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   document.addEventListener('tonematch:top', syncTop);
+  // the player's name for other gear: only the texts, the knobs keep what they had
+  document.addEventListener('tonematch:renamed', () => {
+    $('brandSub').textContent = t('brand.for', { name: dev().name });
+    if (app.cur && !$('result').hidden) $('fx').textContent = noteText();
+    syncTop();
+  });
   $('rigSel').addEventListener('change', syncTop);
   syncTop();
 }

@@ -44,13 +44,17 @@ export function settings(pageOf: (group: string) => number, vals: Record<string,
   return [...typed, ...result];
 }
 
-export function query({ page, num }: Setting): number[] {
-  return [0xf0, 0, 0x20, 0x33, 2, 0x7f, 0x41, 0, page, num, 0xf7];
+/** Product type and device id after the Kemper's manufacturer id. The models use the same messages; the product type is 2
+ *  on the Player and 0 on the older Profilers. A Stage answers the first; the diagnosis finds the one that works. */
+export const HEADERS: readonly (readonly [number, number])[] = [[2, 0x7f], [0, 0], [0, 0x7f]];
+
+export function query({ page, num }: Setting, header = HEADERS[0]): number[] {
+  return [0xf0, 0, 0x20, 0x33, ...header, 0x41, 0, page, num, 0xf7];
 }
 
 export function parameter(d: Uint8Array): { page: number; num: number; value: number } | null {
   if (d.length !== 13 || d[0] !== 0xf0 || d[1] !== 0 || d[2] !== 0x20 || d[3] !== 0x33 ||
-      d[4] !== 2 || d[6] !== 1 || d[7] !== 0 || d[12] !== 0xf7 || d.subarray(5, 12).some((b) => b > 127)) return null;
+      (d[4] !== 2 && d[4] !== 0) || d[6] !== 1 || d[7] !== 0 || d[12] !== 0xf7 || d.subarray(5, 12).some((b) => b > 127)) return null;
   return { page: d[8], num: d[9], value: (d[10] << 7) | d[11] };
 }
 

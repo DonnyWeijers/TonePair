@@ -96,7 +96,7 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   page.on('request', (r) => { if (/^https?:/.test(r.url())) hosts.add(new URL(r.url()).host) });
   const errors = await open(page);
 
-  await expect(text(page, 'midiStatus')).toContainText('Sluit de Stage met een USB-kabel aan op de iPhone of iPad');
+  await expect(text(page, 'midiStatus')).toContainText('Sluit de Kemper met een USB-kabel aan op de iPhone of iPad');
   await expect(text(page, 'fxNote')).toContainText('Instellingen > Bluetooth');
   await expect(page.getByText('Op beginscherm en offline')).toBeHidden(); // web only
   expect(await native(page, { op: 'connect' })).toBe(true);
@@ -122,7 +122,7 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   const report = text(page, 'repText');
   await expect(report).toContainText('iPhone/iPad-app 1.0.0 · iPhone, iOS 26.1');
   await expect(report).toContainText('App-log (1 regels)\n  14:02:11  MIDI: uitgangen Kemper-poort');
-  await expect(report).toContainText(/Laatst gestuurd om [\d:]+ \(Stage\): 40 van 40 bevestigd/);
+  await expect(report).toContainText(/Laatst gestuurd om [\d:]+ \(Kemper\): 40 van 40 bevestigd/);
   await expect(report).not.toContainText('Clean Rig');
   await page.locator('#repCopy').click();
   await expect(text(page, 'repSt')).toHaveText('Gekopieerd.');
@@ -306,9 +306,9 @@ test('iOS app: the native connection screen gets the page state and acts through
   const act = (a: unknown) => native(page, a);
   await expect.poll(async () => (await state())?.device).toBe('kemper');
   let s = await state();
-  expect(s.devices.map((d) => d.id)).toEqual(['kemper', 'fx100', 'helix', 'manual']);
+  expect(s.devices.map((d) => d.id)).toEqual(['kemper', 'fx100', 'helix', 'midi', 'manual']);
   expect(s.connect).toBe('Verbind MIDI');
-  expect(s.status).toContain('Sluit de Stage met een USB-kabel aan');
+  expect(s.status).toContain('Sluit de Kemper met een USB-kabel aan');
   expect(s.demo).toEqual({ on: false, available: true });
 
   expect(await act({ op: 'connect' })).toBe(true);

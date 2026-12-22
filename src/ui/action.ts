@@ -10,16 +10,17 @@ export type Sent =
   | { kind: 'sending' }
   | { kind: 'verified'; ok: number; skipped: number }
   | { kind: 'unconfirmed'; ok: number; total: number; skipped: number; kept: boolean }
+  | { kind: 'unchecked'; n: number } // all of it went out, to a device that gives no answer
   | { kind: 'stopped'; written: number; total: number }; // a started send ended without a read-back
 
-export type ActionState = 'none' | 'off' | 'target' | 'ready' | 'sending' | 'verified' | 'unconfirmed' | 'lost';
+export type ActionState = 'none' | 'off' | 'target' | 'ready' | 'sending' | 'verified' | 'unconfirmed' | 'unchecked' | 'lost';
 
 /** The first row that applies. */
 export function actionState(link: Link, sent: Sent): ActionState {
   if (sent.kind === 'sending') return 'sending';
   if (sent.kind === 'stopped' && sent.written > 0) return 'lost';
   if (link !== 'ready') return link;
-  if (sent.kind === 'verified' || sent.kind === 'unconfirmed') return sent.kind;
+  if (sent.kind === 'verified' || sent.kind === 'unconfirmed' || sent.kind === 'unchecked') return sent.kind;
   return 'ready';
 }
 
@@ -35,6 +36,7 @@ export function mainOf(state: ActionState, link: Link, kept = false): { op: Op; 
     case 'ready': return { op: 'send', label: null };
     case 'sending': return { op: 'wait', label: 'bar.sending' };
     case 'unconfirmed': return kept ? { op: 'check', label: null } : { op: 'send', label: 'bar.sendAgain' };
+    case 'unchecked': return { op: 'send', label: 'bar.sendAgain' };
     case 'lost':
       // part of the tone may be on the device: send again, after what the link still needs. Never by itself.
       return link === 'ready' ? { op: 'send', label: 'bar.sendAgain' } : mainOf(link === 'target' ? 'target' : 'off', link);
@@ -68,6 +70,6 @@ export function autoOff(c: AutoCheck): AutoOff | null {
   if (!c.playing) return 'end';
   if (c.link !== 'ready') return c.link === 'target' ? 'target' : 'link';
   if (c.target !== c.armed) return 'target';
-  if (!c.ended || c.sent.kind === 'verified') return null;
+  if (!c.ended || c.sent.kind === 'verified' || c.sent.kind === 'unchecked') return null;
   return c.sent.kind === 'unconfirmed' ? 'unconfirmed' : 'stopped'; // stopped, or refused before it started
 }

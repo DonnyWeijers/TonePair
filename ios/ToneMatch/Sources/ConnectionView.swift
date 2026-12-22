@@ -122,7 +122,7 @@ struct ConnectionView: View {
                   VStack(alignment: .leading, spacing: 2) {
                     Text("More settings")
                     Group {
-                      if s.targets.isEmpty { Text("Advanced") } else { Text("Scan rigs, Diagnose and Advanced") }
+                      if s.device == "midi" { Text("Which knob is which number") } else if s.targets.isEmpty { Text("Advanced") } else { Text("Scan rigs, Diagnose and Advanced") }
                     }
                     .font(.caption).foregroundStyle(.secondary)
                   }

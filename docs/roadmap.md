@@ -53,6 +53,7 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | done | #136 Setlists: Previous and Next, and Send as I go | #135 |
 | done | #51 Report a problem: a text the player reads and shares, no reporting service | |
 | done | #49 Hear which song is playing (ShazamKit, app only); reading what Apple Music plays stays in #47 | |
+| done | From #47: other Kemper models, shortcuts for setlists and saved tones, one tone as a link or QR code (#48), other gear over MIDI; none tried on real gear yet | #135, #136 |
 | 18 | #149 Native app 1: Swift package, shared data and texts, vectors and CI | |
 | 19 | #150 Native app 2: tone rules and song search | #149 |
 | 20 | #151 Native app 3: Kemper engine on CoreMIDI | #150 |

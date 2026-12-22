@@ -9,7 +9,7 @@ import { createStage, type NameMethod, type Rig, type Route, type StageHost } fr
 import { sleep, waitFor } from '../../src/lib/time.ts';
 
 interface Mock {
-  sent: number[][]; mode?: string; rig: string; echo?: boolean; silent?: boolean;
+  sent: number[][]; mode?: string; product?: number; rig: string; echo?: boolean; silent?: boolean;
   unplug(): void; plug(): void; foot(slot: number, reported: boolean): void;
   trace: { k: string; rig?: string; pg?: number; num?: number; v?: number }[];
 }
@@ -54,6 +54,19 @@ test('Kemper engine: a send writes every setting once to the checked rig and rea
     assert.deepEqual(writes().map((w) => [w.rig, w.pg, w.num, w.v]), PLAN.map((p) => ['Clean Rig', p.page, p.num, p.expected]));
     assert.deepEqual([page.started, page.stopped, stage.busy, stage.armed], [1, null, false, true]);
   }
+});
+
+test('Kemper engine: another model, which only knows product type 0, is found and then written and read with it', async () => {
+  const { stage, page, kemper, writes } = await setup({ proto: 'sysex' });
+  kemper.product = 0;
+  await stage.send(PLAN);
+  assert.deepEqual([writes().length, page.report], [0, null]); // unknown model: nothing is written
+  const { hit } = await stage.probeNames(() => {});
+  assert.deepEqual([hit?.key, hit?.h, hit?.name], ['rig43', 1, 'Clean Rig']);
+  stage.nameMethod = { key: hit!.key, h: hit!.h };
+  await stage.send(PLAN);
+  assert.deepEqual(page.report?.results.map((r) => r.actual), [8192, 4096, 0]);
+  assert.equal(writes().length, PLAN.length);
 });
 
 test('Kemper engine: a value that did not take is sent once more; one that never takes is reported as it is', async () => {

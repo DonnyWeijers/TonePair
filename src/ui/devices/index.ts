@@ -6,9 +6,10 @@ import { fx100 } from './fx100.ts';
 import type { Device, DeviceId } from '../../devices/device.ts';
 import { helix } from './helix.ts';
 import { kemper } from './kemper.ts';
+import { midi } from './midi.ts';
 import { manual } from './manual.ts';
 
-export const DEVICES: Record<DeviceId, Device> = { kemper, fx100, helix, manual };
+export const DEVICES: Record<DeviceId, Device> = { kemper, fx100, helix, midi, manual };
 
 /** Without a stored choice: the Kemper where this browser or app can send to it, else "no device", so a first visit
  *  on a phone starts with a usable suggestion instead of an explanation of what the browser cannot do. */

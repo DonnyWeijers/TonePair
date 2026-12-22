@@ -24,6 +24,8 @@ export interface LastSend {
   open: string[];
   /** Set when the send stopped before its read-back. */
   stopped?: boolean;
+  /** Set when the device gives no answer: nothing was read back. */
+  unchecked?: boolean;
   /** Set when the tone of before the send was put back. */
   restored?: boolean;
 }
@@ -115,7 +117,7 @@ export function composeReport(f: ReportFacts, known: ReadonlyMap<string, Kind>):
   ];
   const s = f.send;
   out.push(!s ? t('report.noSend')
-    : t(s.stopped ? 'report.sendStopped' : 'report.send', { time: time(s.at), device: s.device, ok: s.ok, total: s.total }));
+    : t(s.stopped ? 'report.sendStopped' : s.unchecked ? 'report.sendOnly' : 'report.send', { time: time(s.at), device: s.device, ok: s.ok, total: s.total }));
   if (s?.open.length) out.push('  ' + t('report.open', { list: s.open.join(', ') }));
   if (s?.restored) out.push('  ' + t('report.restored'));
   if (f.what.trim()) out.push(...block(t('report.whatIn'), f.what.trim().split('\n')));

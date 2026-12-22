@@ -4,10 +4,10 @@
 
 import type { DeviceId } from '../devices/device.ts';
 import type { Song } from '../state.ts';
-import { cleanSaved, type SavedTone } from './suggest.ts';
+import { cleanSaved, normTitle, type SavedTone } from './suggest.ts';
 
 export type Scope = 'song' | 'artist';
-export const DEVICE_IDS: readonly DeviceId[] = ['kemper', 'fx100', 'helix', 'manual'];
+export const DEVICE_IDS: readonly DeviceId[] = ['kemper', 'fx100', 'helix', 'midi', 'manual'];
 
 /** What a tone is for. */
 export interface ToneFor {
@@ -105,6 +105,30 @@ export function findTone(tones: LibraryTone[], song: Song, guitar: string, devic
   const mine = tones.filter((x) => x.guitar === guitar && same(x.artist, song.artist));
   const first = (list: LibraryTone[]) => list.find((x) => x.device === device) ?? list.find((x) => !x.device);
   return (song.typed ? undefined : first(mine.filter((x) => x.scope === 'song' && same(x.song, song.song)))) ?? first(mine.filter((x) => x.scope === 'artist'));
+}
+
+/**
+ * The saved tone meant by a name typed or said to a shortcut: its own name, the song, or the song with its artist; for an
+ * artist's tone the artist. The whole name goes before a part of it, and the chosen guitar before another one. Undefined
+ * when nothing fits; 'several' when the name fits more than one song. Only tones for this device, or for none.
+ */
+export function toneByName(tones: LibraryTone[], name: string, guitar: string, device: DeviceId): LibraryTone | 'several' | undefined {
+  const plain = (s: string): string => normTitle(s) || s.trim().toLowerCase(); // a title in another script has no plain form
+  const want = plain(name);
+  if (!want) return undefined;
+  const names = (x: LibraryTone): string[] => {
+    const [song, artist] = [plain(x.song), plain(x.artist)];
+    return [plain(x.name), ...(x.scope === 'song' ? [song, `${artist} ${song}`, `${song} ${artist}`] : [artist])].filter(Boolean);
+  };
+  /** "The song by the artist". */
+  const said = (x: LibraryTone): boolean =>
+    x.scope === 'song' && want.endsWith(' ' + plain(x.artist)) && want.slice(0, -plain(x.artist).length - 1).replace(/ (by|van)$/, '') === plain(x.song);
+  const pick = (list: LibraryTone[]): LibraryTone | 'several' | undefined => {
+    if (new Set(list.map((x) => [x.scope, plain(x.artist), plain(x.song)].join('|'))).size > 1) return 'several';
+    return list.find((x) => x.guitar === guitar && x.device) ?? list.find((x) => x.guitar === guitar) ?? list[0];
+  };
+  const mine = tones.filter((x) => !x.device || x.device === device);
+  return pick(mine.filter((x) => names(x).includes(want) || said(x))) ?? pick(mine.filter((x) => names(x).some((n) => ` ${n} `.includes(` ${want} `))));
 }
 
 /** The tone that saving for `to` replaces: the one on the card when it is for the same, else the first for the same,

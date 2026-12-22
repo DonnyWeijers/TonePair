@@ -16,7 +16,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) 
       await expect(sheet).toBeVisible();
       await expect(text(page, 'sheetState')).toHaveText('Nog niet verbonden');
       await expect(page.locator('#devSteps li')).toHaveCount(3);
-      await expect(page.locator('#devSteps [aria-current="step"]')).toContainText('Sluit de Stage aan');
+      await expect(page.locator('#devSteps [aria-current="step"]')).toContainText('Sluit de Kemper aan');
       await expect(page.locator('#outSel')).toBeHidden(); // expert fields wait under Advanced
       await expect(page.locator('#demo')).toBeVisible();
       await sheet.locator('#midiBtn').click();

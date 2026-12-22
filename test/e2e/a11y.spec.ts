@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { closeDevice, open, openBlock, openDevice, search } from './fixtures.ts';
 
-for (const device of ['kemper', 'fx100', 'helix', 'manual']) {
+for (const device of ['kemper', 'fx100', 'helix', 'midi', 'manual']) {
   test('accessibility: ' + device, async ({ page }) => {
     await open(page, { kemper: true });
     await page.selectOption('#devSel', device);
