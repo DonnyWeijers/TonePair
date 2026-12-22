@@ -3,7 +3,7 @@
 What to build first, for people and agents. The issues hold the detail; this page holds the order. Set on
 2026-12-20 with MoSCoW, scoped to **the first App Store release (v1, #16)**.
 
-**Open on 2026-12-22:** #18 (the owner's checks and the submission), #136 (setlists, being built) and #14 (tone-type
+**Open on 2026-12-22:** #18 (the owner's checks and the submission) and #14 (tone-type
 targets, waits for the owner's recordings).
 
 ## Picking the next issue
@@ -50,7 +50,8 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | done | #75 Preset file export | |
 | 15 | #14 Tone-type targets for the tone match | #95, #96, and recordings from both devices |
 | done | #135 Saved tones: per song, a My tones list, export and import | |
-| 17 | #136 Setlists: Previous and Next, and Send as I go | #135 |
+| done | #136 Setlists: Previous and Next, and Send as I go | #135 |
+| done | #51 Report a problem: a text the player reads and shares, no reporting service | |
 | 18 | #149 Native app 1: Swift package, shared data and texts, vectors and CI | |
 | 19 | #150 Native app 2: tone rules and song search | #149 |
 | 20 | #151 Native app 3: Kemper engine on CoreMIDI | #150 |

@@ -40,7 +40,7 @@ safety rules win (AGENTS.md).
 ## After v1: saved tones, setlists, hearing the song, reporting a problem
 
 Designed on 2026-12-22 from the backlog (#47), on the mock-up's page "Saved tones and setlists". The owner picked saved
-tones and setlists to build; the other two are designs only. The notes on that page (in `canvas.json`) say what each
+tones and setlists to build first, and reporting a problem after that. The notes on that page (in `canvas.json`) say what each
 design decides and what it leaves for later.
 
 | Board | Size | Screenshot | Source | Built in |
@@ -52,13 +52,13 @@ design decides and what it leaves for later.
 | iPhone 5 · A setlist | 390×844 | [png](screens/after-v1-iphone-5-a-setlist.png) | [SetlistEdit](mockup/SetlistEdit.dc.html) | #136 |
 | iPhone 6 · Playing a setlist (clickable) | 390×844 | [png](screens/after-v1-iphone-6-playing-a-setlist.png) | [SetlistPlay](mockup/SetlistPlay.dc.html) | #136 |
 | iPhone 7 · Hear which song is playing (app only) | 1250×838 | [png](screens/after-v1-iphone-7-hear-the-song.png) | [IdentifySong](mockup/IdentifySong.dc.html) | not planned (#49) |
-| iPhone 8 · Report a problem | 390×844 | [png](screens/after-v1-iphone-8-report-a-problem.png) | [ReportPhone](mockup/ReportPhone.dc.html) | not planned (#51) |
+| iPhone 8 · Report a problem | 390×844 | [png](screens/after-v1-iphone-8-report-a-problem.png) | [ReportPhone](mockup/ReportPhone.dc.html) | #51 |
 | iPad 1 · My tones and a saved tone | 1180×820 | [png](screens/after-v1-ipad-1-my-tones.png) | [IPadLibrary](mockup/IPadLibrary.dc.html) | #135 |
 | iPad 2 · Playing a setlist, Send as I go on | 1180×820 | [png](screens/after-v1-ipad-2-playing-a-setlist.png) | [IPadSetlist](mockup/IPadSetlist.dc.html) | #136 |
 | iPad 3 · Hear which song is playing (app only) | 1180×820 | [png](screens/after-v1-ipad-3-hear-the-song.png) | [IPadIdentify](mockup/IPadIdentify.dc.html) | not planned (#49) |
 | Web 1 · My tones and a saved tone | 1440×900 | [png](screens/after-v1-web-1-my-tones.png) | [WebLibrary](mockup/WebLibrary.dc.html) | #135 |
 | Web 2 · Playing a setlist, Send as I go off | 1440×900 | [png](screens/after-v1-web-2-playing-a-setlist.png) | [WebSetlist](mockup/WebSetlist.dc.html) | #136 |
-| Web 3 · Report a problem | 1440×900 | [png](screens/after-v1-web-3-report-a-problem.png) | [WebReport](mockup/WebReport.dc.html) | not planned (#51) |
+| Web 3 · Report a problem | 1440×900 | [png](screens/after-v1-web-3-report-a-problem.png) | [WebReport](mockup/WebReport.dc.html) | #51 |
 
 ## About the mock-up files
 

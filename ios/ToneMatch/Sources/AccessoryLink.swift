@@ -82,10 +82,10 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     refresh()
   }
 
-  /// Name, maker, model, versions and protocols. Not the serial number: the log is meant to be shared.
+  /// Maker, model, versions and protocols. Not the name (its owner can set it) or the serial number: the log is meant to be shared.
   func describe(_ a: EAAccessory) -> String {
     let protocols = a.protocolStrings.isEmpty ? "geen" : a.protocolStrings.joined(separator: ", ")
-    return "\(a.name) (\(a.manufacturer), model \(a.modelNumber), firmware \(a.firmwareRevision), "
+    return "\(a.manufacturer) (model \(a.modelNumber), firmware \(a.firmwareRevision), "
       + "hardware \(a.hardwareRevision)), protocollen: \(protocols)"
   }
 
@@ -120,7 +120,7 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
       st.open()
     }
     isOpen = true
-    log("Sessie geopend: \(a.name) via \(p)")
+    log("Sessie geopend via \(p)")
   }
 
   func close() {

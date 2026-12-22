@@ -3,6 +3,7 @@
 // reloads the page, so nothing on it has to be redrawn.
 
 import { store } from '../lib/dom.ts';
+import { hideParams } from '../lib/private.ts';
 import { en } from './en.ts';
 import { nl, type Messages } from './nl.ts';
 import { toneEn } from './tone.en.ts';
@@ -62,6 +63,7 @@ export const fill = (text: string, params?: Params): string =>
 
 /** The text for `key` in the page's language. */
 export function t(key: Key, params?: Params): string {
+  if (params) hideParams(key, params);
   return fill((lang === 'en' ? en : nl)[key], params);
 }
 

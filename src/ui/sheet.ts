@@ -6,7 +6,7 @@
 import { popSheet, pushSheet } from './nav.ts';
 import { initView } from './view.ts';
 
-export type SheetId = 'device' | 'guitar' | 'check' | 'listen' | 'save' | 'import' | 'addsong' | 'toset';
+export type SheetId = 'device' | 'guitar' | 'check' | 'listen' | 'save' | 'import' | 'addsong' | 'toset' | 'report';
 
 let opened: SheetId | null = null;
 

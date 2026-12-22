@@ -1,5 +1,5 @@
-// The app's own log: accessory and MIDI events, shown on the sideload build's diagnostics tab and copied for a bug
-// report from the page ("Kopieer app-log"). Main thread only.
+// The app's own log: accessory and MIDI events, shown on the sideload build's diagnostics tab and shown in
+// a problem report made in the page (PageView.swift "readLog"). Main thread only.
 
 import Combine
 import Foundation

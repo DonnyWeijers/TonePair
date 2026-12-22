@@ -86,21 +86,9 @@ export function initShell(): void {
   a.href = 'https://github.com/DonnyWeijers/tonematch/' + (v ? 'releases/tag/v' + v : 'releases');
   a.title = t('foot.releaseNotes');
 
-  // In the app: no home-screen tips or offline download (web-only); the native log (devices, MIDI ports) to the pasteboard, for a bug report.
+  // In the app: no home-screen tips or offline download (web-only).
   document.documentElement.classList.toggle('in-app', APP);
   if (APP) $('emptySteps').innerHTML = t('empty.stepsApp'); // the device is chosen in the app's own bar
-  const native = window.webkit?.messageHandlers?.tmApp;
-  if (APP && native) {
-    $('appLogRow').hidden = false;
-    $('appLogBtn').onclick = async () => {
-      try {
-        const n = await native.postMessage({ op: 'copyLog' });
-        $('appLogStatus').textContent = t('appLog.copied', { n: String(n) });
-      } catch (e) {
-        $('appLogStatus').textContent = t('appLog.failed', { error: (e as Error).message });
-      }
-    };
-  }
 
   // The send bar grows with a long result on a phone: what it covers is kept clear when the page scrolls to a focused control.
   const bar = document.querySelector('#result .bar');

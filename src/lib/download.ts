@@ -4,8 +4,8 @@
 import { APP } from './env.ts';
 
 /** Resolves when the file was handed over; the user closing the share sheet is not an error. */
-export async function saveFile(name: string, text: string): Promise<void> {
-  const file = new File([text], name, { type: 'application/octet-stream' });
+export async function saveFile(name: string, text: string, type = 'application/octet-stream'): Promise<void> {
+  const file = new File([text], name, { type });
   if (APP && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });

@@ -8,6 +8,7 @@ import SwiftUI
 @main
 struct ToneMatchApp: App {
   @StateObject private var log: AppLog
+  private let crashes: CrashLog
   @StateObject private var connection = ConnectionModel()
   #if FX100
     @StateObject private var link: AccessoryLink
@@ -16,6 +17,7 @@ struct ToneMatchApp: App {
   init() {
     let log = AppLog()
     _log = StateObject(wrappedValue: log)
+    crashes = CrashLog(log: log)
     #if FX100
       _link = StateObject(wrappedValue: AccessoryLink(log: log))
     #endif
