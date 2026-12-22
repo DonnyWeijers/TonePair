@@ -57,6 +57,8 @@ export async function search(page: Page): Promise<void> {
   await page.click('#goBtn');
   await page.locator('#cands button').first().click();
   await expect(page.locator('#result')).toBeVisible();
+  // the genre lookup is done: until then an earlier tone may still be on the card, and the new one would replace a change
+  await expect(page.locator('#goBtn')).toBeEnabled();
 }
 
 /** Opens the device sheet with the chip, in the app with the native screen's "More settings" (and its Advanced part), or closes it with Done. */
