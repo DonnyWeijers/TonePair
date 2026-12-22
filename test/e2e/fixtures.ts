@@ -45,6 +45,10 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
   return errors;
 }
 
+/** In the app: an action of the native connection screen (ios/ToneMatch/Sources/ConnectionView.swift). */
+export const native = (page: Page, action: unknown): Promise<boolean> =>
+  page.evaluate((a) => (window as any).ToneMatchNative.connection(a), action);
+
 /** Searches "Sultans of Swing Dire Straits" and picks the first candidate (Dire Straits: tone type clean, gain 2). */
 export async function search(page: Page): Promise<void> {
   // in one column the tone replaces the songs: go back to them first
@@ -53,11 +57,16 @@ export async function search(page: Page): Promise<void> {
   await page.click('#goBtn');
   await page.locator('#cands button').first().click();
   await expect(page.locator('#result')).toBeVisible();
+  // the genre lookup is done: until then an earlier tone may still be on the card, and the new one would replace a change
+  await expect(page.locator('#goBtn')).toBeEnabled();
 }
 
-/** Opens the device sheet with the chip (and its Advanced part), or closes it with Done. */
+/** Opens the device sheet with the chip, in the app with the native screen's "More settings" (and its Advanced part), or closes it with Done. */
 export async function openDevice(page: Page, advanced = false): Promise<void> {
-  if (!(await page.locator('#sheet-device').evaluate((d: HTMLDialogElement) => d.open))) await page.locator('#devChip').click();
+  if (!(await page.locator('#sheet-device').evaluate((d: HTMLDialogElement) => d.open))) {
+    if (await page.evaluate(() => !!window.ToneMatchApp)) await native(page, { op: 'more' });
+    else await page.locator('#devChip').click();
+  }
   await expect(page.locator('#sheet-device')).toBeVisible();
   const more = page.locator('#devAdvanced');
   if (advanced && !(await more.evaluate((d: HTMLDetailsElement) => d.open))) await more.locator(':scope > summary').click();
