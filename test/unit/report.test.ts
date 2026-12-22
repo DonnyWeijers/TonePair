@@ -56,10 +56,10 @@ test('report: the last send, the errors and the end of a long log', () => {
   setLang('en');
   try {
     const text = composeReport(facts({
-      what: 'It stopped\nhalfway', send: { at: 0, ok: 25, total: 27, open: ['Delay mix', 'Reverb time'] },
+      what: 'It stopped\nhalfway', send: { at: 0, device: 'Stage', ok: 25, total: 27, open: ['Delay mix', 'Reverb time'] },
       errors: [{ at: 0, text: 'No answer', n: 3 }], logs: [{ title: 'MIDI monitor', lines: Array.from({ length: 200 }, (_, i) => 'line ' + i) }, { title: 'Empty', lines: [] }],
     }), new Map());
-    assert.match(text, /^TonePair 1\.2\.3 · website · Test\nDevice: Kemper Profiler Stage · connection: ready\nGuitar: Humbuckers · Language: English\nLast send at [\d:]+: 25 of 27 confirmed\n {2}not confirmed: Delay mix, Reverb time\n/);
+    assert.match(text, /^TonePair 1\.2\.3 · website · Test\nDevice: Kemper Profiler Stage · connection: ready\nGuitar: Humbuckers · Language: English\nLast send at [\d:]+ \(Stage\): 25 of 27 confirmed\n {2}not confirmed: Delay mix, Reverb time\n/);
     assert.match(text, /What happened\n {2}It stopped\n {2}halfway\n/);
     assert.match(text, /Errors \(1, at most the last 50\)\n {2}[\d:]+ {2}No answer \(3×\)\n/);
     assert.match(text, new RegExp(`the last ${MAX_LINES} of 200 lines\\)\\n  line ${200 - MAX_LINES}\\n`));
@@ -67,6 +67,16 @@ test('report: the last send, the errors and the end of a long log', () => {
   } finally {
     setLang('nl');
   }
+});
+
+test('report: overlapping, short and numeric names, and an input named after its owner', () => {
+  hide('name', 'Jane L');
+  t('audio.listening', { label: "Joe's AirPods" });
+  const clean = redactor(new Map([...hidden(), ['Jane', 'name'], ['40', 'song'], ['.', 'name'], ['be', 'song']]), false);
+  assert.equal(clean('Jane Lead, Jane Loud'), 'Rig A, [naam] Loud');
+  assert.equal(clean('Jane Jane'), '[naam] [naam]');
+  assert.equal(clean("\"Joe's AirPods\""), '"[naam]"');
+  assert.equal(clean('14:40:11  f0 00 20 33 00 00 01 00 0a 04 40 be f7, 40 van 40, v1.2.3, "40"'), '14:40:11  f0 00 20 33 00 00 01 00 0a 04 40 be f7, 40 van 40, v1.2.3, "[nummer]"');
 });
 
 test('errors: the last 50, a repeated one counted', () => {

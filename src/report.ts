@@ -16,12 +16,16 @@ export interface ReportLog {
 /** How the last send ended, kept when the player turns a knob afterwards. */
 export interface LastSend {
   at: number;
+  /** The device it went to: another one can be chosen since. */
+  device: string;
   ok: number;
   total: number;
   /** The settings that did not read back as sent. */
   open: string[];
   /** Set when the send stopped before its read-back. */
   stopped?: boolean;
+  /** Set when the tone of before the send was put back. */
+  restored?: boolean;
 }
 
 export interface ReportFacts {
@@ -61,8 +65,8 @@ function cutBytes(hex: string): string {
 
 /** Takes names, songs, addresses and long byte strings out of a text. One redactor per report: a rig keeps its letter. */
 export function redactor(known: ReadonlyMap<string, Kind>, songs: boolean): (text: string) => string {
-  const words = [...known].filter(([, kind]) => !songs || kind !== 'song').sort(([a], [b]) => b.length - a.length);
-  const any = words.length ? new RegExp(words.map(([w]) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+  const words = [...known].filter(([, kind]) => !songs || kind !== 'song').map(([w]) => w).sort((a, b) => b.length - a.length);
+  const any = words.length ? pattern(words) : null;
   const rigs = new Map<string, string>();
   const label = (word: string): string => {
     const kind = known.get(word);
@@ -71,14 +75,25 @@ export function redactor(known: ReadonlyMap<string, Kind>, songs: boolean): (tex
     if (!rigs.has(word)) rigs.set(word, 'Rig ' + letter(rigs.size));
     return rigs.get(word)!;
   };
-  const wordy = (c: string | undefined): boolean => !!c && /[\p{L}\p{N}]/u.test(c);
-  return (text) => {
-    const plain = text
+  return (text) =>
+    text
       .replace(/\b([a-z]+):\/\/([^\s/"'<>)]*)[^\s"'<>)]*/gi, (_m, scheme: string, host: string) => (/^https?$/i.test(scheme) ? `${scheme}://${host}/…` : `${scheme}:…`))
-      .replace(/\b[0-9a-f]{2}(?: [0-9a-f]{2}){3,}\b/gi, cutBytes);
-    // whole words only: a rig called "On" must not eat into "Only"
-    return any ? plain.replace(any, (m, at: number) => (wordy(m[0]) && wordy(plain[at - 1])) || (wordy(m.at(-1)) && wordy(plain[at + m.length])) ? m : label(m)) : plain;
-  };
+      // the odd parts are bytes: they are cut, and a name does not eat into them
+      .split(BYTES)
+      .map((part, i) => (i % 2 ? cutBytes(part) : any ? part.replace(any, (_m, before = '', word = '', quoted = '') => (quoted ? `"${label(quoted)}"` : before + label(word))) : part))
+      .join('');
+}
+
+const BYTES = /(\b[0-9a-f]{2}(?: [0-9a-f]{2}){2,}\b)/gi;
+
+/** Finds the names, longest first, as whole words: a rig called "On" must not eat into "Only". One without a letter ("40",
+ *  ".") only counts between quotes, or it would hit every time and count. No lookbehind: Safari before 16.4 has none. */
+function pattern(words: string[]): RegExp {
+  const L = '[\\p{L}\\p{N}]';
+  const end = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/[\p{L}\p{N}]$/u.test(w) ? `(?!${L})` : '');
+  const named = words.filter((w) => /\p{L}/u.test(w)).map(end).join('|') || '(?!)';
+  const other = words.filter((w) => !/\p{L}/u.test(w)).map(end).join('|') || '(?!)';
+  return new RegExp(`(^|[^\\p{L}\\p{N}])(${named})|"(${other})"`, 'gu');
 }
 
 const block = (title: string, lines: string[]): string[] => ['', title, ...lines.map((x) => '  ' + x)];
@@ -92,8 +107,9 @@ export function composeReport(f: ReportFacts, known: ReadonlyMap<string, Kind>):
   ];
   const s = f.send;
   out.push(!s ? t('report.noSend')
-    : t(s.stopped ? 'report.sendStopped' : 'report.send', { time: time(s.at), ok: s.ok, total: s.total }));
+    : t(s.stopped ? 'report.sendStopped' : 'report.send', { time: time(s.at), device: s.device, ok: s.ok, total: s.total }));
   if (s?.open.length) out.push('  ' + t('report.open', { list: s.open.join(', ') }));
+  if (s?.restored) out.push('  ' + t('report.restored'));
   if (f.what.trim()) out.push(...block(t('report.whatIn'), f.what.trim().split('\n')));
   out.push(...block(t('report.errors', { n: f.errors.length, max: MAX_ERRORS }),
     f.errors.length ? f.errors.map((e) => `${time(e.at)}  ${clean(e.text)}${e.n > 1 ? ` (${e.n}×)` : ''}`) : [t('common.none')]));

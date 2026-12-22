@@ -71,11 +71,11 @@ func same(_ name: String, _ got: String?, _ want: String?) {
 
 same(
   "crash in one line",
-  crashLine(version: "1.0.0", build: "7", system: "iPhone OS 26.1", exception: 1, signal: 11, reason: "Namespace SIGNAL, Code 11"),
-  "Eerdere crash: versie 1.0.0 (7), iPhone OS 26.1: exception 1, signaal 11, Namespace SIGNAL, Code 11")
+  crashLine(day: "2026-12-22", version: "1.0.0", build: "7", system: "iPhone OS 26.1", exception: 1, signal: 11, reason: "Namespace SIGNAL, Code 11"),
+  "Eerdere crash (gemeld 2026-12-22): versie 1.0.0 (7), iPhone OS 26.1: exception 1, signaal 11, Namespace SIGNAL, Code 11")
 same(
-  "crash without details", crashLine(version: "1.0.0", build: "7", system: "iPhone OS 26.1", exception: nil, signal: nil, reason: ""),
-  "Eerdere crash: versie 1.0.0 (7), iPhone OS 26.1")
+  "crash without details", crashLine(day: "2026-12-22", version: "1.0.0", build: "7", system: "iPhone OS 26.1", exception: nil, signal: nil, reason: ""),
+  "Eerdere crash (gemeld 2026-12-22): versie 1.0.0 (7), iPhone OS 26.1")
 same(
   "report: no raw bytes of the link", reportLines(["14:02:11  Sessie geopend", "14:02:11  → 3 B: 49 41 50 | IAP", "14:02:12  ← 1 B: 00 | ."]).joined(separator: "|"),
   "14:02:11  Sessie geopend")

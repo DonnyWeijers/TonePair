@@ -35,6 +35,7 @@ export function hideParams(key: string, params: Record<string, string | number>)
       : p === 'name' && NAMED.test(key) ? 'name'
       : p === 'text' && key === 'diag.answered' ? 'rig'
       : p === 'text' && key === 'fx.log.badFrames' ? 'name'
+      : p === 'label' && key === 'audio.listening' ? 'name' // a headset can be called after its owner
       : p === 'target' && key.startsWith('play.') ? 'rig'
       : null;
     if (kind) hide(kind, value);

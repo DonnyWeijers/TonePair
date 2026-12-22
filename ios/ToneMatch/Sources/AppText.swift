@@ -11,11 +11,11 @@ func logPortName(_ name: String) -> String {
 }
 
 /// A crash of an earlier run in one line of the app log (CrashLog.swift): versions, numbers and the reason iOS gives.
-func crashLine(version: String, build: String, system: String, exception: Int?, signal: Int?, reason: String?) -> String {
+func crashLine(day: String, version: String, build: String, system: String, exception: Int?, signal: Int?, reason: String?) -> String {
   let facts = [
     exception.map { "exception \($0)" }, signal.map { "signaal \($0)" }, reason.flatMap { $0.isEmpty ? nil : String($0.prefix(200)) },
   ].compactMap { $0 }
-  return "Eerdere crash: versie \(version) (\(build)), \(system)" + (facts.isEmpty ? "" : ": " + facts.joined(separator: ", "))
+  return "Eerdere crash (gemeld \(day)): versie \(version) (\(build)), \(system)" + (facts.isEmpty ? "" : ": " + facts.joined(separator: ", "))
 }
 
 /// The app log as a problem report shows it: without the raw bytes of the FX100 link ("→ …" and "← …"), which can hold names.

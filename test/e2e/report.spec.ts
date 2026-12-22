@@ -29,7 +29,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     const report = text(page, 'repText');
     await expect(report).toContainText('Apparaat: Kemper Profiler Stage · verbinding: ready');
     await expect(report).toContainText('Gitaar: Humbuckers · Taal: Nederlands');
-    await expect(report).toContainText(/Laatst gestuurd om [\d:]+: \d+ van 40 bevestigd/);
+    await expect(report).toContainText(/Laatst gestuurd om [\d:]+ \(Stage\): \d+ van 40 bevestigd/);
     await expect(report).toContainText(/boom https:\/\/itunes\.apple\.com\/… \(\d+:\d+\)/);
     await expect(report).toContainText('MIDI-monitor (');
     await expect(report).toContainText('Diagnose-resultaat (');
@@ -81,6 +81,20 @@ test('problem report: also from the device sheet and a failure card', async ({ p
   await page.locator('#searchFail [data-report]').click();
   await expect(text(page, 'repText')).toContainText(/Fouten \([1-9]/);
   await expect(text(page, 'repText')).not.toContainText('Geheim liedje');
+});
+
+test('problem report: a send that stopped partway keeps its device when another one is chosen', async ({ page }) => {
+  await open(page, { kemper: true });
+  await search(page);
+  await page.click('#midiBtn');
+  await page.selectOption('#rigSel', 'current');
+  await page.evaluate(() => { (window as any).__kemper.mode = 'disconnect'; });
+  await page.click('#sendBtn');
+  await expect(text(page, 'lostNote')).toBeVisible({ timeout: 15000 });
+  await page.selectOption('#devSel', 'manual');
+  await closeDevice(page);
+  await page.locator('.foot [data-report]').click();
+  await expect(text(page, 'repText')).toContainText(/Laatst gestuurd om [\d:]+ \(Stage\): gestopt na [1-9]\d* van 40/);
 });
 
 test.describe('English', () => {

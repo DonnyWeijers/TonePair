@@ -11,7 +11,8 @@ import { getLang, LANGS, t } from '../i18n/index.ts';
 import { composeReport, type ReportLog } from '../report.ts';
 import { app } from '../state.ts';
 import { GTR } from '../tone/data.ts';
-import { dev } from './devices/index.ts';
+import { dev, DEVICES } from './devices/index.ts';
+import type { DeviceId } from '../devices/device.ts';
 import { ownGuitars, recentSongs } from './result.ts';
 import { openSheet } from './sheet.ts';
 import { lastEnded } from './verification.ts';
@@ -49,6 +50,7 @@ function songs(): string[] {
 
 function paint(): void {
   const d = dev();
+  const send = lastEnded();
   const logs: ReportLog[] = d.log?.() ?? [];
   if (appSide?.lines.length) logs.push({ title: t('report.appLog'), lines: appSide.lines });
   const text = composeReport({
@@ -58,7 +60,7 @@ function paint(): void {
     device: d.name, link: d.link(), demo: demoActive(),
     guitar: pickups(), language: LANGS[getLang()],
     what: $<HTMLTextAreaElement>('repWhat').value,
-    send: lastEnded(), errors: seenErrors(), logs,
+    send: send && { ...send, device: DEVICES[send.device as DeviceId].short }, errors: seenErrors(), logs,
     songs: $in('repSongs').checked ? songs() : null,
   }, hidden());
   $('repText').textContent = text;
