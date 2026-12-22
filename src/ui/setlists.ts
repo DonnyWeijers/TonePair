@@ -117,7 +117,14 @@ function drag(down: PointerEvent, grip: HTMLElement, li: HTMLElement, from: numb
 
 function renderSet(): void {
   const cur = open();
-  if (!cur) return;
+  if (!cur) {
+    // deleted in another tab
+    if ($('library').dataset.set) {
+      delete $('library').dataset.set;
+      if (document.body.dataset.view === 'set' && !goBack()) show('library');
+    }
+    return;
+  }
   $('setT').textContent = cur.name;
   if (document.activeElement !== $('setName')) $in('setName').value = cur.name;
   const guitars = [...new Set(cur.songs.flatMap((x) => toneFor(x)?.guitar ?? []))].map(guitarName);
@@ -152,8 +159,8 @@ function removeSet(): void {
   const cur = open();
   if (!cur) return;
   const at = setlists().indexOf(cur);
-  setSetlists(setlists().filter((x) => x.id !== cur.id));
   delete $('library').dataset.set;
+  setSetlists(setlists().filter((x) => x.id !== cur.id));
   const said = (): void => say(t('save.removed', { name: cur.name }), () => {
     setSetlists([...setlists().slice(0, at), cur, ...setlists().slice(at)]);
     $('setList').querySelector<HTMLElement>(`[data-id="${CSS.escape(cur.id)}"] button`)?.focus();

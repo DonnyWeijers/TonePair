@@ -377,8 +377,14 @@ const markCand = (chosen: Element | null): void => {
   for (const b of $('cands').children) b.setAttribute('aria-current', String(b === chosen));
 };
 
+/** The song that was looked up is not shown: the search is ready for another. */
+function abandoned(): void {
+  $btn('goBtn').disabled = false;
+  setStatus('aiStatus', '');
+}
+
 async function pick(hit: Track, cachedTags?: string, tone?: LibraryTone): Promise<void> {
-  if (playing()) return; // a search that ends while a setlist is played
+  if (playing()) return abandoned(); // a search that ends while a setlist is played
   newSearch();
   if (!wide()) $('cands').innerHTML = ''; // two panes keep the list next to the tone
   $btn('goBtn').disabled = true;
@@ -387,7 +393,7 @@ async function pick(hit: Track, cachedTags?: string, tone?: LibraryTone): Promis
     const looked = cachedTags ?? (await artistTags(hit.artistName));
     // a send started during the lookup, or the save sheet was opened: the card stays as it is until that is done
     while (sending() || openedSheet() === 'save') await new Promise((r) => setTimeout(r, 200));
-    if (playing()) return;
+    if (playing()) return abandoned();
     const tags = looked ?? '';
     const track: Track = { trackName: hit.trackName, artistName: hit.artistName, primaryGenreName: hit.primaryGenreName, artworkUrl100: hit.artworkUrl100, trackViewUrl: hit.trackViewUrl, year: hit.year };
     // a failed lookup is not remembered, so the next pick of this song asks again
@@ -444,7 +450,7 @@ export const recentSongs = (): Song[] => recent.map(({ track, tags }) => asSong(
 export function playSong(cur: Song, tone: LibraryTone | undefined, guitar: string): void {
   markCand(null);
   putTyped(cur, tone, guitar);
-  switchPart('rhythm', false); // the part a saved tone is for; the view has no switch for it
+  switchPart('rhythm', false, false); // the part a saved tone is for; the view has no switch for it
 }
 
 /** Counts searches and picks: what an earlier one still looks up is not shown any more. */

@@ -23,7 +23,7 @@ import { playSong, sending } from './result.ts';
 import { tones } from './saved.ts';
 import { songFacts, songTitle } from './setlists.ts';
 import { openSheet } from './sheet.ts';
-import { hasReport, lastSend } from './verification.ts';
+import { hasReport, lastSend, type DeviceChange } from './verification.ts';
 import { playing, show } from './view.ts';
 
 interface Playing {
@@ -61,10 +61,23 @@ function checkAuto(ran?: boolean): boolean {
   const target = dev().busy() ? now.armed : targetNow();
   const why = autoOff({ playing: playing(), link: dev().link(), armed: now.armed, target, sent: ran === false ? { kind: 'idle' } : lastSend(), ended: ran !== undefined });
   if (!why) return false;
+  turnOff(why);
+  return true;
+}
+
+function turnOff(why: AutoOff): void {
+  if (now?.armed === undefined) return;
   now.armed = undefined;
   now.note = t(OFF[why]);
   announce([t('play.autoOff'), now.note].join(' '), true);
-  return true;
+}
+
+/** The device said that something is not as it was. A value turned on the device itself is the player's own doing. */
+function deviceChange(what: DeviceChange): void {
+  if (!now) return;
+  now.asked = undefined;
+  if (what !== 'other') turnOff(what);
+  renderPlay();
 }
 
 /** Puts the song on the card. Nothing is sent. */
@@ -74,7 +87,8 @@ function load(at: number): void {
   now.failed = '';
   now.asked = undefined;
   const song = now.set.songs[at];
-  playSong(cardSong(song), toneOf(song, tones(), now.guitar, dev().id), now.guitar);
+  const tone = toneOf(song, tones(), now.guitar, dev().id);
+  playSong(cardSong(song), tone, tone?.guitar ?? now.guitar);
   announce([t('play.pos', { n: at + 1, total: now.set.songs.length }), songTitle(song)].join(': '));
 }
 
@@ -93,7 +107,7 @@ async function sendNow(): Promise<void> {
   now.failed = '';
   now.asked = undefined;
   const had = document.activeElement?.id;
-  await sendTone();
+  await sendTone(now.armed === undefined ? undefined : dev().targetKey?.());
   // the send made the view inert, which drops the focus
   if (now && had && document.activeElement === document.body) {
     const back = [had, 'playNext', 'playPrev'].map((id) => document.getElementById(id)).find((x) => x && !x.hidden && !(x as HTMLButtonElement).disabled && $('play').contains(x));
@@ -290,6 +304,9 @@ export function initPlay(): void {
   $('playAsk').onkeydown = (e) => { if (e.key === 'Escape') answer(false); };
   $('playEnd').onclick = $('playClose').onclick = () => { if (!goBack()) show('set'); };
   document.addEventListener('keydown', key);
+  // holding Enter presses a button again and again: one press is one song
+  $('play').addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); });
+  document.addEventListener('tonematch:device', (e) => deviceChange((e as CustomEvent<DeviceChange>).detail));
   document.addEventListener('tonematch:ended', ended);
   document.addEventListener('tonematch:sent', (e) => sent((e as CustomEvent<boolean>).detail));
   // the progress of a send, in the device's own words

@@ -48,8 +48,7 @@ test.describe('English browser', () => {
     await expect(page.locator('#sheet-import')).toContainText('"Paranoid" is not complete.');
     expect(await page.locator('#sheet-import').innerText()).not.toMatch(DUTCH);
     await page.keyboard.press('Escape');
-    // a setlist: its sheets, the editor and playing it
-    await page.locator('.libmore').click();
+    // a setlist: its sheets, the editor and playing it (the tone's menu is still open)
     await page.locator('.libmenu').getByRole('button', { name: 'Add to a setlist' }).click();
     await page.locator('#toSetName').fill('Friday');
     await page.keyboard.press('Enter');

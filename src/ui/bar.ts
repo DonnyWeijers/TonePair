@@ -66,15 +66,15 @@ export function lostText(): string {
   return sent.kind === 'stopped' && sent.written ? t('bar.lost', { n: sent.written, total: sent.total }) : '';
 }
 
-/** The target as the device names it, to notice that it is another one. */
-export const targetNow = (): string => [dev().id, dev().target(), dev().targetLabel()].join('|');
+/** The device and its target, to notice that it is another one. */
+export const targetNow = (): string => [dev().id, dev().targetKey?.() ?? dev().targetLabel()].join('|');
 
 /** The tone that was sent last, and to which target: what the device plays until the next send. */
 let heard: { target: string; title: string; tone: SavedTone } | undefined;
 const cardTone = (): SavedTone => ({ category: $sel('cat').value, params: { ...vals }, types: { ...fxType } });
 
 /** What the device plays as far as the page knows: the song sent last, and whether that is the tone on the card.
- *  Undefined after a send that stopped partway, and for another target. */
+ *  Undefined after a send that stopped partway or a change on the device, and for another target. */
 export function onDevice(): { title: string; same: boolean } | undefined {
   if (heard?.target !== targetNow()) return undefined;
   return { title: heard.title, same: sameSound(heard.tone, cardTone()) };
@@ -104,14 +104,15 @@ async function send(path: () => Promise<void> | undefined): Promise<boolean> {
 }
 
 /** The one send of a tone, for the action bar and for the playing view: Device.send(), which checks the target first.
- *  The event says whether it ran. */
-export async function sendTone(): Promise<void> {
-  const ran = await send(() => dev().send());
+ *  `only`: the target the player agreed to (Device.send). The event says whether it ran. */
+export async function sendTone(only?: string): Promise<void> {
+  const ran = await send(() => dev().send(only));
   document.dispatchEvent(new CustomEvent('tonematch:sent', { detail: ran }));
 }
 
 export function initBar(): void {
   $('sendBtn').onclick = () => void sendTone();
+  document.addEventListener('tonematch:device', () => { heard = undefined; });
   $('undoBtn').onclick = () => void send(() => dev().sendOld?.());
   $('linkBtn').onclick = () => openDevice(dev().link() === 'target' ? 'target' : undefined);
   $('keepBtn').onclick = keepResult;

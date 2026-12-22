@@ -94,8 +94,8 @@ function sendChanges(before: Snap): void {
   }
 }
 
-/** Shows `next`. `live`: with "Adjust live" on, send the knobs that changed. */
-export function switchPart(next: Part, live = true): void {
+/** Shows `next`. `live`: with "Adjust live" on, send the knobs that changed. `keep`: the song starts with it next time. */
+export function switchPart(next: Part, live = true, keep = true): void {
   if (next === active) return;
   const before = snap();
   const target = kept[next] ?? deriveLead(before);
@@ -103,7 +103,7 @@ export function switchPart(next: Part, live = true): void {
   delete kept[next];
   active = next;
   load(target);
-  remember(next);
+  if (keep) remember(next);
   buildKnobs();
   paintPart();
   if (live && $in('live').checked) sendChanges(before);

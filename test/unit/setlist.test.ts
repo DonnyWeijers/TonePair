@@ -79,9 +79,15 @@ test('"Send as I go": every reason that turns it off, and what leaves it on', ()
   assert.equal(autoOff({ ...ok, sent: { kind: 'sending' } }), null);
   assert.equal(autoOff({ ...ok, sent: verified, ended: true }), null);
   assert.equal(autoOff({ ...ok, playing: false }), 'end');
-  for (const link of ['none', 'off', 'target'] as const) assert.equal(autoOff({ ...ok, link }), 'link');
+  for (const link of ['none', 'off'] as const) assert.equal(autoOff({ ...ok, link }), 'link');
+  assert.equal(autoOff({ ...ok, link: 'target' }), 'target');
   assert.equal(autoOff({ ...ok, target: 'kemper|0:4' }), 'target');
-  assert.equal(autoOff({ ...ok, sent: { kind: 'unconfirmed', ok: 39, total: 40, skipped: 0, kept: false } }), 'unconfirmed');
-  for (const written of [0, 12]) assert.equal(autoOff({ ...ok, sent: { kind: 'stopped', written, total: 40 } }), 'stopped');
+  const partly: Sent = { kind: 'unconfirmed', ok: 39, total: 40, skipped: 0, kept: false };
+  assert.equal(autoOff({ ...ok, sent: partly, ended: true }), 'unconfirmed');
+  assert.equal(autoOff({ ...ok, sent: partly }), null); // an earlier send
+  for (const written of [0, 12]) {
+    assert.equal(autoOff({ ...ok, sent: { kind: 'stopped', written, total: 40 }, ended: true }), 'stopped');
+    assert.equal(autoOff({ ...ok, sent: { kind: 'stopped', written, total: 40 } }), null);
+  }
   assert.equal(autoOff({ ...ok, ended: true }), 'stopped'); // refused before it started
 });

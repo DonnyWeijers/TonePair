@@ -57,7 +57,11 @@ export function initView(closeSheet: () => void): void {
     }
     // a tone entry of an earlier page load has no tone any more; Forward does not play an ended setlist again, and a
     // setlist can be deleted
-    if (view === 'set' || view === 'setlist') apply($('library').dataset.set ? 'set' : 'library');
+    if (view === 'set' || view === 'setlist') {
+      const to = $('library').dataset.set ? 'set' : 'library';
+      if (view !== to) setEntry(to, false);
+      apply(to);
+    }
     else apply(view === 'library' ? 'library' : view === 'tone' && !$('result').hidden ? 'tone' : 'home');
   });
   $('backBtn').onclick = $('libBack').onclick = () => { if (!goBack()) show('home') };

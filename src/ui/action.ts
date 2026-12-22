@@ -52,7 +52,8 @@ export function verdict(rows: { matches: boolean; skipped?: boolean }[]): { ok: 
 export type AutoOff = 'link' | 'target' | 'unconfirmed' | 'stopped' | 'end';
 
 /** What decides whether "Send as I go" may stay on: `armed` and `target` identify the target it was turned on for and
- *  the one now; `ended` is true right after a send, which has to have ended verified. */
+ *  the one now; `ended` is true right after a send, which has to have ended verified. What an earlier send left behind
+ *  does not count. */
 export interface AutoCheck {
   playing: boolean;
   link: Link;
@@ -65,10 +66,8 @@ export interface AutoCheck {
 /** The first reason that applies; null while it may stay on. */
 export function autoOff(c: AutoCheck): AutoOff | null {
   if (!c.playing) return 'end';
-  if (c.link !== 'ready') return 'link';
+  if (c.link !== 'ready') return c.link === 'target' ? 'target' : 'link';
   if (c.target !== c.armed) return 'target';
-  if (c.sent.kind === 'unconfirmed') return 'unconfirmed';
-  // a send can also end before it starts, without any report
-  if (c.sent.kind === 'stopped' || (c.ended && c.sent.kind !== 'verified')) return 'stopped';
-  return null;
+  if (!c.ended || c.sent.kind === 'verified') return null;
+  return c.sent.kind === 'unconfirmed' ? 'unconfirmed' : 'stopped'; // stopped, or refused before it started
 }

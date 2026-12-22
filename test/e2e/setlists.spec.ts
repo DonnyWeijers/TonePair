@@ -235,12 +235,16 @@ for (const device of ['kemper', 'fx100'] as const) {
       expect(errors).toEqual([]);
     });
 
-    test('another rig or tone, and a lost connection, turn "Send as I go" off without a write', async ({ page }) => {
+    test('another rig or tone turns "Send as I go" off without a write', async ({ page }) => {
       const errors = await connected(page);
       await turnOn(page);
       await page.waitForTimeout(1500);
       let before = await writes(page);
       if (device === 'kemper') {
+        await page.evaluate(() => (window as any).__kemper.foot(4, true)); // a footswitch, reported by the Stage
+        await expect(page.locator('#playAuto')).not.toBeChecked();
+        await expect(text(page, 'playAutoN')).toHaveText('Uit: er is een andere rig of toon gekozen.');
+        await turnOn(page);
         await page.selectOption('#rigSel', '0:4');
         await page.locator('#sheet-device [data-close]').click();
       } else {
@@ -256,20 +260,131 @@ for (const device of ['kemper', 'fx100'] as const) {
       await page.click('#playNext');
       await page.waitForTimeout(500);
       expect(await writes(page)).toBe(before);
-
-      if (device === 'kemper') {
-        await turnOn(page);
-        await page.evaluate(() => (window as any).__kemper.unplug());
-        await expect(page.locator('#playAuto')).not.toBeChecked();
-        await expect(text(page, 'playAutoN')).toHaveText('Uit: de verbinding viel weg.');
-        await page.evaluate(() => (window as any).__kemper.plug());
-        await page.waitForTimeout(300);
-        await expect(page.locator('#playAuto')).not.toBeChecked();
-      }
       expect(errors).toEqual([]);
+    });
+
+    test('a lost connection turns "Send as I go" off, and a reconnect does not turn it on', async ({ page }) => {
+      const errors = await connected(page);
+      if (device === 'kemper') await page.evaluate(() => (window as any).__kemper.second()); // an output that stays
+      await turnOn(page);
+      if (device === 'kemper') await page.evaluate(() => (window as any).__kemper.away());
+      else await page.click('#fxBtn');
+      await expect(page.locator('#playAuto')).not.toBeChecked();
+      await expect(text(page, 'playAutoN')).toHaveText('Uit: de verbinding viel weg.');
+      if (device === 'kemper') await page.evaluate(() => (window as any).__kemper.return());
+      else {
+        await page.click('#fxBtn');
+        await expect(text(page, 'fxStatus')).toContainText('Verbonden', { timeout: 30_000 });
+        await page.locator('#sheet-device [data-close]').click();
+      }
+      await page.waitForTimeout(300);
+      await expect(page.locator('#playAuto')).not.toBeChecked();
+      const before = await writes(page);
+      await page.click('#playNext');
+      await page.waitForTimeout(500);
+      expect(await writes(page)).toBe(before);
+      expect(await page.evaluate(() => (window as any).__kemper?.sentOther ?? [])).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+
+    test('holding Enter on "Send next" sends one song', async ({ page }) => {
+      await connected(page);
+      await turnOn(page);
+      await page.focus('#playNext');
+      await page.keyboard.down('Enter');
+      await done(page);
+      for (let i = 0; i < 10; i++) {
+        await page.waitForTimeout(100);
+        await page.keyboard.down('Enter'); // a repeat
+      }
+      await page.keyboard.up('Enter');
+      await done(page);
+      await expect(text(page, 'playSong')).toHaveText('Back in Black');
+      expect(await page.evaluate(() => (window as any).__reports.length)).toBe(1);
     });
   });
 }
+
+test('FX100: another tone chosen on the amp gets nothing, also when the page has not noticed it yet', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = await open(page, { fx100: {}, storage: seed('fx100') });
+  await page.click('#fxBtn');
+  await expect(text(page, 'fxStatus')).toContainText('Verbonden', { timeout: 30_000 });
+  await start(page);
+  await turnOn(page);
+  await page.click('#playNext');
+  await expect(text(page, 'playSt')).toContainText('gecontroleerd', { timeout: 30_000 });
+  const sets = () => page.evaluate(() => (window as any).__fx.sets.length as number);
+  const before = await sets();
+  await page.evaluate(() => (window as any).__fx.rename('Other tone'));
+  await page.click('#playNext');
+  await expect(text(page, 'playAutoN')).toHaveText('Uit: er is een andere rig of toon gekozen.', { timeout: 15_000 });
+  await expect(page.locator('#playAuto')).not.toBeChecked();
+  expect(await sets()).toBe(before);
+  await expect(text(page, 'playSong')).toHaveText('Enter Sandman');
+  // asked again, for the tone that is live now
+  await turnOn(page);
+  await expect(text(page, 'playAskT')).toContainText('Other tone');
+  await page.click('#playNext');
+  await expect(text(page, 'playSt')).toContainText('gecontroleerd', { timeout: 30_000 });
+  // and when the page sees the change by itself, the switch goes off before anything is pressed
+  await page.evaluate(() => (window as any).__fx.rename('Third tone'));
+  await expect(page.locator('#playAuto')).not.toBeChecked({ timeout: 15_000 });
+  await expect(text(page, 'playSt')).not.toContainText('speelt deze toon al');
+  expect(errors).toEqual([]);
+});
+
+test('FX100: a send that is not confirmed turns the switch off and leaves the view usable', async ({ page }) => {
+  test.setTimeout(90_000);
+  const s = seed('fx100');
+  const errors = await open(page, { fx100: { wrongBass: true }, storage: { ...s, tones: s.tones.map((x) => ({ ...x, params: { ...x.params, bass: 8 } })) } });
+  await page.click('#fxBtn');
+  await expect(text(page, 'fxStatus')).toContainText('Verbonden', { timeout: 30_000 });
+  await start(page);
+  await turnOn(page);
+  await page.click('#playNext');
+  await expect(text(page, 'playAutoN')).toContainText('Uit: ', { timeout: 30_000 });
+  await expect(page.locator('#playAuto')).not.toBeChecked();
+  await expect(page.locator('#play')).not.toHaveAttribute('inert', /.*/);
+  await expect(text(page, 'playSend')).toHaveText('Stuur opnieuw');
+  // the next song is a new start: the failed send does not keep the switch off
+  await page.click('#playNext');
+  await turnOn(page);
+  expect(errors).toEqual([]);
+});
+
+test('Kemper: a tone that cannot be sent (two blocks in one slot) does not lock the view', async ({ page }) => {
+  await open(page, { kemper: true, storage: { ...seed('kemper'), slots: { drive: 'A', cmp: 'A' } } });
+  await page.click('#midiBtn');
+  await page.selectOption('#rigSel', '0:3');
+  await start(page);
+  await page.click('#playSend');
+  await expect(page.locator('#playSt')).toHaveClass(/err/, { timeout: 15_000 });
+  await expect(page.locator('#play')).not.toHaveAttribute('inert', /.*/, { timeout: 15_000 });
+});
+
+test('a song keeps its lead part and its guitar, and a search that ends meanwhile stays out of the way', async ({ page }) => {
+  const s = seed('manual');
+  const errors = await open(page, { storage: { ...s, tones: [{ ...s.tones[0], guitar: 'sc' }, ...s.tones.slice(1)], songParts: { 'dire straits|sultans of swing': 'lead' } }, tracks: [{ trackName: 'Paranoid', artistName: 'Black Sabbath', primaryGenreName: 'Metal' }] });
+  let answer = () => {};
+  await page.route('https://itunes.apple.com/search**', async (r) => {
+    await new Promise<void>((ok) => { answer = ok; });
+    await r.fallback();
+  });
+  await page.fill('#term', 'Paranoid');
+  await page.click('#goBtn');
+  await start(page);
+  await expect(page.locator('#gtr')).toHaveValue('sc');
+  expect(await page.evaluate(() => localStorage.getItem('songParts'))).toContain('lead');
+  answer();
+  await expect(page.locator('#goBtn')).toBeEnabled();
+  await expect(text(page, 'playSong')).toHaveText('Sultans of Swing');
+  await expect(page.locator('#play')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#gtr')).toHaveValue('hb'); // a song without a tone: the guitar from before
+  expect(errors).toEqual([]);
+});
 
 test('Kemper: a wrong rig stops the send before a write, turns the switch off and leaves the view usable', async ({ page }) => {
   const errors = await open(page, { kemper: true, storage: seed('kemper') });
