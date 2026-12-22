@@ -24,6 +24,9 @@ Other choices in the connection screen, none of which connects to anything in th
   user imports it with Line 6's HX Edit on a computer.
 - "Line 6 AMPLIFi FX100": this app cannot connect to it and says so; it offers the values to set by hand.
 
+"Report a problem" (at the bottom of the page) shows a text about the app and the connection. The app sends it nowhere: the
+user shares it with the share sheet, copies it, or opens an empty GitHub issue in Safari.
+
 The support page is the source code repository, which still has the earlier project name, tonematch.
 
 The interface is in English and Dutch (it follows the device language). Network use: Apple's iTunes Search API for song search and artwork, Apple's ShazamKit for song recognition, MusicBrainz for
