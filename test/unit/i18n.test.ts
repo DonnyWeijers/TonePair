@@ -33,7 +33,7 @@ test('tone texts: every artist, guitar, tone type and tip in both languages', ()
 test('language: texts follow the chosen language, also the tone data read through getters', () => {
   try {
     setLang('en');
-    assert.equal(t('search.none', { term: 'x' }), 'Nothing found for "x". Try title + artist in the search field.');
+    assert.equal(t('search.none', { term: 'x' }), 'Nothing found for "x". Check the spelling, or search for the artist alone.');
     assert.equal(GTR.hb_hot.name, 'Humbuckers, high output');
     assert.match(REC.clean.tips.amp, /^Look for a clean profile/);
     assert.equal(artistNote(ARTISTS[0]), 'Marshall-style rhythm');

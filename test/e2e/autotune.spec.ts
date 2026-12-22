@@ -98,6 +98,7 @@ test('reference from an audio file: measured in the page, kept for the song, com
   await page.click('#audBtn');
   await expect(text(page, 'audSt')).toContainText('Luistert');
 
+  await expect(page.locator('#measureSave')).toBeHidden(); // nothing measured yet
   await page.setInputFiles('#refFile', { name: 'notes.txt', mimeType: 'audio/wav', buffer: Buffer.from('no sound here') });
   await expect(text(page, 'measureSt')).toHaveText('notes.txt kan niet als audio worden gelezen. Probeer MP3, WAV, AAC of M4A.');
   await page.setInputFiles('#refFile', { name: 'stem.wav', mimeType: 'audio/wav', buffer: wav(1, 2000).fill(0, 44) });
@@ -116,5 +117,10 @@ test('reference from an audio file: measured in the page, kept for the song, com
   await page.locator('#measureSkip').click({ timeout: 20_000 });
   await expect(text(page, 'measureSt')).toHaveText('Gemeten (zonder uitklinken).', { timeout: 20_000 });
   await expect(text(page, 'cmpRef')).toContainText('Referentie: Sultans of Swing · opname uit bestand');
+  // kept from the sheet itself; a new measurement takes the button away until there is a result again
+  await page.click('#measureSave');
+  await expect(text(page, 'measureSt')).toContainText('bewaard als referentie');
+  await page.click('#measureBtn');
+  await expect(page.locator('#measureSave')).toBeHidden();
   expect(errors).toEqual([]);
 });
