@@ -19,7 +19,8 @@ const put = <T extends object, K extends keyof T>(el: T, p: K, v: T[K]): void =>
 
 export function renderBar(): void {
   const d = dev();
-  const link = d.link();
+  // a preset file needs no connection: the button is always there to press
+  const link = d.preset ? 'ready' : d.link();
   const sent = lastSend();
   const state = actionState(link, sent);
   const { op, label } = mainOf(state, link, sent.kind === 'unconfirmed' && sent.kept);
@@ -65,8 +66,9 @@ async function send(path: () => Promise<void> | undefined): Promise<void> {
   // disabling the button for the send drops the focus
   const had = $('actionBar').contains(document.activeElement);
   await path();
-  if (hasReport()) keepType(); // a failed send leaves no report
   const status = $('sendStatus');
+  // a failed send leaves no report; a preset file has none, its status says whether it was made
+  if (hasReport() || (dev().preset && status.classList.contains('ok'))) keepType();
   $('checkSum').textContent = status.textContent;
   // a verified send is the chip; its full text is in the check sheet, until something else is said here
   if (lastSend().kind === 'verified' && status.classList.contains('ok')) status.classList.add('sent');

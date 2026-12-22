@@ -71,7 +71,7 @@ export function connectionState(): ConnectionState {
     targets: d.targets(),
     targetId: d.target(),
     busy: d.busy(),
-    more: d.canSend(),
+    more: d.canSend() && !d.preset,
     // the simulation is a Kemper: with another device chosen, nothing is simulated
     demo: { on: d.id === 'kemper' && demo.checked, available: d.id === 'kemper' && usable(demo) },
   };
@@ -101,7 +101,7 @@ export function connectionAction(a: ConnectionAction): boolean {
     return true;
   }
   if (a.op === 'more') {
-    if (!dev().canSend()) return false; // the sheet would be empty
+    if (!dev().canSend() || dev().preset) return false; // the sheet would be empty
     openSheet('device', 'target');
     return true;
   }

@@ -153,12 +153,12 @@ test('tone check: a larger spread between the takes widens the margin', () => {
 
 test('tone check: with no device, the input is a microphone or a line/USB input by its name', () => {
   for (const l of ['MacBook Pro-microfoon', 'MacBook Pro Microphone', 'iPhone Microphone', 'Built-in Microphone', 'AirPods Pro', 'Headset Microphone (Jabra)', 'Ingebouwde microfoon', 'FaceTime HD Camera'])
-    assert.equal(captureOf(l, 'manual', /./), 'mic', l);
+    assert.equal(captureOf(l, /./), 'mic', l);
   for (const l of ['Scarlett 2i2 USB', 'USB Audio CODEC', 'Line 6 HX Stomp', 'Katana', 'iRig HD 2'])
-    assert.equal(captureOf(l, 'manual', /./), 'usb', l);
+    assert.equal(captureOf(l, /./), 'usb', l);
   // a connected device: its own input is USB, anything else a microphone
-  assert.equal(captureOf('Kemper Profiler Stage', 'kemper', /kemper|profiler/i), 'usb');
-  assert.equal(captureOf('Scarlett 2i2 USB', 'kemper', /kemper|profiler/i), 'mic');
+  assert.equal(captureOf('Kemper Profiler Stage', /kemper|profiler/i), 'usb');
+  assert.equal(captureOf('Scarlett 2i2 USB', /kemper|profiler/i), 'mic');
 });
 
 test('tone check: decay and noise are compared when both measurements have them', () => {

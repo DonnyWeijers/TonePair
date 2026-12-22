@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { closeDevice, open, openBlock, openDevice, search } from './fixtures.ts';
 
-for (const device of ['kemper', 'fx100', 'manual']) {
+for (const device of ['kemper', 'fx100', 'helix', 'manual']) {
   test('accessibility: ' + device, async ({ page }) => {
     await open(page, { kemper: true });
     await page.selectOption('#devSel', device);
@@ -15,7 +15,7 @@ for (const device of ['kemper', 'fx100', 'manual']) {
       expect(violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 6).join(' | ')}`)).toEqual([]);
     };
     // the device sheet with everything in it open
-    await openDevice(page, device !== 'manual');
+    await openDevice(page, device === 'kemper' || device === 'fx100');
     await axe();
     await closeDevice(page);
     // the summary with the fine-tune section open, then the guitar sheet with a guitar of the player's own

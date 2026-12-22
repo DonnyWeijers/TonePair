@@ -65,7 +65,7 @@ test('first run: a fresh profile gets the two questions, one at a time, and the 
   await expect(page.locator('#firstRun')).toBeVisible();
   await expect(page.locator('#term')).toBeHidden();
   await expect(page.locator('#firstStep')).toHaveText('Stap 1 van 2');
-  await expect(page.locator('#firstRun input[name=firstDevice]')).toHaveCount(3);
+  await expect(page.locator('#firstRun input[name=firstDevice]')).toHaveCount(4);
   await page.locator('#firstRun label', { hasText: 'elke versterker' }).click();
   await page.locator('#firstGo').click();
   await expect(page.locator('#firstT')).toHaveText('Welke gitaar speel je?');

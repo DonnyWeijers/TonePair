@@ -38,7 +38,7 @@ export function renderChip(): void {
   put($('sheetLed'), 'className', led);
   put($('chipName'), 'textContent', d.pill);
   // connected: the rig or tone; else that there is no connection. "By hand" needs nothing after it.
-  const target = s.link === 'target' || s.link === 'ready' ? s.target : d.canSend() ? t('chip.off') : d.id === 'manual' ? '' : t('chip.none');
+  const target = s.link === 'target' || s.link === 'ready' ? s.target : d.canSend() ? t('chip.off') : d.id === 'manual' || d.preset ? '' : t('chip.none');
   put($('chipTarget'), 'textContent', target);
   put($('chipSep'), 'hidden', !target);
   // the lamp in words; without a connection the chip's own text already says so

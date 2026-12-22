@@ -239,11 +239,12 @@ export type Capture = 'usb' | 'mic' | 'file';
 const MIC = /micro|\bmic\b|built-?in|ingebouwd|airpods|headset|webcam|camera/i;
 
 /**
- * How the sound reaches the page. With a connected device: its own USB audio, or else a microphone. With no device
- * ("Geen apparaat" matches any input) the input's name decides: a microphone, or else a line or USB input.
+ * How the sound reaches the page. With a connected device: its own USB audio, or else a microphone. Without a
+ * connection (no device, or a preset file) `own` matches any input, so the input's name decides: a microphone, or else
+ * a line or USB input.
  */
-export function captureOf(label: string, device: string, own: RegExp): Capture {
-  if (device === 'manual') return MIC.test(label) ? 'mic' : 'usb';
+export function captureOf(label: string, own: RegExp): Capture {
+  if (own.source === '.') return MIC.test(label) ? 'mic' : 'usb';
   return own.test(label) ? 'usb' : 'mic';
 }
 

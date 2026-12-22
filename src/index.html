@@ -144,13 +144,14 @@
  <div class="sheet-head"><h2 id="sheetDeviceT" data-i18n="conn.title">Je apparaat</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
  <div class="sheet-body">
   <section class="web-only" data-part="device">
-   <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
+   <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="helix" data-i18n="dev.helix.name">Line 6 Helix / HX (presetbestand)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
   </section>
   <section data-part="connect">
    <div class="connstate"><i class="led" id="sheetLed" aria-hidden="true"></i>
     <div><b id="sheetState"></b>
      <div class="status" id="midiStatus" data-i18n="conn.midiIdle">Nog niet verbonden. Gebruik Chrome of Edge.</div>
      <div class="status" id="fxStatus" data-i18n="conn.idle">Nog niet verbonden.</div>
+     <p class="note file-only" id="fileNote" data-i18n="conn.fileNote">Er is niets verbonden: ToneMatch maakt een presetbestand dat je zelf importeert met de editor van het apparaat.</p>
      <p class="note fx-only" id="fxInfo"></p>
     </div>
    </div>
