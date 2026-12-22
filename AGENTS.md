@@ -41,6 +41,8 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 locally, run them in `mcr.microsoft.com/playwright:v1.66.0-noble` (the version must match `@playwright/test`).
 
 ## Testing the iOS app
+The whole route from change to App Store: `docs/testing.md`.
+
 Only for changes to `ios/`, or to the page where it can look or behave differently in the app.
 Only for your own work on an issue the owner wrote or approved: never run `mac-test` on someone else's pull request or
 fork, it runs that code on the owner's Mac.
