@@ -170,6 +170,22 @@ test('a browser that cannot send: by hand in one press, or copy the link', async
   expect(errors).toEqual([]);
 });
 
+test('a page without microphone access says so, without a retry that cannot help', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined }));
+  const errors = await open(page);
+  await page.click('#audBtn');
+  await expect(text(page, 'audFail')).toContainText('Luisteren kan op deze pagina niet');
+  await expect(page.locator('#audFail .failacts button')).toHaveText(['Sla de check over']);
+  expect(errors).toEqual([]);
+});
+
+test('a song named after its artist keeps the artist line', async ({ page }) => {
+  await open(page, { tracks: [{ trackName: 'Black Sabbath', artistName: 'Black Sabbath', primaryGenreName: 'Metal' }] });
+  await page.fill('#term', 'Black Sabbath');
+  await page.click('#goBtn');
+  await expect(page.locator('#songArtist')).toBeVisible();
+});
+
 test('a browser that can send shows no such card', async ({ page }) => {
   await open(page, { kemper: true });
   await search(page);

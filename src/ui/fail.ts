@@ -81,10 +81,14 @@ export function audioFailure(e: AudioFail, retry: () => void, skip: () => void):
       others: app ? [again, leave] : [leave],
     };
   }
+  if (e.why === 'unsupported') {
+    // trying again cannot help
+    return { kind: 'none', icon: 'mic', title: t('fail.input.unsupported'), text: t('fail.input.unsupportedText'), more, main: leave };
+  }
   return {
     kind: e.why === 'none' ? 'none' : 'partly', icon: 'mic', more, main: again, others: [leave],
     title: t(e.why === 'none' ? 'fail.input.none' : e.why === 'lost' ? 'fail.input.lost' : 'fail.input.busy'),
-    text: t(e.why === 'busy' ? 'fail.input.busyText' : dev().id === 'manual' ? 'fail.input.plugAny' : 'fail.input.plug', { device: dev().short }),
+    text: t(e.why === 'busy' ? 'fail.input.busyText' : e.why === 'other' ? 'fail.input.otherText' : dev().id === 'manual' ? 'fail.input.plugAny' : 'fail.input.plug', { device: dev().short }),
   };
 }
 

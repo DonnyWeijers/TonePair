@@ -16,13 +16,16 @@ import {
   type Capture, type FrameStats, type Measurement, type Metric, type ToneRef,
 } from './tone/measure.ts';
 
-/** Why the input did not open: access refused, no input at all, one that is taken, or one that went away. `detail` is the
+/** Why the input did not open: access refused, no input at all, one that is taken, a page that gets no microphone (such as
+ *  one over plain http), or one that went away; 'other' for anything else. `detail` is the
  *  browser's own message. */
-export interface AudioFail { why: 'blocked' | 'none' | 'busy' | 'lost'; detail?: string }
+export interface AudioFail { why: 'blocked' | 'none' | 'busy' | 'unsupported' | 'lost' | 'other'; detail?: string }
 
 const whyOf = (e: Error): AudioFail['why'] =>
-  e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'blocked'
-  : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'none' : 'busy';
+  !navigator.mediaDevices ? 'unsupported'
+  : e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'blocked'
+  : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'none'
+  : e.name === 'NotReadableError' || e.name === 'AbortError' ? 'busy' : 'other';
 
 let actx: AudioContext | null = null;
 let an: AnalyserNode | null = null;
@@ -337,6 +340,7 @@ async function measureTone(): Promise<void> {
   if (!an || measuring || tuning) return;
   $btn('measureBtn').disabled = $btn('checkBtn').disabled = true;
   last = null; // a refused or broken-off measurement leaves nothing to keep
+  syncSave();
   try {
     setStatus(st, t('check.riff1'));
     const a = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
@@ -414,7 +418,13 @@ function showCheck(): void {
     });
 }
 
+/** The sheet's save button is there while there is a measurement of this song to keep. */
+function syncSave(): void {
+  $('measureSave').hidden = !last || !app.cur || last.ctx.artist !== app.cur.artist || last.ctx.song !== app.cur.song;
+}
+
 function renderRefs(): void {
+  syncSave();
   const artist = app.cur?.artist;
   const mine = artist ? refs().filter((r) => r.artist.toLowerCase() === artist.toLowerCase()) : [];
   $('refList').innerHTML = mine.length

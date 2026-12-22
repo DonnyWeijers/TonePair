@@ -9,6 +9,8 @@ export interface Song {
   genre: string;
   /** Year of the recording's release, when the search knew it. */
   year?: number;
+  /** Not a song from the search: what was typed, with a tone type the user picks (`artist` repeats it). */
+  typed?: true;
 }
 
 /** Current knob values, ToneMatch scale 0-10, keyed by parameter (gain, bass, dly_mix, ...). */

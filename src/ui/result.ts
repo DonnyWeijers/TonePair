@@ -73,7 +73,7 @@ function show(j: Suggestion): void {
   fillVals(j.params, !j.saved);
   $('songTitle').textContent = j.song || '?';
   $('songArtist').textContent = j.artist || '?';
-  $('songArtist').hidden = $('songSep').hidden = j.artist === j.song; // a tone type picked without a song (ownType)
+  $('songArtist').hidden = $('songSep').hidden = !!j.typed;
   $('desc').textContent = j.description || '';
   const gear = recordingGear(j.gear);
   $('recGear').hidden = !gear;
@@ -326,7 +326,7 @@ function ownType(typed: string): void {
   $('cands').innerHTML = '';
   setStatus('aiStatus', '');
   const name = typed || t('search.own');
-  app.cur = { song: name, artist: name, genre: '' };
+  app.cur = { song: name, artist: name, genre: '', typed: true };
   $('art').replaceChildren();
   tintFromCover($('songhead'), undefined, () => false);
   $('srcNote').hidden = true;
