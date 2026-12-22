@@ -28,7 +28,8 @@ after a merge. The iOS app goes to TestFlight only when the owner starts it.
 One-time setup: [ios/README.md](../ios/README.md), "TestFlight from CI". Then:
 
 1. Choose a commit on `main` with green checks.
-2. Start `ios-testflight.yml`. It checks both apps, opens the App Store app on both simulators and waits for approval.
+2. Start `ios-testflight.yml`, with *fx100* off (on only with Line 6's approval, for internal testers:
+   [ios/README.md](../ios/README.md)). It checks both apps, opens the App Store app on both simulators and waits for approval.
 3. After approval it signs and uploads.
 4. Test on a real iPhone and iPad. A build expires after 90 days.
 
