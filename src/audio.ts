@@ -574,6 +574,7 @@ async function autoTune(): Promise<void> {
   if (!ctx.artist) return setStatus(st, t('tune.noSong'), 'err');
   const ref = findRef(refs(), ctx).ref;
   if (!ref) return setStatus(st, t('tune.noRef', { artist: ctx.artist }), 'err');
+  if (dev().unchecked) return setStatus(st, t('cc.noTune'), 'err');
   if (dev().id === 'manual' || !canTune()) return setStatus(st, t('tune.noLive'), 'err');
   const knobs = Object.values(dev().groups()).flatMap((g) => Object.keys(g.p)).filter((k) => k in TUNE_KNOBS && k in vals);
   if (!knobs.length) return setStatus(st, t('tune.noKnobs'), 'err');

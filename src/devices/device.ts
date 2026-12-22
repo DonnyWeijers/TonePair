@@ -6,7 +6,7 @@ import type { ChainItem, Scale } from '../tone/amps.ts';
 import type { Settings } from '../tone/data.ts';
 import type { Group } from '../tone/params.ts';
 
-export type DeviceId = 'kemper' | 'fx100' | 'helix' | 'manual';
+export type DeviceId = 'kemper' | 'fx100' | 'helix' | 'midi' | 'manual';
 
 /** A preset file made in the page, for the vendor's editor. */
 export interface PresetFile {
@@ -43,6 +43,10 @@ export interface Device {
   /** Name on the device chip in the top bar. */
   readonly pill: string;
   readonly sendLabel: string;
+  /** The main button when `link()` is 'target', and what to do then; left out: choosing a rig. */
+  readonly chooseText?: string;
+  /** The device gives no answer: a send ends as "sent, not checked". */
+  readonly unchecked?: boolean;
   /** Id of the element that shows the connection status. */
   readonly statusId: string;
   /** Matches the device's USB audio input. */

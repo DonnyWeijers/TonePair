@@ -169,6 +169,10 @@ span.fx-only,span.k-only{display:inline}
 .ghead,.top{flex-wrap:wrap}
 .nomidi .controls{grid-template-columns:minmax(0,1fr)}
 .nomidi #result .switch{display:none}
+.dev-cc .k-only,.dev-cc #midiStatus,body:not(.dev-cc) .cc-only,body:not(.dev-cc) #ccStatus{display:none!important}
+.dev-cc #devAdvanced{display:none}#ccRows input::-webkit-inner-spin-button{display:none}
+.ccset{display:grid;grid-template-columns:1fr 92px;gap:10px;margin:12px 0 10px}#ccRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 24px;margin:12px 0 0;padding:0;list-style:none}
+#ccRows li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}#sheet-device #ccRows label{flex:1;display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)}#ccRows label span{flex:1;margin:0;text-align:left}#sheet-device #ccRows input{width:112px;flex:none;appearance:textfield;padding-inline:8px;text-align:center}#ccRows button{min-height:44px;padding:0 12px}
 .dev-manual .k-only{display:none!important}
 /* Presetbestand (Helix): geen verbinding, dus geen verbindingsstatus, rigkeuze of live bijsturen */
 .file-only{display:none}
@@ -184,7 +188,7 @@ span.fx-only,span.k-only{display:inline}
 .amprow input[type=checkbox]{width:auto}
 #chain{margin-top:12px}#chainList{margin:10px 0 0;padding-left:20px;font-size:13px}#chainList li{margin-bottom:10px}
 .demorow{margin-top:12px}.demorow .note{margin:6px 0 0}
-.demo:not(.dev-fx100,.dev-manual) #devChip::after{content:"demo";color:var(--accent)}
+.demo:not(.dev-fx100,.dev-manual,.dev-cc) #devChip::after{content:"demo";color:var(--accent)}
 @media (max-width:1050px){
  .controls>*,.grid2>*{min-width:0}
  .card,.status{overflow-wrap:anywhere}
@@ -333,6 +337,10 @@ button.libmore{border-color:transparent;background:none;font-size:18px}
 button.rowx,button.grip{border-color:transparent;background:none;color:var(--mute);font-size:18px}.rowx{margin-right:-8px}button.grip{touch-action:none;cursor:grab}.held .grip{cursor:grabbing;color:var(--accent2)}
 .addbtn{width:100%;min-height:52px;margin-top:8px;border-style:dashed}.setfoot{display:flex;gap:8px;margin-top:12px}.setfoot button{min-height:44px}#setExport{flex:1}
 .addrow{display:flex;align-items:center;gap:12px;width:100%;padding:4px 14px;text-align:left;white-space:normal}.addrow .sign{flex:none;font-size:18px;color:var(--accent2)}.addrow.on{border-color:var(--accent)}
+#shareQr{width:min(232px,62vw);margin:16px auto 0;border-radius:14px;background:#fff}#shareQr svg{display:block;width:100%}#shareQr path{fill:#0b0c0e}#shareScan{text-align:center}
+#sheet-share .facts,#sheet-shared .facts{margin:0}#sheet-share .facts .note,#sheet-shared .facts .note{display:block}
+.sharelink{display:flex;gap:8px;margin:14px 0 10px}.sharelink input{flex:1;min-width:0;font:500 12px var(--mono);text-overflow:ellipsis}.sharelink button{min-height:44px}#shareGo,.sharedgo button{min-height:48px}
+.sharedgo{display:flex;gap:10px;margin-top:16px}#sharedSave{flex:1}#sheet-shared .corevals{margin:12px 0}#sheet-shared .keep{margin-top:14px}
 #sheet-addsong h3{margin:16px 0 8px}#toSetForm{display:flex;align-items:flex-end;gap:8px;margin-top:16px}#toSetForm label{flex:1;min-width:0}#toSetForm button{min-height:44px}#sheet-toset .facts{margin:0 0 12px}
 /* ---------- playing a setlist: one song, readable from a music stand ---------- */
 #play{display:none}
@@ -343,9 +351,9 @@ button.rowx,button.grip{border-color:transparent;background:none;color:var(--mut
 .playhead{display:flex;align-items:center;gap:8px}.playhead h2{margin:0;font:600 15px/1.2 var(--disp)}#playPos{margin:0;font:500 13px var(--mono);color:var(--accent2)}#playClose{margin-left:-10px;background:none;border-color:transparent}
 .playsong{margin:22px 0 0;text-align:center;overflow-wrap:anywhere}.playsong p{margin:0}
 #playSong{font:700 clamp(32px,9vw,38px)/1.08 var(--disp);letter-spacing:-.03em}#playArtist{margin-top:8px;font-size:17px;color:var(--mute)}#playType{margin-top:6px;font:600 21px var(--disp);color:var(--accent)}
-#playCore{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:18px 0 0}
-#playCore div{display:flex;flex-direction:column-reverse;padding:9px 2px;border:1px solid var(--line2);border-radius:10px;background:var(--bg2);text-align:center}
-#playCore dd{margin:0;font:500 21px var(--mono);color:var(--accent2)}#playCore dt{font:500 10px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+#playCore,.corevals{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:18px 0 0}
+#playCore div,.corevals div{display:flex;flex-direction:column-reverse;padding:9px 2px;border:1px solid var(--line2);border-radius:10px;background:var(--bg2);text-align:center}
+#playCore dd,.corevals dd{margin:0;font:500 21px var(--mono);color:var(--accent2)}#playCore dt,.corevals dt{font:500 10px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .playsend{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 20px}#playSend{min-height:52px;flex:1 1 100%;font-size:16px}#playCheck{min-height:44px}
 .playst{flex:1 1 220px;margin:0;overflow-wrap:anywhere;color:var(--ink)}.playst.ok::before{content:"✓ ";color:var(--ok);font-weight:700}.playst.err{color:#ff8a7d}
 .playbar{position:sticky;bottom:0;z-index:5;margin:auto -6px 0;padding:10px 6px calc(6px + env(safe-area-inset-bottom));background:var(--panel)}

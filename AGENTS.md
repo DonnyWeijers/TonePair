@@ -16,6 +16,8 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
 - Keep it simple: no UI framework, no runtime dependencies, no backend. The output stays one HTML file.
 - FX100 safety: the app only sends the commands in `COMMANDS_ALLOWED` (`src/devices/amplifi/constants.ts`): read,
   and set a parameter of the live tone. Never add saving, preset loading or firmware commands without the owner's OK.
+- Other gear over MIDI: control changes only, `okCc()` says which numbers; never call such a send verified, and never
+  offer a Kemper as its output.
 - Kemper safety: only write after `prepareTarget()` has checked the active rig by name.
 - No personal data in this public repo (names, hostnames, serial numbers). The contact address in `SUPPORT.md` is there at
   the owner's request; keep it in that one place.
@@ -24,6 +26,7 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
 - `src/tone/library.ts` the saved tones and which one a song gets, `tone-file.ts` their export and import
   (`docs/tone-file.md`); `src/ui/saved.ts` keeps the list, `save-sheet.ts` and `library.ts` are the save sheet and the
   "My tones" view
+- `src/tone/tone-link.ts` one tone as a link, `src/lib/qr.ts` its QR code; `src/ui/share.ts` shares one and opens one
 - `src/tone/setlist.ts` the setlists; `src/ui/setlists.ts` edits them, `play.ts` plays one. "Send as I go" there may only
   send through `sendTone()` (`bar.ts`), and `autoOff()` (`action.ts`) decides when it goes off
 - `src/tone/` tone data (`data.ts`: presets, genre rules, artists, songs with their sources, tips, guitars), knob map (`params.ts`), `suggest.ts`,
@@ -31,8 +34,9 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
 - `src/devices/` the `Device` interface (`device.ts`), the Kemper (`kemper-stage.ts`: send, live and scan),
   `amplifi/` (FX100 protocol: bytes, frames, stream, records, session; `plan.ts` maps knobs to FX100
   parameters; `editor.ts`: send and live), `helix/` (preset
-  file export, no connection: `hlx.ts` makes the `.hlx`, see `docs/helix-export.md`). Nothing here knows the page
-- `src/ui/devices/` the page side of each device (`kemper.ts`, `fx100.ts`, `helix.ts`, `manual.ts`): its card, buttons and
+  file export, no connection: `hlx.ts` makes the `.hlx`, see `docs/helix-export.md`). `midi-cc.ts` (other gear: one control change per knob, with the
+  numbers the player fills in; one way, so a send ends as `unchecked`). Nothing here knows the page
+- `src/ui/devices/` the page side of each device (`kemper.ts`, `fx100.ts`, `helix.ts`, `midi.ts`, `manual.ts`): its card, buttons and
   texts; `index.ts` lists them and holds the chosen one
 - `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`), failure cards (`fail.ts`), the iOS app's shortcuts (`shortcuts.ts`: they send only through `sendTone()`); `src/audio.ts` tone analysis; `src/search.ts` song search
 - `src/i18n/` the texts per language and `t()`; the language follows the browser (the app: its iOS language), with a

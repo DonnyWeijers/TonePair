@@ -20,12 +20,13 @@ English: it follows your browser's language, and the menu at the bottom of the p
 - **Send** the tone to the device, or turn on **Live bijsturen** to send every knob change as you make it.
 - **Bewaar deze toon** (save this tone): keeps your adjusted tone for the song or for every song by the artist, with the
   guitar and the device it was set on. **Mijn tonen** (my tones) lists them, with rename, copy, delete, and export to
-  and import from a [file](docs/tone-file.md).
+  and import from a [file](docs/tone-file.md). One tone can also be shared as a link or a QR code: the tone is in the link
+  itself, nothing is uploaded.
 - **Setlists**: songs in order, each with its tone, to step through at a rehearsal or a gig with large buttons, the arrow
   keys or a page-turner pedal. Next only shows the tone, unless you turn on **Stuur onderweg** (send as I go). In the iPhone and iPad app
   the Shortcuts app, Siri and the Action button can do Next, Previous and sending a saved tone; connect the device in the app first.
 - **Device choice**: Kemper Profiler, Line 6 AMPLIFi FX100, Line 6 Helix / HX (a preset file to import with HX
-  Edit), or no device: the values for any amp, to set by hand. Remembered in the browser.
+  Edit), other gear over MIDI, or no device: the values for any amp, to set by hand. Remembered in the browser.
 - **Demo**: a simulated Stage in the connection panel, to try connecting, scanning and sending without hardware.
 - **Safe writes.** On the Kemper only to the rig you picked, after checking by name that it is active. On the
   FX100 only to the live tone, read back afterwards to confirm. Nothing is saved to a stored preset.
@@ -43,6 +44,7 @@ English: it follows your browser's language, and the menu at the bottom of the p
 | Kemper Profiler Head, Rack, Player and the MK 2 models | Should work, not tried on one: [Kemper](https://www.kemper-amps.com/faqs) says every Profiler has MIDI over USB. Run **Diagnose** first; it finds how the model answers. A Player has fewer effect blocks, so some settings can stay unconfirmed | The same |
 | Line 6 AMPLIFi FX100 | New in v13.0.0; tested against a simulated FX100, not yet on the device | Bluetooth (SPP) via Web Serial |
 | Line 6 Helix / HX | Preset file (`.hlx`) made in the page; structure not yet checked against the editor, see [docs/helix-export.md](docs/helix-export.md) | None: you import the file with HX Edit |
+| Other gear that listens to MIDI control changes | You fill in the number (CC) of each knob from its manual. One way: TonePair sends and cannot check. Tested against a simulated device only | A MIDI output (USB or an interface) via Web MIDI |
 
 ## Guitars
 

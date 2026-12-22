@@ -43,13 +43,14 @@ export function renderChip(): void {
   put($('chipSep'), 'hidden', !target);
   // the lamp in words; without a connection the chip's own text already says so
   const spoken = wrong ? 'chip.error' : SPOKEN[s.link];
-  put($('chipState'), 'textContent', spoken ? ', ' + t(spoken) : '');
+  const choose = !wrong && s.link === 'target' && d.chooseText;
+  put($('chipState'), 'textContent', spoken ? ', ' + (choose ? `${t('chip.on')}, ${choose}` : t(spoken)) : '');
   put($in('demo'), 'disabled', d.busy()); // it reloads the page
-  put($('sheetState'), 'textContent', t(d.busy() ? 'conn.state.busy' : STATE[s.link]));
+  put($('sheetState'), 'textContent', choose && !d.busy() ? `${t('conn.state.ready')}. ${choose}` : t(d.busy() ? 'conn.state.busy' : STATE[s.link]));
 
   // connected: the steps are done, Connect steps back and the demo is no longer the way in
   const linked = s.link === 'target' || s.link === 'ready';
-  for (const id of ['midiBtn', 'fxBtn']) $(id).classList.toggle('alt', linked);
+  for (const id of ['midiBtn', 'fxBtn', 'ccBtn']) $(id).classList.toggle('alt', linked);
   put($('demoPart'), 'hidden', linked && !s.demo.on);
 
   // the steps: done up to the one that is asked for now; no steps where nothing can be connected

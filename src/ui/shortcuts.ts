@@ -35,12 +35,13 @@ async function send(name: string): Promise<Answer> {
   const title = toneTitle(tone);
   if (!d.canSend() || d.preset || d.link() === 'none') return no(t('short.byHand', { title }));
   if (d.link() === 'off') return no(t('short.off', { title, device: d.sendTo }));
-  if (d.link() === 'target') return no(t('short.target', { title }));
+  if (d.link() === 'target') return no(d.chooseText ? `${title}. ${t('short.notSent')} ${d.chooseText}.` : t('short.target', { title }));
   if (sending() || d.busy() || document.querySelector('dialog[open]')) return no(t('short.busy'));
   const before = lastSend();
   await sendTone(d.targetKey?.());
   const sent = lastSend();
   if (sent !== before && sent.kind === 'verified') return { ok: true, text: `${title}. ${t('short.sent', { target: d.targetLabel() })}` };
+  if (sent !== before && sent.kind === 'unchecked') return { ok: true, text: `${title}. ${t('short.sentOnly', { target: d.short })}` };
   return no(`${title}. ${lostText() || $('sendStatus').textContent || t('short.unconfirmed')}`);
 }
 

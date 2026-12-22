@@ -13,6 +13,7 @@ import { toneTitle } from './save-sheet.ts';
 import { button, clearSaid, count, countSets, el, exportFile, say } from './list.ts';
 import { setSetlists, setTones, setlists, tones } from './saved.ts';
 import { addToSetlist } from './setlists.ts';
+import { shareTone } from './share.ts';
 import { closeSheet, openSheet } from './sheet.ts';
 import { show } from './view.ts';
 
@@ -77,6 +78,11 @@ function actions(x: LibraryTone): HTMLElement {
     renderList();
     focusRow(x.id, '.libmore'); // the sheet gives the focus back to it
     addToSetlist(x);
+  });
+  act(t('lib.share'), () => {
+    renderList();
+    focusRow(x.id, '.libmore');
+    shareTone(x);
   });
   act(t('lib.exportOne'), () => {
     renderList();

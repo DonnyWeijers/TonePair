@@ -144,12 +144,13 @@
  <div class="sheet-head"><h2 id="sheetDeviceT" data-i18n="conn.title">Je apparaat</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
  <div class="sheet-body">
   <section class="web-only" data-part="device">
-   <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="helix" data-i18n="dev.helix.name">Line 6 Helix / HX (presetbestand)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
+   <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="helix" data-i18n="dev.helix.name">Line 6 Helix / HX (presetbestand)</option><option value="midi" data-i18n="dev.midi.name">Andere apparatuur (MIDI)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
   </section>
   <section data-part="connect">
    <div class="connstate"><i class="led" id="sheetLed" aria-hidden="true"></i>
     <div><b id="sheetState"></b>
      <div class="status" id="midiStatus" data-i18n="conn.midiIdle">Nog niet verbonden. Gebruik Chrome of Edge.</div>
+     <div class="status" id="ccStatus" data-i18n="conn.idle">Nog niet verbonden.</div>
      <div class="status" id="fxStatus" data-i18n="conn.idle">Nog niet verbonden.</div>
      <p class="note file-only" id="fileNote" data-i18n="conn.fileNote">Er is niets verbonden: TonePair maakt een presetbestand dat je zelf importeert met de editor van het apparaat.</p>
      <p class="note fx-only" id="fxInfo"></p>
@@ -157,6 +158,7 @@
    </div>
    <ol class="steps web-only" id="devSteps"></ol>
    <div class="k-only web-only"><button id="midiBtn" class="wide" data-i18n="conn.midi">Verbind MIDI</button></div>
+   <div class="cc-only web-only"><button id="ccBtn" class="wide" data-i18n="conn.midi">Verbind MIDI</button></div>
    <div class="fx-only web-only">
     <button id="fxBtn" class="wide" data-i18n="conn.bt">Verbind via Bluetooth</button>
     <p class="note" id="fxNote" data-i18n="conn.fxNote">Koppel de FX100 eerst in de Bluetooth-instellingen van de computer en gebruik Chrome of Edge 117 of nieuwer. TonePair past alleen de live toon aan: opslaan doe je op de FX100 zelf.</p>
@@ -184,6 +186,15 @@
     <button id="scanBtn" class="alt" style="width:100%;margin-top:10px" data-i18n="rig.scan">Scan rigs</button>
     <div id="rigList" style="max-height:260px;overflow:auto;margin-top:10px"></div>
    </details>
+  </section>
+  <section class="cc-only sends" data-part="target">
+   <h3 data-i18n="cc.title">Welke knop is welk nummer</h3>
+   <div class="tip warn"><div data-i18n="cc.warn">TonePair kan deze apparatuur niet controleren. Het stuurt alleen de nummers die je hier invult. Zoek ze op in de handleiding van je versterker of modeler. Zit er een Kemper op de uitgang, kies dan de Kemper als apparaat: daar laden sommige nummers een andere rig.</div></div>
+   <div class="ccset"><label><span data-i18n="cc.name">Naam</span><input id="ccName" type="text" maxlength="30" autocomplete="off"></label><label><span data-i18n="cc.channel">Kanaal</span><input id="ccCh" type="number" min="1" max="16" value="1"></label></div>
+   <label><span data-i18n="cc.out">MIDI-uitgang</span><select id="ccOut"></select></label>
+   <ul id="ccRows"></ul>
+   <div class="status" id="ccSt" role="status"></div>
+   <p class="note" data-i18n="cc.tableNote">Laat een knop leeg als je apparatuur er geen nummer voor heeft: die zet je met de hand. Test zet die ene knop in het midden, zodat je ziet of hij beweegt.</p>
   </section>
   <section class="fx-only sends" data-part="target"><button class="alt wide" id="fxReadBtn" disabled data-i18n="conn.read">Lees toon</button><div class="status" id="fxReadSt"></div></section>
   <details class="sends" id="devAdvanced" data-part="advanced"><summary data-i18n="conn.advanced">Geavanceerd: poorten, kanaal, protocol en diagnose</summary>
@@ -255,6 +266,37 @@
   <ul id="toSetList"></ul>
   <form id="toSetForm"><label><span data-i18n="set.toNew">Of in een nieuwe setlist</span><input id="toSetName" type="text" autocomplete="off"></label><button data-i18n="set.make">Maak</button></form>
  </div>
+</dialog>
+<dialog class="sheet" id="sheet-share" aria-labelledby="sheetShareT">
+ <div class="sheet-head"><h2 id="sheetShareT" data-i18n="share.title">Deel deze toon</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
+ <div class="sheet-body">
+  <p class="facts"><b id="shareName"></b><span class="note" id="shareFacts"></span></p>
+  <div id="shareQr" role="img" aria-label="QR-code met deze toon" data-i18n-attr="aria-label=share.qr"></div>
+  <p class="note" id="shareScan" data-i18n="share.scan">Laat iemand dit scannen met de camera van een telefoon.</p>
+  <div class="sharelink"><input id="shareLink" readonly aria-label="Link naar deze toon" data-i18n-attr="aria-label=share.link"><button type="button" id="shareCopy" data-i18n="share.copy">Kopieer</button></div>
+  <button type="button" class="wide" id="shareGo" data-i18n="share.go">Deel de link</button>
+  <div class="status" id="shareSt" role="status"></div>
+  <p class="note" data-i18n="share.note">De toon zit in de link zelf. Er wordt niets geüpload. Je eigen gitaar gaat alleen mee als soort.</p>
+ </div>
+</dialog>
+<dialog class="sheet" id="sheet-shared" aria-labelledby="sheetSharedT">
+ <div class="sheet-head"><h2 id="sheetSharedT" data-i18n="shared.title">Iemand deelde een toon</h2><button type="button" class="alt" data-close data-i18n="value.cancel">Annuleren</button></div>
+ <form class="sheet-body" id="sharedForm">
+  <p class="facts"><b id="sharedName"></b><span class="note" id="sharedFacts"></span></p>
+  <dl class="corevals" id="sharedCore"></dl>
+  <div class="tip warn" id="sharedGuitar"><div id="sharedGuitarT"></div></div>
+  <fieldset class="keep" id="sharedKeep">
+   <legend class="ctl-title" data-i18n="shared.exists">Je hebt dit nummer al</legend>
+   <div class="seg">
+    <label><input type="radio" name="sharedKeep" id="sharedBoth" checked><span data-i18n="imp.keepBoth">Houd beide</span></label>
+    <label><input type="radio" name="sharedKeep"><span data-i18n="shared.replace">Vervang de mijne</span></label>
+   </div>
+   <p class="note" id="sharedMine"></p>
+  </fieldset>
+  <p class="impline" id="sharedSame" data-i18n="shared.same">Je hebt deze toon al, precies zo.</p>
+  <div class="sharedgo"><button type="button" class="alt" id="sharedLook" data-i18n="shared.lookBtn">Alleen bekijken</button><button id="sharedSave"></button></div>
+  <p class="note" data-i18n="shared.note">Er wordt niets bewaard of verstuurd tot je op een knop drukt.</p>
+ </form>
 </dialog>
 <header class="top">
  <div class="brand">

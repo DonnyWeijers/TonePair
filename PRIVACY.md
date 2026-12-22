@@ -19,9 +19,12 @@ What stays on your device
   reference ("Save this tone" after "Measure tone"), only its numbers (the share of low, mid and high, brightness,
   peaks, decay and noise) are stored in local storage, with what they belong to: the artist, optionally the song, the
   guitar, the amplifier and its rig, the tone type, whether the sound came in over USB or a microphone, and the date.
-- The connection to your amplifier (Kemper over MIDI, Line 6 AMPLIFi FX100 over Bluetooth) is local between your
+- The connection to your amplifier (Kemper or other gear over MIDI, Line 6 AMPLIFi FX100 over Bluetooth) is local between your
   device and the amplifier.
 - A preset file for Line 6 Helix / HX is made on your device. It goes only where you save or share it.
+- "Share with a link" makes a link and a QR code on your device. The tone is in the part of the link after the `#`, which
+  a browser does not send to the website. In the app the link starts with `tonepair.don.sh`, the TonePair website; whoever
+  opens it loads that page. The link holds the song, the artist, the values and the name you gave the tone.
 
 What is sent to other services, and when
 TonePair asks these services for song information only when you do something that needs it. Like every internet request, each one also shows your IP address to that service. TonePair sends no name, account, device identifier or
@@ -68,9 +71,12 @@ Wat op je apparaat blijft
   referentie ("Bewaar deze toon" na "Meet toon"), dan komen alleen de meetwaarden (het aandeel laag, mid en hoog,
   helderheid, pieken, uitklinken en ruis) in de lokale opslag, met waar ze bij horen: de artiest, eventueel het nummer,
   de gitaar, de versterker en zijn rig, het toontype, of het geluid via USB of een microfoon binnenkwam, en de datum.
-- De verbinding met je versterker (Kemper via MIDI, Line 6 AMPLIFi FX100 via Bluetooth) loopt alleen tussen je
+- De verbinding met je versterker (Kemper of andere apparatuur via MIDI, Line 6 AMPLIFi FX100 via Bluetooth) loopt alleen tussen je
   apparaat en de versterker.
 - Een presetbestand voor Line 6 Helix / HX wordt op je apparaat gemaakt. Het gaat alleen naar waar je het bewaart of deelt.
+- "Deel met een link" maakt een link en een QR-code op je apparaat. De toon zit in het deel van de link na de `#`, dat een
+  browser niet naar de website stuurt. In de app begint de link met `tonepair.don.sh`, de website van TonePair; wie hem
+  opent, laadt die pagina. In de link staan het nummer, de artiest, de waarden en de naam die je de toon gaf.
 
 Wat naar andere diensten gaat, en wanneer
 TonePair vraagt deze diensten alleen om informatie over een nummer als je iets doet waarvoor dat nodig is. Zoals bij elk verzoek via internet ziet die dienst daarbij ook je IP-adres. TonePair stuurt geen naam, account,

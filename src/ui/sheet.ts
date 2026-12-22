@@ -6,7 +6,7 @@
 import { popSheet, pushSheet } from './nav.ts';
 import { initView } from './view.ts';
 
-export type SheetId = 'device' | 'guitar' | 'check' | 'listen' | 'save' | 'import' | 'addsong' | 'toset';
+export type SheetId = 'device' | 'guitar' | 'check' | 'listen' | 'save' | 'import' | 'addsong' | 'toset' | 'share' | 'shared';
 
 let opened: SheetId | null = null;
 
@@ -28,7 +28,7 @@ export function openSheet(id: SheetId, at?: string): void {
   opened = id;
   d.showModal();
   pushSheet(id);
-  const part = at ? d.querySelector<HTMLElement>(`[data-part="${at}"]`) : null;
+  const part = at ? [...d.querySelectorAll<HTMLElement>(`[data-part="${at}"]`)].find((x) => x.getClientRects().length) : null; // each device has its own
   if (part) {
     part.scrollIntoView({ block: 'nearest' });
     part.querySelector<HTMLElement>('input, select, button, [tabindex]')?.focus();

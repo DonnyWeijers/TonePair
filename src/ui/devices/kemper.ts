@@ -2,6 +2,7 @@
 // kemper-stage.ts talks to the Stage: it only writes to the rig you chose, after checking by its name that it is active.
 
 import { t, type Key } from '../../i18n/index.ts';
+import { lockPage } from './lock.ts';
 import { $, $btn, $in, $sel, esc, notifyTop, setStatus, store } from '../../lib/dom.ts';
 import { settings, slotError, to14, type Result, type Setting } from '../../devices/kemper-check.ts';
 import { createStage, hex2, NAMEQ } from '../../devices/kemper-stage.ts';
@@ -109,20 +110,13 @@ async function sendAll(): Promise<void> {
   }
   // up to its first wait, before anything goes out, this runs at once: it takes the target and ports of the click
   const sent = stage.send(plan);
-  const controls = ['devSel', 'rigSel', 'inSel', 'outSel', 'proto', 'ch', 'sendBtn', 'midiBtn', 'testBtn', 'scanBtn', 'selBtn', 'cat', 'gtr', 'live', 'saveBtn', 'matchBtn', 'autoRig'];
-  const restore = controls.map(id => {
-    const input = $in(id);
-    const was = input.disabled;
-    input.disabled = true;
-    return () => { input.disabled = was; };
-  });
-  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('play'), $('savedToggle'), $('rigList')];
-  for (const element of locked) element.inert = true;
+  const unlock = lockPage(['rigSel', 'inSel', 'outSel', 'proto', 'ch', 'midiBtn', 'testBtn', 'scanBtn', 'selBtn', 'matchBtn', 'autoRig']);
+  $('rigList').inert = true;
   try {
     await sent;
   } finally {
-    for (const element of locked) element.inert = false;
-    for (const reset of restore) reset();
+    $('rigList').inert = false;
+    unlock();
     pickPending();
     notifyTop();
   }

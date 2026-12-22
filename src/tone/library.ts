@@ -7,7 +7,7 @@ import type { Song } from '../state.ts';
 import { cleanSaved, normTitle, type SavedTone } from './suggest.ts';
 
 export type Scope = 'song' | 'artist';
-export const DEVICE_IDS: readonly DeviceId[] = ['kemper', 'fx100', 'helix', 'manual'];
+export const DEVICE_IDS: readonly DeviceId[] = ['kemper', 'fx100', 'helix', 'midi', 'manual'];
 
 /** What a tone is for. */
 export interface ToneFor {

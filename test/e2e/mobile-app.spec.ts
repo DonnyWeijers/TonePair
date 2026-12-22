@@ -290,7 +290,7 @@ test('iOS app: the native connection screen gets the page state and acts through
   const act = (a: unknown) => native(page, a);
   await expect.poll(async () => (await state())?.device).toBe('kemper');
   let s = await state();
-  expect(s.devices.map((d) => d.id)).toEqual(['kemper', 'fx100', 'helix', 'manual']);
+  expect(s.devices.map((d) => d.id)).toEqual(['kemper', 'fx100', 'helix', 'midi', 'manual']);
   expect(s.connect).toBe('Verbind MIDI');
   expect(s.status).toContain('Sluit de Kemper met een USB-kabel aan');
   expect(s.demo).toEqual({ on: false, available: true });
