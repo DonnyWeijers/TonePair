@@ -13,6 +13,7 @@ import { CATS, DEFAULT_GUITAR, EXAMPLES, GTR, isCategory, PRESET, REC, type Sett
 import { addGuitar, cleanGuitars, guitarList, guitarOf, migrate, withoutGuitar, type OwnGuitar } from '../tone/guitars.ts';
 import { FX_TYPES } from '../tone/params.ts';
 import { cleanSaved, genreList, knobValues, pickupNote, recordingGear, savedKey, songKey, suggest, type SavedTone, type Suggestion } from '../tone/suggest.ts';
+import { initAmps } from './amps.ts';
 import { failMain, showFailure, type Failure } from './fail.ts';
 import { buildKnobs, initKnobHint, knobsTurned } from './knobs.ts';
 import { tintFromCover } from './tint.ts';
@@ -26,6 +27,8 @@ let own: OwnGuitar[] = [];
 
 const fillVals = (src: Settings | null, useOffsets = true): void => {
   Object.assign(vals, knobValues(src, useOffsets ? guitarOf($sel('gtr').value, own).offsets : {}));
+  // a device with the player's own amp shapes the values for it; a remembered tone was shaped when it was saved
+  dev().fold?.(vals, useOffsets ? undefined : (src ?? undefined));
 };
 const setOn = (c: string): void => {
   Object.assign(on, onFor(c));
@@ -491,6 +494,11 @@ export function saveTone(): void {
 export function initResult(): void {
   initSheets();
   initKnobHint();
+  const refill = (): void => {
+    if (app.cur && !$('result').hidden) show(analyse());
+  };
+  initAmps(refill);
+  document.addEventListener('tonematch:refill', refill);
   initPart();
   renderExamples();
   $('clearHistory').onclick = () => {
