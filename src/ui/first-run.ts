@@ -2,7 +2,7 @@
 // the device selector and the guitar selector. A profile with settings from an earlier version counts as returning.
 // A page view in the app too (docs/ui-architecture.md, section 4).
 
-import { dev, DEVICES } from '../devices/index.ts';
+import { dev, DEVICES } from './devices/index.ts';
 import { t } from '../i18n/index.ts';
 import { $, $in, $sel, esc, store } from '../lib/dom.ts';
 import { GTR } from '../tone/data.ts';

@@ -152,7 +152,7 @@ numbering of the earlier `ToneMatch-vNN.html` files.
 The tone logic is device-neutral; only sending is device-specific. A new device needs a way in from the browser
 (Web MIDI, Web Serial or WebUSB), a safe target (the active preset, checked before writing, or the live tone), a map
 from TonePair's 0–10 settings to its parameters (hide what it lacks), and read-only plus live-edit commands only.
-In code: implement the `Device` interface in `src/devices/` and add it to `DEVICES` in `src/devices/index.ts`.
+In code: implement the `Device` interface (`src/devices/device.ts`) in `src/ui/devices/` and add it to `DEVICES` in `src/ui/devices/index.ts`; its protocol goes in `src/devices/`, without the page.
 
 ## Development
 

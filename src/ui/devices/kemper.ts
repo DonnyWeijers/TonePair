@@ -1,17 +1,17 @@
 // Kemper Profiler Stage over Web MIDI, the page side: port choices, rig list, buttons, statuses and the diagnosis.
 // kemper-stage.ts talks to the Stage: it only writes to the rig you chose, after checking by its name that it is active.
 
-import { t, type Key } from '../i18n/index.ts';
-import { $, $btn, $in, $sel, esc, notifyTop, setStatus, store } from '../lib/dom.ts';
-import { settings, slotError, to14, type Result, type Setting } from './kemper-check.ts';
-import { createStage, hex2, NAMEQ } from './kemper-stage.ts';
-import { clearReport, hasReport, sendReset, sendStarted, sendStopped, showReport, tellChange } from '../ui/verification.ts';
-import { APP, IOS } from '../lib/env.ts';
-import { app, fxType, on, vals } from '../state.ts';
-import { CATS, isCategory, type Category } from '../tone/data.ts';
-import { G, SLOT, TYPE_PARAM, type SlotName } from '../tone/params.ts';
-import { matchRigs } from '../tone/rigs.ts';
-import type { Device } from './device.ts';
+import { t, type Key } from '../../i18n/index.ts';
+import { $, $btn, $in, $sel, esc, notifyTop, setStatus, store } from '../../lib/dom.ts';
+import { settings, slotError, to14, type Result, type Setting } from '../../devices/kemper-check.ts';
+import { createStage, hex2, NAMEQ } from '../../devices/kemper-stage.ts';
+import { clearReport, hasReport, sendReset, sendStarted, sendStopped, showReport, tellChange } from '../verification.ts';
+import { APP, IOS } from '../../lib/env.ts';
+import { app, fxType, on, vals } from '../../state.ts';
+import { CATS, isCategory, type Category } from '../../tone/data.ts';
+import { G, SLOT, TYPE_PARAM, type SlotName } from '../../tone/params.ts';
+import { matchRigs } from '../../tone/rigs.ts';
+import type { Device } from '../../devices/device.ts';
 
 // No Web MIDI: iPhone/iPad (Safari has none, and every browser on iOS uses Safari), Firefox without permission.
 // Searching, the suggested tone, "Remember for artist" and the tone analysis still work; only sending does not.

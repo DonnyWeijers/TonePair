@@ -4,7 +4,7 @@
 
 import { $, $in, $sel, store } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
-import { dev } from '../devices/index.ts';
+import { dev } from './devices/index.ts';
 import { app, fxChosen, fxType, on, vals } from '../state.ts';
 import { isCategory, REC, type Settings } from '../tone/data.ts';
 import { leadPart, type Part } from '../tone/part.ts';

@@ -5,7 +5,7 @@
 // (CC47 performance, CC50-54 slot).
 
 import { $, $in, demoActive, setDemo, setStatus } from './lib/dom.ts';
-import { dev } from './devices/index.ts';
+import { dev } from './ui/devices/index.ts';
 import { applyDevice } from './ui/shell.ts';
 import { t } from './i18n/index.ts';
 

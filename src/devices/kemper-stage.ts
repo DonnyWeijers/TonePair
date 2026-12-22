@@ -1,6 +1,6 @@
 // The Kemper Profiler Stage over MIDI: rig names and position, the check of the active rig, a send with read-back, live
 // writes and the rig scan. No page here: what the player chose and what the player hears goes through StageHost, so
-// this runs in the unit tests against a fake transport. kemper.ts is the page side.
+// this runs in the unit tests against a fake transport. ui/devices/kemper.ts is the page side.
 // Safety: a parameter is only written to the rig the player chose, after a check by its name that it is the active one.
 
 import { t, type Key } from '../i18n/index.ts';

@@ -4,8 +4,8 @@
 
 import { $, $in, store } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
-import { dev } from '../devices/index.ts';
-import { setSlot, slotOf } from '../devices/kemper.ts';
+import { dev } from './devices/index.ts';
+import { setSlot, slotOf } from './devices/kemper.ts';
 import { fxChosen, fxType, on, vals } from '../state.ts';
 import { parseShown, showValue } from '../tone/amps.ts';
 import { blockOn, chainOf, chainOrder, CORE, panelKeys, type BlockId } from '../tone/chain.ts';

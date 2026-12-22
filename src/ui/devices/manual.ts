@@ -2,10 +2,10 @@
 // needs no permission and works in every browser. The knobs are those of the player's own amp (tone/amps.ts), or the
 // ones nearly every amp has on a 0-10 scale.
 
-import { t } from '../i18n/index.ts';
-import { vals } from '../state.ts';
-import { effectsChain, foldInto, foldTips, GENERIC, groupsFor, type OwnAmp } from '../tone/amps.ts';
-import type { Device } from './device.ts';
+import { t } from '../../i18n/index.ts';
+import { vals } from '../../state.ts';
+import { effectsChain, foldInto, foldTips, GENERIC, groupsFor, type OwnAmp } from '../../tone/amps.ts';
+import type { Device } from '../../devices/device.ts';
 
 /** The player's own amp; without one, the knobs nearly every amp has. */
 let amp: OwnAmp | undefined;

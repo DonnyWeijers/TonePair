@@ -3,7 +3,7 @@
 
 import { $, $in, esc } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
-import { dev } from '../devices/index.ts';
+import { dev } from './devices/index.ts';
 import { level, showValue } from '../tone/amps.ts';
 import { G } from '../tone/params.ts';
 

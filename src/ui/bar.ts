@@ -6,7 +6,7 @@
 
 import { $, $btn, $sel } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
-import { dev } from '../devices/index.ts';
+import { dev } from './devices/index.ts';
 import { actionState, mainOf } from './action.ts';
 import { openDevice } from './chip.ts';
 import { app, fxType, vals } from '../state.ts';

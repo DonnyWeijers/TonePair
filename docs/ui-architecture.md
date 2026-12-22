@@ -10,10 +10,10 @@ This note describes what to build, not what exists: a name marked *new* is not i
 - One HTML file, no framework, no runtime dependency, no backend. Texts in both catalogues.
 - The device code decides what is sent and when. The redesign moves controls and adds UI around them; it does not
   change `prepareTarget()`, the send paths, `COMMANDS_ALLOWED` or any timing.
-- No device checks in the UI. The UI asks `dev()` (`src/devices/index.ts`) and renders what it answers.
+- No device checks in the UI. The UI asks `dev()` (`src/ui/devices/index.ts`) and renders what it answers.
 - **Element ids are a contract.** The device modules, `src/ui/native.ts` and `src/ui/shell.ts` find their controls by
-  id, and a send disables them by id and makes containers `inert` (`sendAll` in `src/devices/kemper.ts`, `fxSend` in
-  `src/devices/amplifi/fx100.ts`). A control that moves keeps its id, its element type and its meaning (`value`,
+  id, and a send disables them by id and makes containers `inert` (`sendAll` in `src/ui/devices/kemper.ts`, `fxSend` in
+  `src/ui/devices/fx100.ts`). A control that moves keeps its id, its element type and its meaning (`value`,
   `checked`, `disabled`, `hidden`). Before moving or removing an element, search `src/` and `test/` for its id. The
   ones a send or the native bridge depends on: `devSel`, `midiBtn`, `testBtn`, `outSel`, `inSel`, `ch`, `proto`,
   `demo`, `fxBtn`, `fxReadBtn`, `fxChangeAmp`, `rigSel`, `matchBtn`, `selBtn`, `autoRig`, `scanBtn`, `rigList`, `cat`,

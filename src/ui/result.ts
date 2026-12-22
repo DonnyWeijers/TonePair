@@ -3,9 +3,9 @@
 
 import { $, $btn, $in, $sel, esc, setStatus, store } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
-import { deviceName, dev, noteText, readyText } from '../devices/index.ts';
-import { previewAmp } from '../devices/amplifi/fx100.ts';
-import { fillRigSel } from '../devices/kemper.ts';
+import { deviceName, dev, noteText, readyText } from './devices/index.ts';
+import { previewAmp } from './devices/fx100.ts';
+import { fillRigSel } from './devices/kemper.ts';
 import { artistTags, findTracks, normUrl, similarTracks, spotifyTitle, type Track } from '../search.ts';
 import { app, fxChosen, fxType, on, vals, type Song } from '../state.ts';
 import { onFor } from '../tone/chain.ts';
