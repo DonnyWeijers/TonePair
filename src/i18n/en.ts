@@ -648,6 +648,7 @@ export const en: Messages = {
   'helix.failed': 'The preset file could not be saved: {error}',
   'dev.kemper.blurb': 'USB MIDI. Sends the tone to a rig.',
   'dev.fx100.blurb': 'Bluetooth. Changes the live tone.',
+  'dev.fx100.blurbApp': 'Shows the values to set by hand.',
   'dev.helix.blurb': 'Downloads a preset file for HX Edit.',
   'dev.manual.blurb': 'See the values and set any amp by hand.',
   'tip.ampLead': 'Look for a ',
