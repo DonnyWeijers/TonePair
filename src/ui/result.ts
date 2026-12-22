@@ -210,15 +210,19 @@ const describe = (j: Suggestion): string => (j.saved && shown ? savedLine(shown)
 const suggestFor = (c: Song): Suggestion =>
   suggest(c, findTone(tones(), c, $sel('gtr').value, dev().id), songTypes()[songKey(c)]);
 
-/** A row in a list of songs: the title, and under it the artist and the tone type the app would suggest. The type
- *  is only named when it is known from what the row has (artist, genre), not when it would be a guess. */
-function songRow(title: string, song: Song): [HTMLElement, HTMLElement] {
+/** The tone type the app would suggest: only named when it is known (artist, genre), '' when it would be a guess. */
+function knownType(song: Song): string {
   const j = suggestFor(song);
+  return !j.fallback && isCategory(j.category) ? CATS[j.category] : '';
+}
+
+/** A row in a list of songs: the title, and under it the artist and the tone type, when it is known. */
+function songRow(title: string, song: Song): [HTMLElement, HTMLElement] {
   const b = document.createElement('b');
   b.textContent = title;
   const small = document.createElement('small');
   small.className = 'row2';
-  small.textContent = [song.artist, !j.fallback && isCategory(j.category) ? CATS[j.category] : ''].filter(Boolean).join(' · ');
+  small.textContent = [song.artist, knownType(song)].filter(Boolean).join(' · ');
   return [b, small];
 }
 
@@ -282,8 +286,8 @@ const outLink = (href: string, label: string): HTMLAnchorElement => {
 };
 
 /** The cover of the chosen song, a link to its store page. Apple's terms for search artwork ask for a store badge next
- *  to a cover, so this is the only place with one (sourceNote() adds the badge): lists of songs show no artwork. */
-function artwork(container: HTMLElement, track: Track): string | undefined {
+ *  to a cover, so only the card (sourceNote() adds the badge) and the song that was heard (hear.ts) have one: lists show no artwork. */
+export function artwork(container: HTMLElement, track: Track): string | undefined {
   const url = track.artworkUrl100;
   if (!url || !/^https:\/\/is[0-9]+(?:-ssl)?\.mzstatic\.com\//i.test(url) || !navigator.onLine) return;
   const img = new Image();
@@ -299,7 +303,7 @@ function artwork(container: HTMLElement, track: Track): string | undefined {
 }
 
 /** Apple's own badge (src/badges), unchanged, as a link to the song. */
-function storeBadge(track: Track): HTMLAnchorElement {
+export function storeBadge(track: Track): HTMLAnchorElement {
   const a = outLink(storeUrl(track), '');
   a.className = 'badge';
   const img = new Image();
@@ -459,6 +463,18 @@ export function playSong(cur: Song, tone: LibraryTone | undefined, guitar: strin
   markCand(null);
   putTyped(cur, tone, guitar);
   switchPart('rhythm', false, false); // the part a saved tone is for; the view has no switch for it
+}
+
+/** For the song the app heard (hear.ts): its tone type, and its tone on the card, as a search result would get. */
+export const typeName = (track: Track): string => knownType(asSong(track));
+export function pickHeard(track: Track): void {
+  if ($btn('goBtn').disabled) return;
+  if (onCard(asSong(track))) return showView('tone');
+  markCand(null);
+  $in('term').value = track.trackName + ' – ' + track.artistName;
+  // picked before: that entry has the year and the tags
+  const known = recent.find((r) => songKey(asSong(r.track)) === songKey(asSong(track)));
+  void (known ? pick(known.track, known.tags) : pick(track));
 }
 
 /** Counts searches and picks: what an earlier one still looks up is not shown any more. */

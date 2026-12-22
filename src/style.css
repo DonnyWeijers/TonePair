@@ -287,6 +287,18 @@ button.danger{color:#ff8a7d}
 #saveForm>*+*,#impForm>*+*{margin-top:14px}
 .facts{padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg2);overflow-wrap:anywhere}.facts .note{margin:2px 0 0}
 #saveForm .wide,#impForm .wide{min-height:48px}
+/* hear which song is playing (the iOS app): the button under the search, and the sheet */
+#hearBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:10px;border-radius:12px}#hearBtn[hidden]{display:none}#hearBtn svg{color:var(--accent);flex:none}
+#hearOn{text-align:center}#hearOn p{margin:6px 0 0}#hearOn .hearing+p{margin-top:18px}
+.hearing{position:relative;width:132px;height:132px;margin:6px auto 0}.hearing>*{position:absolute;border-radius:50%}
+.hearing i{inset:0;border:1px solid rgba(242,169,59,.35);animation:hearing 2s var(--ease) infinite}.hearing i+i{inset:16px;border-color:rgba(242,169,59,.55);animation-delay:.3s}
+.hearing span{inset:34px;display:grid;place-items:center;color:#1a1206;background:linear-gradient(180deg,var(--accent2),var(--accent))}
+@keyframes hearing{50%{transform:scale(1.07);opacity:.45}}
+#hearSong{display:flex;gap:14px;align-items:flex-start}#hearSong[hidden]{display:none}#hearSong>div:last-child{min-width:0}
+#hearArt img{display:block;width:88px;height:88px;border-radius:10px}#hearArt:empty{display:none}
+#hearTitle,#hearArtist{display:block}#hearTitle{font:600 20px/1.2 var(--disp)}#hearType{display:inline-block;margin-top:8px;color:var(--accent2)}#hearType[hidden]{display:none}
+#hearNo p{margin:0}#hearNo ol{margin:10px 0 0;padding-left:18px;line-height:1.8}#hearDetails{margin-top:10px}
+#hearActs[hidden]{display:none}
 #libBtn,#setsBtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:10px 14px;border-radius:12px;text-align:left}
 #libBtn+#setsBtn{margin-top:8px}
 #libBtn svg,#setsBtn svg{color:var(--accent);flex:none}#libBtn span,#setsBtn span{display:flex;flex-direction:column;line-height:1.35}

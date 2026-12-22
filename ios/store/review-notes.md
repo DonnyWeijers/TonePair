@@ -14,6 +14,9 @@ How to try it without the hardware:
 6. "Check my tone", and "Open tone analysis" followed by "Listen", ask for the microphone; the sound is analysed on the
    device and not stored or sent. If access is refused, the app says so and offers "Open Settings" and "Skip the check".
    "More settings" in the connection screen has the rig scan and the diagnosis.
+7. "Hear which song is playing", under the search field (iOS 17 and newer), asks for the microphone and recognizes music
+   playing nearby with ShazamKit. "Get this tone" then shows the tone for that song. It listens for at most 20 seconds and
+   only after a tap.
 
 Other choices in the connection screen, none of which connects to anything in this app:
 - "No device (set it by hand)": the values for any amp. "My amps" describes your own amp's knobs and scale.
@@ -26,7 +29,7 @@ user shares it with the share sheet, copies it, or opens an empty GitHub issue i
 
 The support page is the source code repository, which still has the earlier project name, tonematch.
 
-The interface is in English and Dutch (it follows the device language). Network use: Apple's iTunes Search API for song search and artwork, MusicBrainz for
+The interface is in English and Dutch (it follows the device language). Network use: Apple's iTunes Search API for song search and artwork, Apple's ShazamKit for song recognition, MusicBrainz for
 genre tags, and Spotify's oEmbed endpoint only when a Spotify link is pasted. The privacy policy is in the app at
 the bottom of the page ("Privacy").
 

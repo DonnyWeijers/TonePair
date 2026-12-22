@@ -52,6 +52,7 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | done | #135 Saved tones: per song, a My tones list, export and import | |
 | done | #136 Setlists: Previous and Next, and Send as I go | #135 |
 | done | #51 Report a problem: a text the player reads and shares, no reporting service | |
+| done | #49 Hear which song is playing (ShazamKit, app only); reading what Apple Music plays stays in #47 | |
 | 18 | #149 Native app 1: Swift package, shared data and texts, vectors and CI | |
 | 19 | #150 Native app 2: tone rules and song search | #149 |
 | 20 | #151 Native app 3: Kemper engine on CoreMIDI | #150 |
