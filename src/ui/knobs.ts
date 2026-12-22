@@ -7,15 +7,24 @@ import { t } from '../i18n/index.ts';
 import { dev } from '../devices/index.ts';
 import { setSlot, slotOf } from '../devices/kemper.ts';
 import { fxChosen, fxType, on, vals } from '../state.ts';
+import { parseShown, showValue } from '../tone/amps.ts';
 import { blockOn, chainOf, chainOrder, CORE, panelKeys, type BlockId } from '../tone/chain.ts';
 import { REC, type Category } from '../tone/data.ts';
 import { FX_TYPES, type Group, type ParamDef, type SlotName } from '../tone/params.ts';
+import { renderChain } from './chain.ts';
 import { dragMode, SWEEP, turned, type DragMode } from './dial.ts';
 
 /** The suggested value of each knob: a double-click returns to it, and a changed knob is highlighted. */
 const dflt: Record<string, number> = {};
 /** Whether a knob is off the value it was suggested at. */
 export const knobsTurned = (): boolean => Object.keys(dflt).some((k) => vals[k] !== dflt[k]);
+
+/** A value as the device's knobs show it: 0-10, or the scale of the player's own amp. */
+function fmt(v: number): string {
+  const scale = dev().scale?.();
+  const shown = showValue(v, scale);
+  return scale === 'clock' ? t('amp.clock', { h: shown }) : shown;
+}
 
 /** The block whose panel is open in the fine-tune section, and whether the player opened or closed that section; kept across
  *  rebuilds. Until then it is open only where the values are set by hand, because they and the advice are all in it. */
@@ -25,7 +34,7 @@ let fineOpen: boolean | null = null;
 const knobHtml = (d: Group, k: string, p: ParamDef, i: number): string =>
   // The range input is the control for the keyboard and for screen readers (VoiceOver adjusts a native slider with a
   // swipe up or down); the drawn dial is for the pointer and is hidden from them.
-  `<div class="knob" style="--i:${i}"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc" pathLength="1"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${(+vals[k]).toFixed(1)}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`;
+  `<div class="knob" style="--i:${i}"><div class="dial" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="trk" d="${arcD(10)}"/><path class="arc" pathLength="1"/><circle class="cap" cx="32" cy="32" r="19"/><line class="ptr" x1="32" y1="32" x2="32" y2="18"/></svg></div><input type="range" class="sr" id="k_${k}" aria-label="${d.t}: ${p[1]}" min="0" max="10" step="0.1" value="${vals[k]}"><button class="value" data-n="${d.t}: ${p[1]}" id="o_${k}">${fmt(+vals[k])}</button><span class="kl" aria-hidden="true">${p[1]}</span></div>`;
 
 /** A block's accessible name: its short label as shown, and whether it is on (the LED). Its full name is the title. */
 const tabName = (d: Group, g: string): string => t(blockOn(d, g, on) ? 'chain.on' : 'chain.off', { name: t(('chain.' + g) as 'chain.in') });
@@ -83,15 +92,16 @@ export function buildKnobs(): void {
         hideHint();
         $('groups').classList.remove('dialin'); // a turn ends the dial-in: every dial is at its value
         vals[k] = +(e.target as HTMLInputElement).value;
-        $('o_' + k).textContent = vals[k].toFixed(1);
+        $('o_' + k).textContent = fmt(vals[k]);
         paintKnob(k);
         if ($in('live').checked) dev().liveKnob(g, k);
       };
       $('o_' + k).onclick = () => {
         const dialog = $<HTMLDialogElement>('editValue');
         const input = $in('exact');
-        $('editLabel').textContent = groups[g].p[k][1] + ' (0–10)';
-        input.value = vals[k].toFixed(1);
+        const scale = dev().scale?.();
+        $('editLabel').textContent = groups[g].p[k][1] + ' (' + (scale ? t(`amp.range.${scale}`) : '0–10') + ')';
+        input.value = showValue(vals[k], scale);
         input.setCustomValidity('');
         input.oninput = () => input.setCustomValidity('');
         $('cancelValue').onclick = () => dialog.close();
@@ -102,14 +112,14 @@ export function buildKnobs(): void {
         };
         $('editForm').onsubmit = (event) => {
           event.preventDefault();
-          const raw = input.value.trim().replace(',', '.');
-          if (!/^\d+(?:\.\d)?$/.test(raw) || Number(raw) > 10) {
-            input.setCustomValidity(t('knob.invalid'));
+          const typed = parseShown(input.value, scale);
+          if (typed === undefined) {
+            input.setCustomValidity(scale ? t('amp.invalid', { range: t(`amp.range.${scale}`) }) : t('knob.invalid'));
             input.reportValidity();
             return;
           }
           dialog.close();
-          setKnob(k, Number(raw));
+          setKnob(k, typed);
         };
         dialog.showModal();
         input.select();
@@ -165,6 +175,7 @@ export function buildKnobs(): void {
         if ($in('live').checked) dev().liveType?.(g);
       };
     });
+  renderChain();
 }
 
 /** The device's blocks in signal order; a block with a slot sits where its current slot puts it. */
@@ -265,10 +276,11 @@ function paintKnob(k: string): void {
   const v = vals[k];
   d.querySelector('.arc')?.setAttribute('d', arcD(v));
   (d as HTMLElement).style.setProperty('--a', `${-135 + 27 * v}deg`);
-  document.getElementById('k_' + k)?.setAttribute('aria-valuetext', t('knob.valueText', { v: v.toFixed(1) }));
+  const own = dev().scale?.();
+  document.getElementById('k_' + k)?.setAttribute('aria-valuetext', own ? fmt(v) : t('knob.valueText', { v: v.toFixed(1) }));
   // the spoken name of the value button contains the value it shows
   const o = document.getElementById('o_' + k);
-  o?.setAttribute('aria-label', t('knob.valueLabel', { name: o.dataset.n ?? '', v: v.toFixed(1) }));
+  o?.setAttribute('aria-label', t('knob.valueLabel', { name: o.dataset.n ?? '', v: fmt(v) }));
   d.classList.toggle('chg', Math.abs(v - (dflt[k] ?? v)) > 0.05);
 }
 

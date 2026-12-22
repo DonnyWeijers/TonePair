@@ -36,7 +36,4 @@ export const readyText = (): string =>
 
 /** Note under the knobs. Without a connection nothing is sent, so the device's own note (what ToneMatch sets and
  *  reads back) would promise control that is not there. */
-export const noteText = (): string =>
-  dev().canSend()
-    ? dev().noteText()
-    : t('ready.noteManual');
+export const noteText = (): string => (dev().canSend() || dev().adapts?.() ? dev().noteText() : t('ready.noteManual'));

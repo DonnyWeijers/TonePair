@@ -2,6 +2,8 @@
 // (a preset file, helix/helix.ts) and "no device" (set by hand, manual.ts) implement it; the UI asks the current device
 // instead of checking which one it is.
 
+import type { ChainItem, Scale } from '../tone/amps.ts';
+import type { Settings } from '../tone/data.ts';
 import type { Group } from '../tone/params.ts';
 
 export type DeviceId = 'kemper' | 'fx100' | 'helix' | 'manual';
@@ -70,6 +72,15 @@ export interface Device {
   readonly raiseText: string;
   /** The tip of a group, worded for this device. */
   recText(group: string, text: string): string;
+
+  /** The scale of the knobs when it is not 0-10 (the player's own amp); the values are 0-10 inside. */
+  scale?(): Scale | undefined;
+  /** Whether the values are shaped for the player's own amp (`fold`). */
+  adapts?(): boolean;
+  /** Shapes a fresh set of values for the player's own amp. `saved`: the values of a remembered tone. */
+  fold?(values: Settings, saved?: Settings): void;
+  /** The effect blocks a tone type turns on, in signal order, for a device that does not set them itself. */
+  chain?(category: string): ChainItem[];
 
   /** Sends all knobs (the "Send to ..." button). A device with `preset` hands the user a file instead. */
   send(): Promise<void>;
