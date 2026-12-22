@@ -97,22 +97,21 @@ export const sameFor = (a: ToneFor, b: ToneFor): boolean =>
   a.scope === b.scope && a.guitar === b.guitar && a.device === b.device && same(a.artist, b.artist) && (a.scope === 'artist' || same(a.song, b.song));
 
 /**
- * The saved tone a song gets: the one for this song with this guitar and device, then the artist's with this guitar and
- * device, then the artist's of an earlier version, which has no device. With copies, the first in the list counts:
+ * The saved tone a song gets: the one for this song with this guitar and device, then the artist's. For both, one without
+ * a device (from an earlier version) comes after one for this device. With copies, the first in the list counts:
  * a copy is always added after its original, so making one changes nothing for the song.
  */
 export function findTone(tones: LibraryTone[], song: Song, guitar: string, device: DeviceId): LibraryTone | undefined {
   const mine = tones.filter((x) => x.guitar === guitar && same(x.artist, song.artist));
-  return (song.typed ? undefined : mine.find((x) => x.scope === 'song' && x.device === device && same(x.song, song.song))) ??
-    mine.find((x) => x.scope === 'artist' && x.device === device) ??
-    mine.find((x) => x.scope === 'artist' && !x.device);
+  const first = (list: LibraryTone[]) => list.find((x) => x.device === device) ?? list.find((x) => !x.device);
+  return (song.typed ? undefined : first(mine.filter((x) => x.scope === 'song' && same(x.song, song.song)))) ?? first(mine.filter((x) => x.scope === 'artist'));
 }
 
-/** The tone that saving for `to` replaces: the one on the card when it is for the same, else the first for the same;
- *  for an artist also the one of an earlier version without a device. */
+/** The tone that saving for `to` replaces: the one on the card when it is for the same, else the first for the same,
+ *  or the one of an earlier version without a device. */
 export function replacedBy(tones: LibraryTone[], to: ToneFor, shown?: string): LibraryTone | undefined {
   const fits = tones.filter((x) => sameFor(x, to));
-  return fits.find((x) => x.id === shown) ?? fits[0] ?? (to.scope === 'artist' ? tones.find((x) => sameFor(x, { ...to, device: '' })) : undefined);
+  return fits.find((x) => x.id === shown) ?? fits[0] ?? tones.find((x) => sameFor(x, { ...to, device: '' }));
 }
 
 /** Puts a tone in the place of the one it replaces, which it takes the id of, or at the end. */

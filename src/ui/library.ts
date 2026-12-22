@@ -282,12 +282,9 @@ export function initLibrary(): void {
     closeMenu();
     focusRow(id, '.libmore');
   });
-  document.addEventListener('pointerdown', (e) => {
-    if (menu && !(e.target as Element).closest?.('.libmenu, .libmore')) {
-      // not before the click it belongs to: the row under it would be another element
-      addEventListener('click', () => setTimeout(closeMenu), { once: true });
-    }
-  });
+  document.addEventListener('click', (e) => {
+    if (menu && !(e.target as Element).closest?.('.libmenu, .libmore')) setTimeout(closeMenu);
+  }, true);
   if (!APP) {
     const files = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files') && !library.inert;
     library.addEventListener('dragover', (e) => {

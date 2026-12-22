@@ -162,6 +162,30 @@ test('removing from the save sheet leaves the knobs as they are', async ({ page 
   await expect(text(page, 'o_gain')).toHaveText('1.4');
 });
 
+test('a change in another tab is not written away, and a slow search does not change the card under the save sheet', async ({ page, context }) => {
+  await open(page);
+  await search(page);
+  const other = await context.newPage();
+  await open(other);
+  await search(other);
+  await save(other, 'artist');
+  await save(page);
+  expect((await stored(page)).map((x) => x.scope)).toEqual(['artist', 'song']);
+  // the genre lookup of the next song answers while the sheet is open
+  let answer = () => {};
+  await page.route('https://musicbrainz.org/ws/2/artist/**', async (r) => {
+    await new Promise<void>((done) => { answer = done });
+    await r.fulfill({ json: { artists: [] } });
+  });
+  await page.locator('#cands button').nth(1).click();
+  await page.click('#saveBtn');
+  answer();
+  await page.waitForTimeout(600);
+  await expect(text(page, 'songTitle')).toHaveText('Sultans of Swing');
+  await page.keyboard.press('Escape');
+  await expect(text(page, 'songTitle')).toHaveText('Sultans of Swing (Live)');
+});
+
 test('import: a damaged tone is named, a tone that exists asks, and another file is refused', async ({ page }) => {
   await open(page, { storage: { tones: [tone()] } });
   await toLibrary(page);

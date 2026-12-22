@@ -1,7 +1,7 @@
 // The page in English (#32): an English browser gets it, the language menu switches and remembers, and in the app the
 // app's language decides. The other specs run in Dutch (locale nl-NL in playwright.config.ts).
 import { expect, test, type Page } from '@playwright/test';
-import { open, save, search, text } from './fixtures.ts';
+import { open, search, text } from './fixtures.ts';
 
 test.describe('English browser', () => {
   test.use({ locale: 'en-US' });
@@ -32,8 +32,23 @@ test.describe('English browser', () => {
     await expect(page.locator('#k_gain')).toHaveAttribute('aria-label', 'Amplifier: Gain');
     await expect(page.locator('#k_gain')).toHaveAttribute('aria-valuetext', /^\d\.\d of 10$/);
     await expect(page.locator('#saveBtn')).toHaveAttribute('aria-label', 'Save this tone');
-    await save(page);
+    await page.click('#saveBtn');
+    await expect(page.locator('#sheet-save')).toContainText('Sultans of Swing gets its own tone.');
+    await expect(page.locator('#sheet-save')).toContainText('Every Dire Straits song');
+    expect(await page.locator('#sheet-save').innerText()).not.toMatch(DUTCH);
+    await page.locator('#saveGo').click();
+    await expect(page.locator('#sheet-save')).toBeHidden();
     await expect(text(page, 'sendStatus')).toHaveText('Saved for Sultans of Swing with this guitar and device.');
+    await page.click('#libBtn');
+    await page.locator('.libmore').click();
+    await expect(page.locator('.libmenu')).toContainText('Export this tone');
+    await expect(page.locator('#library')).toContainText('Clean · Single coils, bright bridge pickup · Kemper');
+    expect(await page.locator('#library').innerText()).not.toMatch(DUTCH);
+    await page.setInputFiles('#libFile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"guitar-tones","version":1,"tones":[{"song":"Paranoid"}]}') });
+    await expect(page.locator('#sheet-import')).toContainText('"Paranoid" is not complete.');
+    expect(await page.locator('#sheet-import').innerText()).not.toMatch(DUTCH);
+    await page.keyboard.press('Escape');
+    await page.click('#libBack');
     await expect(page.locator('#bandT tr').first()).toContainText('Low 80–250 Hz');
     await expect(page.locator('#measureBtn')).toHaveText('Measure tone');
     await expect(page.locator('.foot').first()).toContainText('not affiliated with Kemper GmbH');

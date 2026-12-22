@@ -50,6 +50,9 @@ test('lookup: this song, then the artist, then an earlier version\'s tone, each 
   assert.equal(findTone([old, mine], song, 'hb', 'helix'), old);
   assert.equal(findTone([artist, mine], song, 'hb', 'helix'), undefined); // set on another device
   assert.equal(findTone([mine], song, 'p90', 'kemper'), undefined);
+  const any = tone({ device: '' }); // from a file that does not name a device
+  assert.equal(findTone([artist, any, mine], song, 'hb', 'kemper'), mine);
+  assert.equal(findTone([artist, any], song, 'hb', 'kemper'), any);
   assert.equal(findTone([mine, artist], { ...song, typed: true }, 'hb', 'kemper'), artist);
 });
 

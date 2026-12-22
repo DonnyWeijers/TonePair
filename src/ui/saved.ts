@@ -26,4 +26,10 @@ export function loadTones(names: string[], changed: () => void): void {
   const stored = store.get<unknown>(KEY, null);
   list = stored === null ? fromArtists(store.get<unknown>(OLD_KEY, {}), names) : cleanTones(stored);
   if (stored === null && list.length) store.set(KEY, list);
+  // changed in another tab: a change here must not write that tab's tones away
+  addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    list = cleanTones(store.get<unknown>(KEY, []));
+    onChange();
+  });
 }

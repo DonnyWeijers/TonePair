@@ -24,7 +24,7 @@ const replaces = (to: ToneFor): LibraryTone | undefined => replacedBy(tones(), t
 const firstScope = (): Scope => (app.cur?.typed || shownTone()?.scope === 'artist' ? 'artist' : 'song');
 
 /** Saves the tone on the card. Without a name it keeps the name of the tone it replaces. */
-export function saveTone(scope = firstScope(), name?: string): void {
+function saveTone(scope = firstScope(), name?: string): void {
   const cur = app.cur;
   if (!cur) return;
   const to = toneFor(scope);
@@ -67,14 +67,22 @@ function closeThen(then: () => void): void {
   closeSheet();
 }
 
+function openSave(): void {
+  if (!app.cur || sending()) return;
+  $in(firstScope() === 'artist' ? 'saveArtist' : 'saveSong').checked = true;
+  $in('saveName').value = filled = '';
+  paint();
+  openSheet('save');
+}
+
+/** Saves a tone that was matched: at once when it is a new one, else in the sheet, which says what it replaces. */
+export function saveMatched(): void {
+  if (app.cur && replaces(toneFor(firstScope()))) openSave();
+  else saveTone();
+}
+
 export function initSave(): void {
-  $('saveBtn').onclick = () => {
-    if (!app.cur || sending()) return;
-    $in(firstScope() === 'artist' ? 'saveArtist' : 'saveSong').checked = true;
-    $in('saveName').value = filled = '';
-    paint();
-    openSheet('save');
-  };
+  $('saveBtn').onclick = openSave;
   $('saveSong').onchange = $('saveArtist').onchange = paint;
   $in('saveName').maxLength = MAX_NAME;
   $('saveForm').onsubmit = (event) => {

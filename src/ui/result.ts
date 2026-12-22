@@ -22,7 +22,7 @@ import { show as showView, wide } from './view.ts';
 import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
 import { replay } from './motion.ts';
 import { loadTones, OLD_KEY, setTones, tones } from './saved.ts';
-import { closeSheet, initSheets, openSheet } from './sheet.ts';
+import { closeSheet, initSheets, openedSheet, openSheet } from './sheet.ts';
 
 /** The user's own guitars (see guitars.ts). */
 let own: OwnGuitar[] = [];
@@ -155,7 +155,11 @@ export function deviceChanged(): boolean {
   renderRecent();
   document.dispatchEvent(new Event('tonematch:tones'));
   if (picked?.device && picked.device !== dev().id) picked = undefined;
-  if (!app.cur || $('result').hidden || plain) return false;
+  if (!app.cur || $('result').hidden) return false;
+  if (plain) {
+    paintSaved();
+    return false;
+  }
   return toneForCard()?.id !== shown?.id && !trying;
 }
 
@@ -380,7 +384,8 @@ async function pick(hit: Track, cachedTags?: string, tone?: LibraryTone): Promis
   $('aiStatus').textContent = t('search.genre');
   try {
     const looked = cachedTags ?? (await artistTags(hit.artistName));
-    while (sending()) await new Promise((r) => setTimeout(r, 200)); // a send started during the lookup: the card stays as it is until it ends
+    // a send started during the lookup, or the save sheet was opened: the card stays as it is until that is done
+    while (sending() || openedSheet() === 'save') await new Promise((r) => setTimeout(r, 200));
     const tags = looked ?? '';
     const track: Track = { trackName: hit.trackName, artistName: hit.artistName, primaryGenreName: hit.primaryGenreName, artworkUrl100: hit.artworkUrl100, trackViewUrl: hit.trackViewUrl, year: hit.year };
     // a failed lookup is not remembered, so the next pick of this song asks again
