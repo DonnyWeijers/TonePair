@@ -6,13 +6,26 @@ import { $, $btn, $in, $sel, announce, esc, setStatus, sleep, store, waitFor } f
 import { dev, DEVICES } from './devices/index.ts';
 import { date, t, type Key } from './i18n/index.ts';
 import { app, on, vals } from './state.ts';
+import { audioFailure, failMain, showFailure } from './ui/fail.ts';
 import { setKnob } from './ui/knobs.ts';
+import { closeSheet, openedSheet, openSheet } from './ui/sheet.ts';
 import { startTune, tuneStep, MAX_ROUNDS, TUNE_KNOBS, type Knobs } from './tone/tune.ts';
 import { CATS, GTR, isCategory } from './tone/data.ts';
 import {
   advice, BAND_FLOOR_DB, BANDS, captureOf, cleanRefs, compare, findRef, frameStats, fromRecording, measurement, sustain, take, unsteady, withoutRef, withRef,
   type Capture, type FrameStats, type Measurement, type Metric, type ToneRef,
 } from './tone/measure.ts';
+
+/** Why the input did not open: access refused, no input at all, one that is taken, a page that gets no microphone (such as
+ *  one over plain http), or one that went away; 'other' for anything else. `detail` is the
+ *  browser's own message. */
+export interface AudioFail { why: 'blocked' | 'none' | 'busy' | 'unsupported' | 'lost' | 'other'; detail?: string }
+
+const whyOf = (e: Error): AudioFail['why'] =>
+  !navigator.mediaDevices ? 'unsupported'
+  : e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'blocked'
+  : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'none'
+  : e.name === 'NotReadableError' || e.name === 'AbortError' ? 'busy' : 'other';
 
 let actx: AudioContext | null = null;
 let an: AnalyserNode | null = null;
@@ -49,7 +62,7 @@ function spectrum(hz: number): number[] {
 let lastRel: number[] | null = null;
 
 /** Opens the audio input; null when it is open, else why not. */
-async function openAudio(id: string): Promise<string | null> {
+async function openAudio(id: string): Promise<AudioFail | null> {
   const st = 'audSt';
   try {
     actx = actx || new AudioContext();
@@ -77,6 +90,8 @@ async function openAudio(id: string): Promise<string | null> {
     $('plot').hidden = false;
     $('audTools').hidden = false;
     src.connect(an); // deliberately not to the speakers: no feedback
+    $('audFail').hidden = true; // also when the tone match opened it
+    $('audBtn').hidden = false;
     const label = devs.find((d) => d.deviceId === curId)?.label || '';
     inputLabel = label;
     const match = dev().audioMatch.test(label);
@@ -90,13 +105,26 @@ async function openAudio(id: string): Promise<string | null> {
     $btn('tuneBtn').disabled = false;
     return null;
   } catch (e) {
-    setStatus(st, t('audio.cannotOpen', { error: (e as Error).message }), 'err');
-    return (e as Error).message;
+    setStatus(st, '', 'err'); // the lamp; the words are on the card
+    return { why: whyOf(e as Error), detail: (e as Error).message };
   }
 }
 
+/** Opens the input from the sheet: a failure is a card in the place of the button. */
+async function openHere(id = $sel('audSel').value): Promise<void> {
+  const card = $('audFail');
+  const had = card.contains(document.activeElement) || document.activeElement === $('audBtn');
+  const fail = await openAudio(id);
+  if (fail) {
+    $('audBtn').hidden = true;
+    showFailure(card, audioFailure(fail, () => void openHere(), closeSheet));
+  }
+  // the button that was pressed is gone or made again
+  if (had && openedSheet() === 'listen') (fail ? failMain(card) : $btn('audBtn'))?.focus({ preventScroll: true });
+}
+
 /** The tone match listens through the input that is open, or opens the chosen one (inside a click: iOS wants that). */
-export function listen(): Promise<string | null> {
+export function listen(): Promise<AudioFail | null> {
   if (!stream?.active || !an) return openAudio($sel('audSel').value);
   actx?.resume().catch(() => {}); // iOS stops the audio of a page in the background
   return Promise.resolve(null);
@@ -124,7 +152,7 @@ async function inputsChanged(): Promise<void> {
   const curId = stream.getAudioTracks()[0]?.getSettings().deviceId;
   const k = devs.find((d) => dev().audioMatch.test(d.label));
   if (k && k.deviceId !== curId && !dev().audioMatch.test(inputLabel)) {
-    await openAudio(k.deviceId);
+    await openHere(k.deviceId);
     return;
   }
   listInputs(devs, curId);
@@ -312,6 +340,7 @@ async function measureTone(): Promise<void> {
   if (!an || measuring || tuning) return;
   $btn('measureBtn').disabled = $btn('checkBtn').disabled = true;
   last = null; // a refused or broken-off measurement leaves nothing to keep
+  syncSave();
   try {
     setStatus(st, t('check.riff1'));
     const a = take((await record(RIFF_MS + SETTLE_MS, false, SETTLE_MS)) ?? []);
@@ -389,7 +418,13 @@ function showCheck(): void {
     });
 }
 
+/** The sheet's save button is there while there is a measurement of this song to keep. */
+function syncSave(): void {
+  $('measureSave').hidden = !last || !app.cur || last.ctx.artist !== app.cur.artist || last.ctx.song !== app.cur.song;
+}
+
 function renderRefs(): void {
+  syncSave();
   const artist = app.cur?.artist;
   const mine = artist ? refs().filter((r) => r.artist.toLowerCase() === artist.toLowerCase()) : [];
   $('refList').innerHTML = mine.length
@@ -618,8 +653,15 @@ export function initAudio(): void {
     $('freeze').setAttribute('aria-pressed', String(frozen));
     $('freeze').textContent = frozen ? t('audio.resume') : t('audio.freeze');
   };
-  $('audBtn').onclick = () => openAudio($sel('audSel').value);
-  $('audSel').onchange = () => openAudio($sel('audSel').value);
+  $('listenBtn').onclick = () => openSheet('listen');
+  $('audBtn').onclick = $('audSel').onchange = () => void openHere();
+  // the save button is in the bar behind the sheet: the same press, with its answer here
+  $('measureSave').onclick = () => {
+    if ($btn('saveBtn').disabled || !app.cur) return;
+    $btn('saveBtn').click();
+    $('measureSt').textContent = $('sendStatus').textContent;
+    $('measureSt').className = 'status';
+  };
   $('snapBtn').onclick = snapshot;
   navigator.mediaDevices?.addEventListener('devicechange', () => void inputsChanged());
 }

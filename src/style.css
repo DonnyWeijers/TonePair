@@ -357,6 +357,21 @@ span.fx-only,span.k-only{display:inline}
 .fine .grp{margin-top:4px;animation:panelIn var(--t-base) var(--ease-in)}
 @keyframes panelIn{from{opacity:0;transform:translateY(4px)}}
 .grp>.note{margin-top:10px}
+/* ---------- failure cards (fail.ts): red for blocked, amber for partly, grey for nothing there ---------- */
+.fail{--f:var(--mute);display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 14px;margin:14px 0 0;padding:16px;border:1px solid color-mix(in srgb,var(--f) 45%,var(--line));border-radius:var(--r);background:color-mix(in srgb,var(--f) 9%,var(--panel));text-align:left;overflow-wrap:anywhere}
+.fail.blocked{--f:var(--hot)}.fail.partly{--f:var(--accent)}
+.fail>svg{color:var(--f)}
+.fail h2{margin:0 0 4px}
+.fail p{margin:0;color:#c9c6c0}
+.fail ol{margin:10px 0 0;padding-left:18px;line-height:1.8}
+.fail>.failacts,.fail>details{grid-column:1/-1}
+.failacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.failacts button{flex:1 1 auto;min-height:44px;white-space:normal}
+.fail ul{margin:8px 0 0;padding-left:18px}
+#noSendSt:empty{display:none}#aiStatus:empty{min-height:0}
+#mvFail{margin-top:22px}
+.listenrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}.listenrow>div{flex:1 1 260px}
+#measureSave{margin-top:12px;min-height:44px}
 /* ---------- sheet ---------- */
 .sheet{padding:0;border:1px solid var(--line2);background:var(--panel);color:var(--ink);width:100%;max-width:100%;max-height:92vh;margin:auto auto 0;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);
  transition:transform var(--t-base) var(--ease),opacity var(--t-base) var(--ease),overlay var(--t-base) allow-discrete,display var(--t-base) allow-discrete}

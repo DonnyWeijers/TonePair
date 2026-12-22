@@ -264,7 +264,14 @@ the live tone, and every send reads it again first.
 - **As built (#88, part 1).** The bar is `src/ui/bar.ts`. Each job has its own button, so `sendBtn` only ever sends:
   `sendBtn`, `linkBtn` (Connect, Choose a rig) and `checkBtn`, which is always there and steps back to a small button
   when it is not the main one. The full text of a verified send and "Send again" (the same tone once more) are in the
-  check sheet. An attempt that writes nothing does not clear `lost`. Still to do: the failure cards, and Listen as a sheet.
+  check sheet. An attempt that writes nothing does not clear `lost`.
+
+- **As built (#88, part 2).** `showFailure()` in `src/ui/fail.ts` fills a card: `searchFail` (no results, offline, search
+  out of reach), `mvFail` and `audFail` (the audio input: blocked, none, taken or gone) and `noSend` (a device this browser
+  or app cannot reach). While `noSend` shows, its button is the main one and `checkBtn` steps back. "Did you mean" is a
+  loose MusicBrainz search. "Pick a tone type myself" shows the card for what was typed, which also stands in for the artist.
+  Listen is `sheet-listen`, opened by `listenBtn` under the tone and by "Measure my tone" in the match.
+  In the app, Open Settings posts `{ op: 'openSettings' }` to `tmApp`.
 
 ### How the state changes
 

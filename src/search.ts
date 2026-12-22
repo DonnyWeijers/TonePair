@@ -92,18 +92,44 @@ async function itunes(term: string): Promise<{ results?: unknown }> {
   return jsonp('https://itunes.apple.com/search?entity=song&limit=8&term=' + encodeURIComponent(term));
 }
 
+/** Songs that look like what was typed, for a search without results ("sultans of swingg"): MusicBrainz compares each
+ *  longer word loosely (~), in the title or the artist. Empty when there are none or it cannot be reached. */
+export async function similarTracks(term: string): Promise<Track[]> {
+  const query = fuzzyQuery(term);
+  if (!query) return [];
+  try {
+    const seen = new Set<string>();
+    return (await recordings(query)).filter((x) => {
+      const key = (x.trackName + '|' + x.artistName).toLowerCase();
+      return !seen.has(key) && !!seen.add(key);
+    }).slice(0, 3);
+  } catch {
+    return [];
+  }
+}
+
+/** The words of a term as a loose MusicBrainz query. Only letters and digits go in, so nothing typed is query syntax. */
+export function fuzzyQuery(term: string): string {
+  const words = (term.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).slice(0, 10);
+  return words.map((w) => (w.length > 3 ? w + '~' : w)).map((w) => `(recording:${w} OR artist:${w})`).join(' AND ');
+}
+
+async function recordings(query: string): Promise<Track[]> {
+  const body = await musicbrainz<{ recordings?: { title: string; 'artist-credit'?: { name?: string }[] }[] }>(
+    'recording/?fmt=json&limit=8&query=' + encodeURIComponent(query),
+  );
+  return (Array.isArray(body?.recordings) ? body.recordings : [])
+    .map((x) => asTrack({ trackName: x?.title, artistName: x?.['artist-credit']?.[0]?.name || '?' }))
+    .filter((t): t is Track => !!t);
+}
+
 /** Up to 8 songs for a search term: iTunes first, MusicBrainz when iTunes cannot be reached (no genre per song). */
 export async function findTracks(term: string): Promise<Track[]> {
   try {
     const r = await itunes(term);
     return (Array.isArray(r?.results) ? r.results : []).map(asTrack).filter((t): t is Track => !!t);
   } catch {
-    const body = await musicbrainz<{ recordings?: { title: string; 'artist-credit'?: { name?: string }[] }[] }>(
-      'recording/?fmt=json&limit=8&query=' + encodeURIComponent(term),
-    );
-    return (Array.isArray(body?.recordings) ? body.recordings : [])
-      .map((x) => asTrack({ trackName: x?.title, artistName: x?.['artist-credit']?.[0]?.name || '?' }))
-      .filter((t): t is Track => !!t);
+    return recordings(term);
   }
 }
 

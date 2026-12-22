@@ -7,6 +7,7 @@ import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/inde
 import { app } from '../state.ts';
 import { initBar, renderBar } from './bar.ts';
 import { initChip, renderChip } from './chip.ts';
+import { renderNoSend } from './fail.ts';
 import { buildKnobs } from './knobs.ts';
 import { paintPart } from './part.ts';
 
@@ -35,6 +36,7 @@ export function applyDevice(): void {
     status.className = 'status';
     status.textContent = shown[d.statusId] = d.noSendText();
   } else if (status.textContent === shown[d.statusId]) [status.textContent, status.className] = before[d.statusId];
+  renderNoSend();
   if (app.cur && !$('result').hidden) {
     buildKnobs();
     paintPart();
