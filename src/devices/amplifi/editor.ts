@@ -1,6 +1,6 @@
 // Editing the live tone of the FX100: a full send with read-back, live knob changes behind a guard, and the watch on the
 // tone after a send. No page here: what the player set and what the player hears goes through EditorHost, so this runs
-// in the unit tests against a fake session. fx100.ts is the page side.
+// in the unit tests against a fake session. ui/devices/fx100.ts is the page side.
 // Safety: a setting is only written while the tone it was planned against is confirmed less than CONFIRM_MS ago.
 
 import { t } from '../../i18n/index.ts';

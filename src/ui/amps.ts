@@ -2,7 +2,7 @@
 
 import { $, $sel, esc, store } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
-import { setAmp } from '../devices/manual.ts';
+import { setAmp } from './devices/manual.ts';
 import { addAmp, cleanAmps, EQS, SCALES, type OwnAmp } from '../tone/amps.ts';
 
 let own: OwnAmp[] = [];

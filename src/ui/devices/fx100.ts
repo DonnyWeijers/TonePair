@@ -5,13 +5,13 @@ import { $, $btn, $in, $sel, notifyTop, setStatus } from '../../lib/dom.ts';
 import { APP, FIREFOX, IOS, IPAD } from '../../lib/env.ts';
 import { on, vals } from '../../state.ts';
 import { G, type Group } from '../../tone/params.ts';
-import type { Device } from '../device.ts';
-import { fmtVer } from './bytes.ts';
-import { clearReport, sendReset, sendStarted, sendStopped, showReport, tellChange, type CheckRow } from '../../ui/verification.ts';
-import { createEditor, type Sent } from './editor.ts';
-import { fxBlock, fxSame, fxValue } from './plan.ts';
-import { suggestedAmp } from './models.ts';
-import { Amplifi } from './session.ts';
+import type { Device } from '../../devices/device.ts';
+import { fmtVer } from '../../devices/amplifi/bytes.ts';
+import { clearReport, sendReset, sendStarted, sendStopped, showReport, tellChange, type CheckRow } from '../verification.ts';
+import { createEditor, type Sent } from '../../devices/amplifi/editor.ts';
+import { fxBlock, fxSame, fxValue } from '../../devices/amplifi/plan.ts';
+import { suggestedAmp } from '../../devices/amplifi/models.ts';
+import { Amplifi } from '../../devices/amplifi/session.ts';
 
 const logLines: string[] = [];
 
@@ -40,6 +40,7 @@ export const FX = new Amplifi({
   statusIsError: () => /err/.test($('fxStatus').className),
   ui: fxUi,
   event: (block, param, value) => editor.event(block, param, value),
+  serial: () => navigator.serial,
   noSerialText: noSendText,
   browserNotes: () =>
     FIREFOX

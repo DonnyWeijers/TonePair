@@ -17,6 +17,8 @@ export interface SessionHooks {
   statusIsError(): boolean;
   ui(): void;
   event(block: string, param: string, value: number | boolean): void;
+  /** The browser's Web Serial, if it has it. */
+  serial(): Navigator['serial'] | undefined;
   /** Explanation shown when the browser has no Web Serial. */
   noSerialText(): string;
   /** Extra lines for the log about the browser (Firefox, ...). */
@@ -89,7 +91,7 @@ export class Amplifi {
   }
 
   async connect(): Promise<void> {
-    const serial = navigator.serial;
+    const serial = this.hooks.serial();
     if (!serial) throw new Error(this.hooks.noSerialText());
     this.hooks.status(t('fx.choosePort'));
     try {

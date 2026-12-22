@@ -2,7 +2,7 @@
 
 The second kind of device support: no connection, no write to a device. "Download preset" makes a `.hlx` file in the
 page (the share sheet in the iOS app) and the player imports it with HX Edit. Code: `src/devices/helix/hlx.ts` (the
-file, no DOM) and `helix.ts` (the page side). The `Device` interface has an optional `preset()`; a device with it gets
+file, no DOM) and `src/ui/devices/helix.ts` (the page side). The `Device` interface has an optional `preset()`; a device with it gets
 a download button, no connection pill and no live adjusting, without the UI checking which device it is.
 
 ## Where the format comes from

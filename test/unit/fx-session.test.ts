@@ -25,7 +25,7 @@ async function connected(cfg: Record<string, unknown> = {}) {
   let status = '';
   let failed = false;
   const fx = new Amplifi({
-    log() {}, ui() {}, event() {}, noSerialText: () => '', browserNotes: () => [],
+    log() {}, ui() {}, event() {}, serial: () => navigator.serial, noSerialText: () => '', browserNotes: () => [],
     status: (text, kind) => { status = text; failed = kind === 'err' }, statusIsError: () => failed,
   });
   await fx.connect();

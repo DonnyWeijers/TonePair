@@ -1,5 +1,5 @@
 // What the page needs from a device. Kemper Profiler Stage (Web MIDI), Line 6 AMPLIFi FX100 (Web Serial), Line 6 Helix / HX
-// (a preset file, helix/helix.ts) and "no device" (set by hand, manual.ts) implement it; the UI asks the current device
+// (a preset file, ui/devices/helix.ts) and "no device" (set by hand, manual.ts) implement it; the UI asks the current device
 // instead of checking which one it is.
 
 import type { ChainItem, Scale } from '../tone/amps.ts';

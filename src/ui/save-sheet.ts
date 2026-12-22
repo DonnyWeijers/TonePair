@@ -3,7 +3,7 @@
 
 import { $, $in, $sel, setStatus } from '../lib/dom.ts';
 import { date, t } from '../i18n/index.ts';
-import { deviceName, dev } from '../devices/index.ts';
+import { deviceName, dev } from './devices/index.ts';
 import { app } from '../state.ts';
 import { cleanText, MAX_NAME, newId, putTone, replacedBy, type LibraryTone, type Scope, type ToneFor } from '../tone/library.ts';
 import { guitarName, sending, shownTone, toneNow, tonesSaved } from './result.ts';

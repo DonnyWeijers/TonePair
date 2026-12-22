@@ -6,7 +6,7 @@
 import { $, announce, esc } from '../lib/dom.ts';
 import { APP, IOS } from '../lib/env.ts';
 import { t } from '../i18n/index.ts';
-import { dev } from '../devices/index.ts';
+import { dev } from './devices/index.ts';
 import type { AudioFail } from '../audio.ts';
 import { connectionAction } from './connection.ts';
 

@@ -3,7 +3,7 @@
 // reference the player saved with "Onthoud voor artiest".
 
 import { $, $btn, $in, $sel, announce, esc, setStatus, sleep, store, waitFor } from './lib/dom.ts';
-import { dev, DEVICES } from './devices/index.ts';
+import { dev, DEVICES } from './ui/devices/index.ts';
 import { date, t, type Key } from './i18n/index.ts';
 import { app, on, vals } from './state.ts';
 import { audioFailure, failMain, showFailure } from './ui/fail.ts';

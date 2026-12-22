@@ -1,6 +1,6 @@
 // The knobs ToneMatch knows, grouped as on the Kemper, with their Kemper addresses.
 // Addresses from the Kemper "Profiler MIDI Parameter Documentation" (rev. 145, firmware 4.2.1+); all knobs use the
-// Kemper scale 0-10. Devices with fewer knobs show a subset (see devices/amplifi/fx100.ts).
+// Kemper scale 0-10. Devices with fewer knobs show a subset (see ui/devices/fx100.ts).
 
 /** [parameter number on its page, label, default value]. */
 import { t as text } from '../i18n/index.ts';

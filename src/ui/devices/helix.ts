@@ -7,8 +7,8 @@ import { saveFile } from '../../lib/download.ts';
 import { app, on, vals } from '../../state.ts';
 import { isCategory, type Category } from '../../tone/data.ts';
 import { G, type Group } from '../../tone/params.ts';
-import type { Device, PresetFile } from '../device.ts';
-import { fileName, hlxFile, KNOBS, MODELS } from './hlx.ts';
+import type { Device, PresetFile } from '../../devices/device.ts';
+import { fileName, hlxFile, KNOBS, MODELS } from '../../devices/helix/hlx.ts';
 
 const nothing = (): void => {};
 

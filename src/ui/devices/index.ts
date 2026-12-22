@@ -1,10 +1,10 @@
 // The devices ToneMatch can send to, and which one is chosen.
 
-import { t } from '../i18n/index.ts';
-import { $, store } from '../lib/dom.ts';
-import { fx100 } from './amplifi/fx100.ts';
-import type { Device, DeviceId } from './device.ts';
-import { helix } from './helix/helix.ts';
+import { t } from '../../i18n/index.ts';
+import { $, store } from '../../lib/dom.ts';
+import { fx100 } from './fx100.ts';
+import type { Device, DeviceId } from '../../devices/device.ts';
+import { helix } from './helix.ts';
 import { kemper } from './kemper.ts';
 import { manual } from './manual.ts';
 

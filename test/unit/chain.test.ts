@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { manual } from '../../src/devices/manual.ts';
+import { manual } from '../../src/ui/devices/manual.ts';
 import { blockOn, CHAIN, chainOf, chainOrder, CORE, onFor, panelKeys, type ChainBlock } from '../../src/tone/chain.ts';
 import { CATS, REC } from '../../src/tone/data.ts';
 import { G } from '../../src/tone/params.ts';

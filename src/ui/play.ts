@@ -9,7 +9,7 @@ import { $, $btn, $in, $sel, announce } from '../lib/dom.ts';
 import { keepAwake } from '../lib/awake.ts';
 import { t, type Key } from '../i18n/index.ts';
 import type { DeviceChange } from '../devices/device.ts';
-import { dev } from '../devices/index.ts';
+import { dev } from './devices/index.ts';
 import { vals } from '../state.ts';
 import { CATS, isCategory } from '../tone/data.ts';
 import { CORE } from '../tone/chain.ts';

@@ -3,7 +3,7 @@
 
 import { $, $btn, $in, $sel, announce, setStatus } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
-import { dev, deviceName } from '../devices/index.ts';
+import { dev, deviceName } from './devices/index.ts';
 import { CATS, isCategory } from '../tone/data.ts';
 import { byArtist, cleanText, findTone, MAX_NAME, type LibraryTone } from '../tone/library.ts';
 import { moved, newSetlist, songOfTone, toneOf, type Setlist, type SetSong } from '../tone/setlist.ts';

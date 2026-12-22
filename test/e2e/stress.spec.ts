@@ -143,7 +143,7 @@ function merge<E, M extends { n: number }>(trace: E[], marks: M[]): (E | M)[] {
 // ---------- Kemper ----------
 
 type KEvent = { t: number; k: string; rig?: string; name?: string; asked?: number; reported?: boolean; id?: number };
-const KEMPER_CONFIRM_MS = 2000; // CONFIRM_MS in src/devices/kemper.ts
+const KEMPER_CONFIRM_MS = 2000; // CONFIRM_MS in src/devices/kemper-stage.ts
 const KEMPER_REPLY_MS = 900; // askString's timeout for a rig check
 
 /**
@@ -311,7 +311,7 @@ for (const seed of SEEDS) {
 
 type FEvent = { t: number; k: string; tone: string; par?: string; blk?: string; v?: number; asked?: number };
 type FMark = { t: number; n: number; k: 'target' | 'send' | 'sent' | 'foreign' | 'liveon' | 'liveoff'; tone?: string; asked?: number };
-const FX_CONFIRM_MS = 1500; // CONFIRM_MS in src/devices/amplifi/fx100.ts
+const FX_CONFIRM_MS = 1500; // CONFIRM_MS in src/devices/amplifi/editor.ts
 /** A read's answer and a write each take a few Bluetooth frames on the way: the app sees a read later than the amp
  *  produced it, and a write arrives later than the app sent it. */
 const FX_TRANSIT_MS = 400;

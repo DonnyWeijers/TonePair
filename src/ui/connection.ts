@@ -3,7 +3,7 @@
 // own controls, so the device code and its safety checks are the same everywhere.
 
 import { $, $btn, $in, $sel } from '../lib/dom.ts';
-import { dev, DEVICES } from '../devices/index.ts';
+import { dev, DEVICES } from './devices/index.ts';
 import type { Link, Step } from '../devices/device.ts';
 import { openSheet } from './sheet.ts';
 

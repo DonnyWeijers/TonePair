@@ -3,7 +3,7 @@
 import { $, $btn, $in, $sel } from '../lib/dom.ts';
 import { APP } from '../lib/env.ts';
 import { t } from '../i18n/index.ts';
-import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/index.ts';
+import { chooseDevice, dev, DEVICES, noteText, readyText } from './devices/index.ts';
 import { app } from '../state.ts';
 import { initBar, renderBar } from './bar.ts';
 import { initChip, renderChip } from './chip.ts';

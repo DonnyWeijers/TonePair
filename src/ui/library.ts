@@ -4,7 +4,7 @@
 import { $, $btn, $in, setStatus } from '../lib/dom.ts';
 import { APP } from '../lib/env.ts';
 import { date, t } from '../i18n/index.ts';
-import { deviceName } from '../devices/index.ts';
+import { deviceName } from './devices/index.ts';
 import { CATS, isCategory } from '../tone/data.ts';
 import { byArtist, cleanText, duplicate, MAX_NAME, type LibraryTone } from '../tone/library.ts';
 import { applyImport, applySetlists, MAX_SIZE, planImport, type ImportPlan, type Keep } from '../tone/tone-file.ts';

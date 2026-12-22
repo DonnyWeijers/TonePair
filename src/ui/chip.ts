@@ -4,7 +4,7 @@
 import { $, $in } from '../lib/dom.ts';
 import { APP } from '../lib/env.ts';
 import { t, type Key } from '../i18n/index.ts';
-import { dev } from '../devices/index.ts';
+import { dev } from './devices/index.ts';
 import { connectionState } from './connection.ts';
 import { openSheet } from './sheet.ts';
 

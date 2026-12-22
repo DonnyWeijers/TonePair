@@ -8,7 +8,7 @@
 
 import { $, $btn, $in, $sel, esc } from '../lib/dom.ts';
 import { t, type Key } from '../i18n/index.ts';
-import { dev } from '../devices/index.ts';
+import { dev } from './devices/index.ts';
 import { app, vals } from '../state.ts';
 import { BANDS, compare, findRef, liveMeasurement, SILENT_DB, take, type FrameStats, type Row, type ToneRef } from '../tone/measure.ts';
 import { CATS, isCategory } from '../tone/data.ts';
