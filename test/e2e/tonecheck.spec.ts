@@ -179,7 +179,7 @@ test('tone check: the sustained note gives its overtones, next to the riff', asy
   }
   await expect(text(page, 'measureSt')).toHaveText('Gemeten.', { timeout: 40_000 });
   await expect(text(page, 'cmpType')).toContainText(/boventonen \(zelfde noot\) -\d+\.\d dB/);
-  await page.click('#saveBtn');
+  await save(page);
   const m = await page.evaluate(() => JSON.parse(localStorage.getItem('toneRefs')!)[0].m);
   expect(Math.abs(m.note / 196 - 1)).toBeLessThan(0.02);
 });
