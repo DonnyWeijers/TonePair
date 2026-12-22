@@ -6,8 +6,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.event_name == 'push' && 'release' || github.run_id }}
-  cancel-in-progress: false
+  # Releases go one by one; a new commit on a pull request stops the run of the one before it.
+  group: ci-${{ github.event_name == 'push' && 'release' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   plan:
     if: github.event_name == 'push'
@@ -37,12 +38,13 @@ jobs:
             version=$declared
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-  test:
+  # Together the jobs build, unit and e2e run what `npm test` runs, side by side.
+  build:
     needs: plan
     if: "!cancelled() && (github.event_name == 'pull_request' || needs.plan.result == 'success')"
     runs-on: ubuntu-24.04
-    # Node and the browsers of @playwright/test 1.66.0
-    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    outputs:
+      sha256: ${{ steps.page.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,11 +55,64 @@ jobs:
         env:
           RELEASE_VERSION: ${{ needs.plan.outputs.version }}
         run: npm pkg set version="$RELEASE_VERSION"
-      - run: npm test
+      - run: npm run typecheck
+      - id: page
+        run: |
+          npm run build
+          echo "sha256=$(sha256sum dist/ToneMatch.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ToneMatch
           path: dist/ToneMatch.html
+  unit:
+    needs: plan
+    if: "!cancelled() && (github.event_name == 'pull_request' || needs.plan.result == 'success')"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run test:unit
+  e2e:
+    needs: [plan, build]
+    if: "!cancelled() && needs.build.result == 'success'"
+    runs-on: ubuntu-24.04
+    # Node and the browsers of @playwright/test 1.66.0
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - name: Set the release version in the temporary checkout
+        if: github.event_name == 'push'
+        env:
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: npm pkg set version="$RELEASE_VERSION"
+      - run: npm run build
+      - name: This is the page that gets released
+        env:
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: echo "$SHA256  dist/ToneMatch.html" | sha256sum -c -
+      # Many tests wait in real time, so three fit on the runner's four cores.
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --workers=3
+  # The check that main requires. It always runs: GitHub counts a skipped check as passed.
+  test:
+    needs: [build, unit, e2e]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [[ $RESULTS == "success success success" ]]
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [plan, test]
