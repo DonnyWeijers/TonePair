@@ -27,7 +27,7 @@ the native sheet has, and its Connect button opens the native sheet. The page re
 The FX100's accessory protocol `com.line6.bt` belongs to Line 6's MFi accessory, and Apple leaves it to the accessory
 maker which apps may use it ("The manufacturer of an MFi accessory decides which third-party apps may communicate with
 their accessories", <https://developer.apple.com/documentation/externalaccessory>). So the App Store app leaves out
-`AccessoryLink.swift`, `Diagnostics.swift`, `serial-shim.js` and the protocol key; the sideload app has them, with the
+`AccessoryLink.swift`, `WriteQueue.swift`, `Diagnostics.swift`, `serial-shim.js` and the protocol key; the sideload app has them, with the
 Swift compilation condition `FX100`. CI builds both and checks this. The page sees
 `window.ToneMatchApp` (`src/lib/env.ts` `APP`) and shows connection tips for iPhone/iPad instead of for a computer.
 
@@ -93,6 +93,8 @@ footer); raise it for a new App Store version. The identifiers and the key stay 
    for 3 s without sending anything and logs what arrives.
 3. Tab **ToneMatch**: tap the bar at the top, choose the FX100 and *Verbind via Bluetooth*. The Bluetooth log is under
    *Meer instellingen > Geavanceerd*.
+4. To check on the hardware: switch the FX100 off while connected. As soon as iOS reports the link gone, the page says
+   so and the next change is refused; nothing is shown as sent.
 
 ## Kemper
 
