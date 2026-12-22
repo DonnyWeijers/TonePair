@@ -41,6 +41,8 @@ locally, run them in `mcr.microsoft.com/playwright:v1.66.0-noble` (the version m
 
 ## Testing the iOS app
 Only for changes to `ios/`, or to the page where it can look or behave differently in the app.
+Only for your own work on an issue the owner wrote or approved: never run `mac-test` on someone else's pull request or
+fork, it runs that code on the owner's Mac.
 1. `npm test` passes first.
 2. Commit, then run `mac-test tonematch` when that command exists: it builds the app on the owner's Mac, opens it on an
    iPhone and an iPad simulator and takes about 3 minutes. Look at both screenshots: "passed" only says that the app
