@@ -43,8 +43,8 @@ function setup() {
     ready: true,
     tone: lead() as Tone | null,
     changing: false,
-    liveCheck: () => false,
-    liveDone: () => {},
+    liveCheck: (_it: SetItem): boolean => false,
+    liveDone: (_it: SetItem, _sent: boolean, _ok: boolean): void => {},
     snapshot,
     readLive: async () => (fx.tone = await snapshot()),
     loadAmp: async (model: string) => {
