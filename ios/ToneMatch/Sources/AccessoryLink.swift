@@ -22,7 +22,7 @@ enum LinkError: LocalizedError {
     case .cancelled:
       return "NotFoundError: " + String(localized: "No FX100 chosen.")
     case .openFailed(let p):
-      return "NetworkError: " + String(localized: "The FX100 was found, but the connection (\(p)) did not open. Is the AMPLIFi Remote app still connected? Close that app completely and try again.")
+      return "NetworkError: " + String(localized: "The FX100 was found, but the connection over \(p) did not open. Is the AMPLIFi Remote app still connected? Close that app completely and try again.")
     case .closed:
       return "NetworkError: " + String(localized: "The connection to the FX100 is gone.")
     case .stalled:
