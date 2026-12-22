@@ -2,7 +2,9 @@
 // selector with its sheet. Saving is in save-sheet.ts, the list of saved tones in library.ts.
 
 import { $, $btn, $in, $sel, esc, setStatus, store } from '../lib/dom.ts';
-import { t } from '../i18n/index.ts';
+import badgeEn from '../badges/apple-music-english.svg';
+import badgeNl from '../badges/apple-music-dutch.svg';
+import { getLang, t } from '../i18n/index.ts';
 import { deviceName, dev, noteText, readyText } from '../devices/index.ts';
 import { previewAmp } from '../devices/amplifi/fx100.ts';
 import { fillRigSel } from '../devices/kemper.ts';
@@ -279,8 +281,8 @@ const outLink = (href: string, label: string): HTMLAnchorElement => {
   return a;
 };
 
-/** The cover of the chosen song. Apple's terms for search artwork ask for a link to the store next to it, so the
- *  cover is that link and sourceNote() adds a text link; the list of candidates shows no artwork. */
+/** The cover of the chosen song, a link to its store page. Apple's terms for search artwork ask for a store badge next
+ *  to a cover, so this is the only place with one (sourceNote() adds the badge): lists of songs show no artwork. */
 function artwork(container: HTMLElement, track: Track): string | undefined {
   const url = track.artworkUrl100;
   if (!url || !/^https:\/\/is[0-9]+(?:-ssl)?\.mzstatic\.com\//i.test(url) || !navigator.onLine) return;
@@ -288,7 +290,7 @@ function artwork(container: HTMLElement, track: Track): string | undefined {
   img.alt = '';
   img.referrerPolicy = 'no-referrer';
   const link = outLink(storeUrl(track), '');
-  link.tabIndex = -1; // the text link next to it goes to the same page
+  link.tabIndex = -1; // the badge next to it goes to the same page
   img.onerror = () => link.remove();
   img.src = url.replace('/100x100bb.', '/300x300bb.'); // the header shows it larger than the search result's size
   link.append(img);
@@ -296,15 +298,26 @@ function artwork(container: HTMLElement, track: Track): string | undefined {
   return url;
 }
 
+/** Apple's own badge (src/badges), unchanged, as a link to the song. */
+function storeBadge(track: Track): HTMLAnchorElement {
+  const a = outLink(storeUrl(track), '');
+  a.className = 'badge';
+  const img = new Image();
+  img.alt = t('src.appleMusic');
+  img.src = getLang() === 'nl' ? badgeNl : badgeEn;
+  a.append(img);
+  return a;
+}
+
 /** Under the song: where the cover and the genre tags come from, as their terms ask. */
 function sourceNote(track: Track, tags: string | null): void {
   const groups: (Node | string)[][] = [];
-  if (navigator.onLine) groups.push([outLink(storeUrl(track), t('src.appleMusic'))]);
   if (tags) groups.push([t('src.tags') + ' ', outLink('https://musicbrainz.org/', 'MusicBrainz'), ' (CC BY-NC-SA 3.0)']);
   else if (tags === null) groups.push([t('src.noTags')]);
   const note = $('srcNote');
   note.replaceChildren();
   groups.forEach((g, n) => note.append(...(n ? [' · '] : []), ...g));
+  $('storeBadge').replaceChildren(...(navigator.onLine ? [storeBadge(track)] : []));
   note.hidden = !groups.length;
 }
 
@@ -322,7 +335,6 @@ function renderRecent(): void {
     const cover = document.createElement('span');
     cover.className = 'cover';
     cover.setAttribute('aria-hidden', 'true');
-    const covered = artwork(cover, track);
     const b = document.createElement('button');
     b.className = 'chip';
     b.append(...songRow(track.trackName, asSong(track, tags)));
@@ -341,12 +353,6 @@ function renderRecent(): void {
       mark.setAttribute('role', 'img');
       mark.setAttribute('aria-label', t('saved.mark'));
       li.append(mark);
-    }
-    if (covered) {
-      const store = outLink(storeUrl(track), 'Apple Music');
-      store.className = 'store';
-      store.setAttribute('aria-label', 'Apple Music: ' + track.trackName);
-      li.append(store);
     }
     $('recent').append(li);
   }
@@ -504,6 +510,7 @@ function putTyped(cur: Song, tone?: LibraryTone, guitar?: string): void {
   $('art').replaceChildren();
   tintFromCover($('songhead'), undefined, () => false);
   $('srcNote').hidden = true;
+  $('storeBadge').replaceChildren();
   show(analyse());
 }
 
