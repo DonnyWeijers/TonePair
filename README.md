@@ -16,7 +16,9 @@ English: it follows your browser's language, and the menu at the bottom of the p
 - **Knobs** to fine-tune it (turn or drag, arrow keys, or the wheel on the knob that has focus; double-click
   resets), with a tip per block on which amp, cab or effect type fits.
 - **Send** the tone to the device, or turn on **Live bijsturen** to send every knob change as you make it.
-- **Onthoud voor artiest**: keeps your adjusted tone for that artist and guitar.
+- **Bewaar deze toon** (save this tone): keeps your adjusted tone for the song or for every song by the artist, with the
+  guitar and the device it was set on. **Mijn tonen** (my tones) lists them, with rename, copy, delete, and export to
+  and import from a [file](docs/tone-file.md).
 - **Device choice**: Kemper Profiler Stage, Line 6 AMPLIFi FX100, Line 6 Helix / HX (a preset file to import with HX
   Edit), or no device: the values for any amp, to set by hand. Remembered in the browser.
 - **Demo**: a simulated Stage in the connection panel, to try connecting, scanning and sending without hardware.
@@ -114,7 +116,7 @@ If the FX100 doesn't connect or a setting isn't confirmed, open an issue with th
 | Safari, and every browser on iPhone and iPad | No | No |
 
 Without a way to send, the page hides the send controls and explains why; search, the suggested tone, the knobs,
-*Onthoud voor artiest* and the tone analysis still work. Set the values by hand on the device; on an iPad, put the
+*Bewaar deze toon* and the tone analysis still work. Set the values by hand on the device; on an iPad, put the
 AMPLIFi Remote app next to ToneMatch in Split View. The tone analysis
 needs Profiler OS 9 or newer on the Kemper; with the FX100, connect it over USB.
 

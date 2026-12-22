@@ -115,7 +115,7 @@ async function sendAll(): Promise<void> {
     input.disabled = true;
     return () => { input.disabled = was; };
   });
-  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('rigList')];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('savedToggle'), $('rigList')];
   for (const element of locked) element.inert = true;
   try {
     await sent;

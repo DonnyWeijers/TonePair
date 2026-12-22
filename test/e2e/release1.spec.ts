@@ -24,8 +24,8 @@ for (const size of sizes) {
     const bar = page.locator('#result .bar');
     await expect(bar).toBeVisible();
     // one row of controls: Send is the main button, Save is an icon button with a name
-    await expect(page.locator('#saveBtn')).toHaveAccessibleName('Onthoud voor artiest');
-    await expect(page.locator('#saveBtn')).toHaveText('');
+    await expect(page.locator('#saveBtn')).toHaveAccessibleName('Bewaar deze toon');
+    await expect(page.locator('#saveT')).toBeHidden();
     // the last content scrolled to the end is not under the bar
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const b = await bar.boundingBox();

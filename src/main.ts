@@ -8,14 +8,18 @@ import { initDemo } from './demo.ts';
 import { initFx100 } from './devices/amplifi/fx100.ts';
 import { initKemper } from './devices/kemper.ts';
 import { initFirstRun } from './ui/first-run.ts';
+import { initLibrary } from './ui/library.ts';
 import { initMatch } from './ui/match.ts';
 import { initResult } from './ui/result.ts';
 import { initNative } from './ui/native.ts';
+import { initSave } from './ui/save-sheet.ts';
 import { initShell } from './ui/shell.ts';
 
 initLang();
 initOffline();
 initResult();
+initSave();
+initLibrary();
 initKemper();
 initAudio();
 initMatch();

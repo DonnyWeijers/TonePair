@@ -135,7 +135,7 @@ async function fxSend(run: () => Promise<void>): Promise<void> {
   if (editor.sending()) return;
   const sent = run();
   if (!editor.sending()) return; // it said why it did not start
-  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!];
+  const locked = [$('backBtn'), $('groups'), $('catChips'), $('partChips'), $('gtrChips'), $('goBtn').closest('section')!, $('library'), $('savedToggle')];
   for (const element of locked) element.inert = true;
   for (const id of ['cat', 'gtr', 'live', 'saveBtn']) $in(id).disabled = true;
   $btn('sendBtn').disabled = true;

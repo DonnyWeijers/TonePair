@@ -10,11 +10,13 @@ ToneMatch is sent to the makers of ToneMatch.
 
 What stays on your device
 - Your settings, saved tones, your guitars and recently picked songs are stored in the browser's or the app's local
-  storage (`localStorage`). They never leave the device. "Geschiedenis wissen" removes the recent songs; clearing
+  storage (`localStorage`). They never leave the device by themselves. "Export" in "My tones" makes a file with your
+  tones, their songs and your guitars' names; you decide where it goes. "Import" reads a file on the device.
+  "Geschiedenis wissen" removes the recent songs; clearing
   the site data (or deleting the app) removes everything.
 - The audio input (the amplifier's USB audio or a microphone, only when you start the tone analysis yourself) is
   analysed on the device. The sound is not recorded, stored or sent anywhere. When you keep a tone measurement as a
-  reference ("Onthoud voor artiest" after "Meet toon"), only its numbers (the share of low, mid and high, brightness,
+  reference ("Bewaar deze toon" after "Meet toon"), only its numbers (the share of low, mid and high, brightness,
   peaks, decay and noise) are stored in local storage, with what they belong to: the artist, optionally the song, the
   guitar, the amplifier and its rig, the tone type, whether the sound came in over USB or a microphone, and the date.
 - The connection to your amplifier (Kemper over MIDI, Line 6 AMPLIFi FX100 over Bluetooth) is local between your
@@ -57,11 +59,13 @@ ToneMatch doet gaat naar de makers van ToneMatch.
 
 Wat op je apparaat blijft
 - Je instellingen, bewaarde tonen, je gitaren en recent gekozen nummers staan in de lokale opslag van de browser of
-  de app (`localStorage`). Ze verlaten het apparaat niet. "Geschiedenis wissen" haalt de recente nummers weg; de
+  de app (`localStorage`). Ze verlaten het apparaat niet vanzelf. "Exporteer" bij "Mijn tonen" maakt een bestand met je
+  tonen, hun nummers en de namen van je gitaren; jij bepaalt waar het heen gaat. "Importeer" leest een bestand op het
+  apparaat. "Geschiedenis wissen" haalt de recente nummers weg; de
   sitegegevens wissen (of de app verwijderen) haalt alles weg.
 - De audio-ingang (de USB-audio van de versterker of een microfoon, alleen als je zelf de toonanalyse start) wordt
   op het apparaat geanalyseerd. Het geluid wordt niet opgenomen, bewaard of verstuurd. Bewaar je een toonmeting als
-  referentie ("Onthoud voor artiest" na "Meet toon"), dan komen alleen de meetwaarden (het aandeel laag, mid en hoog,
+  referentie ("Bewaar deze toon" na "Meet toon"), dan komen alleen de meetwaarden (het aandeel laag, mid en hoog,
   helderheid, pieken, uitklinken en ruis) in de lokale opslag, met waar ze bij horen: de artiest, eventueel het nummer,
   de gitaar, de versterker en zijn rig, het toontype, of het geluid via USB of een microfoon binnenkwam, en de datum.
 - De verbinding met je versterker (Kemper via MIDI, Line 6 AMPLIFi FX100 via Bluetooth) loopt alleen tussen je
