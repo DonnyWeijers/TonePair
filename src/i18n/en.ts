@@ -376,7 +376,9 @@ export const en: Messages = {
   'short.playing': 'A setlist is playing. End it first.',
   'short.noTone': 'No saved tone found for "{name}".',
   'short.several': 'More than one song fits "{name}". Add the artist.',
-  'short.byHand': '{title} is ready. TonePair cannot send to {device}.',
+  'short.byHand': '{title} is ready, but TonePair cannot send to the chosen device.',
+  'short.dialog': 'A window is still open in TonePair. Close it first.',
+  'short.notOpened': 'This tone could not be opened. Try again in a moment.',
   'short.off': '{title} is ready, but was not sent: {device} is not connected.',
   'short.target': '{title} is ready, but was not sent: choose a rig first.',
 

@@ -376,7 +376,9 @@ export const nl = {
   'short.playing': 'Er speelt een setlist. Beëindig die eerst.',
   'short.noTone': 'Geen bewaarde toon gevonden voor "{name}".',
   'short.several': 'Meer dan één nummer past bij "{name}". Noem ook de artiest.',
-  'short.byHand': '{title} staat klaar. Naar {device} kan TonePair niet versturen.',
+  'short.byHand': '{title} staat klaar, maar TonePair kan niet naar het gekozen apparaat versturen.',
+  'short.dialog': 'Er staat nog een venster open in TonePair. Sluit dat eerst.',
+  'short.notOpened': 'Deze toon kon niet worden geopend. Probeer het zo nog eens.',
   'short.off': '{title} staat klaar, maar is niet verstuurd: {device} is niet verbonden.',
   'short.target': '{title} staat klaar, maar is niet verstuurd: kies eerst een rig.',
 

@@ -110,21 +110,25 @@ export function findTone(tones: LibraryTone[], song: Song, guitar: string, devic
 /**
  * The saved tone meant by a name typed or said to a shortcut: its own name, the song, or the song with its artist; for an
  * artist's tone the artist. The whole name goes before a part of it, and the chosen guitar before another one. Undefined
- * when nothing fits; 'several' when a part of a name fits more than one song. Only tones for this device, or for none.
+ * when nothing fits; 'several' when the name fits more than one song. Only tones for this device, or for none.
  */
 export function toneByName(tones: LibraryTone[], name: string, guitar: string, device: DeviceId): LibraryTone | 'several' | undefined {
-  const plain = (s: string): string => normTitle(s).replace(/ (by|van) /g, ' ');
+  const plain = (s: string): string => normTitle(s) || s.trim().toLowerCase(); // a title in another script has no plain form
   const want = plain(name);
   if (!want) return undefined;
+  const names = (x: LibraryTone): string[] => {
+    const [song, artist] = [plain(x.song), plain(x.artist)];
+    return [plain(x.name), ...(x.scope === 'song' ? [song, `${artist} ${song}`, `${song} ${artist}`] : [artist])].filter(Boolean);
+  };
+  /** "The song by the artist". */
+  const said = (x: LibraryTone): boolean =>
+    x.scope === 'song' && want.endsWith(' ' + plain(x.artist)) && want.slice(0, -plain(x.artist).length - 1).replace(/ (by|van)$/, '') === plain(x.song);
+  const pick = (list: LibraryTone[]): LibraryTone | 'several' | undefined => {
+    if (new Set(list.map((x) => [x.scope, plain(x.artist), plain(x.song)].join('|'))).size > 1) return 'several';
+    return list.find((x) => x.guitar === guitar && x.device) ?? list.find((x) => x.guitar === guitar) ?? list[0];
+  };
   const mine = tones.filter((x) => !x.device || x.device === device);
-  const names = (x: LibraryTone): string[] =>
-    [x.name, ...(x.scope === 'song' ? [x.song, x.song + ' ' + x.artist, x.artist + ' ' + x.song] : [x.artist])].map(plain).filter(Boolean);
-  const best = (list: LibraryTone[]): LibraryTone | undefined =>
-    list.find((x) => x.guitar === guitar && x.device) ?? list.find((x) => x.guitar === guitar) ?? list[0];
-  const whole = best(mine.filter((x) => names(x).includes(want)));
-  if (whole) return whole;
-  const part = mine.filter((x) => names(x).some((n) => (' ' + n + ' ').includes(' ' + want + ' ')));
-  return new Set(part.map((x) => [x.scope, plain(x.artist), plain(x.song)].join('|'))).size > 1 ? 'several' : best(part);
+  return pick(mine.filter((x) => names(x).includes(want) || said(x))) ?? pick(mine.filter((x) => names(x).some((n) => ` ${n} `.includes(` ${want} `))));
 }
 
 /** The tone that saving for `to` replaces: the one on the card when it is for the same, else the first for the same,

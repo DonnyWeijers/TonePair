@@ -69,6 +69,14 @@ test('a tone by the name said to a shortcut: whole names first, this guitar and 
   assert.equal(by('queen'), queen);
   assert.equal(by('black'), 'several');
   assert.equal(by('back in black'), black);
+  const jump = tone({ artist: 'Van Halen', song: 'Jump' }), hurt = tone({ artist: 'Johnny Cash', song: 'Hurt' }), hurt2 = tone({ artist: 'Nine Inch Nails', song: 'Hurt' });
+  const live = tone({ artist: 'Pink Floyd', song: 'Comfortably Numb - Live' }), kurenai = tone({ artist: 'X Japan', song: '\u7d05' });
+  const more = (name: string) => toneByName([jump, hurt, hurt2, live, kurenai], name, 'hb', 'kemper');
+  for (const name of ['Jump by Van Halen', 'jump van van halen', 'Van Halen Jump', 'jump']) assert.equal(more(name), jump, name);
+  assert.equal(more('Hurt'), 'several'); // the whole title, of two songs
+  assert.equal(more('Hurt by Johnny Cash'), hurt);
+  assert.equal(more('Comfortably Numb by Pink Floyd'), live);
+  assert.equal(more('\u7d05'), kurenai);
   for (const none of ['Money', '', 'an', 'Bohemian Rhapsody']) assert.equal(by(none), undefined, none);
 });
 

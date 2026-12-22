@@ -493,12 +493,23 @@ test('iOS app: the shortcuts step through the setlist, send a saved tone by name
   expect(both).toEqual([{ ok: true, text: 'Back in Black. Sent to Rig P1-3 (P1-3) and checked.' }, { ok: false, text: 'TonePair is still busy. Try again in a moment.' }]);
   const once = await sent();
   expect(once).toBeGreaterThan(30);
+  // open and changed: the shortcut sends it as it was saved (gain 5.2)
+  await page.evaluate(() => { (window as any).__kemper.trace.length = 0 });
+  await page.focus('#k_gain'); // a turned knob
+  await page.keyboard.press('End');
+  expect((await ask('send', 'back in black')).ok).toBe(true);
+  expect(await page.evaluate(() => (window as any).__kemper.trace.filter((e: any) => e.k === 'write' && e.pg === 10 && e.num === 4).at(-1).v)).toBe(Math.round(0.52 * 16383));
+  // a dialog is open: the player is busy with it
+  await page.evaluate(() => (document.getElementById('editValue') as HTMLDialogElement).showModal());
+  expect((await ask('send', 'little wing')).text).toBe('A window is still open in TonePair. Close it first.');
+  await page.evaluate(() => (document.getElementById('editValue') as HTMLDialogElement).close());
+  await page.evaluate(() => { (window as any).__kemper.trace.length = 0 });
   // another rig in that slot: the device's own check stops it before a write
   await page.evaluate(() => { (window as any).__kemper.names = { '0:3': 'Someone else' } });
   const other = await ask('send', 'little wing');
   expect(other.ok).toBe(false);
   expect(other.text).toContain('Someone else');
-  expect(await sent()).toBe(once);
+  expect(await sent()).toBe(0);
   await page.evaluate(() => { (window as any).__kemper.names = {} });
   // the setlist: next only shows, until "Send as I go" is on
   await page.evaluate(() => (document.querySelector('.view-back, #backBtn') as HTMLElement | null)?.click());
@@ -506,11 +517,11 @@ test('iOS app: the shortcuts step through the setlist, send a saved tone by name
   await page.locator('#setList .libopen').first().click();
   await page.click('#setStart');
   expect(await ask('next')).toEqual({ ok: true, text: 'Back in Black. Song 2 of 4. Not sent.' });
-  expect(await sent()).toBe(once);
+  expect(await sent()).toBe(0);
   expect((await ask('send', 'little wing')).text).toBe('A setlist is playing. End it first.');
   await turnOn(page);
   expect(await ask('previous')).toEqual({ ok: true, text: 'Sultans of Swing. Song 1 of 4. Sent to Rig P1-3 (P1-3) and checked.' });
-  expect(await sent()).toBeGreaterThan(once);
+  expect(await sent()).toBeGreaterThan(30);
   expect(await ask('previous')).toEqual({ ok: false, text: 'This is the first song.' });
   expect(errors).toEqual([]);
 });

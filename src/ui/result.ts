@@ -437,12 +437,18 @@ function choose(tone?: LibraryTone, playWith?: string): void {
   renderRecent();
 }
 
-/** Shows a saved tone on the card, as a recent song would be. Nothing is sent. */
-export async function openTone(tone: LibraryTone): Promise<void> {
+/** Shows a saved tone on the card, as a recent song would be. Nothing is sent. `asSaved`: with the values and the part it
+ *  was saved with, also when it is open and the player changed it. */
+export async function openTone(tone: LibraryTone, asSaved = false): Promise<void> {
   if ($btn('goBtn').disabled || sending()) return;
-  if (shown?.id === tone.id && !$('result').hidden) return showView('tone'); // it is open: keep the player's changes
+  if (!asSaved && shown?.id === tone.id && !$('result').hidden) return showView('tone'); // it is open: keep the player's changes
   markCand(null);
-  if (tone.scope === 'artist') return showTyped({ song: tone.artist, artist: tone.artist, genre: tone.genre ?? '', typed: true }, tone);
+  if (tone.scope === 'artist') showTyped({ song: tone.artist, artist: tone.artist, genre: tone.genre ?? '', typed: true }, tone);
+  else await openSong(tone);
+  if (asSaved && shown?.id === tone.id && !sending()) switchPart('rhythm', false, false);
+}
+
+async function openSong(tone: LibraryTone): Promise<void> {
   const known = recent.find((r) => songKey(asSong(r.track)) === songKey({ ...tone, genre: '' }));
   await (known
     ? pick(known.track, known.tags, tone)
