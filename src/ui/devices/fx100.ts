@@ -7,7 +7,7 @@ import { on, vals } from '../../state.ts';
 import { G, type Group } from '../../tone/params.ts';
 import type { Device } from '../../devices/device.ts';
 import { fmtVer } from '../../devices/amplifi/bytes.ts';
-import { clearReport, sendReset, sendStarted, sendStopped, showReport, tellChange, type CheckRow } from '../verification.ts';
+import { clearReport, sendReset, sendRestored, sendStarted, sendStopped, showReport, tellChange, type CheckRow } from '../verification.ts';
 import { createEditor, type Sent } from '../../devices/amplifi/editor.ts';
 import { fxBlock, fxSame, fxValue } from '../../devices/amplifi/plan.ts';
 import { suggestedAmp } from '../../devices/amplifi/models.ts';
@@ -71,7 +71,7 @@ const editor = createEditor(FX, {
   sendStarted,
   sendReport,
   sendStopped,
-  sendReset,
+  sendReset: sendRestored,
 });
 
 function display(v: number | boolean | null): string | null {
@@ -202,6 +202,7 @@ export const fx100: Device = {
   targetKey: editor.targetKey,
   chooseTarget: () => false,
   busy: editor.busy,
+  log: () => [{ title: t('conn.btLog'), lines: logLines }],
   noSendText,
   noteText: () =>
     t('fx.note'),

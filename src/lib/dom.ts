@@ -1,5 +1,7 @@
 // Small DOM and timing helpers shared by every module.
 
+import { noteError } from './errors.ts';
+
 export { sleep, waitFor } from './time.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -21,12 +23,14 @@ export function announce(text: string, urgent = false): void {
   if (text) setTimeout(() => { el.textContent = text }, 60);
 }
 
-/** Sets a `.status` line: its text and its colour class. A result (ok) or an error is also announced. */
+/** Sets a `.status` line: its text and its colour class. A result (ok) or an error is also announced, and an error is
+ *  kept for a problem report. */
 export function setStatus(id: string, text: string, kind: StatusKind = ''): void {
   const el = $(id);
   el.textContent = text;
   el.className = 'status' + (kind ? ' ' + kind : '');
   if (kind && text) announce(text, kind === 'err');
+  if (kind === 'err' && text) noteError(text);
 }
 
 /** The demo device is on in this tab (kept for reloads, gone when the tab closes). */
