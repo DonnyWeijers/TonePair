@@ -648,6 +648,7 @@ export const nl = {
   'helix.failed': 'Het presetbestand kon niet worden bewaard: {error}',
   'dev.kemper.blurb': 'USB-MIDI. Stuurt de toon naar een rig.',
   'dev.fx100.blurb': 'Bluetooth. Past de live toon aan.',
+  'dev.fx100.blurbApp': 'Toont de waarden om met de hand in te stellen.',
   'dev.helix.blurb': 'Downloadt een presetbestand voor HX Edit.',
   'dev.manual.blurb': 'Zie de waarden en stel elke versterker met de hand in.',
   'tip.ampLead': 'Zoek een ',
