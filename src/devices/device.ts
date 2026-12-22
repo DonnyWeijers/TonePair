@@ -91,4 +91,8 @@ export interface Device {
   buttons(ok: boolean): void;
   /** Lets go of the connection before switching to another device. */
   release(): Promise<void>;
+  /** Sends back the values the device had before a send that stopped partway, through the same guards as send().
+   *  Only for a device that reads them first; canSendOld() says whether it has them. */
+  sendOld?(): Promise<void>;
+  canSendOld?(): boolean;
 }

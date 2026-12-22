@@ -1,5 +1,9 @@
-import { $, setStatus } from '../lib/dom.ts';
+// What the send paths report: a send that started, its read-back as a table, or that it stopped partway. The action bar
+// (bar.ts) shows it. Every send that calls sendStarted() ends in one showReport(), sendStopped() or sendReset().
+
+import { $, announce, notifyTop, setStatus } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
+import { verdict, type Sent } from './action.ts';
 import { sendPulse } from './motion.ts';
 
 export interface CheckRow {
@@ -8,10 +12,44 @@ export interface CheckRow {
   actual: string | null;
   matches: boolean;
   retried?: boolean;
+  /** Not sent on purpose: named, but not counted against the result. */
+  skipped?: boolean;
   note?: string;
 }
 
 export const hasReport = (): boolean => !$('verificationReport').hidden;
+
+let sent: Sent = { kind: 'idle' };
+export const lastSend = (): Sent => sent;
+const set = (next: Sent): void => {
+  sent = next;
+  notifyTop();
+};
+
+/** The send that stopped partway before the one that runs now: still true when that one writes nothing. */
+let partway: Sent | null = null;
+
+/** A send really starts: after the path's early returns and its own clearReport(). */
+export function sendStarted(): void {
+  partway = sent.kind === 'stopped' && sent.written > 0 ? sent : null;
+  set({ kind: 'sending' });
+}
+
+/** A started send ended without a read-back, after the path's own clean-up and message. `written` counts every write
+ *  that went out, confirmed or not: with some written the device may be part old, part new. */
+export function sendStopped(written: number, total: number): void {
+  set(!written && partway ? partway : { kind: 'stopped', written, total });
+  // the path's message was announced just now; said again with what it means for the device
+  if (written) announce([$('sendStatus').textContent, t('bar.lost', { n: written, total })].join(' '), true);
+}
+
+/** Forgets the last send: the device was let go, or has its old tone back. */
+export const sendReset = (): void => set({ kind: 'idle' });
+
+/** "Keep as it is" after a send that was not confirmed completely. */
+export function keepResult(): void {
+  if (sent.kind === 'unconfirmed') set({ ...sent, kept: true });
+}
 
 let onClear: (() => void) | undefined;
 
@@ -21,6 +59,8 @@ export function clearReport(): void {
   if (hasReport()) setStatus('sendStatus', '');
   $('verificationReport').hidden = true;
   $('checkRows').replaceChildren();
+  // a send that runs or stopped partway is not a check: a change on the page does not undo it
+  if (sent.kind === 'verified' || sent.kind === 'unconfirmed') sendReset();
 }
 
 export function showReport(rows: CheckRow[], explanation: string, cleanup?: () => void): void {
@@ -41,8 +81,9 @@ export function showReport(rows: CheckRow[], explanation: string, cleanup?: () =
     }
     body.append(row);
   }
-  const report = $<HTMLDetailsElement>('verificationReport');
-  report.open = rows.some(r => !r.matches);
-  report.hidden = false;
-  if (rows.length && rows.every(r => r.matches)) sendPulse();
+  $('verificationReport').hidden = false;
+  const { ok, total, skipped } = verdict(rows);
+  if (ok < total || !total) return set({ kind: 'unconfirmed', ok, total, skipped, kept: false });
+  sendPulse(); // from the send button, which makes way for the result
+  set({ kind: 'verified', ok, skipped });
 }

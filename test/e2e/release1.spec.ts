@@ -96,7 +96,7 @@ test('every control reached with the Tab key has the amber focus outline', async
     expect(style.outline, style.id).toBe('solid');
     expect(style.colour, style.id).toBe('rgb(242, 169, 59)');
   }
-  for (const id of ['goBtn', 'devChip', 'sendBtn', 'saveBtn', 'audBtn']) expect(seen.has(id), id).toBe(true);
+  for (const id of ['goBtn', 'devChip', 'linkBtn', 'saveBtn', 'audBtn']) expect(seen.has(id), id).toBe(true);
 });
 
 test('a long send result grows the bar and the scroll padding follows it', async ({ page }) => {

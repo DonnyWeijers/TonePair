@@ -73,6 +73,18 @@
   </div>
  </div>
 </dialog>
+<dialog class="sheet" id="sheet-check" aria-labelledby="sheetCheckT">
+ <div class="sheet-head"><h2 id="sheetCheckT" data-i18n="verify.title">Controle per instelling</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
+ <div class="sheet-body">
+  <p id="checkSum"></p>
+  <div id="verificationReport" hidden>
+   <table><thead><tr><th data-i18n="verify.thSetting">Instelling</th><th data-i18n="verify.thSent">Gestuurd</th><th data-i18n="verify.thBack">Terug</th><th data-i18n="verify.thCheck">Controle</th></tr></thead>
+   <tbody id="checkRows"></tbody></table>
+   <p class="note" id="checkNote"></p>
+  </div>
+  <button type="button" class="alt wide" id="againBtn" data-i18n="bar.sendAgain">Stuur opnieuw</button>
+ </div>
+</dialog>
 <dialog class="sheet" id="sheet-device" aria-labelledby="sheetDeviceT">
  <div class="sheet-head"><h2 id="sheetDeviceT" data-i18n="conn.title">Je apparaat</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
  <div class="sheet-body">
@@ -238,18 +250,17 @@
   <label class="switch"><input type="checkbox" id="fxChangeAmp" disabled> <span data-i18n="fx.changeAmp">Versterkermodel wisselen bij sturen (experimenteel)</span></label>
   <p class="note" id="fxPreview" aria-live="polite"></p>
  </div>
- <div class="bar">
+ <div class="bar" id="actionBar">
   <button id="sendBtn" data-i18n="send.rig">Stuur naar rig</button>
+  <button id="linkBtn" type="button" aria-haspopup="dialog" data-i18n="bar.connect" hidden>Verbind</button>
   <button class="alt icon" id="saveBtn" type="button" aria-label="Onthoud voor artiest" title="Onthoud voor artiest" data-i18n-attr="aria-label=save.btn;title=save.btn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
   <button class="alt" id="checkBtn" type="button" data-i18n="match.btn">Check mijn toon</button>
+  <button class="alt" id="keepBtn" type="button" data-i18n="bar.keep" hidden>Laat zo</button>
+  <button class="alt" id="undoBtn" type="button" data-i18n="bar.undo" hidden>Stuur oude toon terug</button>
+  <button class="chip" id="sentChip" type="button" aria-haspopup="dialog" hidden><i class="led" id="sentLed" aria-hidden="true"></i> <span id="sentT"></span></button>
   <div class="status" id="sendStatus"></div>
+  <p class="lost" id="lostNote" hidden></p>
  </div>
- <details id="verificationReport" hidden>
-  <summary data-i18n="verify.title">Controle per instelling</summary>
-  <p class="note" id="checkNote"></p>
-  <table><thead><tr><th data-i18n="verify.thSetting">Instelling</th><th data-i18n="verify.thSent">Gestuurd</th><th data-i18n="verify.thBack">Terug</th><th data-i18n="verify.thCheck">Controle</th></tr></thead>
-  <tbody id="checkRows"></tbody></table>
- </details>
 </section>
 
 <section class="card">
