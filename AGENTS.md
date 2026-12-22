@@ -34,8 +34,8 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
   file export, no connection: `hlx.ts` makes the `.hlx`, see `docs/helix-export.md`). Nothing here knows the page
 - `src/ui/devices/` the page side of each device (`kemper.ts`, `fx100.ts`, `helix.ts`, `manual.ts`): its card, buttons and
   texts; `index.ts` lists them and holds the chosen one
-- `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`), failure cards (failure cards (`fail.ts`), the app's
-  "Hear which song is playing" (`hear.ts`); tone analysis; `src/search.ts` song search
+- `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`), failure cards (`fail.ts`), the app's
+  "Hear which song is playing" (`hear.ts`); `src/audio.ts` tone analysis; `src/search.ts` song search
 - `src/i18n/` the texts per language and `t()`; the language follows the browser (the app: its iOS language), with a
   menu in the footer
 - `src/index.html` + `src/style.css` page template; `scripts/build.mjs` writes `dist/ToneMatch.html`
