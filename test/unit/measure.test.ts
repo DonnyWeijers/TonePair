@@ -6,7 +6,7 @@ import {
   advice, captureOf, cleanRefs, compare, findRef, frameStats, fromRecording, measurement, sustain, take, unsteady, withoutRef, withRef,
   type FrameStats, type ToneRef,
 } from '../../src/tone/measure.ts';
-import { frames, N, riff, rng, SR, takeOf, type Sound } from './audio-fixtures.ts';
+import { frames, N, note, riff, rng, SR, takeOf, type Sound } from './audio-fixtures.ts';
 
 const measure = (o: Sound, seeds = [1, 2]) => measurement(takeOf({ ...o, seed: seeds[0] }), takeOf({ ...o, seed: seeds[1] }));
 
@@ -102,7 +102,8 @@ test('tone check: a note that dies away gives the decay and the noise floor of t
   assert.ok(s.noise != null && s.noise < -70 && s.noise > -82, String(s.noise));
   // a note that is still ringing at the end: no pause, so no noise floor
   const held = new Float32Array(len).map((_, i) => 0.3 * Math.sin((2 * Math.PI * 196 * i) / SR));
-  assert.deepEqual(sustain(frames(held)), { decay: null, noise: null });
+  const { decay, noise } = sustain(frames(held))!;
+  assert.deepEqual({ decay, noise }, { decay: null, noise: null });
 });
 
 test('tone check: the end of the riff still ringing when the note is recorded is not taken for the note', () => {
@@ -169,6 +170,45 @@ test('tone check: decay and noise are compared when both measurements have them'
   assert.ok(lines.some((l) => l.startsWith('Meer ruis')));
   // one without them: only the riff measures are compared
   assert.deepEqual(compare(measure({}), a).map((r) => r.metric).filter((m) => m === 'decay' || m === 'noise'), []);
+});
+
+test('tone check: the pitch of a ringing note is found over the whole neck, also with a weak fundamental', () => {
+  for (const f0 of [73.4, 82.4, 110, 196, 329.6, 659.3, 880]) {
+    for (const o of [{}, { drive: 12 }, { weak: 0.8 }, { rolloff: 3 }]) {
+      const n = sustain(frames(note(f0, o)))!.note;
+      assert.ok(n && Math.abs(n.f0 / f0 - 1) < 0.02, `${f0} ${JSON.stringify(o)}: ${JSON.stringify(n)}`);
+    }
+  }
+});
+
+test('tone check: a chord, noise or silence is no note, so no overtones are measured', () => {
+  const chord = note(110);
+  for (const f of [138.6, 164.8, 233]) note(f).forEach((v, i) => { chord[i] += v });
+  assert.equal(sustain(frames(chord))!.note, null);
+  const r = rng(5);
+  const hiss = new Float32Array(4 * SR).map((_, i) => (r() - 0.5) * (i < 2 * SR ? 0.5 : 0.0004));
+  assert.equal(sustain(frames(hiss))!.note, null);
+  const silent = sustain(frames(new Float32Array(4 * SR)));
+  assert.equal(silent, null);
+});
+
+test('tone check: distortion reads as more overtones in the same note; another note is not compared', () => {
+  const take1 = takeOf({ seed: 1 });
+  const m = (f0: number, o: Parameters<typeof note>[1] = {}) => measurement(take1, take1, sustain(frames(note(f0, o))));
+  const row = (a: ReturnType<typeof m>, b: ReturnType<typeof m>) => compare(a, b).find((r) => r.metric === 'harmonics');
+  const clean = m(196);
+  const more = row(m(196, { drive: 12, seed: 2 }), clean);
+  assert.ok(more?.clear && more.diff > 0, JSON.stringify(more));
+  assert.ok(advice(compare(m(196, { drive: 12 }), clean)).lines.some((l) => l.startsWith('Meer boventonen in dezelfde noot')));
+  assert.equal(row(m(196, { seed: 3 }), clean)?.clear, false);
+  assert.equal(row(m(207.7), clean)?.clear, false, 'a semitone up is close enough');
+  assert.equal(row(m(220), clean), undefined);
+  assert.equal(row(measurement(take1, take1), clean), undefined, 'the note was skipped');
+  // the pitch is kept with the reference; without it (an older reference) there is nothing to compare
+  const saved = ref({ m: clean });
+  assert.deepEqual(cleanRefs(JSON.parse(JSON.stringify([saved]))), [saved]);
+  const { note: _, ...old } = clean;
+  assert.equal(row(clean, cleanRefs([{ ...saved, m: old }])[0].m), undefined);
 });
 
 const base: Omit<ToneRef, 'at' | 'm'> = { artist: 'Dire Straits', song: '', guitar: 'sc', device: 'kemper', capture: 'usb', rig: 'Clean Rig', category: 'clean' };

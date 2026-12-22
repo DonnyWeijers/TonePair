@@ -366,7 +366,7 @@ async function measureTone(): Promise<void> {
 }
 
 const label = (m: Metric): string => t(`metric.${m}` as Key);
-const UNIT: Record<Metric, string> = { low: 'dB', lowmid: 'dB', mid: 'dB', high: 'dB', presence: 'dB', centroid: 'Hz', crest: 'dB', decay: 'ms', noise: 'dBFS' };
+const UNIT: Record<Metric, string> = { low: 'dB', lowmid: 'dB', mid: 'dB', high: 'dB', presence: 'dB', centroid: 'Hz', crest: 'dB', decay: 'ms', noise: 'dBFS', harmonics: 'dB' };
 const BAND_METRICS = new Set<Metric>(['low', 'lowmid', 'mid', 'high', 'presence']);
 const fmt = (m: Metric, v: number): string =>
   BAND_METRICS.has(m) && v <= BAND_FLOOR_DB
@@ -414,7 +414,7 @@ function showCheck(): void {
   $('cmpType').textContent =
     t('check.type', {
       type: cat,
-      list: (['centroid', 'crest', 'decay', 'noise'] as Metric[]).filter((k) => v[k] != null).map((k) => label(k).toLowerCase() + ' ' + fmt(k, v[k] as number)).join(', '),
+      list: (['centroid', 'crest', 'decay', 'noise', 'harmonics'] as Metric[]).filter((k) => v[k] != null).map((k) => label(k).toLowerCase() + ' ' + fmt(k, v[k] as number)).join(', '),
     });
 }
 
@@ -536,7 +536,7 @@ async function refFromFile(file: File): Promise<void> {
 // ---------- Auto-tune (closed loop) ----------
 
 /** One round of the loop: after a turn the device needs a moment, then two short takes of the riff the player keeps
- *  playing (no pause in between, no sustained note: decay and noise are not compared). */
+ *  playing (no pause in between, no sustained note: decay, noise and overtones are not compared). */
 const TUNE_SETTLE_MS = 800;
 const TUNE_TAKE_MS = 3000;
 let tuning = false;
