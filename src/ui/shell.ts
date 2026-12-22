@@ -82,7 +82,7 @@ export function initShell(): void {
   // Version from <meta name="version">, the same as the git tag
   const v = document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content || '';
   const a = $<HTMLAnchorElement>('ver');
-  a.textContent = 'ToneMatch ' + (v ? 'v' + v : t('foot.noVersion'));
+  a.textContent = 'TonePair ' + (v ? 'v' + v : t('foot.noVersion'));
   a.href = 'https://github.com/DonnyWeijers/tonematch/' + (v ? 'releases/tag/v' + v : 'releases');
   a.title = t('foot.releaseNotes');
 

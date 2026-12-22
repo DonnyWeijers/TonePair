@@ -157,10 +157,10 @@ export function hlxFile(category: Category, vals: Settings, on: Record<string, b
 }
 
 /** The device shows 16 characters of a preset name. */
-export const presetName = (song: string): string => song.replace(/\s+/g, ' ').trim().slice(0, 16).trim() || 'ToneMatch';
+export const presetName = (song: string): string => song.replace(/\s+/g, ' ').trim().slice(0, 16).trim() || 'TonePair';
 
 /** A file name that is safe on every system. */
 export function fileName(song: string): string {
   const s = song.replace(/\s+/g, ' ').trim().replace(/[^\p{L}\p{N} ._()-]/gu, '-').slice(0, 80);
-  return (s ? 'ToneMatch - ' + s : 'ToneMatch') + '.hlx';
+  return (s ? 'TonePair - ' + s : 'TonePair') + '.hlx';
 }

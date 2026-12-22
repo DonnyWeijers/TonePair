@@ -106,7 +106,7 @@ test('microphone blocked: the tone match says how to allow it, and can be skippe
   const errors = await open(page);
   await search(page);
   await page.click('#checkBtn');
-  await expect(text(page, 'mvFail')).toContainText('ToneMatch hoort je gitaar niet');
+  await expect(text(page, 'mvFail')).toContainText('TonePair hoort je gitaar niet');
   await expect(page.locator('#mvFail ol li')).toHaveCount(3);
   await expect(main(page, '#mvFail')).toBeFocused();
   await expect(page.locator('#mvFail details')).not.toHaveAttribute('open'); // the browser's own message
@@ -123,7 +123,7 @@ test('listen sheet: a blocked microphone takes the place of the button, until it
   await page.click('#listenBtn');
   await axe(page, '#sheet-listen');
   await page.click('#audBtn');
-  await expect(text(page, 'audFail')).toContainText('ToneMatch hoort je gitaar niet');
+  await expect(text(page, 'audFail')).toContainText('TonePair hoort je gitaar niet');
   await expect(page.locator('#audBtn')).toBeHidden();
   await expect(page.locator('#ledAudio')).toHaveClass('led err');
   await expect(main(page, '#audFail')).toBeFocused();
@@ -202,6 +202,6 @@ test.describe('English', () => {
     await page.click('#goBtn');
     await expect(text(page, 'searchFail')).toContainText("You're offline");
     await page.click('#audBtn');
-    await expect(text(page, 'audFail')).toContainText("ToneMatch can't hear your guitar");
+    await expect(text(page, 'audFail')).toContainText("TonePair can't hear your guitar");
   });
 });

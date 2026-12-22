@@ -156,7 +156,7 @@ test('iOS app: the Kemper status and diagnosis give no browser advice', async ({
   await page.click('#testBtn');
   await expect(text(page, 'diag')).toContainText('Geen Kemper-poort zichtbaar');
   await expect(text(page, 'diag')).toContainText('CHECKLIST'); // the checklist that line points to
-  await expect(text(page, 'diag')).toContainText('Sluit daarna ToneMatch helemaal af en open de app opnieuw');
+  await expect(text(page, 'diag')).toContainText('Sluit daarna TonePair helemaal af en open de app opnieuw');
   await expect(text(page, 'diag')).not.toContainText(/Chrome|Edge|Windows|systeemvak/);
   expect(errors).toEqual([]);
 });
@@ -261,7 +261,7 @@ test('iOS app: FX100 by hand shows the values and tips, no connection controls a
   await expect(page.locator('#fxLog')).toBeHidden();
   // no visible text that says the app controls, connects to or sends to the FX100
   const visible = await page.evaluate(() => document.body.innerText);
-  expect(visible).not.toMatch(/Stuur naar|Verbind via|Lees toon|Live bijsturen|ToneMatch past .* aan|zet .* op de live toon/i);
+  expect(visible).not.toMatch(/Stuur naar|Verbind via|Lees toon|Live bijsturen|TonePair past .* aan|zet .* op de live toon/i);
   expect(visible).not.toMatch(/Chrome|Edge \d|of Edge|Web Serial/); // browser advice ("Edge of breakup" is a tone type)
   expect(errors).toEqual([]);
 });

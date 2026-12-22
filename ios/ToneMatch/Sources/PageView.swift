@@ -28,7 +28,7 @@ struct PageView: UIViewRepresentable {
     // Names the app in the User-Agent of the page's requests: MusicBrainz asks for application, version and a
     // contact URL. "Mobile/15E148" is the default value, kept so the header still reads as an iPhone or iPad.
     cfg.applicationNameForUserAgent =
-      "Mobile/15E148 ToneMatch/\(version) ( https://github.com/DonnyWeijers/tonematch )"
+      "Mobile/15E148 TonePair/\(version) ( https://github.com/DonnyWeijers/tonematch )"
     // The app's language (en or nl, iOS Settings per app): the page speaks it too (src/i18n).
     let language = Bundle.main.preferredLocalizations.first?.hasPrefix("nl") == true ? "nl" : "en"
     uc.addUserScript(
@@ -296,7 +296,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
     case "copyLog":
       let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
       let d = UIDevice.current
-      UIPasteboard.general.string = "ToneMatch \(version), \(d.model), \(d.systemName) \(d.systemVersion)\n" + log.text
+      UIPasteboard.general.string = "TonePair \(version), \(d.model), \(d.systemName) \(d.systemVersion)\n" + log.text
       reply(log.lines.count, nil)
     default:
       reply(nil, "TypeError: onbekende opdracht \(op)")

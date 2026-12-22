@@ -114,9 +114,9 @@ test('tone types: each has an amp and a cab, the extremes differ', () => {
 test('names: the preset name fits the 16 characters of the device, the file name is safe', () => {
   assert.equal(presetName('Song'), 'Song');
   assert.equal(presetName('  Bohemian   Rhapsody (Remastered) '), 'Bohemian Rhapsod');
-  assert.equal(presetName(''), 'ToneMatch');
+  assert.equal(presetName(''), 'TonePair');
   assert.equal(make('lead').data.meta.name, 'Song');
-  assert.equal(fileName('Song'), 'ToneMatch - Song.hlx');
-  assert.equal(fileName('AC/DC: "x"?'), 'ToneMatch - AC-DC- -x--.hlx');
-  assert.equal(fileName(''), 'ToneMatch.hlx');
+  assert.equal(fileName('Song'), 'TonePair - Song.hlx');
+  assert.equal(fileName('AC/DC: "x"?'), 'TonePair - AC-DC- -x--.hlx');
+  assert.equal(fileName(''), 'TonePair.hlx');
 });

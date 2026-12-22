@@ -1,7 +1,10 @@
-# ToneMatch: notes for agents
+# TonePair (repository: tonematch): notes for agents
 
 A static web app that suggests a guitar tone for a song and sends it to a Kemper Profiler Stage (Web MIDI) or a
 Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-contained HTML file; there is no backend.
+
+The product is called **TonePair** wherever a user can read it (#18). The repository, file names, code identifiers and
+comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which is a name of Line 6.
 
 ## Rules
 - **UI text is Dutch and English, code and comments are English.** A user-visible text goes in both catalogues in
