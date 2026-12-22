@@ -66,7 +66,7 @@ const page = readFileSync('src/index.html', 'utf8');
 const decode = (s: string): string =>
   s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 /** Texts that are the same in both languages: names, symbols, the language menu's own label. */
-const NEUTRAL = new Set(['ToneMatch', 'MIDI', 'Audio', 'A', 'B', 'B − A', 'NRPN', 'SysEx', '–', 'Privacy', 'Kemper Profiler Stage (USB-MIDI)', 'Line 6 AMPLIFi FX100 (Bluetooth)', 'Taal', '·', ':', 'Language', '● Live']);
+const NEUTRAL = new Set(['TonePair', 'MIDI', 'Audio', 'A', 'B', 'B − A', 'NRPN', 'SysEx', '–', 'Privacy', 'Kemper Profiler Stage (USB-MIDI)', 'Line 6 AMPLIFi FX100 (Bluetooth)', 'Taal', '·', ':', 'Language', '● Live']);
 
 test('page: the Dutch in src/index.html is the Dutch catalogue, and every text has a key', () => {
   const seen = new Set<string>();
@@ -188,4 +188,8 @@ test('tone texts: every known song has a note in both languages, and ids are uni
   const ids = SONGS.map((s) => s[4]);
   assert.equal(new Set(ids).size, ids.length);
   for (const text of [toneNl, toneEn]) assert.deepEqual(Object.keys(text.songs).sort(), ids.sort());
+});
+
+test('the texts call the product TonePair, not by its earlier name', () => {
+  for (const f of ['nl', 'en', 'tone.nl', 'tone.en']) assert.doesNotMatch(readFileSync(`src/i18n/${f}.ts`, 'utf8'), /ToneMatch/, f);
 });

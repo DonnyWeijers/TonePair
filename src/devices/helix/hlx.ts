@@ -8,7 +8,6 @@
 // Model ids and parameter defaults are the editor's own (the "symbolicID" of a model); ToneMatch only writes the values
 // of its knobs and puts every other parameter at the model's default.
 
-import { NAME } from '../../i18n/index.ts';
 import type { Category, Settings } from '../../tone/data.ts';
 
 type Value = number | boolean;
@@ -158,10 +157,10 @@ export function hlxFile(category: Category, vals: Settings, on: Record<string, b
 }
 
 /** The device shows 16 characters of a preset name. */
-export const presetName = (song: string): string => song.replace(/\s+/g, ' ').trim().slice(0, 16).trim() || NAME;
+export const presetName = (song: string): string => song.replace(/\s+/g, ' ').trim().slice(0, 16).trim() || 'TonePair';
 
 /** A file name that is safe on every system. */
 export function fileName(song: string): string {
   const s = song.replace(/\s+/g, ' ').trim().replace(/[^\p{L}\p{N} ._()-]/gu, '-').slice(0, 80);
-  return (s ? NAME + ' - ' + s : NAME) + '.hlx';
+  return (s ? 'TonePair - ' + s : 'TonePair') + '.hlx';
 }

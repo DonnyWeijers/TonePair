@@ -21,7 +21,7 @@ Other choices in the connection screen, none of which connects to anything in th
   user imports it with Line 6's HX Edit on a computer.
 - "Line 6 AMPLIFi FX100": this app cannot connect to it and says so; it offers the values to set by hand.
 
-The privacy policy, the support page and the source code use the project name ToneMatch, which is also the website's name.
+The support page is the source code repository, which still has the earlier project name, tonematch.
 
 The interface is in English and Dutch (it follows the device language). Network use: Apple's iTunes Search API for song search and artwork, MusicBrainz for
 genre tags, and Spotify's oEmbed endpoint only when a Spotify link is pasted. The privacy policy is in the app at

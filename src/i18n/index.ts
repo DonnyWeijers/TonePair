@@ -16,9 +16,6 @@ export type Params = Record<string, string | number>;
 export const LANGS: Record<Lang, string> = { nl: 'Nederlands', en: 'English' };
 const STORE_KEY = 'lang';
 
-/** The product's name: the App Store app is TonePair (#18), the web page is ToneMatch. The catalogues say ToneMatch. */
-export const NAME: string = typeof window !== 'undefined' && window.ToneMatchApp ? 'TonePair' : 'ToneMatch';
-
 export const isLang = (v: unknown): v is Lang => v === 'nl' || v === 'en';
 
 /** Dutch for a Dutch-speaking browser, English for everyone else. `list` is navigator.languages, most wanted first. */
@@ -65,7 +62,7 @@ export const fill = (text: string, params?: Params): string =>
 
 /** The text for `key` in the page's language. */
 export function t(key: Key, params?: Params): string {
-  return fill((lang === 'en' ? en : nl)[key].replaceAll('ToneMatch', NAME), params);
+  return fill((lang === 'en' ? en : nl)[key], params);
 }
 
 /** Texts of the tone data (tips, guitars, artist notes) in the page's language. */
@@ -81,7 +78,6 @@ export const date = (at: number): string => new Date(at).toLocaleDateString(lang
 export function translatePage(root: ParentNode = document): void {
   document.documentElement.lang = lang;
   document.title = t('page.title');
-  for (const el of root.querySelectorAll<HTMLElement>('[data-name]')) el.textContent = NAME;
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) el.textContent = t(el.dataset.i18n as Key);
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-html]')) el.innerHTML = t(el.dataset.i18nHtml as Key);
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-attr]')) {

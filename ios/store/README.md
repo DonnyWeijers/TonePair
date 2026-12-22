@@ -1,8 +1,8 @@
 # App Store listing
 
 What goes into App Store Connect for the App Store app (scheme `ToneMatch`, no FX100), kept here so it is reviewed
-like code (#60). The app is called TonePair (chosen in #18); the
-website and this repository stay ToneMatch. Before submitting, search TonePair in TMview and at the USPTO (classes 9 and 42). Checked against the app with the
+like code (#60). The app is called TonePair (chosen in #18), and so
+is the website; this repository stays tonematch. Before submitting, search TonePair in TMview and at the USPTO (classes 9 and 42). Checked against the app with the
 Helix export (#75) and own amps (#72) on 2026-12-22.
 
 | File | What |

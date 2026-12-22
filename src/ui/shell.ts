@@ -2,7 +2,7 @@
 
 import { $, $btn, $in, $sel } from '../lib/dom.ts';
 import { APP } from '../lib/env.ts';
-import { NAME, t } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
 import { chooseDevice, dev, DEVICES, noteText, readyText } from '../devices/index.ts';
 import { app } from '../state.ts';
 import { initBar, renderBar } from './bar.ts';
@@ -75,7 +75,7 @@ export function initShell(): void {
   // Version from <meta name="version">, the same as the git tag
   const v = document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content || '';
   const a = $<HTMLAnchorElement>('ver');
-  a.textContent = NAME + ' ' + (v ? 'v' + v : t('foot.noVersion'));
+  a.textContent = 'TonePair ' + (v ? 'v' + v : t('foot.noVersion'));
   a.href = 'https://github.com/DonnyWeijers/tonematch/' + (v ? 'releases/tag/v' + v : 'releases');
   a.title = t('foot.releaseNotes');
 

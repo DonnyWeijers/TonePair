@@ -1,7 +1,6 @@
 # TonePair: ToneMatch for iPhone and iPad
 
-The app is called **TonePair** in the App Store, under its icon and inside the app (#18). The code, the Xcode project and
-the website keep the name ToneMatch: `NAME` in `src/i18n/index.ts` puts the app's name in the page.
+The app and the website are called **TonePair** (#18). The code and the Xcode project keep the name ToneMatch.
 
 Browsers on iOS can't reach either device: there is no Web Serial (FX100) and no Web MIDI (Kemper). This app wraps
 the normal ToneMatch page in a web view and adds both:

@@ -1,12 +1,12 @@
 # Privacy policy / Privacyverklaring
 
-ToneMatch (the web page) and TonePair (the same page as an iPhone and iPad app), both called ToneMatch below. Last changed: 2026-12-22.
+TonePair (the web page and the iPhone/iPad app), called ToneMatch before December 2026. Last changed: 2026-12-22.
 Nederlands: zie hieronder.
 
 ## English
 
-Short version: ToneMatch has no accounts, no analytics, no advertising and no server of its own. Nothing you do in
-ToneMatch is sent to the makers of ToneMatch.
+Short version: TonePair has no accounts, no analytics, no advertising and no server of its own. Nothing you do in
+TonePair is sent to the makers of TonePair.
 
 What stays on your device
 - Your settings, saved tones, your guitars and amps, and recently picked songs are stored in the browser's or the app's local
@@ -22,11 +22,11 @@ What stays on your device
 - A preset file for Line 6 Helix / HX is made on your device. It goes only where you save or share it.
 
 What is sent to other services, and when
-ToneMatch asks these services for song information only when you do something that needs it, and for the covers of
-your recent songs. Like every internet request, each one also shows your IP address to that service. ToneMatch sends no name, account, device identifier or
+TonePair asks these services for song information only when you do something that needs it, and for the covers of
+your recent songs. Like every internet request, each one also shows your IP address to that service. TonePair sends no name, account, device identifier or
 cookie of its own.
 
-| Service | When | What ToneMatch sends |
+| Service | When | What TonePair sends |
 |---|---|---|
 | Apple iTunes Search API (`itunes.apple.com`) | every song search | your search text |
 | Apple artwork servers (`is1.mzstatic.com` and similar) | when a song you pick has a cover, and for your recent songs when the start screen opens | nothing beyond the request for that image |
@@ -42,19 +42,19 @@ What these services do with a request is described in their own policies:
 - Spotify: https://www.spotify.com/legal/privacy-policy/
 
 Why
-The requests are made only to carry out what you asked for: finding the song and its genre so that ToneMatch can
-suggest a tone. The makers of ToneMatch do not receive, store or see this data.
+The requests are made only to carry out what you asked for: finding the song and its genre so that TonePair can
+suggest a tone. The makers of TonePair do not receive, store or see this data.
 
 Questions
-Open an issue in the ToneMatch repository: https://github.com/DonnyWeijers/tonematch/issues
+Open an issue in the TonePair repository, which is still called tonematch: https://github.com/DonnyWeijers/tonematch/issues
 
 Changes
 Changes to this policy are made in the same repository, so every version and its date can be seen there.
 
 ## Nederlands
 
-Kort: ToneMatch heeft geen accounts, geen statistieken, geen advertenties en geen eigen server. Niets wat je in
-ToneMatch doet gaat naar de makers van ToneMatch.
+Kort: TonePair heeft geen accounts, geen statistieken, geen advertenties en geen eigen server. Niets wat je in
+TonePair doet gaat naar de makers van TonePair.
 
 Wat op je apparaat blijft
 - Je instellingen, bewaarde tonen, je gitaren en versterkers en recent gekozen nummers staan in de lokale opslag van de browser of
@@ -70,11 +70,11 @@ Wat op je apparaat blijft
 - Een presetbestand voor Line 6 Helix / HX wordt op je apparaat gemaakt. Het gaat alleen naar waar je het bewaart of deelt.
 
 Wat naar andere diensten gaat, en wanneer
-ToneMatch vraagt deze diensten alleen om informatie over een nummer als je iets doet waarvoor dat nodig is, en om
-de hoesjes van je recente nummers. Zoals bij elk verzoek via internet ziet die dienst daarbij ook je IP-adres. ToneMatch stuurt geen naam, account,
+TonePair vraagt deze diensten alleen om informatie over een nummer als je iets doet waarvoor dat nodig is, en om
+de hoesjes van je recente nummers. Zoals bij elk verzoek via internet ziet die dienst daarbij ook je IP-adres. TonePair stuurt geen naam, account,
 apparaat-ID of eigen cookie mee.
 
-| Dienst | Wanneer | Wat ToneMatch stuurt |
+| Dienst | Wanneer | Wat TonePair stuurt |
 |---|---|---|
 | Apple iTunes Search API (`itunes.apple.com`) | bij elke zoekopdracht | je zoektekst |
 | Apple-servers voor hoesjes (`is1.mzstatic.com` en vergelijkbaar) | als een nummer dat je kiest een hoesje heeft, en voor je recente nummers als het beginscherm opent | niets behalve het verzoek om die afbeelding |
@@ -91,10 +91,10 @@ Wat deze diensten met een verzoek doen, staat in hun eigen privacyverklaring:
 
 Waarom
 De verzoeken worden alleen gedaan om uit te voeren waar je om vraagt: het nummer en het genre vinden, zodat
-ToneMatch een toon kan voorstellen. De makers van ToneMatch ontvangen, bewaren of zien deze gegevens niet.
+TonePair een toon kan voorstellen. De makers van TonePair ontvangen, bewaren of zien deze gegevens niet.
 
 Vragen
-Open een issue in de ToneMatch-repository: https://github.com/DonnyWeijers/tonematch/issues
+Open een issue in de TonePair-repository, die nog tonematch heet: https://github.com/DonnyWeijers/tonematch/issues
 
 Wijzigingen
 Deze verklaring wordt in dezelfde repository aangepast, zodat elke versie met datum daar te zien is.

@@ -9,7 +9,7 @@ test.describe('English browser', () => {
   test('English page: search, suggestion, guitar, knobs and tone analysis texts', async ({ page }) => {
     const errors = await open(page);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page).toHaveTitle('ToneMatch · for Kemper Profiler Stage and Line 6 AMPLIFi FX100');
+    await expect(page).toHaveTitle('TonePair · for Kemper Profiler Stage and Line 6 AMPLIFi FX100');
     await expect(page.locator('h1')).toHaveText('Find the right tone.');
     await expect(page.locator('#term')).toHaveAttribute('placeholder', 'Song, artist or Spotify link');
     await expect(page.locator('#goBtn')).toHaveText('Find tone');
@@ -75,25 +75,19 @@ test('in the app: the app language decides and the page has no language menu', a
   await expect(page.locator('#langSel')).toBeHidden();
 });
 
-test('in the app the page calls itself TonePair, on the web ToneMatch', async ({ page, browser }) => {
-  await page.addInitScript(() => {
-    (window as unknown as { ToneMatchApp: unknown }).ToneMatchApp = Object.freeze({ platform: 'ios', version: '0', language: 'en' });
-  });
-  await open(page);
-  await expect(page).toHaveTitle(/^TonePair · /);
+test('the page calls itself TonePair, and what ToneMatch stored in this browser still counts', async ({ page }) => {
+  const saved = [{ track: { trackName: 'Old Song', artistName: 'Old Band', primaryGenreName: 'Rock' } }];
+  await open(page, { storage: { lang: 'en', device: 'manual', recentTracks: saved } });
   await expect(page.locator('.brand b')).toHaveText('TonePair');
-  await expect(page.locator('#ver')).toHaveText(/^TonePair v/);
-  // the licenses and the privacy policy explain both names; everything else has the app's own
+  await expect(page.locator('#devSel')).toHaveValue('manual');
+  await expect(page.locator('#recent')).toContainText('Old Song');
+  // the licenses, the privacy policy and file names may still say it
   const left = await page.evaluate(() => {
     const copy = document.body.cloneNode(true) as HTMLElement;
     copy.querySelectorAll('script, style, pre').forEach((e) => e.remove());
     return (copy.textContent ?? '').match(/.{0,40}ToneMatch.{0,20}/g);
   });
   expect(left).toBeNull();
-  const web = await (await browser.newContext()).newPage();
-  await open(web);
-  await expect(web.locator('.brand b')).toHaveText('ToneMatch');
-  await web.context().close();
 });
 
 // ---------- The devices in English (#32 part 2) ----------
