@@ -82,7 +82,7 @@ Needs a Mac with Xcode and `brew install xcodegen`.
    Management), and Run.
 
 With a free Apple ID the app runs for 7 days, then it needs a new Run from Xcode. CI (`.github/workflows/ios.yml`)
-builds both apps and keeps the sideload app as an unsigned `ToneMatch-sideload-unsigned.ipa` artifact, which SideStore or AltStore can sign with your own Apple ID.
+builds both apps. Started by hand (Actions > iOS > Run workflow) it keeps the sideload app as an unsigned `ToneMatch-sideload-unsigned.ipa` artifact, which SideStore or AltStore can sign with your own Apple ID.
 
 ## TestFlight from CI
 
