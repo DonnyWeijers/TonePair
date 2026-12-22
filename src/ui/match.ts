@@ -284,8 +284,6 @@ export function initMatch(): void {
     set('mvSong', cur.song);
     const cat = $sel('cat').value;
     set('mvType', isCategory(cat) ? CATS[cat] : '');
-    const img = $('art').querySelector('img');
-    $('mvArt').replaceChildren(...(img ? [Object.assign(new Image(), { referrerPolicy: 'no-referrer', alt: '', src: img.src })] : []));
     dialog().showModal();
     void begin();
   };

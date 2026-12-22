@@ -1,4 +1,4 @@
-// Home (#90): recent songs with artwork, example songs, a second line on the result rows, and the first run.
+// Home (#90): recent songs, example songs, a second line on the result rows, and the first run.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { open, search } from './fixtures.ts';
@@ -9,17 +9,19 @@ const recent = [
   { track: { trackName: 'Back in Black', artistName: 'AC/DC', primaryGenreName: 'Rock' }, tags: 'hard rock' },
 ];
 
-test('a recent song opens in one tap, with its cover linked to the store; clear-all empties the list', async ({ page }) => {
+test('a recent song opens in one tap, without a cover, which only the song card has, next to the Apple badge; clear-all empties the list', async ({ page }) => {
   await page.route('https://is1-ssl.mzstatic.com/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   const errors = await open(page, { storage: { recentTracks: recent } });
   const rows = page.locator('#recent .recent');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Dire Straits');
   await expect(rows.first()).toContainText('Clean');
-  await expect(rows.first().locator('a[href="https://music.apple.com/nl/song/1"] img')).toHaveCount(1);
-  await expect(rows.first().locator('a.store')).toBeVisible(); // Apple's terms: a link next to the cover
-  await expect(rows.nth(1).locator('a.store')).toHaveCount(0);
-  await expect(rows.nth(1).locator('img')).toHaveCount(0); // no artwork known: no link either
+  await expect(page.locator('#recent img')).toHaveCount(0); // Apple's terms: a cover only next to its badge
+  await rows.first().locator('button').click();
+  await expect(page.locator('#art a[href="https://music.apple.com/nl/song/1"] img')).toBeVisible();
+  const badge = page.locator('#storeBadge a[href="https://music.apple.com/nl/song/1"] img');
+  expect((await badge.boundingBox())!.height).toBeGreaterThanOrEqual(30); // Apple's smallest size
+  await page.evaluate(() => (document.querySelector('#backBtn') as HTMLElement).offsetParent && (document.querySelector('#backBtn') as HTMLElement).click());
   await rows.nth(1).locator('button').click();
   await expect(page.locator('#result')).toBeVisible();
   await expect(page.locator('#song')).toContainText('Back in Black');
@@ -220,7 +222,7 @@ for (const width of [390, 1180]) {
     expect(await axe()).toEqual([]);
     await page.evaluate((r) => localStorage.setItem('recentTracks', JSON.stringify(r)), recent);
     await page.reload();
-    await expect(page.locator('#recent img')).toHaveCount(1);
+    await expect(page.locator('#recent .recent')).toHaveCount(2);
     expect(await axe()).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });

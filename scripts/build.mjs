@@ -18,6 +18,7 @@ const result = await build({
   target: 'es2022',
   charset: 'utf8',
   legalComments: 'inline',
+  loader: { '.svg': 'dataurl' },
   write: false,
   logLevel: 'warning',
 });

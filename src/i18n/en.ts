@@ -199,7 +199,7 @@ export const en: Messages = {
   'search.failed': 'Failed: {error}',
   'search.unreachable': 'not reachable',
   'search.timeout': 'timeout',
-  'src.appleMusic': 'View in Apple Music',
+  'src.appleMusic': 'Listen on Apple Music',
   'src.tags': 'Genre tags:',
   'src.noTags': 'Genre tags could not be reached: the suggestion uses the genre only.',
   'conf.hoog': 'high',
