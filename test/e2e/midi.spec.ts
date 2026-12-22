@@ -115,7 +115,7 @@ test('other gear: turning a knob with "Adjust live" sends that knob only', async
 test('other gear: an output that goes away is never replaced by another one', async ({ page }) => {
   await open(page, { cc: true, storage: seed });
   await page.click('#ccBtn');
-  await page.evaluate(() => (window as any).__cc.second());
+  await page.evaluate(() => { (window as any).__cc.second(); (window as any).__cc.twin(); });
   await expect(page.locator('#ccOut')).toHaveValue('o1');
   await closeDevice(page);
   await search(page);

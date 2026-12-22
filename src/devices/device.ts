@@ -42,6 +42,8 @@ export interface Device {
   readonly blurb: string;
   /** Name on the device chip in the top bar. */
   readonly pill: string;
+  /** The name in a problem report, when `name` is the player's own. */
+  readonly reportName?: string;
   readonly sendLabel: string;
   /** The main button when `link()` is 'target', and what to do then; left out: choosing a rig. */
   readonly chooseText?: string;

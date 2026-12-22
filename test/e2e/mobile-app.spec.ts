@@ -122,7 +122,7 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   const report = text(page, 'repText');
   await expect(report).toContainText('iPhone/iPad-app 1.0.0 · iPhone, iOS 26.1');
   await expect(report).toContainText('App-log (1 regels)\n  14:02:11  MIDI: uitgangen Kemper-poort');
-  await expect(report).toContainText(/Laatst gestuurd om [\d:]+ \(Stage\): 40 van 40 bevestigd/);
+  await expect(report).toContainText(/Laatst gestuurd om [\d:]+ \(Kemper\): 40 van 40 bevestigd/);
   await expect(report).not.toContainText('Clean Rig');
   await page.locator('#repCopy').click();
   await expect(text(page, 'repSt')).toHaveText('Gekopieerd.');

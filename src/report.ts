@@ -110,16 +110,14 @@ const block = (title: string, lines: string[]): string[] => ['', title, ...lines
 
 export function composeReport(f: ReportFacts, known: ReadonlyMap<string, Kind>): string {
   const clean = redactor(known, !!f.songs);
-  // other gear is called what the player typed
-  const device = (name: string): string => (known.get(name) === 'name' ? t('report.name') : name);
   const out = [
     ['TonePair ' + f.version, f.app ? t('report.app', { v: f.app }) : t('report.web'), f.system].join(' · '),
-    t('report.device', { name: device(f.device), link: f.link }) + (f.demo ? ' · ' + t('report.demo') : ''),
+    t('report.device', { name: f.device, link: f.link }) + (f.demo ? ' · ' + t('report.demo') : ''),
     t('report.guitar', { pickups: f.guitar, language: f.language }),
   ];
   const s = f.send;
   out.push(!s ? t('report.noSend')
-    : t(s.stopped ? 'report.sendStopped' : s.unchecked ? 'report.sendOnly' : 'report.send', { time: time(s.at), device: device(s.device), ok: s.ok, total: s.total }));
+    : t(s.stopped ? 'report.sendStopped' : s.unchecked ? 'report.sendOnly' : 'report.send', { time: time(s.at), device: s.device, ok: s.ok, total: s.total }));
   if (s?.open.length) out.push('  ' + t('report.open', { list: s.open.join(', ') }));
   if (s?.restored) out.push('  ' + t('report.restored'));
   if (f.what.trim()) out.push(...block(t('report.whatIn'), f.what.trim().split('\n')));

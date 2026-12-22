@@ -99,21 +99,33 @@ export function createCc(host: { map: () => CcMap; output: () => MIDIOutput | un
     }
   }
 
-  // live turns: the last value of each knob, at most every 30 ms
+  // live turns: the last value of each knob, one message per PACE and no knob more often than every 30 ms
   const waiting = new Map<string, number>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let running = false;
+  async function drain(failed: (why: string) => void): Promise<void> {
+    running = true;
+    try {
+      await sleep(30);
+      while (waiting.size) {
+        for (const knob of [...waiting.keys()]) {
+          const value = waiting.get(knob);
+          if (value === undefined) continue; // dropped meanwhile
+          out({ knob, value });
+          waiting.delete(knob);
+          await sleep(PACE);
+        }
+        if (waiting.size) await sleep(30);
+      }
+    } catch (e) {
+      waiting.clear();
+      failed((e as Error).message);
+    } finally {
+      running = false;
+    }
+  }
   function live(knob: string, value: number, failed: (why: string) => void): void {
     waiting.set(knob, value);
-    timer ??= setTimeout(() => {
-      timer = undefined;
-      const turns = [...waiting];
-      waiting.clear();
-      try {
-        for (const [k, v] of turns) out({ knob: k, value: v });
-      } catch (e) {
-        failed((e as Error).message);
-      }
-    }, 30);
+    if (!running) void drain(failed);
   }
 
   /** Forgets the turns that did not go out yet. */

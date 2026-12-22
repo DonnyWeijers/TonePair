@@ -28,6 +28,10 @@ hide('name', map.name);
 
 /** The output the player chose. It is never replaced by another one: values would go to other gear. */
 let chosen: { id: string; name: string } | null = null;
+/** Every output seen since the page opened. */
+const ids = new Set<string>();
+/** Counts up when the device is let go: a connect that was still being asked for is dropped. */
+let gone = 0;
 /** The link as it was last seen, to notice what changed. */
 let seen = '';
 
@@ -41,10 +45,12 @@ function fillPorts(): void {
   const list = [...(access?.outputs.values() ?? [])].filter(ccOutput);
   const name = chosen?.name ?? store.get<string>('midiCcOut', '');
   for (const p of access?.outputs.values() ?? []) hide('port', p.name ?? '');
-  // the output of before, by its name when its id is new; two with that name are for the player to choose from
-  const named = name ? list.filter((p) => p.name === name) : [];
+  // the output of before, by its name when its id is new (one that was there all along is another device with the same
+  // name); two with that name are for the player to choose from
+  const named = name ? list.filter((p) => p.name === name && !ids.has(p.id)) : [];
+  for (const p of list) ids.add(p.id);
   let port = list.find((p) => p.id === chosen?.id) ?? (named.length === 1 ? named[0] : undefined);
-  if (!port && !name && list.length === 1) port = list[0];
+  if (!port && !chosen && !name && list.length === 1) port = list[0];
   if (port) choose(port);
   sel.replaceChildren(...(port ? [] : [new Option(t('cc.pickOut'), '')]), ...list.map((p) => new Option(p.name ?? p.id, p.id)));
   sel.value = port?.id ?? '';
@@ -61,8 +67,11 @@ function fillPorts(): void {
 
 async function connect(): Promise<void> {
   setStatus('ccStatus', t('cc.looking'));
+  const mine = gone;
   try {
-    access = await navigator.requestMIDIAccess(); // no SysEx: control changes only
+    const given = await navigator.requestMIDIAccess(); // no SysEx: control changes only
+    if (mine !== gone) return;
+    access = given;
     access.onstatechange = fillPorts;
     fillPorts();
   } catch (e) {
@@ -139,6 +148,7 @@ export const midi: Device = {
   id: 'midi',
   get name() { return map.name || t('dev.midi.name'); },
   get short() { return name(); },
+  get reportName() { return t('dev.midi.name'); }, // not what the player calls it
   get sendTo() { return name(); },
   get blurb() { return t('dev.midi.blurb'); },
   get pill() { return name(); },
@@ -209,6 +219,7 @@ export const midi: Device = {
   errorLed: () => true,
   buttons: (ok) => { $btn('ccBtn').disabled = !ok; },
   release: async () => {
+    gone++;
     if (access) access.onstatechange = null;
     access = null;
     seen = '';

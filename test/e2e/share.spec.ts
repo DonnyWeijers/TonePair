@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { LibraryTone } from '../../src/tone/library.ts';
 import { toneLink } from '../../src/tone/tone-link.ts';
-import { open, text } from './fixtures.ts';
+import { open, search, text } from './fixtures.ts';
 
 const TONE = { id: 'a', name: '', scope: 'song', artist: 'Dire Straits', song: 'Sultans of Swing', guitar: 'hb', device: 'kemper', category: 'clean', params: { gain: 1.1, bass: 4 }, at: 1766000000000 };
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tones') || '[]') as { name: string; song: string; params: { gain: number } }[]);
@@ -82,4 +82,19 @@ test('a link that arrives while a setlist plays leaves it playing', async ({ pag
   await expect(page.locator('#sheet-shared')).toBeHidden();
   await page.keyboard.press('PageDown');
   await expect(text(page, 'playSong')).toHaveText('Back in Black');
+});
+
+test('a link that arrives while a dialog is open leaves the dialog, and Back still works', async ({ page }) => {
+  await open(page);
+  await search(page);
+  await page.click('#saveBtn');
+  await page.fill('#saveName', 'Repetitie');
+  await arrive(page, toneLink('https://tonematch.test/', TONE as LibraryTone, []));
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
+  await expect(page.locator('#sheet-save')).toBeVisible();
+  await expect(page.locator('#saveName')).toHaveValue('Repetitie');
+  await expect(page.locator('#sheet-shared')).toBeHidden();
+  await page.locator('#sheet-save [data-close]').click();
+  await expect(page.locator('#sheet-save')).toBeHidden();
+  await expect(page.locator('#result')).toBeVisible();
 });

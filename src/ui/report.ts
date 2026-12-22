@@ -57,10 +57,10 @@ function paint(): void {
     version: document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content || '?',
     app: APP ? appSide?.version || window.ToneMatchApp?.version || '?' : '',
     system: appSide?.system || navigator.userAgent,
-    device: d.name, link: d.link(), demo: demoActive(),
+    device: d.reportName ?? d.name, link: d.link(), demo: demoActive(),
     guitar: pickups(), language: LANGS[getLang()],
     what: $<HTMLTextAreaElement>('repWhat').value,
-    send: send && { ...send, device: DEVICES[send.device as DeviceId].short }, errors: seenErrors(), logs,
+    send: send && { ...send, device: DEVICES[send.device as DeviceId].reportName ?? DEVICES[send.device as DeviceId].short }, errors: seenErrors(), logs,
     songs: $in('repSongs').checked ? songs() : null,
   }, hidden());
   $('repText').textContent = text;

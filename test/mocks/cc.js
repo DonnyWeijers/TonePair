@@ -7,6 +7,8 @@
   const access = { inputs: new Map(), outputs: new Map([['k1', port('k1', 'Profiler Stage', C.kemper)], ['o1', mine]]), onstatechange: null };
   C.away = () => { mine.state = 'disconnected'; access.outputs.delete('o1'); access.onstatechange?.({ port: mine }); };
   C.second = () => { access.outputs.set('o2', other); access.onstatechange?.({ port: other }); };
+  // another interface with the same name
+  C.twin = () => { const p = port('o9', 'USB MIDI Interface', C.other); access.outputs.set('o9', p); access.onstatechange?.({ port: p }); };
   C.back = () => { mine.state = 'connected'; access.outputs.set('o1', mine); access.onstatechange?.({ port: mine }); };
   Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async (o) => { C.asked.push(o ?? null); return access; } });
 })();

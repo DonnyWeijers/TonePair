@@ -25,7 +25,7 @@ const ALWAYS: Record<string, Kind> = {
   artist: 'song', song: 'song', term: 'song', guitar: 'name', file: 'name', set: 'name',
 };
 /** The texts in which these are private; elsewhere {name} is a knob or an effect, {text} and {target} an answer or a model. */
-const NAMED = /^(?:save|share|shared|short|cc|lib|imp|set|guitar|file|amp)\.|^fx\.(?:info|targetLive|log\.liveTone)$/;
+const NAMED = /^(?:save|share|shared|short|lib|imp|set|guitar|file|amp)\.|^fx\.(?:info|targetLive|log\.liveTone)$/;
 
 /** Called by t() for every text with values in it. */
 export function hideParams(key: string, params: Record<string, string | number>): void {

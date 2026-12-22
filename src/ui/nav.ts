@@ -29,7 +29,8 @@ export function initNav(closeSheet: () => void, showView: (view: string, sheetCl
   history.replaceState({ ...(history.state as object | null), [KEY]: { view: 'home', sheet: null, n: 0 } }, '');
   addEventListener('popstate', () => {
     // an address with a new part after the # (a shared tone pasted in this tab) made an entry: the view stays
-    if (!state() && location.hash) history.replaceState({ [KEY]: { view: document.body.dataset.view ?? 'home', sheet: null, n: ++count, back: true } }, '');
+    // and so does an open dialog, which the arriving tone has to wait for (share.ts)
+    if (!state() && location.hash) return history.replaceState({ [KEY]: { view: document.body.dataset.view ?? 'home', sheet: null, n: ++count, back: true } }, '');
     closing = false;
     // any entry other than the one pushed for the open sheet closes it: Back, and also Forward onto a stale entry
     const closes = !!sheetEntry && state()?.n !== sheetEntry;
