@@ -72,6 +72,7 @@ export function initShell(): void {
 
   // In the app: no home-screen tips or offline download (web-only); the native log (devices, MIDI ports) to the pasteboard, for a bug report.
   document.documentElement.classList.toggle('in-app', APP);
+  if (APP) $('emptySteps').innerHTML = t('empty.stepsApp'); // the device is chosen in the app's own bar
   const native = window.webkit?.messageHandlers?.tmApp;
   if (APP && native) {
     $('appLogRow').hidden = false;

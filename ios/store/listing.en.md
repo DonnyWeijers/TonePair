@@ -23,14 +23,14 @@ WORKS WITH YOUR AMP
 • Kemper Profiler Stage over USB: ToneMatch loads the rig you pick and checks that it is active before it writes,
   with the best check your Stage allows: the rig name or the slot name, or else, less strictly, the performance
   name or the rig's position. The diagnosis tells you which check it uses. It changes the active rig's edit
-  buffer and saves nothing to a stored rig. With "Live bijsturen"
+  buffer and saves nothing to a stored rig. With "Adjust live"
   every knob change is sent as you make it.
 • Any other amp: the values to set by hand.
 • Demo mode: a simulated Stage to try connecting, scanning and sending without hardware.
 
-TONE ANALYSIS
-Listen over USB audio or the microphone and compare low, mid and high between two snapshots, so you see what a
-knob change does. The sound is analysed on your device and never recorded or sent.
+TONE MATCH
+Keep the sound of your own rig as a reference, and "Check my tone" shows how close you are and which knob to try
+first. Or listen over USB audio or the microphone and compare low, mid and high between two snapshots. The sound is analysed on your device and never recorded or sent.
 
 PRIVATE BY DESIGN
 No account, no ads, no tracking. Song lookups go to Apple's iTunes Search, MusicBrainz and, when you paste a link,

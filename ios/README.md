@@ -11,7 +11,9 @@ the normal ToneMatch page in a web view and adds both:
 The app only passes bytes and MIDI messages; the protocols and their safety rules stay in the page.
 
 **Connection screen.** Above the page the app shows a native bar with the device and its status; it opens a sheet
-(`Sources/ConnectionView.swift`) with the device choice, the status, connect and the demo. The page reports its state
+(`Sources/ConnectionView.swift`) with the device choice, the status, the steps to connect, help, the rig and the demo.
+*More settings* opens the page's own sheet for the rig tools and Advanced; the page hides its device chip and the parts
+the native sheet has, and its Connect button opens the native sheet. The page reports its state
 (`src/ui/native.ts`, message `connection` on `tmApp`) and the sheet's actions go through the page's own controls
 (`window.ToneMatchNative`), so there is one copy of the device logic.
 
@@ -81,20 +83,23 @@ Run workflow). One-time setup:
 3. Run the workflow once with *upload* off: it archives and signs without sending anything.
 
 The build number is the workflow's run number, so every upload is new. The app version is `MARKETING_VERSION` in
-`project.yml`; raise it for a new App Store version. The identifiers and the key stay in the secrets: never commit them.
+`project.yml` (1.0.0 is the first App Store version; it has its own numbering, apart from the page's version in the
+footer); raise it for a new App Store version. The identifiers and the key stay in the secrets: never commit them.
 
 ## FX100 (sideload app only)
 
 1. Pair the FX100 in iOS Settings > Bluetooth. Close the AMPLIFi Remote app completely (the FX100 takes one controller).
 2. Tab **FX100-test** lists what iOS shows the app (name, firmware, protocols). **Luistertest** opens the connection
    for 3 s without sending anything and logs what arrives.
-3. Tab **ToneMatch**: *Verbind via Bluetooth*. The Bluetooth log in the page shows the sync.
+3. Tab **ToneMatch**: tap the bar at the top, choose the FX100 and *Verbind via Bluetooth*. The Bluetooth log is under
+   *Meer instellingen > Geavanceerd*.
 
 ## Kemper
 
 1. Connect the Stage's USB-B port to the iPhone or iPad: a USB-B to USB-C cable, or for Lightning the Lightning to
    USB 3 Camera Adapter. Close other MIDI apps.
-2. Tab **ToneMatch**: choose the Kemper, *Verbind MIDI*, then *Diagnose*. The app log (the **FX100-test** tab in the
+2. Tab **ToneMatch**: tap the bar at the top, choose the Kemper and *Verbind MIDI*, then *Meer instellingen >
+   Geavanceerd > Diagnose*. The app log (the **FX100-test** tab in the
    sideload app) also lists the MIDI ports the app sees.
 
 ### Kemper hardware checklist (#35, not run yet)
@@ -103,12 +108,13 @@ Run on a Profiler Stage (OS 10.2 or newer) with an iPhone (USB-C) and an iPad, t
 OS versions here.
 
 - [ ] Connect: *Verbind MIDI* lists the Stage; *Diagnose* reads the active rig name.
-- [ ] Scan rigs: the names match the Stage.
+- [ ] Scan rigs (*Meer instellingen*): the names match the Stage, and the scanned rigs are in the bar's *Rig om te bewerken*.
 - [ ] Send with read-back, protocol NRPN, then SysEx: every value confirmed.
 - [ ] Unplug the cable during a send: the send stops with an error, nothing is reported as sent.
 - [ ] Change the rig on the Stage during live edit: live edit stops (the page's rig check).
 - [ ] App to the background and back: the MIDI connection still works, or the page says it must reconnect.
 - [ ] Plug in a second MIDI device during a rig-name read: the read still completes.
+- [ ] *Check my tone*: the app asks for the microphone, and the meters follow the guitar (USB audio or microphone).
 - [ ] Delete one of your own guitars: the app asks first; *Annuleer* keeps it, *OK* deletes it.
 
 ## Find an accessory's protocol name

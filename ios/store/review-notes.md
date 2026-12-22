@@ -4,13 +4,15 @@ ToneMatch suggests a guitar tone for a song and can send it to a Kemper Profiler
 USB cable, as a class-compliant USB MIDI device. No account and no login.
 
 How to try it without the hardware:
-1. Search any song in the field at the top ("Zoek toon") and pick one of the results: the suggested tone appears
-   with its knobs.
+1. The first start asks which device and guitar you have; "Skip" is fine.
 2. Tap the bar above the page (device and status) to open the connection screen, choose "Kemper Profiler Stage
-   (USB-MIDI)" and turn on "Demo: een gesimuleerde Stage" (the same switch is in the page's "Verbinding" panel).
-   The app then talks to a simulated amplifier inside the app: "Diagnose", "Scan rigs", "Stuur naar rig" and
-   "Live bijsturen" work as with the real device. Nothing is sent outside the app.
-3. "Toonanalyse" asks for the microphone; the sound is analysed on the device and not stored or sent.
+   (USB-MIDI)" and turn on "Demo: a simulated Stage". The app then talks to a simulated amplifier inside the app.
+   Nothing is sent outside the app.
+3. In the same screen, pick "Current rig on the Stage" under "Rig to edit" and tap "Done".
+4. Search any song ("Find tone") and pick one of the results: the suggested tone appears with its knobs.
+5. "Send to rig" sends the tone and reads it back ("Sent · 40 of 40 verified"). "Adjust live" sends each knob change.
+6. "Check my tone" and "Listen" ask for the microphone; the sound is analysed on the device and not stored or sent.
+   "More settings" in the connection screen has the rig scan and the diagnosis.
 
 The interface is in English and Dutch (it follows the device language). Network use: Apple's iTunes Search API for song search and artwork, MusicBrainz for
 genre tags, and Spotify's oEmbed endpoint only when a Spotify link is pasted. The privacy policy is in the app at

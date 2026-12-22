@@ -108,10 +108,10 @@ and a scrolling body.
 sheet.** The native screen was added for App Review guideline 4.2 and the app has not been reviewed yet. On the web
 the page shows the chip and the sheet.
 
-**Until the native part lands,** the page keeps its own chip and the whole sheet in the app as well. The web part of #86
-went first: the state (`steps`, `help`, `targets`, `targetId`) and the `target` action are there for the native sheet to
-use, but it does not draw them yet, so hiding the page's parts would leave the app without a rig choice. The Swift change
-hides them and adds the `more` action and `openConnection`.
+**As built (#86, #127).** The web part went first; the native sheet followed with the steps, help, rig picker and More
+settings. Two additions: the state has `busy` (the native pickers are disabled while a send, scan or read runs) and
+`more` (whether the page's sheet has anything for this device), and in the app the page's sheet keeps the status line of
+part 2, because Diagnose writes its result there.
 
 ### One state, two renderers
 

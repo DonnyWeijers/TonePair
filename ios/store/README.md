@@ -19,7 +19,7 @@ information"; not re-checked for this draft).
 |---|---|---|
 | Category | Music | |
 | Price | Free | keeps the MusicBrainz tag licence (CC BY-NC-SA 3.0, #26) simple |
-| Privacy policy URL | `https://github.com/DonnyWeijers/tonematch/blob/main/PRIVACY.md` | works once #63 is on main |
+| Privacy policy URL | `https://github.com/DonnyWeijers/tonematch/blob/main/PRIVACY.md` | |
 | App Privacy | see `../APP-PRIVACY.md` | |
 | Support URL | `https://github.com/DonnyWeijers/tonematch/issues` | no other contact details in this repository |
 | Age rating | the lowest rating (4+) | no violence, mature themes, gambling, web browsing or user-generated content; song and artist names come from search results. The questionnaire was renewed in 2025/2026 (<https://developer.apple.com/news/upcoming-requirements/>): answer it in App Store Connect |
@@ -28,8 +28,9 @@ information"; not re-checked for this draft).
 
 ## Screenshots
 
-`node scripts/ios-screenshots.mjs` takes three per size from the built page in WebKit, as the app shows it, with the
-demo Stage and a made-up song without artwork: iPhone 6.9" (1320 x 2868) and iPad 13" (2064 x 2752). They still
-show the device name "Kemper Profiler Stage" and the text links "Bekijk in Apple Music" and "MusicBrainz": check
+`node scripts/ios-screenshots.mjs` (`nl` for Dutch) takes three per size from the built page in WebKit, with the demo
+Stage and a made-up song without artwork: search, the suggested tone, and a tone that was sent and read back. The app's
+own bar above the page is not in them; for pictures with the bar, take them on a device or in the simulator. iPhone 6.9" (1320 x 2868) and iPad 13" (2064 x 2752). They still
+show the device name "Kemper Profiler Stage" and the text links "View in Apple Music" and "MusicBrainz": check
 before uploading whether you want those visible (guideline 2.3.7 on third-party marks in metadata,
 <https://developer.apple.com/app-store/review/guidelines/>).

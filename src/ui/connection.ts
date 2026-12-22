@@ -5,6 +5,7 @@
 import { $, $btn, $in, $sel } from '../lib/dom.ts';
 import { dev, DEVICES } from '../devices/index.ts';
 import type { Link, Step } from '../devices/device.ts';
+import { openSheet } from './sheet.ts';
 
 /** What the connection screens show. Sent to the app as { op: 'connection', state } whenever it changes. */
 export interface ConnectionState {
@@ -26,16 +27,21 @@ export interface ConnectionState {
   /** Rigs to choose from (empty when the device has none) and the chosen one. */
   targets: { id: string; label: string }[];
   targetId: string;
+  /** A send, scan or read runs: the device, the rig and the demo cannot be changed now. */
+  busy: boolean;
+  /** The page's own sheet has more for this device (rig tools, Advanced). */
+  more: boolean;
   /** The simulated Stage (Kemper only): whether it is on, and whether it may be switched now. */
   demo: { on: boolean; available: boolean };
 }
 
-/** Choose a device, press connect, choose a rig, switch the demo on or off. */
+/** Choose a device, press connect, choose a rig, switch the demo on or off; `more` opens the page's own device sheet. */
 export type ConnectionAction =
   | { op: 'device'; id: string }
   | { op: 'connect' }
   | { op: 'target'; id: string }
-  | { op: 'demo'; on: boolean };
+  | { op: 'demo'; on: boolean }
+  | { op: 'more' };
 
 /** The controls sit in a closed sheet, so whether one is drawn says nothing: a disabled one, and any while the
  *  device is busy, cannot be used. */
@@ -64,6 +70,8 @@ export function connectionState(): ConnectionState {
     targetReady: d.targetReady(),
     targets: d.targets(),
     targetId: d.target(),
+    busy: d.busy(),
+    more: d.canSend(),
     demo: { on: demo.checked, available: d.id === 'kemper' && usable(demo) },
   };
 }
@@ -89,6 +97,11 @@ export function connectionAction(a: ConnectionAction): boolean {
     if (box.checked === a.on) return true;
     if (dev().id !== 'kemper' || !usable(box)) return false;
     box.click(); // the page reloads into or out of the demo
+    return true;
+  }
+  if (a.op === 'more') {
+    if (!dev().canSend()) return false; // the sheet would be empty
+    openSheet('device', 'target');
     return true;
   }
   return false;

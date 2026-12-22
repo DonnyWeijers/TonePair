@@ -96,6 +96,22 @@ same(
   "connection bar: the status while no rig is known",
   PageConnection(pageState.merging(["targetReady": false, "target": "Geen rig gekozen", "status": "MIDI geweigerd."]) { $1 })?.line,
   "MIDI geweigerd.")
+let withRigs = pageState.merging([
+  "link": "target", "busy": true, "more": true, "targetId": "9:9",
+  "steps": [["title": "Plug in", "body": "USB"], ["title": "Tap Connect"], ["body": "no title"], ["title": "Pick the rig", "body": ""]] as [[String: Any]],
+  "help": ["Switch it on."],
+  "targets": [["id": "current", "label": "Current rig"], ["id": "0:3", "label": "Rig 3"], ["id": "", "label": "none"]] as [[String: Any]],
+]) { $1 }
+let rigs = PageConnection(withRigs)
+same("connection state: steps without a title are dropped", rigs?.steps.map(\.title).joined(separator: ","), "Plug in,Tap Connect,Pick the rig")
+same("connection steps: connected, only the rig is left", rigs.map { "\($0.stepNow) \($0.showsSteps)" }, "2 true")
+same("connection state: rigs", rigs?.targets.map(\.id).joined(separator: ","), "current,0:3")
+same("connection state: an unknown rig is no choice", rigs?.targetId, "")
+same("connection state: busy, more, help", rigs.map { "\($0.busy) \($0.more) \($0.showsHelp)" }, "true true true")
+same("connection state: no demo once connected", rigs.map { "\($0.showsDemo)" }, "false")
+let ready = PageConnection(withRigs.merging(["link": "ready", "targetId": "0:3"]) { $1 })
+same("connection steps: all done", ready.map { "\($0.stepNow) \($0.showsSteps) \($0.targetId)" }, "3 false 0:3")
+same("connection state: an unknown link shows no steps", conn.map { "\($0.link.rawValue) \($0.showsSteps) \($0.showsHelp)" }, "none false false")
 same("connection state: not a state", PageConnection(["op": "connection"]).map { _ in "state" }, nil)
 same(
   "connection action: JSON argument",
