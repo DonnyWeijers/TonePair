@@ -9,16 +9,17 @@ Short version: ToneMatch has no accounts, no analytics, no advertising and no se
 ToneMatch is sent to the makers of ToneMatch.
 
 What stays on your device
-- Your settings, saved tones, your guitars and recently picked songs are stored in the browser's or the app's local
-  storage (`localStorage`). They never leave the device. "Geschiedenis wissen" removes the recent songs; clearing
+- Your settings, saved tones, your guitars and amps, and recently picked songs are stored in the browser's or the app's local
+  storage (`localStorage`). They never leave the device. "Clear history" removes the recent songs; clearing
   the site data (or deleting the app) removes everything.
 - The audio input (the amplifier's USB audio or a microphone, only when you start the tone analysis yourself) is
   analysed on the device. The sound is not recorded, stored or sent anywhere. When you keep a tone measurement as a
-  reference ("Onthoud voor artiest" after "Meet toon"), only its numbers (the share of low, mid and high, brightness,
+  reference ("Remember for artist" after "Measure tone"), only its numbers (the share of low, mid and high, brightness,
   peaks, decay and noise) are stored in local storage, with what they belong to: the artist, optionally the song, the
   guitar, the amplifier and its rig, the tone type, whether the sound came in over USB or a microphone, and the date.
 - The connection to your amplifier (Kemper over MIDI, Line 6 AMPLIFi FX100 over Bluetooth) is local between your
   device and the amplifier.
+- A preset file for Line 6 Helix / HX is made on your device. It goes only where you save or share it.
 
 What is sent to other services, and when
 ToneMatch asks these services for song information only when you do something that needs it, and for the covers of
@@ -56,7 +57,7 @@ Kort: ToneMatch heeft geen accounts, geen statistieken, geen advertenties en gee
 ToneMatch doet gaat naar de makers van ToneMatch.
 
 Wat op je apparaat blijft
-- Je instellingen, bewaarde tonen, je gitaren en recent gekozen nummers staan in de lokale opslag van de browser of
+- Je instellingen, bewaarde tonen, je gitaren en versterkers en recent gekozen nummers staan in de lokale opslag van de browser of
   de app (`localStorage`). Ze verlaten het apparaat niet. "Geschiedenis wissen" haalt de recente nummers weg; de
   sitegegevens wissen (of de app verwijderen) haalt alles weg.
 - De audio-ingang (de USB-audio van de versterker of een microfoon, alleen als je zelf de toonanalyse start) wordt
@@ -66,6 +67,7 @@ Wat op je apparaat blijft
   de gitaar, de versterker en zijn rig, het toontype, of het geluid via USB of een microfoon binnenkwam, en de datum.
 - De verbinding met je versterker (Kemper via MIDI, Line 6 AMPLIFi FX100 via Bluetooth) loopt alleen tussen je
   apparaat en de versterker.
+- Een presetbestand voor Line 6 Helix / HX wordt op je apparaat gemaakt. Het gaat alleen naar waar je het bewaart of deelt.
 
 Wat naar andere diensten gaat, en wanneer
 ToneMatch vraagt deze diensten alleen om informatie over een nummer als je iets doet waarvoor dat nodig is, en om

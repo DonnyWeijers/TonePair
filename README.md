@@ -165,4 +165,9 @@ The full privacy policy, in English and Dutch, is [PRIVACY.md](PRIVACY.md); the 
 [Apache License 2.0](LICENSE). Contributions are accepted under the same license. The AMPLIFi protocol code is
 derived from Amplifree, Copyright 2026 Amplifree contributors, also Apache-2.0: see [NOTICE.md](NOTICE.md).
 
+The Apache license covers the code, not the genre tags that ToneMatch looks up at MusicBrainz. Those are
+[CC BY-NC-SA 3.0](https://musicbrainz.org/doc/About/Data_License): non-commercial use, with credit, which the page gives
+under each song. ToneMatch is free, without ads or purchases. A paid version, or one with ads or purchases, first needs
+an [agreement with MetaBrainz](https://metabrainz.org/supporters/account-type) or another genre source.
+
 ToneMatch is an independent tool and is not affiliated with Kemper GmbH, Line 6, Yamaha Guitar Group or Spotify.
