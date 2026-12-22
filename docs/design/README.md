@@ -37,6 +37,29 @@ safety rules win (AGENTS.md).
 
 ![Main flow](screens/main-flow.png)
 
+## After v1: saved tones, setlists, hearing the song, reporting a problem
+
+Designed on 2026-12-22 from the backlog (#47), on the mock-up's page "Saved tones and setlists". The owner picked saved
+tones and setlists to build; the other two are designs only. The notes on that page (in `canvas.json`) say what each
+design decides and what it leaves for later.
+
+| Board | Size | Screenshot | Source | Built in |
+|---|---|---|---|---|
+| iPhone 1 · Home with My tones and Setlists | 390×844 | [png](screens/after-v1-iphone-1-home.png) | [SavedHome](mockup/SavedHome.dc.html) | #135, #136 |
+| iPhone 2 · Save a tone | 390×844 | [png](screens/after-v1-iphone-2-save-a-tone.png) | [SavedSave](mockup/SavedSave.dc.html) | #135 |
+| iPhone 3 · My tones | 390×844 | [png](screens/after-v1-iphone-3-my-tones.png) | [SavedLibrary](mockup/SavedLibrary.dc.html) | #135 |
+| iPhone 4 · Import a file | 390×844 | [png](screens/after-v1-iphone-4-import-a-file.png) | [SavedImport](mockup/SavedImport.dc.html) | #135 |
+| iPhone 5 · A setlist | 390×844 | [png](screens/after-v1-iphone-5-a-setlist.png) | [SetlistEdit](mockup/SetlistEdit.dc.html) | #136 |
+| iPhone 6 · Playing a setlist (clickable) | 390×844 | [png](screens/after-v1-iphone-6-playing-a-setlist.png) | [SetlistPlay](mockup/SetlistPlay.dc.html) | #136 |
+| iPhone 7 · Hear which song is playing (app only) | 1250×838 | [png](screens/after-v1-iphone-7-hear-the-song.png) | [IdentifySong](mockup/IdentifySong.dc.html) | not planned (#49) |
+| iPhone 8 · Report a problem | 390×844 | [png](screens/after-v1-iphone-8-report-a-problem.png) | [ReportPhone](mockup/ReportPhone.dc.html) | not planned (#51) |
+| iPad 1 · My tones and a saved tone | 1180×820 | [png](screens/after-v1-ipad-1-my-tones.png) | [IPadLibrary](mockup/IPadLibrary.dc.html) | #135 |
+| iPad 2 · Playing a setlist, Send as I go on | 1180×820 | [png](screens/after-v1-ipad-2-playing-a-setlist.png) | [IPadSetlist](mockup/IPadSetlist.dc.html) | #136 |
+| iPad 3 · Hear which song is playing (app only) | 1180×820 | [png](screens/after-v1-ipad-3-hear-the-song.png) | [IPadIdentify](mockup/IPadIdentify.dc.html) | not planned (#49) |
+| Web 1 · My tones and a saved tone | 1440×900 | [png](screens/after-v1-web-1-my-tones.png) | [WebLibrary](mockup/WebLibrary.dc.html) | #135 |
+| Web 2 · Playing a setlist, Send as I go off | 1440×900 | [png](screens/after-v1-web-2-playing-a-setlist.png) | [WebSetlist](mockup/WebSetlist.dc.html) | #136 |
+| Web 3 · Report a problem | 1440×900 | [png](screens/after-v1-web-3-report-a-problem.png) | [WebReport](mockup/WebReport.dc.html) | not planned (#51) |
+
 ## About the mock-up files
 
 - The screenshots show each board as it opens. The boards are clickable in the live mock-up (tone types, signal

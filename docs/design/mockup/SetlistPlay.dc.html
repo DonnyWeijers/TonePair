@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playing a setlist</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0e}
+a{color:#f2a93b;text-decoration:none}a:hover{color:#ffcf7a}
+button,input,textarea{font:inherit}button{cursor:pointer}
+input::placeholder{color:#a2a6ad}
+button,a{transition:background-color 150ms cubic-bezier(.2,0,0,1),border-color 150ms cubic-bezier(.2,0,0,1),color 150ms cubic-bezier(.2,0,0,1)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ffcf7a;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: radial-gradient(500px 360px at 50% 12%, rgba(242,169,59,.14), transparent 70%), #0b0c0e; color: #eceae6; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<div style="display: flex; align-items: center; gap: 8px; height: 64px; box-sizing: border-box; padding: 0 12px 0 6px; border-bottom: 1px solid #262a31">
+  <a href="SetlistEdit.dc.html" aria-label="End the setlist" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #eceae6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+  <span style="margin-right: auto; min-width: 0"><b style="display: block; font: 600 15px/1.2 'Space Grotesk', sans-serif">Friday rehearsal</b><span style="display: block; font: 500 12px 'JetBrains Mono', monospace; color: #ffcf7a">Song {{pos}} of 7</span></span><button type="button" aria-label="Device: Rig 3. Open device settings" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #262a31; border-radius: 999px; background: #15171b; color: #eceae6; font: 500 12px 'JetBrains Mono', monospace; white-space: nowrap"><span style="width: 8px; height: 8px; border-radius: 50%; background: #43d68a; box-shadow: 0 0 10px #43d68a"></span>Rig 3</button>
+</div>
+<div style="padding: 22px 16px 0; text-align: center">
+  <div style="width: 112px; height: 112px; margin: 0 auto; border-radius: 14px; background: {{art}}; box-shadow: 0 24px 60px -18px rgba(242,169,59,.5)"></div>
+  <h1 style="margin: 18px 0 0; font: 700 34px/1.08 'Space Grotesk', sans-serif; letter-spacing: -.03em; height: 74px; display: flex; align-items: center; justify-content: center">{{title}}</h1>
+  <p style="margin: 2px 0 0; font-size: 16px; color: #c9c6c0">{{artist}}</p>
+  <p style="margin: 6px 0 0; font: 600 20px 'Space Grotesk', sans-serif; color: #f2a93b">{{type}}</p>
+  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 16px">
+    <sc-for list="{{vals}}" as="k" hint-placeholder-count="5"><div style="padding: 8px 0; border-radius: 10px; border: 1px solid #262a31; background: #101114"><span style="display: block; font: 500 18px 'JetBrains Mono', monospace; color: #ffcf7a">{{k.v}}</span><span style="display: block; font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #a2a6ad">{{k.l}}</span></div></sc-for>
+  </div>
+  <div style="margin-top: 14px; height: 52px">
+    <sc-if value="{{showSend}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{send}}" style="width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 16px">Send to Rig 3</button></sc-if>
+    <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><div role="status" style="min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; border: 1px solid rgba(67,214,138,.4); background: rgba(67,214,138,.1); font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#43d68a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Sent to Rig 3 · 27 of 27 verified</div></sc-if>
+  </div>
+</div>
+<div style="position: absolute; left: 12px; right: 12px; bottom: 16px">
+  <sc-if value="{{confirm}}" hint-placeholder-val="{{ false }}"><div role="alertdialog" aria-label="Send as I go" style="margin-bottom: 10px; padding: 14px; border-radius: 14px; border: 1px solid #f2a93b; background: #23262b; box-shadow: 0 18px 40px -12px rgba(0,0,0,.95)"><b style="display: block; font: 600 16px 'Space Grotesk', sans-serif">Send every song to Rig 3 · Clean Twin?</b><p style="margin: 6px 0 12px; font-size: 13px; color: #c9c6c0">From now on Next and Previous send the tone straight away. Each send still checks the rig by name and reads the values back. It turns off when you end the setlist.</p><div style="display: flex; gap: 8px"><button type="button" onClick="{{no}}" style="flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #323741; background: #101114; color: #eceae6; font-weight: 600">Not now</button><button type="button" onClick="{{yes}}" style="flex: 1; min-height: 44px; border-radius: 10px; border: 0; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600">Turn on</button></div></div></sc-if>
+  <button type="button" role="switch" aria-checked="{{autoStr}}" onClick="{{toggle}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 4px 8px; border: 0; background: none; color: #eceae6; text-align: left"><span style="width: 48px; height: 28px; border-radius: 999px; background: {{swBg}}; position: relative; flex: none"><span style="position: absolute; top: 3px; left: {{swLeft}}; width: 22px; height: 22px; border-radius: 50%; background: #eceae6; transition: left 150ms cubic-bezier(.2,0,0,1)"></span></span><span><b style="display: block; font-weight: 600">Send as I go</b><span style="display: block; font-size: 12px; color: #a2a6ad">{{swNote}}</span></span></button>
+  <div style="display: flex; gap: 10px">
+    <button type="button" onClick="{{prev}}" aria-label="Previous song" style="flex: 1; min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; border: 1px solid #323741; background: #101114; color: {{prevColor}}; font: 600 16px 'Space Grotesk', sans-serif"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Previous</button>
+    <button type="button" onClick="{{next}}" style="flex: 2; min-height: 104px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 12px; border-radius: 16px; border: 1px solid {{nextBorder}}; background: {{nextBg}}; color: {{nextColor}}; text-align: left"><span style="min-width: 0"><b style="display: block; font: 700 22px/1.2 'Space Grotesk', sans-serif">{{nextLabel}}</b><span style="display: block; font-size: 13px; opacity: .85">{{nextSub}}</span></span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+  </div>
+  <p style="margin: 10px 0 0; text-align: center; font-size: 12px; color: #a2a6ad">A page-turner pedal or the arrow keys do the same. The screen stays on.</p>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: 2, auto: false, sent: false, confirm: false }; }
+  renderVals() {
+    var s = this.state, self = this;
+    var SET = [{"art":"linear-gradient(135deg,#7a1f1a,#d9862b)","title":"Sultans of Swing","artist":"Dire Straits","type":"Clean","v":[1.4,4.5,5.5,6,5.5]},{"art":"linear-gradient(135deg,#1a1a1a,#5a5a5a)","title":"Back in Black","artist":"AC/DC","type":"Crunch","v":[5.2,5,6,6.5,6]},{"art":"linear-gradient(135deg,#1d3b5c,#9fc3d9)","title":"Under the Bridge","artist":"Red Hot Chili Peppers","type":"Edge of breakup","v":[3.2,4.5,5.5,6,5.5]},{"art":"linear-gradient(135deg,#3b1d5c,#b08fd9)","title":"Smoke on the Water","artist":"Deep Purple","type":"Crunch","v":[5.6,5.5,6.5,6,5]},{"art":"linear-gradient(135deg,#4a3a12,#d9c26b)","title":"Little Wing","artist":"Jimi Hendrix","type":"Edge of breakup","v":[3.6,5,5,6.5,6]},{"art":"linear-gradient(135deg,#0d2a33,#3f7f86)","title":"Enter Sandman","artist":"Metallica","type":"High gain","v":[7.8,6,4,6.5,6]},{"art":"linear-gradient(135deg,#1f4a3a,#8fd9b0)","title":"Wonderwall","artist":"Oasis","type":"Clean","v":[2,5,5.5,6,5]}];
+    var L = ['Gain', 'Bass', 'Mid', 'Treble', 'Pres'];
+    var cur = SET[s.i], nx = SET[s.i + 1], last = !nx;
+    var go = function (d) { return function () { var n = Math.max(0, Math.min(SET.length - 1, s.i + d)); if (n !== s.i) self.setState({ i: n, sent: s.auto, confirm: false }); }; };
+    var amber = s.sent && !last;
+    return {
+      pos: s.i + 1, art: cur.art, title: cur.title, artist: cur.artist, type: cur.type,
+      vals: cur.v.map(function (v, i) { return { v: v.toFixed(1), l: L[i] }; }),
+      sent: s.sent, showSend: !s.sent, confirm: s.confirm,
+      autoStr: s.auto ? 'true' : 'false', swBg: s.auto ? '#f2a93b' : '#3a3d44', swLeft: s.auto ? '23px' : '3px',
+      swNote: s.auto ? 'On for this setlist: each song is sent and read back.' : 'Off: Next only shows the tone.',
+      nextLabel: last ? 'Last song' : (s.auto ? 'Send next' : 'Next'), nextSub: last ? 'End of the setlist' : nx.title + ' · ' + nx.type,
+      nextBg: amber ? 'linear-gradient(180deg,#ffcf7a,#f2a93b)' : '#101114', nextColor: amber ? '#1a1206' : (last ? '#a2a6ad' : '#eceae6'), nextBorder: amber ? 'transparent' : '#323741',
+      prevColor: s.i === 0 ? '#a2a6ad' : '#eceae6',
+      next: go(1), prev: go(-1),
+      send: function () { self.setState({ sent: true }); },
+      toggle: function () { if (s.auto) self.setState({ auto: false, confirm: false }); else self.setState({ confirm: !s.confirm }); },
+      yes: function () { self.setState({ auto: true, confirm: false }); },
+      no: function () { self.setState({ confirm: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
