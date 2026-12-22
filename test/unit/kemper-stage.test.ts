@@ -1,0 +1,151 @@
+// The Kemper engine (src/devices/kemper-stage.ts) without a page, against the simulated Stage of the browser tests: a
+// send with read-back, what makes it stop, live writes and the scan.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInThisContext } from 'node:vm';
+import type { Setting } from '../../src/devices/kemper-check.ts';
+import { createStage, type NameMethod, type Rig, type Route, type StageHost } from '../../src/devices/kemper-stage.ts';
+import { sleep, waitFor } from '../../src/lib/time.ts';
+
+interface Mock {
+  sent: number[][]; mode?: string; rig: string; echo?: boolean; silent?: boolean;
+  unplug(): void; plug(): void; foot(slot: number, reported: boolean): void;
+  trace: { k: string; rig?: string; pg?: number; num?: number; v?: number }[];
+}
+const MOCK = readFileSync(new URL('../mocks/kemper.js', import.meta.url), 'utf8');
+const PLAN: Setting[] = [
+  { page: 10, num: 4, label: 'Gain', expected: 8192 },
+  { page: 11, num: 4, label: 'Bass', expected: 4096 },
+  { page: 11, num: 5, label: 'Mid', expected: 0 },
+];
+
+async function setup(route: Partial<Route> = {}, kept: { rigs?: Rig[]; nameMethod?: NameMethod } = {}) {
+  Object.assign(globalThis, { window: globalThis });
+  runInThisContext(MOCK);
+  const kemper = (globalThis as unknown as { __kemper: Mock }).__kemper;
+  const page = {
+    route: { device: 'kemper', rig: 'current', input: 'in1', output: 'out1', channel: 1, proto: 'nrpn', ...route } as Route,
+    live: false, status: '', scan: '', started: 0,
+    report: null as Parameters<StageHost['sendReport']>[0] | null, stopped: null as [number, number] | null,
+  };
+  const stage = createStage({
+    route: () => ({ ...page.route }),
+    useInput: (id) => { page.route.input = id },
+    live: () => page.live, stopLive: () => { page.live = false },
+    sendStatus: (text) => { page.status = text }, scanStatus: (text) => { page.scan = text },
+    changed() {}, monitor() {}, clearReport() { page.report = null },
+    sendStarted: () => { page.started++ }, sendReport: (r) => { page.report = r }, sendStopped: (...n) => { page.stopped = n },
+  }, { rigs: [], nameMethod: { key: 'rig43', h: 0 }, ...kept });
+  stage.access = await navigator.requestMIDIAccess!({ sysex: true });
+  stage.access.onstatechange = () => stage.portsChanged({ input: page.route.input, output: page.route.output });
+  stage.portsChanged({ input: '', output: '' });
+  const writes = () => kemper.trace.filter((e) => e.k === 'write');
+  return { stage, page, kemper, writes };
+}
+
+test('Kemper engine: a send writes every setting once to the checked rig and reads each one back', async () => {
+  for (const proto of ['nrpn', 'sysex']) {
+    const { stage, page, writes } = await setup({ proto });
+    await stage.send(PLAN);
+    assert.equal(page.report?.target, 'Clean Rig');
+    assert.deepEqual(page.report?.results.map((r) => [r.label, r.actual, r.retried]), [['Gain', 8192, false], ['Bass', 4096, false], ['Mid', 0, false]]);
+    assert.deepEqual(writes().map((w) => [w.rig, w.pg, w.num, w.v]), PLAN.map((p) => ['Clean Rig', p.page, p.num, p.expected]));
+    assert.deepEqual([page.started, page.stopped, stage.busy, stage.armed], [1, null, false, true]);
+  }
+});
+
+test('Kemper engine: a value that did not take is sent once more; one that never takes is reported as it is', async () => {
+  const again = await setup();
+  again.kemper.mode = 'retry';
+  await again.stage.send(PLAN);
+  assert.deepEqual(again.page.report?.results.map((r) => [r.actual, r.retried]), [[8192, true], [4096, false], [0, false]]);
+  assert.equal(again.writes().length, 4);
+  const never = await setup();
+  never.kemper.mode = 'wrong';
+  await never.stage.send(PLAN);
+  assert.deepEqual(never.page.report?.results[0].actual, 42);
+  assert.equal(never.writes().length, 4);
+});
+
+test('Kemper engine: nothing is written without a rig, without an answer, or when another rig is active', async () => {
+  const none = await setup({ rig: '' });
+  await none.stage.send(PLAN);
+  const mute = await setup();
+  mute.kemper.silent = true;
+  await mute.stage.send(PLAN);
+  const other = await setup({ rig: '0:3' }, { rigs: [{ perf: 0, slot: 3, name: 'My Rig' }] }); // slot 3 now holds "Rig P1-3"
+  await other.stage.send(PLAN);
+  assert.match(other.page.status, /Rig P1-3/);
+  for (const { stage, page, writes } of [none, mute, other]) {
+    assert.deepEqual([writes(), page.report, page.stopped, stage.armed, stage.busy], [[], null, [0, 3], false, false]);
+    assert.notEqual(page.status, '');
+  }
+});
+
+const PLAN_LONG: Setting[] = Array.from({ length: 100 }, (_, i) => ({ page: 11, num: i + 1, label: 'P' + i, expected: i }));
+for (const [what, act] of [
+  ['the cable is pulled', (s) => s.kemper.unplug()],
+  ['the cable is pulled and put back', (s) => { s.kemper.unplug(); s.kemper.plug() }],
+  ['a footswitch chooses another rig', (s) => s.kemper.foot(4, true)],
+  ['the player chooses another rig on the page', (s) => { s.page.route.rig = '0:1' }],
+] as [string, (s: Awaited<ReturnType<typeof setup>>) => void][]) {
+  test(`Kemper engine: a send stops when ${what}, and says how much went out`, async () => {
+    const s = await setup();
+    const sending = s.stage.send(PLAN_LONG);
+    await waitFor(() => s.writes().length >= 3, 3000);
+    act(s);
+    await sending;
+    assert.equal(s.page.report, null);
+    assert.ok(s.page.stopped![0] >= 3 && s.page.stopped![0] < 100, String(s.page.stopped));
+    assert.deepEqual([s.page.stopped![1], s.stage.armed, s.stage.busy], [100, false, false]);
+    const out = s.writes().length;
+    await sleep(100);
+    assert.equal(s.writes().length, out);
+  });
+}
+
+test('Kemper engine: a rig changed without a message is found at the check after the writes', async () => {
+  const s = await setup();
+  const sending = s.stage.send(PLAN_LONG);
+  await waitFor(() => s.writes().length >= 3, 3000);
+  s.kemper.foot(4, false);
+  await sending;
+  assert.equal(s.page.report, null);
+  assert.deepEqual(s.page.stopped, [100, 100]);
+});
+
+test('Kemper engine: live writes are paced, end with the last value, and stop on another rig', async () => {
+  const s = await setup();
+  await s.stage.prepareTarget();
+  s.page.live = true;
+  for (let v = 0; v <= 50; v++) { s.stage.liveWrite(10, 4, v); await sleep(2) }
+  await waitFor(() => !s.stage.livePending, 1000);
+  assert.ok(s.writes().length <= 6, String(s.writes().length));
+  assert.equal(s.writes().at(-1)?.v, 50);
+  s.kemper.foot(2, true);
+  await waitFor(() => !s.page.live, 1000);
+  assert.deepEqual([s.page.live, s.stage.armed], [false, false]);
+  const n = s.writes().length;
+  s.stage.liveWrite(10, 4, 99);
+  await sleep(100);
+  assert.equal(s.writes().length, n);
+});
+
+test('Kemper engine: a scan reads the names in order, can be stopped, and gives the error that ended it', async () => {
+  const s = await setup();
+  const seen: string[] = [];
+  const done = s.stage.scan(0, 0, (r) => { seen.push(r.name); if (r.slot === 2) s.stage.stopScan() });
+  assert.equal(await done, null);
+  assert.deepEqual(seen, ['Rig P1-1', 'Rig P1-2']);
+  assert.deepEqual(s.stage.rigs.map((r) => r.slot), [1, 2]);
+  s.kemper.silent = true;
+  assert.ok((await s.stage.scan(0, 0, () => {})) instanceof Error);
+});
+
+test('the engines know nothing of the page: no page module, document or navigator', () => {
+  for (const file of ['kemper-stage.ts', 'kemper-check.ts']) {
+    const code = readFileSync(new URL('../../src/devices/' + file, import.meta.url), 'utf8').replace(/^\s*(\/\/|\/?\*).*$/gm, '');
+    assert.doesNotMatch(code, /from '[^']*(\/ui\/|\/dom\.ts|\/env\.ts|state\.ts)|\b(document|navigator|window|localStorage)\b/, file);
+  }
+});

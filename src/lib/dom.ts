@@ -1,5 +1,7 @@
 // Small DOM and timing helpers shared by every module.
 
+export { sleep, waitFor } from './time.ts';
+
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 export const $in = (id: string): HTMLInputElement => $<HTMLInputElement>(id);
 export const $sel = (id: string): HTMLSelectElement => $<HTMLSelectElement>(id);
@@ -80,18 +82,6 @@ export const store = {
     }
   },
 };
-
-export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** Polls `fn` every 20 ms; false when it is still false after `ms`. */
-export async function waitFor(fn: () => boolean, ms: number): Promise<boolean> {
-  const end = Date.now() + ms;
-  while (!fn()) {
-    if (Date.now() > end) return false;
-    await sleep(20);
-  }
-  return true;
-}
 
 const ENTITY: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 /** Escapes a name from a device, the network or the user for use in HTML text or in a quoted attribute. */
