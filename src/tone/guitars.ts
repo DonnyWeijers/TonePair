@@ -75,7 +75,7 @@ export function addGuitar(own: OwnGuitar[], base = DEFAULT_GUITAR): OwnGuitar[] 
   return [...own, { id: 'g' + n, name: t('guitar.mine', { n }), base, trim: 0 }];
 }
 
-/** Remembered tones without those of a removed guitar. */
+/** The tones of earlier versions ("artist|guitar") without those of a removed guitar. */
 export function withoutGuitar<T>(saved: Record<string, T>, id: string): Record<string, T> {
   return Object.fromEntries(Object.entries(saved).filter(([k]) => !k.endsWith('|' + id)));
 }

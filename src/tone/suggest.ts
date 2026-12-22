@@ -73,7 +73,10 @@ export function classify(genre: string): GenreVerdict {
   return { category, basis: top.basis, confidence: top.score >= 2.5 && next <= top.score * 0.6 ? 'redelijk' : 'laag' };
 }
 
-/** A tone the user remembered for an artist with a guitar ("Onthoud voor artiest"). */
+/** Every knob a saved tone can hold a value for (`tone`: the single tone knob of some amps). */
+export const KNOB_KEYS: ReadonlySet<string> = new Set([...Object.values(G).flatMap((g) => Object.keys(g.p)), 'tone']);
+
+/** The sound of a tone the user saved (library.ts adds what it belongs to). */
 export interface SavedTone {
   category: string;
   params: Settings;
@@ -87,10 +90,9 @@ export function cleanSaved(raw: unknown): SavedTone | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const { category, params, types } = raw as { category?: unknown; params?: unknown; types?: unknown };
   if (!params || typeof params !== 'object') return undefined;
-  const known = new Set([...Object.values(G).flatMap((g) => Object.keys(g.p)), 'tone']); // tone: the single knob of some amps
   const out: Settings = {};
   for (const [k, v] of Object.entries(params as Record<string, unknown>)) {
-    if (known.has(k) && typeof v === 'number' && Number.isFinite(v)) out[k] = Math.min(10, Math.max(0, v));
+    if (KNOB_KEYS.has(k) && typeof v === 'number' && Number.isFinite(v)) out[k] = Math.min(10, Math.max(0, v));
   }
   const chosen = Object.entries(types && typeof types === 'object' ? (types as Record<string, unknown>) : {})
     .filter((e): e is [string, number] => typeof e[1] === 'number' && Object.hasOwn(FX_TYPES, e[0]) && (e[1] === 0 || !!typeName(e[0], e[1])));
@@ -100,9 +102,6 @@ export function cleanSaved(raw: unknown): SavedTone | undefined {
     ...(chosen.length ? { types: Object.fromEntries(chosen) } : {}),
   };
 }
-
-/** Key of a remembered tone: artist (lower case) and guitar. */
-export const savedKey = (artist: string, guitar: string): string => artist.toLowerCase() + '|' + guitar;
 
 /** Genre names from the search and the artist's tags as one list, each name once ("Rock" and "rock" are the same). */
 export function genreList(...lists: string[]): string {
@@ -117,7 +116,7 @@ export function genreList(...lists: string[]): string {
 export const songKey = (c: Song): string => c.artist.toLowerCase() + '|' + c.song.toLowerCase();
 
 /**
- * The suggestion for a song. In order: the tone the user remembered for the artist with this guitar (`saved`), the
+ * The suggestion for a song. In order: the tone the user saved for the song or the artist (`saved`, see findTone), the
  * tone type they sent for this song before (`own`), a known song (SONGS), a title that says acoustic or
  * unplugged, the artist exceptions, and then the genre names. Recordings from before 1980 get a little less gain and more mids, unless an
  * artist exception already set the sound.

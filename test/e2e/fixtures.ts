@@ -106,6 +106,15 @@ function reachControls(page: Page): void {
   }
 }
 
+/** Saves the tone on the card with the save sheet, for this song or for every song by the artist. */
+export async function save(page: Page, scope: 'song' | 'artist' = 'song'): Promise<void> {
+  await page.click('#saveBtn');
+  if (await page.locator('#saveScope').isVisible()) await page.locator(scope === 'song' ? '#saveSong' : '#saveArtist').check();
+  await page.locator('#saveGo').click();
+  await expect(page.locator('#sheet-save')).toBeHidden();
+  await expect(page.locator('#sendStatus')).toHaveText(/^(Opgeslagen|Saved)/);
+}
+
 export const text = (page: Page, id: string) => page.locator('#' + id);
 
 /** Opens the fine-tune section and the panel of one block of the signal chain (in, cmp, drive, amp, eq, cab, mod,

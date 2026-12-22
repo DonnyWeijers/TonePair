@@ -47,7 +47,7 @@
   <div class="mvact" id="mvAct">
    <div id="mvTry" hidden><button type="button" class="alt" id="mvTryBtn"></button><span class="note" id="mvTryN"></span></div>
    <p class="note" id="mvHint" hidden></p>
-   <button type="button" id="mvRemember" class="ok" hidden data-i18n="match.remember">Onthoud deze toon</button>
+   <button type="button" id="mvRemember" class="ok" hidden data-i18n="match.remember">Bewaar deze toon</button>
    <div id="mvStuck" role="group" aria-labelledby="mvStuckT" hidden>
     <b id="mvStuckT"></b><p class="note" data-i18n="match.stuckNote">Gitaren en ruimtes verschillen, en dat is prima.</p>
     <div class="mvexit"><button type="button" id="mvKeep" data-i18n="match.keep">Houd deze toon</button><button type="button" class="alt" id="mvMine" data-i18n="match.saveMine">Bewaar als mijn toon</button><button type="button" class="alt" id="mvOther" data-i18n="match.otherType">Ander toontype</button></div>
@@ -69,7 +69,7 @@
   </form>
   <div id="gtrMine" data-part="list" hidden>
    <h3 data-i18n="guitar.mineTitle">Mijn gitaren</h3>
-   <p class="note" data-i18n="guitar.mineNote">Geef je eigen gitaar een naam, kies het type elementen en zeg of hij harder of zachter is dan gemiddeld. Tonen die je onthoudt, horen bij de gitaar. Alles blijft op dit apparaat.</p>
+   <p class="note" data-i18n="guitar.mineNote">Geef je eigen gitaar een naam, kies het type elementen en zeg of hij harder of zachter is dan gemiddeld. Tonen die je bewaart, horen bij de gitaar. Alles blijft op dit apparaat.</p>
    <div id="gtrList"></div>
   </div>
  </div>
@@ -109,7 +109,7 @@
  <p class="note" id="snapNote"></p>
  <div class="tonecheck" data-part="measure">
   <h3 data-i18n="check.title">Toon meten en vergelijken</h3>
-  <p class="note" data-i18n="check.help">Speel twee keer dezelfde korte riff, en dan één noot die uitklinkt met stilte erna. Klinkt het goed? Bewaar de meting met "Onthoud voor artiest"; een volgende keer zie je wat er anders is. Alleen de meetwaarden worden bewaard, op dit apparaat, geen geluid.</p>
+  <p class="note" data-i18n="check.help">Speel twee keer dezelfde korte riff, en dan één noot die uitklinkt met stilte erna. Klinkt het goed? Bewaar de meting met "Bewaar deze toon"; een volgende keer zie je wat er anders is. Alleen de meetwaarden worden bewaard, op dit apparaat, geen geluid.</p>
   <div class="row">
    <button class="alt" id="measureBtn" disabled data-i18n="check.btn">Meet toon</button>
    <button class="alt" id="measureSkip" hidden data-i18n="check.skip">Sla uitklinken over</button>
@@ -125,7 +125,7 @@
    <div id="cmpRef"></div>
    <h4 data-i18n="check.vsType">Ten opzichte van het toontype</h4>
    <p class="note" id="cmpType"></p>
-   <button type="button" class="alt" id="measureSave" data-i18n="save.btn">Onthoud voor artiest</button>
+   <button type="button" class="alt" id="measureSave" data-i18n="save.btn">Bewaar deze toon</button>
   </div>
   <div id="refList"></div>
   <h4 data-i18n="tune.title">Automatisch bijregelen</h4>
@@ -202,6 +202,41 @@
   </details>
  </div>
 </dialog>
+<dialog class="sheet" id="sheet-save" aria-labelledby="sheetSaveT">
+ <div class="sheet-head"><h2 id="sheetSaveT" data-i18n="save.title">Bewaar deze toon</h2><button type="button" class="alt" data-close data-i18n="value.cancel">Annuleren</button></div>
+ <form class="sheet-body" id="saveForm">
+  <fieldset class="picks" id="saveScope">
+   <legend class="ctl-title" data-i18n="save.for">Gebruik hem voor</legend>
+   <label><input type="radio" name="saveScope" id="saveSong" checked><b data-i18n="save.forSong">Dit nummer</b><span id="saveSongN"></span></label>
+   <label><input type="radio" name="saveScope" id="saveArtist"><b id="saveArtistT"></b><span id="saveArtistN"></span></label>
+  </fieldset>
+  <label><span data-i18n="save.name">Naam</span><input id="saveName" type="text" autocomplete="off"></label>
+  <div class="facts"><b id="saveFacts"></b><p class="note" data-i18n="save.belongs">Een toon hoort bij de gitaar en het apparaat waarop je hem instelde. Een andere gitaar of een ander apparaat krijgt een eigen toon.</p></div>
+  <button id="saveGo" class="wide" data-i18n="save.go">Bewaar</button>
+  <button type="button" class="alt danger wide" id="saveRemove" hidden data-i18n="save.remove">Verwijder deze toon</button>
+ </form>
+</dialog>
+<dialog class="sheet" id="sheet-import" aria-labelledby="sheetImportT">
+ <div class="sheet-head"><h2 id="sheetImportT" data-i18n="imp.title">Importeer tonen</h2><button type="button" class="alt" data-close data-i18n="value.cancel">Annuleren</button></div>
+ <form class="sheet-body" id="impForm">
+  <div class="facts"><b id="impFile"></b><p class="note" id="impMade"></p></div>
+  <h3 class="ctl-title" data-i18n="imp.what">Wat er gebeurt</h3>
+  <p class="impline" id="impFresh"></p>
+  <p class="impline" id="impSame"></p>
+  <fieldset class="keep" id="impKeep" aria-describedby="impNames">
+   <legend class="impline" id="impExists"></legend>
+   <p class="note" id="impNames"></p>
+   <div class="seg">
+    <label><input type="radio" name="impKeep" id="impMine" value="mine" checked><span data-i18n="imp.keepMine">Houd de mijne</span></label>
+    <label><input type="radio" name="impKeep" value="file"><span data-i18n="imp.useFile">Neem het bestand</span></label>
+    <label><input type="radio" name="impKeep" value="both"><span data-i18n="imp.keepBoth">Houd beide</span></label>
+   </div>
+  </fieldset>
+  <div class="tip warn" id="impOut" hidden><div><b id="impOutT"></b><ul id="impOutList"></ul></div></div>
+  <button id="impGo" class="wide"></button>
+  <p class="note" data-i18n="imp.note">Er verandert niets tot je op Importeer drukt.</p>
+ </form>
+</dialog>
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -233,6 +268,7 @@
  <div id="searchFail" hidden></div>
  <div class="status" id="aiStatus"></div>
  <div id="cands"></div>
+ <button type="button" class="alt" id="libBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span><b data-i18n="lib.title">Mijn tonen</b><small class="row2" id="libCount"></small></span></button>
  <div id="history" hidden>
   <div class="histhead"><p class="ctl-title" data-i18n="history.title">Recent gekozen</p><button class="alt" id="clearHistory" type="button" data-i18n="history.clear">Geschiedenis wissen</button></div>
   <ul id="recent"></ul>
@@ -248,6 +284,20 @@
  </details>
 </section>
 
+<section class="card" id="library" aria-labelledby="libT">
+ <div class="libhead"><button type="button" class="alt icon" id="libBack" aria-label="Terug" data-i18n-attr="aria-label=lib.back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="libT" tabindex="-1" data-i18n="lib.title">Mijn tonen</h2></div>
+ <div class="libtools">
+  <input type="search" id="libFind" autocomplete="off" placeholder="Filter op nummer of artiest" aria-label="Filter op nummer of artiest" data-i18n-attr="placeholder=lib.find;aria-label=lib.find">
+  <button type="button" class="alt" id="libImport" data-i18n="lib.import">Importeer</button>
+  <button type="button" class="alt" id="libExport" data-i18n="lib.export">Exporteer</button>
+  <input type="file" id="libFile" accept=".json,application/json" hidden>
+ </div>
+ <div class="libmsg"><div class="status" id="libSt"></div><button type="button" class="alt" id="libUndo" hidden data-i18n="lib.undo">Zet terug</button></div>
+ <p class="sub" id="libEmpty" data-i18n="lib.empty">Zoek een nummer, draai aan de knoppen tot het klopt en bewaar de toon. Hij staat dan hier. Heb je een bestand met tonen, importeer het dan.</p>
+ <p class="sub" id="libNone" hidden data-i18n="lib.nothing">Geen toon met die naam.</p>
+ <div id="libList"></div>
+ <p class="note" data-i18n="lib.note">Tonen blijven op dit apparaat. Exporteer ze om een kopie te bewaren of om ze op een ander apparaat te zetten.</p>
+</section>
 
 <div class="mainc">
 
@@ -261,10 +311,11 @@
  <div class="songhead" id="songhead">
   <div class="cover" id="art" aria-hidden="true"></div>
   <div style="min-width:0">
-   <p class="eyebrow" data-i18n="result.eyebrow">Voorgestelde toon</p>
+   <p class="eyebrow" id="eyebrow" data-i18n="result.eyebrow">Voorgestelde toon</p>
    <p class="song" id="song" tabindex="-1"><span id="songTitle"></span><span class="sr" id="songSep"> – </span><span id="songArtist"></span></p>
    <p class="tonetype"><span class="sr"><span data-i18n="ctl.type">Toontype</span>: </span><span id="toneType"></span></p>
    <p class="sub" id="desc"></p>
+   <button type="button" class="link" id="savedToggle" hidden></button>
    <details class="rec" id="recGear" hidden><summary data-i18n="rec.title">Op de opname</summary><p class="note" id="recText"></p></details>
    <p class="note" id="srcNote" hidden></p>
   </div>
@@ -326,7 +377,7 @@
  <div class="bar" id="actionBar">
   <button id="sendBtn" data-i18n="send.rig">Stuur naar rig</button>
   <button id="linkBtn" type="button" aria-haspopup="dialog" data-i18n="bar.connect" hidden>Verbind</button>
-  <button class="alt icon" id="saveBtn" type="button" aria-label="Onthoud voor artiest" title="Onthoud voor artiest" data-i18n-attr="aria-label=save.btn;title=save.btn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+  <button class="alt icon" id="saveBtn" type="button" aria-label="Bewaar deze toon" title="Bewaar deze toon" data-i18n-attr="aria-label=save.btn;title=save.btn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span id="saveT" hidden data-i18n="save.savedShort">Bewaard</span></button>
   <button class="alt" id="checkBtn" type="button" data-i18n="match.btn">Check mijn toon</button>
   <button class="alt" id="keepBtn" type="button" data-i18n="bar.keep" hidden>Laat zo</button>
   <button class="alt" id="undoBtn" type="button" data-i18n="bar.undo" hidden>Stuur oude toon terug</button>
