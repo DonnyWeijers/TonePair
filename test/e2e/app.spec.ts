@@ -531,6 +531,89 @@ for (const [echo, expected] of [
   });
 }
 
+test('Kemper performance-name mode: the name alone cannot tell the slot, so the Stage must report it, and live stays off', async ({ page }) => {
+  const rigs = [1, 2, 3, 4, 5].map((slot) => ({ perf: 0, slot, name: 'My Performance' }));
+  await open(page, { kemper: true, storage: { nameMethod: { key: 'perf47', h: 0 }, rigs } });
+  await page.click('#midiBtn');
+  const K = (set: object) => page.evaluate((o) => Object.assign((window as any).__kemper, o), set);
+  await K({ nameBy: 'perf', names: { '0:3': 'My Performance' } });
+  await search(page);
+  await page.selectOption('#rigSel', '0:3');
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toContainText('De Stage meldde niet dat hij Performance 1, slot 3 laadde');
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('De Stage meldde niet');
+  expect((await sent(page)).filter((m) => m[1] === 99)).toEqual([]); // no parameter was written
+  await K({ echo: true }); // UI to MIDI on
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "My Performance" (via performancenaam en slotbericht van de Stage). Er is nog niets overschreven.');
+  await page.click('#live');
+  await expect(page.locator('#live')).not.toBeChecked();
+  await expect(text(page, 'sendStatus')).toContainText('Live sturen kan alleen als de app de rignaam kan uitlezen');
+});
+
+test('Kemper: another slot reported right after a load is a rig change, not the echo of the load', async ({ page }) => {
+  await open(page, { kemper: true, storage: { rigs: [{ perf: 0, slot: 3, name: 'Rig P1-3' }] } });
+  await page.click('#midiBtn');
+  await page.evaluate(() => ((window as any).__kemper.echo = true));
+  await search(page);
+  await page.selectOption('#rigSel', '0:3');
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toContainText('Rig geladen en gecontroleerd: "Rig P1-3"'); // its own echo did not void it
+  await page.evaluate(() => (window as any).__kemper.foot(4, true)); // well within the 2.5 s in which an echo may come
+  await expect(text(page, 'scanSt')).toContainText('De rig op de Stage is gewisseld');
+  await expect(text(page, 'sendStatus')).toContainText('De rig op de Stage is gewijzigd');
+});
+
+test('Kemper live: a cable pulled during live editing ends it, and plugging it back in does not resume it', async ({ page }) => {
+  await open(page, { kemper: true });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.selectOption('#rigSel', 'current');
+  await page.click('#selBtn');
+  await expect(text(page, 'scanSt')).toContainText('Rig geladen en gecontroleerd: "Clean Rig"');
+  await page.check('#live');
+  await page.evaluate(() => { const K = (window as any).__kemper; K.unplug(); K.plug() });
+  await expect(text(page, 'sendStatus')).toContainText('MIDI-poort gewijzigd.');
+  await expect(page.locator('#live')).not.toBeChecked();
+  const before = (await sent(page)).length;
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(300);
+  expect((await sent(page)).length).toBe(before);
+});
+
+test('Kemper on MIDI channel 5: the rig choice and every knob go out on that channel only', async ({ page }) => {
+  await open(page, { kemper: true, storage: { ch: 5, rigs: [{ perf: 0, slot: 3, name: 'Rig P1-3' }] } });
+  await page.click('#midiBtn');
+  await search(page);
+  await page.selectOption('#rigSel', '0:3');
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
+  const cc = (await sent(page)).filter((m) => m[0] < 0xf0);
+  expect(cc.length).toBeGreaterThan(100);
+  expect([...new Set(cc.map((m) => m[0]))]).toEqual([0xb4]);
+});
+
+test('offline copy: the download is this page with the recent songs, and no song name can break it', async ({ page, context }) => {
+  const evil = { trackName: '</script><script>window.broken=1</script>', artistName: 'Dire Straits', primaryGenreName: 'Rock' };
+  await open(page, { tracks: [evil] });
+  await page.fill('#term', 'Dire Straits');
+  await page.click('#goBtn'); // one result: it opens at once
+  await expect(page.locator('#recent')).toContainText(evil.trackName);
+  await page.locator('details:has(#download) > summary').click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+  expect(download.suggestedFilename()).toBe('ToneMatch.html');
+  const copy = await context.newPage();
+  const errors: string[] = [];
+  copy.on('pageerror', (e) => errors.push(String(e)));
+  await copy.route('https://copy.test/**', async (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', path: await download.path() }));
+  await copy.goto('https://copy.test/');
+  await expect(copy.locator('#recent')).toContainText(evil.trackName);
+  expect(await copy.evaluate(() => (window as any).broken)).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
 test('Kemper: the app chooses the rig that fits the advice and puts the suggested effect types in the slots', async ({ page }) => {
   const names = { '0:1': 'Twin Clean', '0:2': 'Plexi Crunch', '0:3': 'Recto Metal' };
   const errors = await open(page, { kemper: true, storage: { rigs: Object.entries(names).map(([p, name]) => ({ perf: +p[0], slot: +p[2], name })) } });

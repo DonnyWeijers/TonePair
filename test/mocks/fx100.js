@@ -98,6 +98,9 @@
   M.tone = () => [M.name || 'Mock Tone', ...Object.entries(P).map(([b, x]) => b + ':' + x.flow)].join('|');
   // the editor answers ms late from the next write of par on (again after an earlier stall)
   M.stall = (par, ms) => { CFG.stall = { par, ms }; S[0x03ED].stalled = false };
+  // The amp ends the editor stream, or sends a record there that can't be one (a length of 2 GB).
+  M.closeEditor = () => { SEGQ.push(seg(S[0x03ED], 2)); if (!replyT) replyT = setTimeout(reply, 8) };
+  M.garble = () => { const ed = S[0x03ED]; ed.out = cat(ed.out, u32(1), u32(0x7fffffff)); pump(ed); if (!replyT) replyT = setTimeout(reply, 8) };
   M.turnBass = (notify = true) => {
     P.Amp.p.BassState[1] = 0.991;
     if (!notify) return;
