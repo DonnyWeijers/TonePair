@@ -2,7 +2,8 @@
 # Two apps from one source:
 #   ToneMatch          the App Store build: the page and the Kemper over CoreMIDI. No FX100: its accessory protocol
 #                      (com.line6.bt) is Line 6's MFi accessory, and only Line 6 can authorise an app for it (#17).
-#   ToneMatchSideload  for your own iPhone (Xcode, SideStore): adds the FX100 link over ExternalAccessory and the
+#   ToneMatchSideload  for your own iPhone (Xcode, SideStore), and for internal testers once Line 6 has approved the app
+#                      (README.md, "TestFlight from CI"): adds the FX100 link over ExternalAccessory and the
 #                      diagnostics tab (compilation condition FX100).
 name: ToneMatch
 options:
