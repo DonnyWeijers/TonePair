@@ -1,11 +1,10 @@
 # App Store listing
 
 What goes into App Store Connect for the App Store app (scheme `ToneMatch`, no FX100), kept here so it is reviewed
-like code (#60). The app is called TonePair (chosen in #18), and so
-is the website; this repository stays tonematch. TonePair is
-not registered as a trademark in the EU (EUIPO) or the US (USPTO), searched on 2026-12-22; the Benelux register was not
-searched (TMview covers it). Checked against the app with the
-Helix export (#75) and own amps (#72) on 2026-12-22.
+like code (#60). The app is called TonePair (chosen in #18), and so is the website; this repository stays tonematch.
+No trademark TonePair was found on 2026-12-22 in the EU, its member states and the Benelux (TMview, EUIPO) or the US
+(USPTO). The UK register was not searched. Checked against the app with the Helix export (#75) and own amps (#72) on
+2026-12-22.
 
 | File | What |
 |---|---|
