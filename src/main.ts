@@ -15,6 +15,7 @@ import { initResult } from './ui/result.ts';
 import { initNative } from './ui/native.ts';
 import { initSave } from './ui/save-sheet.ts';
 import { initSetlists } from './ui/setlists.ts';
+import { initShortcuts } from './ui/shortcuts.ts';
 import { initShell } from './ui/shell.ts';
 
 initLang();
@@ -32,3 +33,4 @@ initShell();
 initFirstRun();
 initDemo();
 initNative();
+initShortcuts();

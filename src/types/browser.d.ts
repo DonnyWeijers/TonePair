@@ -48,5 +48,7 @@ interface Window {
   /** The app's message handlers (WKScriptMessageHandlerWithReply): tmApp, tmMidi and, in the sideload app, tmSerial. */
   readonly webkit?: { readonly messageHandlers?: Record<string, { postMessage(message: unknown): Promise<unknown> } | undefined> };
   /** Set by the page in the app (src/ui/native.ts): the app's connection screen calls it with an action. */
+  /** The app's shortcuts (src/ui/shortcuts.ts). */
+  ToneMatchShortcut?: (action: string, name?: string) => Promise<{ ok: boolean; text: string }>;
   ToneMatchNative?: { readonly connection: (action: import('../ui/native.ts').ConnectionAction) => boolean };
 }

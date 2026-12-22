@@ -96,7 +96,7 @@ test('iOS app: Kemper through the app MIDI bridge, and app connection tips', asy
   page.on('request', (r) => { if (/^https?:/.test(r.url())) hosts.add(new URL(r.url()).host) });
   const errors = await open(page);
 
-  await expect(text(page, 'midiStatus')).toContainText('Sluit de Stage met een USB-kabel aan op de iPhone of iPad');
+  await expect(text(page, 'midiStatus')).toContainText('Sluit de Kemper met een USB-kabel aan op de iPhone of iPad');
   await expect(text(page, 'fxNote')).toContainText('Instellingen > Bluetooth');
   await expect(page.getByText('Op beginscherm en offline')).toBeHidden(); // web only
   expect(await native(page, { op: 'connect' })).toBe(true);
@@ -292,7 +292,7 @@ test('iOS app: the native connection screen gets the page state and acts through
   let s = await state();
   expect(s.devices.map((d) => d.id)).toEqual(['kemper', 'fx100', 'helix', 'manual']);
   expect(s.connect).toBe('Verbind MIDI');
-  expect(s.status).toContain('Sluit de Stage met een USB-kabel aan');
+  expect(s.status).toContain('Sluit de Kemper met een USB-kabel aan');
   expect(s.demo).toEqual({ on: false, available: true });
 
   expect(await act({ op: 'connect' })).toBe(true);

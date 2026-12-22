@@ -8,7 +8,7 @@ the normal ToneMatch page in a web view and adds both:
 | Page API | App side | Device |
 |---|---|---|
 | `navigator.serial` (`Resources/serial-shim.js`) | ExternalAccessory session (`Sources/AccessoryLink.swift`) | Line 6 AMPLIFi FX100 over Bluetooth |
-| `navigator.requestMIDIAccess` (`Resources/midi-shim.js`) | CoreMIDI (`Sources/MIDIBridge.swift`) | Kemper Profiler Stage over USB |
+| `navigator.requestMIDIAccess` (`Resources/midi-shim.js`) | CoreMIDI (`Sources/MIDIBridge.swift`) | Kemper Profiler over USB |
 
 The app only passes bytes and MIDI messages; the protocols and their safety rules stay in the page.
 
@@ -20,6 +20,11 @@ the native sheet has, and its Connect button opens the native sheet. The page re
 (`window.ToneMatchNative`), so there is one copy of the device logic.
 
 **Screen stays on** while the page plays a setlist: message `awake` on `tmApp` sets the idle timer.
+
+**Shortcuts** (`Sources/Shortcuts.swift`, App Intents): *Next song*, *Previous song* and *Send a saved tone*, for the
+Shortcuts app, Siri and the Action button. They open the app and call `window.ToneMatchShortcut` in the page
+(`src/ui/shortcuts.ts`), which uses its own buttons' code: Next sends only while *Send as I go* is on, and a send goes
+through the device's checks. The page answers with a sentence, also for what went wrong (nothing connected, no rig).
 
 **Two apps from one source** (`project.yml`):
 

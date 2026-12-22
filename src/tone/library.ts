@@ -4,7 +4,7 @@
 
 import type { DeviceId } from '../devices/device.ts';
 import type { Song } from '../state.ts';
-import { cleanSaved, type SavedTone } from './suggest.ts';
+import { cleanSaved, normTitle, type SavedTone } from './suggest.ts';
 
 export type Scope = 'song' | 'artist';
 export const DEVICE_IDS: readonly DeviceId[] = ['kemper', 'fx100', 'helix', 'manual'];
@@ -105,6 +105,26 @@ export function findTone(tones: LibraryTone[], song: Song, guitar: string, devic
   const mine = tones.filter((x) => x.guitar === guitar && same(x.artist, song.artist));
   const first = (list: LibraryTone[]) => list.find((x) => x.device === device) ?? list.find((x) => !x.device);
   return (song.typed ? undefined : first(mine.filter((x) => x.scope === 'song' && same(x.song, song.song)))) ?? first(mine.filter((x) => x.scope === 'artist'));
+}
+
+/**
+ * The saved tone meant by a name typed or said to a shortcut: its own name, the song, or the song with its artist; for an
+ * artist's tone the artist. The whole name goes before a part of it, and the chosen guitar before another one. Undefined
+ * when nothing fits; 'several' when a part of a name fits more than one song. Only tones for this device, or for none.
+ */
+export function toneByName(tones: LibraryTone[], name: string, guitar: string, device: DeviceId): LibraryTone | 'several' | undefined {
+  const plain = (s: string): string => normTitle(s).replace(/ (by|van) /g, ' ');
+  const want = plain(name);
+  if (!want) return undefined;
+  const mine = tones.filter((x) => !x.device || x.device === device);
+  const names = (x: LibraryTone): string[] =>
+    [x.name, ...(x.scope === 'song' ? [x.song, x.song + ' ' + x.artist, x.artist + ' ' + x.song] : [x.artist])].map(plain).filter(Boolean);
+  const best = (list: LibraryTone[]): LibraryTone | undefined =>
+    list.find((x) => x.guitar === guitar && x.device) ?? list.find((x) => x.guitar === guitar) ?? list[0];
+  const whole = best(mine.filter((x) => names(x).includes(want)));
+  if (whole) return whole;
+  const part = mine.filter((x) => names(x).some((n) => (' ' + n + ' ').includes(' ' + want + ' ')));
+  return new Set(part.map((x) => [x.scope, plain(x.artist), plain(x.song)].join('|'))).size > 1 ? 'several' : best(part);
 }
 
 /** The tone that saving for `to` replaces: the one on the card when it is for the same, else the first for the same,

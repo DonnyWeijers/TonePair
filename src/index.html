@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TonePair">
 <meta name="theme-color" content="#0b0c0e">
-<title>TonePair · voor Kemper Profiler Stage en Line 6 AMPLIFi FX100</title>
+<title>TonePair · voor Kemper Profiler en Line 6 AMPLIFi FX100</title>
 <style>
 <!-- @style -->
 </style>
@@ -144,7 +144,7 @@
  <div class="sheet-head"><h2 id="sheetDeviceT" data-i18n="conn.title">Je apparaat</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
  <div class="sheet-body">
   <section class="web-only" data-part="device">
-   <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler Stage (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="helix" data-i18n="dev.helix.name">Line 6 Helix / HX (presetbestand)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
+   <label class="devrow"><span data-i18n="conn.device">Apparaat</span><select id="devSel"><option value="kemper">Kemper Profiler (USB-MIDI)</option><option value="fx100">Line 6 AMPLIFi FX100 (Bluetooth)</option><option value="helix" data-i18n="dev.helix.name">Line 6 Helix / HX (presetbestand)</option><option value="manual" data-i18n="conn.manual">Geen apparaat (met de hand instellen)</option></select></label>
   </section>
   <section data-part="connect">
    <div class="connstate"><i class="led" id="sheetLed" aria-hidden="true"></i>
@@ -176,7 +176,7 @@
    <div class="status" id="scanSt"></div>
    <p class="note" data-i18n="rig.note">Er wordt alleen naar deze rig geschreven. TonePair controleert eerst via de rignaam dat die rig actief is. Versterker en cabinet zitten in de rig zelf en zijn via MIDI niet te wisselen: de app kiest daarom de rig waarvan de naam past bij het advies (bijvoorbeeld "Plexi" of "Recto"). Scan eerst je rigs.</p>
    <details><summary id="rigCount" data-i18n="rig.notScanned">Nog niet gescand.</summary>
-    <p class="note" data-i18n="rig.scanNote">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Stage in Performance mode en doe dit niet tijdens een optreden.</p>
+    <p class="note" data-i18n="rig.scanNote">Laadt elke rig kort om de naam te lezen (ongeveer 0,6 s per rig). Zet de Kemper in Performance mode en doe dit niet tijdens een optreden.</p>
     <div class="grid2" style="margin-top:10px;align-items:end">
      <label><span data-i18n="rig.from">Performance van</span><input id="pFrom" type="number" min="1" max="125" value="1"></label>
      <label><span data-i18n="rig.to">tot en met</span><input id="pTo" type="number" min="1" max="125" value="10"></label>
@@ -259,7 +259,7 @@
 <header class="top">
  <div class="brand">
   <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1b1e23" stroke="#323741"/><path d="M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28" fill="none" stroke="#f2a93b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div><b>TonePair</b><small id="brandSub" data-i18n="brand.sub">voor Kemper Profiler Stage</small></div>
+  <div><b>TonePair</b><small id="brandSub" data-i18n="brand.sub">voor Kemper Profiler</small></div>
  </div>
  <button type="button" class="pill web-only" id="devChip" aria-haspopup="dialog"><span class="sr" data-i18n="chip.device">Apparaat:</span><i class="led" id="chipLed" aria-hidden="true"></i><span class="chip-t"><span id="chipName"></span><span id="chipSep"> · </span><span id="chipTarget" data-i18n="top.noRig">Geen rig gekozen</span></span><span class="sr" id="chipState"></span></button>
 </header>

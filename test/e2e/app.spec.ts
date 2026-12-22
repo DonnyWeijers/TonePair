@@ -142,7 +142,7 @@ test('Kemper live: a rig change on the Stage without any MIDI message stops live
   await page.click('#midiBtn');
   await page.click('#testBtn');
   await expect(text(page, 'midiStatus')).toContainText('Actieve rig: "Clean Rig"');
-  await expect(text(page, 'diag')).toContainText('Rigwissels: nog geen melding van de Stage gezien');
+  await expect(text(page, 'diag')).toContainText('Rigwissels: nog geen melding van de Kemper gezien');
   await search(page);
   await page.selectOption('#rigSel', 'current');
   await page.click('#selBtn');
@@ -165,7 +165,7 @@ test('Kemper diagnosis: a Stage that answers nothing gets the checklist, not the
   await page.click('#midiBtn');
   await page.evaluate(() => ((window as any).__kemper.mute = true));
   await page.click('#testBtn');
-  await expect(text(page, 'midiStatus')).toHaveText('Er komt helemaal niets terug van de Stage. Zie de checklist in de diagnose.', { timeout: 30_000 });
+  await expect(text(page, 'midiStatus')).toHaveText('Er komt helemaal niets terug van de Kemper. Zie de checklist in de diagnose.', { timeout: 30_000 });
   await expect(text(page, 'diag')).toContainText('CHECKLIST');
   await expect(text(page, 'diag')).toContainText('RICHTINGTEST');
   await expect(text(page, 'diag')).not.toContainText('TERUGVAL');
@@ -209,7 +209,7 @@ test('Kemper live: only the input the rig was confirmed on may answer the rig ch
   const before = (await sent(page)).length;
   await page.focus('#k_gain');
   await page.keyboard.press('ArrowUp');
-  await expect(text(page, 'sendStatus')).toContainText('De Stage antwoordde niet op de controle van de rig.');
+  await expect(text(page, 'sendStatus')).toContainText('De Kemper antwoordde niet op de controle van de rig.');
   await expect(page.locator('#live')).not.toBeChecked();
   expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]);
 });
@@ -408,7 +408,7 @@ test('Kemper: a rig change the Stage reports while the rig check is out stops th
   await page.click('#sendBtn'); // selects P1-3, asks its name about 0.8 s later; the answer comes 0.7 s after that
   await page.waitForTimeout(1100);
   await page.evaluate(() => (window as any).__kemper.foot(4, true)); // footswitch, reported (UI to MIDI on)
-  await expect(text(page, 'sendStatus')).toContainText('De Stage meldde een rigwissel terwijl de app de rig controleerde', { timeout: 5000 });
+  await expect(text(page, 'sendStatus')).toContainText('De Kemper meldde een rigwissel terwijl de app de rig controleerde', { timeout: 5000 });
   expect((await sent(page)).slice(before).filter(nrpnSent)).toEqual([]);
 });
 
@@ -504,12 +504,12 @@ test('Kemper position mode: an old performance message and a slot message alone 
   });
   await page.waitForTimeout(100);
   await page.click('#selBtn');
-  await expect(text(page, 'scanSt')).toContainText('De Stage meldde niet dat hij Performance 1, slot 3 laadde');
+  await expect(text(page, 'scanSt')).toContainText('De Kemper meldde niet dat hij Performance 1, slot 3 laadde');
 });
 
 for (const [echo, expected] of [
-  [false, 'De Stage meldde niet dat hij Performance 1, slot 3 laadde'],
-  [true, 'Rig geladen en gecontroleerd: "Performance 1, slot 3" (via positie, gemeld door de Stage)'],
+  [false, 'De Kemper meldde niet dat hij Performance 1, slot 3 laadde'],
+  [true, 'Rig geladen en gecontroleerd: "Performance 1, slot 3" (via positie, gemeld door de Kemper)'],
 ] as const) {
   test('Kemper position mode: the switch must be reported by the Stage ' + (echo ? '(UI to MIDI on)' : '(nothing written without it)'), async ({ page }) => {
     await open(page, { kemper: true, storage: { nameMethod: { key: 'pos' } } });
@@ -524,7 +524,7 @@ for (const [echo, expected] of [
     await expect(text(page, 'scanSt')).toContainText(expected);
     if (!echo) {
       await page.click('#sendBtn');
-      await expect(text(page, 'sendStatus')).toContainText('De Stage meldde niet');
+      await expect(text(page, 'sendStatus')).toContainText('De Kemper meldde niet');
       const data = (await sent(page)).filter((m) => (m[0] === 0xb0 && [99, 98, 6, 38].includes(m[1])) || (m[0] === 0xf0 && m[6] === 1));
       expect(data).toEqual([]); // no parameter was written
     }
@@ -540,13 +540,13 @@ test('Kemper performance-name mode: the name alone cannot tell the slot, so the 
   await search(page);
   await page.selectOption('#rigSel', '0:3');
   await page.click('#selBtn');
-  await expect(text(page, 'scanSt')).toContainText('De Stage meldde niet dat hij Performance 1, slot 3 laadde');
+  await expect(text(page, 'scanSt')).toContainText('De Kemper meldde niet dat hij Performance 1, slot 3 laadde');
   await page.click('#sendBtn');
-  await expect(text(page, 'sendStatus')).toContainText('De Stage meldde niet');
+  await expect(text(page, 'sendStatus')).toContainText('De Kemper meldde niet');
   expect((await sent(page)).filter((m) => m[1] === 99)).toEqual([]); // no parameter was written
   await K({ echo: true }); // UI to MIDI on
   await page.click('#selBtn');
-  await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "My Performance" (via performancenaam en slotbericht van de Stage). Er is nog niets overschreven.');
+  await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "My Performance" (via performancenaam en slotbericht van de Kemper). Er is nog niets overschreven.');
   await page.click('#live');
   await expect(page.locator('#live')).not.toBeChecked();
   await expect(text(page, 'sendStatus')).toContainText('Live sturen kan alleen als de app de rignaam kan uitlezen');
@@ -561,8 +561,8 @@ test('Kemper: another slot reported right after a load is a rig change, not the 
   await page.click('#selBtn');
   await expect(text(page, 'scanSt')).toContainText('Rig geladen en gecontroleerd: "Rig P1-3"'); // its own echo did not void it
   await page.evaluate(() => (window as any).__kemper.foot(4, true)); // well within the 2.5 s in which an echo may come
-  await expect(text(page, 'scanSt')).toContainText('De rig op de Stage is gewisseld');
-  await expect(text(page, 'sendStatus')).toContainText('De rig op de Stage is gewijzigd');
+  await expect(text(page, 'scanSt')).toContainText('De rig op de Kemper is gewisseld');
+  await expect(text(page, 'sendStatus')).toContainText('De rig op de Kemper is gewijzigd');
 });
 
 test('Kemper live: a cable pulled during live editing ends it, and plugging it back in does not resume it', async ({ page }) => {
@@ -757,7 +757,7 @@ for (const [mode, summary, count] of [
       await expect(page.locator('#checkRows tr')).toHaveCount(40);
       if (mode === 'retry') {
         await page.evaluate(() => (window as any).__kemper.turn());
-        await expect(text(page, 'sendStatus')).toContainText('op de Stage is gewijzigd');
+        await expect(text(page, 'sendStatus')).toContainText('op de Kemper is gewijzigd');
         await expect(page.locator('#verificationReport')).toBeHidden();
       }
     }

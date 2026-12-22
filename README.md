@@ -22,8 +22,9 @@ English: it follows your browser's language, and the menu at the bottom of the p
   guitar and the device it was set on. **Mijn tonen** (my tones) lists them, with rename, copy, delete, and export to
   and import from a [file](docs/tone-file.md).
 - **Setlists**: songs in order, each with its tone, to step through at a rehearsal or a gig with large buttons, the arrow
-  keys or a page-turner pedal. Next only shows the tone, unless you turn on **Stuur onderweg** (send as I go).
-- **Device choice**: Kemper Profiler Stage, Line 6 AMPLIFi FX100, Line 6 Helix / HX (a preset file to import with HX
+  keys or a page-turner pedal. Next only shows the tone, unless you turn on **Stuur onderweg** (send as I go). In the iPhone and iPad app
+  the Shortcuts app, Siri and the Action button can do Next, Previous and sending a saved tone.
+- **Device choice**: Kemper Profiler, Line 6 AMPLIFi FX100, Line 6 Helix / HX (a preset file to import with HX
   Edit), or no device: the values for any amp, to set by hand. Remembered in the browser.
 - **Demo**: a simulated Stage in the connection panel, to try connecting, scanning and sending without hardware.
 - **Safe writes.** On the Kemper only to the rig you picked, after checking by name that it is active. On the
@@ -39,6 +40,7 @@ English: it follows your browser's language, and the menu at the bottom of the p
 | Device | Status | Connection |
 |---|---|---|
 | Kemper Profiler Stage (MK1) | Works | USB MIDI (NRPN or SysEx) via Web MIDI |
+| Kemper Profiler Head, Rack, Player and the MK 2 models | Should work, not tried on one: [Kemper](https://www.kemper-amps.com/faqs) says every Profiler has MIDI over USB. Run **Diagnose** first; it finds how the model answers. A Player has fewer effect blocks, so some settings can stay unconfirmed | The same |
 | Line 6 AMPLIFi FX100 | New in v13.0.0; tested against a simulated FX100, not yet on the device | Bluetooth (SPP) via Web Serial |
 | Line 6 Helix / HX | Preset file (`.hlx`) made in the page; structure not yet checked against the editor, see [docs/helix-export.md](docs/helix-export.md) | None: you import the file with HX Edit |
 
@@ -69,9 +71,9 @@ A pickup type is one entry in `GTR` in `src/tone/data.ts`: a name, the adjustmen
 Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeijers/tonematch/releases/latest) and open it in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
 `localhost`) and pick the device under **Apparaat**.
 
-**Kemper Profiler Stage**
+**Kemper Profiler**
 
-1. Connect the Stage over USB and press **Verbind MIDI**. Allow MIDI devices (SysEx) when the browser asks.
+1. Connect the Kemper over USB and press **Verbind MIDI**. Allow MIDI devices (SysEx) when the browser asks.
 2. Pick the rig to edit (**Scan rigs** reads the rig names; Performance mode, not during a gig).
 3. Search for a song, adjust the tone and press **Stuur naar rig**. Keep the rig and knobs unchanged until the check finishes.
 4. Open **Controle per instelling** to compare raw MIDI values for each knob and switch. Both NRPN and SysEx
@@ -79,11 +81,11 @@ Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeij
    one retry after reconfirming the rig or slot name. A timeout never triggers a rewrite. For a position-only
    or performance-only target there are no retries. Hardware support may vary by firmware and loaded effect.
 5. The report covers the last full send. Editing the settings clears it. An unsolicited changed parameter
-   message from the selected Stage can disable live sending. Save on the Stage to keep the tone.
+   message from the selected Kemper can disable live sending. Save on the Kemper to keep the tone.
 6. **Live bijsturen** asks the rig name again before a write when the last check is more than 2 s old, and only
    the input the rig was confirmed on may answer; another rig, no answer or a refused MIDI message stops live
-   sending. Turn on **UI to MIDI** on the Stage so it also reports a footswitch rig change right away. When the
-   Stage gives no rig names (position or performance-name check), loading a rig needs the Stage's own performance
+   sending. Turn on **UI to MIDI** on the Kemper so it also reports a footswitch rig change right away. When the
+   Kemper gives no rig names (position or performance-name check), loading a rig needs the Kemper's own performance
    and slot messages, so UI to MIDI must be on, and live sending is not offered: the app cannot ask which slot is
    active. The status after **Laad gekozen rig** says how the rig
    was checked, and warns when the rig name is used more than once.

@@ -385,8 +385,8 @@ async function diagnose(): Promise<void> {
 
 export const kemper: Device = {
   id: 'kemper',
-  name: 'Kemper Profiler Stage',
-  short: 'Stage',
+  name: 'Kemper Profiler',
+  short: 'Kemper',
   sendTo: 'Kemper',
   get blurb() { return t('dev.kemper.blurb'); },
   pill: 'Kemper',

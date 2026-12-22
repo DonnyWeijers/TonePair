@@ -105,6 +105,20 @@ async function step(by: -1 | 1): Promise<void> {
   else renderPlay();
 }
 
+/** Next or Previous from outside the page (shortcuts.ts), with what came of it in words. */
+export async function stepTo(by: -1 | 1): Promise<{ ok: boolean; text: string }> {
+  if (!now || !playing()) return { ok: false, text: t('short.noSet') };
+  if (locked()) return { ok: false, text: t('short.busy') };
+  if (!now.set.songs[now.at + by]) return { ok: false, text: t(by > 0 ? 'short.last' : 'short.first') };
+  const armed = now.armed !== undefined;
+  await step(by);
+  if (!now) return { ok: false, text: t('short.noSet') };
+  const song = [songTitle(now.set.songs[now.at]), t('play.pos', { n: now.at + 1, total: now.set.songs.length })].join('. ') + '.';
+  if (!armed) return { ok: true, text: song + ' ' + t('short.notSent') };
+  const ok = lastSend().kind === 'verified' && !now.failed;
+  return { ok, text: [song, ok ? t('short.sent', { target: dev().targetLabel() }) : now.failed || lostText() || now.note || t('short.unconfirmed')].join(' ') };
+}
+
 async function sendNow(): Promise<void> {
   if (!now || locked()) return;
   now.failed = '';
