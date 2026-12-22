@@ -1,9 +1,10 @@
 // What the send paths report: a send that started, its read-back as a table, or that it stopped partway. The action bar
-// (bar.ts) shows it. Every send that calls sendStarted() ends in one showReport(), sendStopped() or sendReset().
+// (bar.ts) shows it. Every send that calls sendStarted() ends in one showReport(), sendStopped() or sendRestored().
 
 import { $, announce, notifyTop, setStatus } from '../lib/dom.ts';
 import { t } from '../i18n/index.ts';
 import type { DeviceChange } from '../devices/device.ts';
+import type { LastSend } from '../report.ts';
 import { verdict, type Sent } from './action.ts';
 import { sendPulse } from './motion.ts';
 
@@ -19,6 +20,12 @@ export interface CheckRow {
 }
 
 export const hasReport = (): boolean => !$('verificationReport').hidden;
+
+const device = (): string => $<HTMLSelectElement>('devSel').value;
+
+/** How the last send ended: kept for a problem report when a turned knob clears the check. */
+let ended: LastSend | null = null;
+export const lastEnded = (): LastSend | null => ended;
 
 let sent: Sent = { kind: 'idle' };
 export const lastSend = (): Sent => sent;
@@ -44,16 +51,27 @@ export function sendStarted(): void {
 /** A started send ended without a read-back, after the path's own clean-up and message. `written` counts every write
  *  that went out, confirmed or not: with some written the device may be part old, part new. */
 export function sendStopped(written: number, total: number): void {
+  // nothing written after a send that stopped partway: that one still says what is on the device
+  if (written || !partway) ended = { at: Date.now(), device: device(), ok: written, total, open: [], stopped: true };
   set(!written && partway ? partway : { kind: 'stopped', written, total });
   // the path's message was announced just now; said again with what it means for the device
   if (written) announce([$('sendStatus').textContent, t('bar.lost', { n: written, total })].join(' '), true);
 }
 
 /** Everything went out to a device that gives no answer: there is nothing to compare. */
-export const sendOnly = (n: number): void => set({ kind: 'unchecked', n });
+export function sendOnly(n: number): void {
+  ended = { at: Date.now(), device: device(), ok: n, total: n, open: [], unchecked: true };
+  set({ kind: 'unchecked', n });
+}
 
-/** Forgets the last send: the device was let go, or has its old tone back. */
+/** Forgets the last send: the device was let go. */
 export const sendReset = (): void => set({ kind: 'idle' });
+
+/** The device has its old tone back. */
+export function sendRestored(): void {
+  if (ended) ended.restored = true;
+  sendReset();
+}
 
 /** "Keep as it is" after a send that was not confirmed completely. */
 export function keepResult(): void {
@@ -92,6 +110,7 @@ export function showReport(rows: CheckRow[], explanation: string, cleanup?: () =
   }
   $('verificationReport').hidden = false;
   const { ok, total, skipped } = verdict(rows);
+  ended = { at: Date.now(), device: device(), ok, total, open: rows.filter((r) => !r.skipped && !r.matches).map((r) => r.label) };
   if (ok < total || !total) return set({ kind: 'unconfirmed', ok, total, skipped, kept: false });
   sendPulse(); // from the send button, which makes way for the result
   set({ kind: 'verified', ok, skipped });

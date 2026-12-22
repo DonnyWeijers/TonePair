@@ -51,6 +51,7 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | 15 | #14 Tone-type targets for the tone match | #95, #96, and recordings from both devices |
 | done | #135 Saved tones: per song, a My tones list, export and import | |
 | done | #136 Setlists: Previous and Next, and Send as I go | #135 |
+| done | #51 Report a problem: a text the player reads and shares, no reporting service | |
 
 #47 is the backlog of everything else; an item there gets its own issue and a place in this list when it is planned.
 

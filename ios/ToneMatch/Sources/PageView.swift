@@ -261,8 +261,9 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   /// "openConnection": opens that screen.
   /// "openSettings": the app's page in the Settings app, to allow the microphone.
   /// "awake": keeps the screen on while a setlist is played.
-  /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
-  /// not the iPhone's name or identifiers, and no MIDI port names (logPortName).
+  /// "readLog": the app log for a problem report, which the page shows before the user shares it. With the version and the
+  /// system, not the iPhone's name or identifiers, and no MIDI port names (logPortName).
+  /// "copy": that report on the pasteboard.
   private func appMessage(_ op: String, _ body: [String: Any], _ reply: @escaping (Any?, String?) -> Void) {
     switch op {
     case "itunes":
@@ -294,11 +295,20 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
     case "awake":
       UIApplication.shared.isIdleTimerDisabled = body["on"] as? Bool ?? false
       reply(true, nil)
-    case "copyLog":
+    case "readLog":
       let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
       let d = UIDevice.current
-      UIPasteboard.general.string = "TonePair \(version), \(d.model), \(d.systemName) \(d.systemVersion)\n" + log.text
-      reply(log.lines.count, nil)
+      let answer: [String: Any] = [
+        "version": version, "system": "\(d.model), \(d.systemName) \(d.systemVersion)", "lines": reportLines(log.lines),
+      ]
+      reply(answer, nil)
+    case "copy":
+      guard let text = body["text"] as? String else {
+        reply(nil, "TypeError: geen tekst")
+        return
+      }
+      UIPasteboard.general.string = text
+      reply(true, nil)
     default:
       reply(nil, "TypeError: onbekende opdracht \(op)")
     }

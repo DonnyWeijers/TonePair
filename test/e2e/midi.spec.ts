@@ -57,6 +57,13 @@ for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
     expect((await got(page)).slice(1).map((m) => m.slice(0, 2))).toEqual([[0xb2, 70], [0xb2, 71]]);
     expect(await page.evaluate(() => (window as any).__cc.kemper)).toEqual([]);
 
+    // a problem report says what happened, without the names
+    await page.locator('[data-report]').last().click();
+    await expect(page.locator('#repText')).toContainText('2 verstuurd, het apparaat geeft geen antwoord');
+    await expect(page.locator('#repText')).toContainText('gain: CC 70');
+    await expect(page.locator('#repText')).not.toContainText(/My modeler|USB MIDI Interface/);
+    await page.locator('#sheet-report [data-close]').click();
+
     await page.focus('#k_gain'); // the gear no longer has what is on the card
     await page.keyboard.press('PageUp');
     await expect(text(page, 'sendStatus')).not.toContainText('Aantal knoppen');

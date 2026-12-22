@@ -31,10 +31,15 @@ Reasoning, per data the app sends off the device:
   code you've added to your app". ToneMatch contains no third-party code that sends data; it calls public web APIs.
   In the app no code from a server runs: the app itself fetches iTunes Search and the page reads the answer as data
   (on the website the same search is loaded as a script, JSONP, because iTunes sends no CORS headers).
-- No tracking, no advertising, no accounts, no analytics, no crash reporting of its own. Settings, saved tones and
+- No tracking, no advertising, no accounts, no analytics, nothing that reports crashes to the developer. Settings, saved tones and
   recent songs stay in `localStorage` on the device. Audio is analysed on the device and not stored or sent; a tone
   measurement the player keeps as a reference is stored as numbers only, in the same `localStorage`. Data that never
   leaves the device is not "collected" in Apple's sense, so the answer stays "Data Not Collected".
+- "Report a problem" (#51) transmits nothing either. It shows a text with names replaced; the user reads it and then
+  shares it with the iOS share sheet, copies it, or pastes it into a GitHub issue in Safari. MetricKit gives the app the
+  crashes of earlier runs on the device; one line per crash (versions, exception and signal) goes in that text. Apple's
+  definition is about "transmitting data off the device", and here the app does not do that: the user sends a message
+  with another app. The answer stays "Data Not Collected". Were the app ever to send a report itself, this would change.
 - The bundled fonts are inside the page (no font server).
 
 ## Open point for the owner

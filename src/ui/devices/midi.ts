@@ -3,6 +3,7 @@
 
 import { t } from '../../i18n/index.ts';
 import { $, $btn, $in, $sel, announce, demoActive, setStatus, store } from '../../lib/dom.ts';
+import { hide } from '../../lib/private.ts';
 import { on, vals } from '../../state.ts';
 import { GENERIC, groupsFor } from '../../tone/amps.ts';
 import type { Device } from '../../devices/device.ts';
@@ -23,6 +24,8 @@ const link = (): 'none' | 'off' | 'target' | 'ready' => {
   return Object.keys(map.cc).length ? 'ready' : 'target';
 };
 
+hide('name', map.name);
+
 /** The output the player chose. It is never replaced by another one: values would go to other gear. */
 let chosen: { id: string; name: string } | null = null;
 /** The link as it was last seen, to notice what changed. */
@@ -37,6 +40,7 @@ function fillPorts(): void {
   const sel = $sel('ccOut');
   const list = [...(access?.outputs.values() ?? [])].filter(ccOutput);
   const name = chosen?.name ?? store.get<string>('midiCcOut', '');
+  for (const p of access?.outputs.values() ?? []) hide('port', p.name ?? '');
   // the output of before, by its name when its id is new; two with that name are for the player to choose from
   const named = name ? list.filter((p) => p.name === name) : [];
   let port = list.find((p) => p.id === chosen?.id) ?? (named.length === 1 ? named[0] : undefined);
@@ -185,6 +189,7 @@ export const midi: Device = {
     sendOnly(sent);
   },
   invalidateCheck: clearReport,
+  log: () => [{ title: t('cc.title'), lines: [`${t('cc.channel')}: ${map.channel}`, ...Object.entries(map.cc).map(([k, n]) => `${k}: CC ${n}`)] }],
   liveKnob: (g, k) => {
     // a block that is off stays off: its mix is at 0 on the gear
     if (groupsFor(GENERIC)[g]?.fx && !on[g]) return;
@@ -228,6 +233,7 @@ export function initMidi(): void {
   $('ccName').onchange = () => {
     map = cleanCc({ ...map, name: $in('ccName').value }, knobs());
     $in('ccName').value = map.name;
+    hide('name', map.name);
     changed();
     document.dispatchEvent(new Event('tonematch:renamed'));
   };

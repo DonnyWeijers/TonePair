@@ -511,6 +511,20 @@ button.rowx,button.grip{border-color:transparent;background:none;color:var(--mut
 #gtrForm{display:grid;gap:12px}
 #gtrForm button{justify-self:start;min-height:44px}
 #gtrMine{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+/* problem report: the promise, what happened, the whole text, and where it goes */
+.reppromise{display:flex;gap:8px;margin:0 0 12px;font-size:13px;color:#c9c6c0}.reppromise svg{flex:none;margin-top:2px;color:var(--ok)}
+textarea{font:inherit;color:var(--ink);width:100%;resize:vertical;background:var(--bg2);border:1px solid var(--line2);border-radius:9px;padding:9px 11px;font-size:14px}
+.rephead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:14px 0 6px}#sheet-report .rephead>*{margin:0}#sheet-report h3{font:500 11px var(--mono)}
+#repText{margin:0;height:216px;max-height:none;color:#c9c6c0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.tick{flex-direction:row;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-size:13px;color:#c9c6c0;cursor:pointer}.tick input{width:20px;height:20px;flex:none;margin:0;padding:0;accent-color:var(--accent)}
+.repacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.repacts>*{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+#repGo .up,#repGo.share .down{display:none}#repGo.share .up{display:inline}
+a.btn{padding:10px 18px;border:1px solid var(--line2);border-radius:10px;background:var(--bg2);color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}a.btn:hover{border-color:var(--mute)}
+#repSt{margin-top:8px;min-height:0}#repSt:empty{display:none}
+@media (min-width:900px){#sheet-report{max-width:620px}.repacts>*{padding-inline:14px}}
+#sheet-report .note a{color:var(--accent)}
+@media (max-width:899px){#repGo{flex-basis:100%;min-height:52px}.repacts>*{padding-inline:12px}}
+.fail>.link{grid-column:1/-1;justify-self:start;margin-top:8px}.sheet-body>.link,#devAdvanced>.link{margin-top:12px}
 @media (min-width:900px){.sheet{max-width:560px;margin:auto;border-radius:18px}.sheet:not([open]){transform:translateY(16px)}@starting-style{.sheet[open]{transform:translateY(16px)}}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 #editValue{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:16px;padding:20px;max-width:95vw}
