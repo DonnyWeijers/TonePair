@@ -3,6 +3,9 @@
 What to build first, for people and agents. The issues hold the detail; this page holds the order. Set on
 2026-12-20 with MoSCoW, scoped to **the first App Store release (v1, #16)**.
 
+**Open on 2026-12-22:** #18 (the owner's checks and the submission), #136 (setlists, being built) and #14 (tone-type
+targets, waits for the owner's recordings).
+
 ## Picking the next issue
 
 1. Take the open issue with the lowest pick number below whose blockers are all closed.
@@ -18,15 +21,15 @@ line at the top, and GitHub's own "blocked by" links.
 
 | Pick | Issue | Priority | Blocked by | Why this priority |
 |---|---|---|---|---|
-| 1 | #40 Device safety and paced live writes (draft pull requests #64 and #67) | Must | | A live edit must never reach a rig the player did not pick. Goes before any new connection UI. |
-| 2 | #84 Result card: summary, signal chain strip, guitar selector | Must | | Fixes the largest usability problem (27 knobs in one column) and lands the sheet and chain the later issues use. Can be built next to #40. |
-| 3 | #86 Device chip and pairing sheet | Must | #84, #40 | Connecting is the first thing a new user and an App Store reviewer do. |
-| 4 | #88 Action bar, sent state and failure states | Must | #84, #86 | Every send must end in a clear state, and every failure needs a way out. |
-| 5 | #90 Home and first run | Should | #84, #86 | A better start, but search already works without it. |
-| 6 | #91 Song-tinted header and two panes for iPad and web | Should | #84 | The look that sets the app apart and the iPad layout; the one-column layout works until then. |
-| 7 | #95 Tone match score (logic) | Should | | The headline new feature. Pure logic with no blockers, so it can be built at any time next to the others. |
-| 8 | #96 Tone match meter (screen) | Should | #95, #88 | Opens from "Check my tone" in the action bar. The tone check of today stays until it lands. |
-| 9 | #94 Motion | Could | #84, #86, #88 | Polish on screens that must exist first. |
+| done | #40 Device safety and paced live writes (draft pull requests #64 and #67) | Must | | A live edit must never reach a rig the player did not pick. Goes before any new connection UI. |
+| done | #84 Result card: summary, signal chain strip, guitar selector | Must | | Fixes the largest usability problem (27 knobs in one column) and lands the sheet and chain the later issues use. Can be built next to #40. |
+| done | #86 Device chip and pairing sheet | Must | #84, #40 | Connecting is the first thing a new user and an App Store reviewer do. |
+| done | #88 Action bar, sent state and failure states | Must | #84, #86 | Every send must end in a clear state, and every failure needs a way out. |
+| done | #90 Home and first run | Should | #84, #86 | A better start, but search already works without it. |
+| done | #91 Song-tinted header and two panes for iPad and web | Should | #84 | The look that sets the app apart and the iPad layout; the one-column layout works until then. |
+| done | #95 Tone match score (logic) | Should | | The headline new feature. Pure logic with no blockers, so it can be built at any time next to the others. |
+| done | #96 Tone match meter (screen) | Should | #95, #88 | Opens from "Check my tone" in the action bar. The tone check of today stays until it lands. |
+| done | #94 Motion | Could | #84, #86, #88 | Polish on screens that must exist first. |
 | 10 | #18 Owner decisions, accounts and checks on a device, then submit | Must | #84, #86, #88, #40 | Only the owner can do these. The decisions (name, artwork badge, free or paid) can be made at any time. |
 
 #16 (App Store v1) and #77 (redesign) are tracking issues: nothing to build there. #16 is done when #18, #40 and #77
@@ -41,12 +44,12 @@ In this order afterwards. Each keeps its `v1.1+` label.
 
 | Pick | Issue | Blocked by |
 |---|---|---|
-| 11 | #70 Song knowledge: a curated table of songs | #84 |
-| 12 | #72 Manual mode: your own amp's knobs | #84 |
-| 13 | #73 Rhythm and lead parts | #84 (better with #70) |
-| 14 | #75 Preset file export | |
+| done | #70 Song knowledge: a curated table of songs | #84 |
+| done | #72 Manual mode: your own amp's knobs | #84 |
+| done | #73 Rhythm and lead parts | #84 (better with #70) |
+| done | #75 Preset file export | |
 | 15 | #14 Tone-type targets for the tone match | #95, #96, and recordings from both devices |
-| 16 | #135 Saved tones: per song, a My tones list, export and import | |
+| done | #135 Saved tones: per song, a My tones list, export and import | |
 | 17 | #136 Setlists: Previous and Next, and Send as I go | #135 |
 
 #47 is the backlog of everything else; an item there gets its own issue and a place in this list when it is planned.

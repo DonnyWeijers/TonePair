@@ -37,16 +37,79 @@ export interface FrameStats {
   centroid: number;
   rms: number;
   peak: number;
+  /** One ringing note in this frame; null for silence, a chord, noise. */
+  note: Note | null;
+}
+
+/** A single note: its pitch (Hz) and the share of its power above the fourth overtone, in dB of the whole. */
+export interface Note {
+  f0: number;
+  upper: number;
+}
+
+/** The least share of overtones told apart: below it a note is simply clean, and hiss would count as overtones. */
+const UPPER_FLOOR_DB = -28;
+
+/** Pitches looked for: a little under the low D of a dropped tuning up to the 17th fret of the high E. */
+const NOTE_LO = 70;
+const NOTE_HI = 900;
+
+/**
+ * The single note in a spectrum of power per bin. The pitch is the highest one whose first six multiples hold nearly
+ * all the power any pitch can claim (half the pitch would claim the same lines, twice the pitch misses every other).
+ * No note when those lines hold too little of the power below the fifth multiple: a chord or noise.
+ */
+export function noteIn(power: ArrayLike<number>, binHz: number): Note | null {
+  const sum = (from: number, to: number): number => {
+    let s = 0;
+    for (let k = Math.max(1, Math.ceil(from / binHz)); k <= to / binHz && k < power.length; k++) s += power[k];
+    return s;
+  };
+  const line = (f: number): number => sum(f - 2 * binHz, f + 2 * binHz);
+  const lines = (f: number, n: number): number => {
+    let s = 0;
+    for (let h = 1; h <= n; h++) s += line(f * h);
+    return s;
+  };
+  // lines closer together than their own width can't be told apart
+  const from = Math.max(NOTE_LO, 6 * binHz);
+  let best = 0;
+  for (let f = from; f <= NOTE_HI; f += binHz / 2) best = Math.max(best, lines(f, 6));
+  if (best <= 0) return null;
+  let f0 = 0;
+  let claimed = 0;
+  for (let f = NOTE_HI; f >= from; f -= binHz / 2) {
+    const s = lines(f, 6);
+    if (s >= best * 0.9) {
+      if (s <= claimed) break; // past the top of this peak
+      claimed = s;
+      f0 = f;
+    } else if (f0) break;
+  }
+  const low = sum(f0 / 2, f0 * 4.5);
+  if (lines(f0, 4) < low * 0.7) return null;
+  // the pitch between the bins, from the middle of its first line that has power
+  let weight = 0;
+  let mid = 0;
+  for (let h = 1; h <= 4; h++) {
+    for (let k = Math.ceil((f0 * h) / binHz - 2); k <= (f0 * h) / binHz + 2 && k < power.length; k++) {
+      weight += power[k];
+      mid += (power[k] * k * binHz) / h;
+    }
+  }
+  const all = sum(f0 / 2, HI);
+  return { f0: weight > 0 ? mid / weight : f0, upper: Math.max(UPPER_FLOOR_DB, 10 * Math.log10(sum(f0 * 4.5, HI) / all + 1e-12)) };
 }
 
 /** From an analyser frame: `db` the spectrum in dB per bin (bins `binHz` apart) and `time` the samples. */
 export function frameStats(t: number, db: ArrayLike<number>, binHz: number, time: ArrayLike<number>): FrameStats {
   const bands = BANDS.map(() => 0);
+  const power = Float64Array.from(db, (v) => (Number.isFinite(v) ? 10 ** (v / 10) : 0));
   let total = 0;
   let mag = 0;
   let weighted = 0;
   for (let k = Math.ceil(LO / binHz); k <= Math.floor(HI / binHz) && k < db.length; k++) {
-    const p = Number.isFinite(db[k]) ? 10 ** (db[k] / 10) : 0;
+    const p = power[k];
     const f = k * binHz;
     total += p;
     mag += Math.sqrt(p);
@@ -60,13 +123,15 @@ export function frameStats(t: number, db: ArrayLike<number>, binHz: number, time
     sq += time[i] * time[i];
     peak = Math.max(peak, Math.abs(time[i]));
   }
+  const level = 10 * Math.log10(total + 1e-20);
   return {
     t,
-    level: 10 * Math.log10(total + 1e-20),
+    level,
     bands,
     centroid: mag > 0 ? weighted / mag : 0,
     rms: Math.sqrt(sq / (time.length || 1)),
     peak,
+    note: level > SILENT_DB ? noteIn(power, binHz) : null,
   };
 }
 
@@ -102,9 +167,19 @@ export function take(frames: FrameStats[]): Take {
   };
 }
 
-/** From a sustained note followed by a pause: how long the note takes to drop 20 dB (ms) and the level of the pause
- *  (dBFS). Either is null when the recording does not show it (the note never dropped that far, no quiet pause). */
-export function sustain(frames: FrameStats[]): { decay: number | null; noise: number | null } | null {
+/** What a sustained note and the pause after it show; null for what the recording does not. */
+export interface Sustain {
+  /** How long the note takes to drop 20 dB (ms). */
+  decay: number | null;
+  /** The level of the pause (dBFS). */
+  noise: number | null;
+  /** The note, from 0.3 to 1 s after the pick: the pick itself is gone, and a clean note has lost its first overtones
+   *  while a distorted one keeps them. Null when the pause is not quiet: then the hiss would count as overtones. */
+  note: Note | null;
+}
+
+/** From a sustained note followed by a pause. */
+export function sustain(frames: FrameStats[]): Sustain | null {
   const lv = frames.map((f) => 20 * Math.log10(f.rms + 1e-9));
   if (frames.length < 20) return null;
   const half = Math.ceil(lv.length / 2);
@@ -137,23 +212,39 @@ export function sustain(frames: FrameStats[]): { decay: number | null; noise: nu
   const drop = lv.findIndex((v, i) => i > p && v <= lv[p] - 20);
   const tail = lv.slice(Math.floor(lv.length * 0.8));
   const quiet = median(tail);
-  return { decay: drop < 0 ? null : frames[drop].t - frames[p].t, noise: quiet <= lv[p] - 35 ? quiet : null };
+  const noise = quiet <= lv[p] - 35 ? quiet : null;
+  return {
+    decay: drop < 0 ? null : frames[drop].t - frames[p].t,
+    noise,
+    note: noise == null ? null : steadyNote(frames.filter((f) => f.t >= frames[p].t + 300 && f.t <= frames[p].t + 1000)),
+  };
 }
 
-export const METRICS = ['low', 'lowmid', 'mid', 'high', 'presence', 'centroid', 'crest', 'decay', 'noise'] as const;
+/** The note the frames agree on: null when a third of them hear none or another pitch. */
+function steadyNote(frames: FrameStats[]): Note | null {
+  const heard = frames.flatMap((f) => f.note ?? []);
+  if (heard.length < 5) return null;
+  const f0 = median(heard.map((n) => n.f0));
+  const same = heard.filter((n) => Math.abs(n.f0 / f0 - 1) < 0.03);
+  return same.length >= (frames.length * 2) / 3 ? { f0, upper: median(same.map((n) => n.upper)) } : null;
+}
+
+export const METRICS = ['low', 'lowmid', 'mid', 'high', 'presence', 'centroid', 'crest', 'decay', 'noise', 'harmonics'] as const;
 export type Metric = (typeof METRICS)[number];
 type Values = Partial<Record<Metric, number>>;
 
-/** A measurement: the mean of two takes, how far they were apart, and decay and noise when measured. */
+/** A measurement: the mean of two takes, how far they were apart, and decay, noise and overtones when measured. */
 export interface Measurement {
   v: Values;
   spread: Values;
+  /** Pitch (Hz) of the note the overtones were measured on. */
+  note?: number;
 }
 
 /** Two takes further apart than this: the player did not repeat the riff closely enough to compare. */
 const UNSTEADY: Values = { low: 3, lowmid: 3, mid: 3, high: 3, presence: 3, centroid: 15, crest: 3 };
 
-export function measurement(a: TakeMetrics, b: TakeMetrics, s?: { decay: number | null; noise: number | null } | null): Measurement {
+export function measurement(a: TakeMetrics, b: TakeMetrics, s?: Partial<Sustain> | null): Measurement {
   const v: Values = {};
   const spread: Values = {};
   METRICS.slice(0, 5).forEach((m, j) => {
@@ -166,7 +257,9 @@ export function measurement(a: TakeMetrics, b: TakeMetrics, s?: { decay: number 
   spread.crest = Math.abs(a.crest - b.crest);
   if (s?.decay != null) v.decay = s.decay;
   if (s?.noise != null) v.noise = s.noise;
-  return { v, spread };
+  if (!s?.note) return { v, spread };
+  v.harmonics = s.note.upper;
+  return { v, spread, note: s.note.f0 };
 }
 
 /** What is played now, for the live meter: one take. It has no second take, so only the reference's variation counts. */
@@ -181,11 +274,11 @@ export const unsteady = (m: Measurement): boolean =>
   Object.entries(UNSTEADY).some(([k, max]) => (m.spread[k as Metric] ?? 0) > (max as number));
 
 /**
- * Smallest difference that counts, whatever the takes did: bands, crest and noise in dB, centroid and decay in %.
- * Decay and noise come from one note and one silence, with no second take to show how much they vary: how a note
+ * Smallest difference that counts, whatever the takes did: bands, crest, noise and overtones in dB, centroid and decay in %.
+ * Decay, noise and overtones come from one note and one silence, with no second take to show how much they vary: how a note
  * dies away depends on the pick attack, the string and how it is stopped. So only a large difference counts.
  */
-const MIN: Record<Metric, number> = { low: 1, lowmid: 1, mid: 1, high: 1, presence: 1, centroid: 5, crest: 1, decay: 50, noise: 6 };
+const MIN: Record<Metric, number> = { low: 1, lowmid: 1, mid: 1, high: 1, presence: 1, centroid: 5, crest: 1, decay: 50, noise: 6, harmonics: 6 };
 const PERCENT = new Set<Metric>(['centroid', 'decay']);
 
 export interface Row {
@@ -199,11 +292,16 @@ export interface Row {
   clear: boolean;
 }
 
+/** Whether both measured the overtones of the same note, give or take a semitone: a higher note has fewer that the
+ *  speaker lets through, whatever the tone. */
+const sameNote = (a: Measurement, b: Measurement): boolean =>
+  a.note != null && b.note != null && Math.abs(12 * Math.log2(a.note / b.note)) < 1.1;
+
 export function compare(now: Measurement, ref: Measurement): Row[] {
   return METRICS.flatMap((m) => {
     const a = now.v[m];
     const b = ref.v[m];
-    if (a == null || b == null) return [];
+    if (a == null || b == null || (m === 'harmonics' && !sameNote(now, ref))) return [];
     const diff = PERCENT.has(m) ? ((a - b) / Math.abs(b || 1)) * 100 : a - b;
     const tol = Math.max(MIN[m], (now.spread[m] ?? 0) + (ref.spread[m] ?? 0));
     return [{ metric: m, now: a, ref: b, diff, tol, clear: Math.abs(diff) > tol }];
@@ -295,7 +393,7 @@ export function cleanRefs(raw: unknown): ToneRef[] {
     if (!METRICS.slice(0, 5).every((k) => num(v[k]))) return [];
     return [{
       artist: s('artist') as string, song: s('song') ?? '', guitar: s('guitar') as string, device: s('device') ?? '',
-      capture, rig: s('rig') ?? '', category: s('category') ?? '', at: r.at as number, m: { v, spread },
+      capture, rig: s('rig') ?? '', category: s('category') ?? '', at: r.at as number, m: { v, spread, ...(num(m?.note) && m.note > 0 ? { note: m.note } : {}) },
     }];
   });
 }

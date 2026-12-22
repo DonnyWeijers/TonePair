@@ -24,7 +24,15 @@ and read in the page; it goes nowhere by itself.
   },
   { "for": "artist", "artist": "AC/DC", "guitar": { "type": "hb" }, "type": "crunch", "values": { "gain": 5.2 } }
  ],
- "setlists": []
+ "setlists": [
+  {
+   "name": "Friday rehearsal",
+   "songs": [
+    { "artist": "Dire Straits", "song": "Sultans of Swing", "genre": "Rock", "tone": "tmb1x2y30abc" },
+    { "artist": "Metallica", "song": "Enter Sandman", "genre": "Metal", "year": 1991 }
+   ]
+  }
+ ]
 }
 ```
 
@@ -41,7 +49,8 @@ and read in the page; it goes nowhere by itself.
 | `values` | 0 to 10 per knob, by the keys of `G` in `src/tone/params.ts`, and `tone` for an amp with one tone knob. A missing knob gets its default |
 | `effects` | Only what the player chose: the effect type per block, by its name in `FX_TYPES`; `null` leaves the device's effect as it is |
 | `changed` | When the tone was last saved; optional |
-| `setlists` | Songs in order (#136); empty until then |
+| `setlists` | The setlists, each a `name` and its `songs` in order; empty when there are none |
+| `songs` | `artist` and `song` (left out: every song by the artist). `tone` is the `id` of a tone in this file; without it the song uses the suggestion, for which `genre` and `year` are there when they are known |
 
 ## Import
 
@@ -52,4 +61,7 @@ and read in the page; it goes nowhere by itself.
   to do. Else the player chooses for all of them: keep mine, use the file, or keep both (the file's goes after mine, so
   the song keeps mine).
 - An own guitar with the same name and pickup type is the same guitar; another is added to My guitars.
+- A setlist is always added; with a name that is taken it is added as a copy. One with the same name, songs and tones is
+  already here. A song keeps its tone, also when that tone was already here: with "keep mine" or "use the file" that is
+  the tone here, with "keep both" the one from the file. A tone that was left out leaves its song with the suggestion.
 - Extra fields are ignored.

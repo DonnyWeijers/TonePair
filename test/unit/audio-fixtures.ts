@@ -117,3 +117,21 @@ export function takeOf(o: Sound): TakeMetrics {
   assert.ok(t.ok, 'take refused: ' + (!t.ok && t.reason));
   return t.m;
 }
+
+/** One plucked note and the pause after it. Each overtone dies away faster than the one below, as on a string.
+ *  `weak`: the fundamental and its odd multiples are that much softer (a pick close to the middle, or a small speaker). */
+export function note(f0: number, o: Pick<Sound, 'drive' | 'rolloff' | 'seed'> & { weak?: number } = {}): Float32Array {
+  const r = rng(o.seed ?? 1);
+  const x = new Float32Array(4 * SR);
+  for (let i = 0; i < x.length; i++) {
+    const t = i / SR;
+    let v = 0;
+    if (t < 2.2) {
+      for (let k = 1; k <= 20 && f0 * k < 12000; k++) v += (k === 1 ? 1 - (o.weak ?? 0) : 1) * Math.sin(2 * Math.PI * f0 * k * t) * k ** -(o.rolloff ?? 1.5) * Math.exp(-t * (1 + 0.6 * k));
+      v *= Math.min(1, t * 400);
+      if (o.drive) v = Math.tanh(o.drive * v) / Math.tanh(o.drive);
+    }
+    x[i] = 0.3 * v + (r() - 0.5) * 0.0004;
+  }
+  return x;
+}

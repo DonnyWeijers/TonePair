@@ -20,7 +20,7 @@ import { initAmps } from './amps.ts';
 import { failMain, showFailure, type Failure } from './fail.ts';
 import { buildKnobs, initKnobHint, knobsTurned } from './knobs.ts';
 import { tintFromCover } from './tint.ts';
-import { show as showView, wide } from './view.ts';
+import { playing, show as showView, wide } from './view.ts';
 import { initPart, paintPart, rhythmSnap, rememberedPart, resetParts, switchPart } from './part.ts';
 import { replay } from './motion.ts';
 import { loadTones, OLD_KEY, setTones, tones } from './saved.ts';
@@ -383,7 +383,14 @@ const markCand = (chosen: Element | null): void => {
   for (const b of $('cands').children) b.setAttribute('aria-current', String(b === chosen));
 };
 
+/** The song that was looked up is not shown: the search is ready for another. */
+function abandoned(): void {
+  $btn('goBtn').disabled = false;
+  setStatus('aiStatus', '');
+}
+
 async function pick(hit: Track, cachedTags?: string, tone?: LibraryTone): Promise<void> {
+  if (playing()) return abandoned(); // a search that ends while a setlist is played
   newSearch();
   if (!wide()) $('cands').innerHTML = ''; // two panes keep the list next to the tone
   $btn('goBtn').disabled = true;
@@ -392,6 +399,7 @@ async function pick(hit: Track, cachedTags?: string, tone?: LibraryTone): Promis
     const looked = cachedTags ?? (await artistTags(hit.artistName));
     // a send started during the lookup, or the save sheet was opened: the card stays as it is until that is done
     while (sending() || openedSheet() === 'save') await new Promise((r) => setTimeout(r, 200));
+    if (playing()) return abandoned();
     const tags = looked ?? '';
     const track: Track = { trackName: hit.trackName, artistName: hit.artistName, primaryGenreName: hit.primaryGenreName, artworkUrl100: hit.artworkUrl100, trackViewUrl: hit.trackViewUrl, year: hit.year };
     // a failed lookup is not remembered, so the next pick of this song asks again
@@ -418,13 +426,14 @@ async function pick(hit: Track, cachedTags?: string, tone?: LibraryTone): Promis
   }
 }
 
-/** Another song on the card, with the saved tone it was opened with, if any. */
-function choose(tone?: LibraryTone): void {
+/** Another song on the card, with the saved tone it was opened with, if any, and the guitar of that tone. */
+function choose(tone?: LibraryTone, playWith?: string): void {
+  const guitar = playWith ?? tone?.guitar;
   picked = tone;
   plain = false;
-  if (!tone || $sel('gtr').value === tone.guitar || !guitarList(own).some(([id]) => id === tone.guitar)) return;
-  $sel('gtr').value = tone.guitar;
-  store.set('gtr', tone.guitar);
+  if (guitar === undefined || $sel('gtr').value === guitar || !guitarList(own).some(([id]) => id === guitar)) return;
+  $sel('gtr').value = guitar;
+  if (playWith === undefined) store.set('gtr', guitar); // in a setlist only while it plays
   renderRecent();
 }
 
@@ -438,6 +447,18 @@ export async function openTone(tone: LibraryTone): Promise<void> {
   await (known
     ? pick(known.track, known.tags, tone)
     : pick({ trackName: tone.song, artistName: tone.artist, primaryGenreName: tone.genre ?? '', year: tone.year }, tone.genre ? '' : undefined, tone));
+}
+
+/** The songs of "Recently picked", for "Add a song" in a setlist. */
+export const recentSongs = (): Song[] => recent.map(({ track, tags }) => asSong(track, tags));
+
+/** Puts a song of a setlist on the card: with its saved tone, or the suggestion for `guitar`. The card itself is not in
+ *  view then, and nothing is looked up, so it also works without a connection. Nothing is sent. The player's own choice
+ *  of guitar stays stored: play.ts puts it back at the end. */
+export function playSong(cur: Song, tone: LibraryTone | undefined, guitar: string): void {
+  markCand(null);
+  putTyped(cur, tone, guitar);
+  switchPart('rhythm', false, false); // the part a saved tone is for; the view has no switch for it
 }
 
 /** Counts searches and picks: what an earlier one still looks up is not shown any more. */
@@ -477,16 +498,20 @@ function ownType(typed: string): void {
 
 /** The card without a song from the search: a tone type the player picks, or a saved tone for every song by an artist. */
 function showTyped(cur: Song, tone?: LibraryTone): void {
+  putTyped(cur, tone);
+  showView('tone');
+  replay($('result'), 'enter');
+}
+
+function putTyped(cur: Song, tone?: LibraryTone, guitar?: string): void {
   newSearch();
   app.cur = cur;
-  choose(tone);
+  choose(tone, guitar);
   $('art').replaceChildren();
   tintFromCover($('songhead'), undefined, () => false);
   $('srcNote').hidden = true;
   $('storeBadge').replaceChildren();
   show(analyse());
-  showView('tone');
-  replay($('result'), 'enter');
 }
 
 /** The search did not give a song. `typed` is empty for a link, which says nothing about the song. */

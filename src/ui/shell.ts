@@ -10,6 +10,7 @@ import { initChip, renderChip } from './chip.ts';
 import { renderNoSend } from './fail.ts';
 import { buildKnobs } from './knobs.ts';
 import { paintPart } from './part.ts';
+import { renderPlay } from './play.ts';
 import { deviceChanged } from './result.ts';
 
 /** Status lines as they were before a device said why it cannot send: put back when it can again. */
@@ -61,6 +62,7 @@ export function applyDevice(): void {
 function syncTop(): void {
   renderChip();
   renderBar();
+  renderPlay();
   const a = $('audSt').className;
   const led = 'led' + (a.includes('ok') ? ' ok' : a.includes('err') ? ' err' : '');
   if ($('ledAudio').className !== led) $('ledAudio').className = led;

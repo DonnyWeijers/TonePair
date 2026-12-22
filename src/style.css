@@ -287,18 +287,20 @@ button.danger{color:#ff8a7d}
 #saveForm>*+*,#impForm>*+*{margin-top:14px}
 .facts{padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg2);overflow-wrap:anywhere}.facts .note{margin:2px 0 0}
 #saveForm .wide,#impForm .wide{min-height:48px}
-#libBtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:10px 14px;border-radius:12px;text-align:left}
-#libBtn svg{color:var(--accent);flex:none}#libBtn span{display:flex;flex-direction:column;line-height:1.35}
+#libBtn,#setsBtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:10px 14px;border-radius:12px;text-align:left}
+#libBtn+#setsBtn{margin-top:8px}
+#libBtn svg,#setsBtn svg{color:var(--accent);flex:none}#libBtn span,#setsBtn span{display:flex;flex-direction:column;line-height:1.35}
 #recent .mark{flex:none;width:14px;height:18px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
 #library{display:none}
-[data-view=library] #library{display:block}
-[data-view=library] .hero{display:none}
-@media (max-width:899px){[data-view=library] .mainc{display:none}}
+[data-view=library] #library,[data-view=set] #library{display:block}
+[data-view=library] .hero,[data-view=set] .hero{display:none}
+@media (max-width:899px){[data-view=library] .mainc,[data-view=set] .mainc{display:none}}
+[data-view=library] .inset,[data-view=set] .inlist,[data-view=set] .intones,[data-view=set] .insets,[data-tab=tones] .insets,[data-tab=sets] .intones{display:none}
 @media (min-width:900px){#library{grid-column:1;padding:24px}}
 #library.drop{outline:2px dashed var(--accent);outline-offset:-6px}
 .libhead{display:flex;align-items:center;gap:10px;margin-bottom:16px}
 .libhead h2{margin:0;font:700 26px/1.1 var(--disp);letter-spacing:-.03em}.libhead h2:focus{outline:none}
-button#libBack{background:none;border-color:transparent;margin-left:-10px}
+button#libBack,button#setBack{background:none;border-color:transparent;margin-left:-10px}
 .libtools{display:flex;flex-wrap:wrap;gap:8px}.libtools input{flex:1 1 150px;width:auto}.libtools button{min-height:44px;padding:0 14px}
 .libmsg{display:flex;align-items:center;gap:12px;min-height:12px}.libmsg:has(#libUndo:not([hidden])){margin-top:10px;padding:4px 6px 4px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg2)}
 .libmsg .status{flex:1;margin:0;overflow-wrap:anywhere}.libmsg .status:empty{display:none}.libmsg button{min-height:44px}
@@ -319,6 +321,51 @@ button.libmore{border-color:transparent;background:none;font-size:18px}
 .seg label:has(input:checked){background:var(--line2);color:var(--ink)}
 .seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
 .tip.warn::before{content:"!"}.tip.warn ul{margin:4px 0 0;padding-left:18px;overflow-wrap:anywhere}
+/* ---------- setlists: the list, one setlist, the sheets that add songs ---------- */
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;box-shadow:none;color:var(--mute);font-weight:600;font-size:13px}.seg button[aria-pressed=true]{background:var(--line2);color:var(--ink)}
+.seg.inlist{margin:0 0 12px}
+#setList,#setSongs,#playRows,#addTones,#addRecent,#toSetList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#setNameForm{flex:1;min-width:0}#setName{width:100%;min-height:44px;padding:4px 8px;border-color:transparent;background:none;font:700 24px/1.1 var(--disp);letter-spacing:-.02em;text-overflow:ellipsis}#setName:hover,#setName:focus{border-color:var(--line2);background:var(--bg2)}
+.setbar{display:flex;align-items:center;gap:12px;margin:0 0 12px}.setbar .note{flex:1;margin:0}#setStart{min-height:48px;padding:0 24px;font-size:15px}
+.rowtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:6px 0;line-height:1.3;overflow-wrap:anywhere;font-size:14px}.rowtext b{color:var(--ink);font-weight:600}.row2.plain{color:var(--accent2)}
+.num{flex:none;width:26px;text-align:right;font:500 13px var(--mono);color:var(--mute)}
+.setrow,#playRows .librow{min-height:58px}.setrow.held{border-color:var(--accent);background:#23272d;box-shadow:0 18px 30px -10px #000;z-index:2}
+button.rowx,button.grip{border-color:transparent;background:none;color:var(--mute);font-size:18px}.rowx{margin-right:-8px}button.grip{touch-action:none;cursor:grab}.held .grip{cursor:grabbing;color:var(--accent2)}
+.addbtn{width:100%;min-height:52px;margin-top:8px;border-style:dashed}.setfoot{display:flex;gap:8px;margin-top:12px}.setfoot button{min-height:44px}#setExport{flex:1}
+.addrow{display:flex;align-items:center;gap:12px;width:100%;padding:4px 14px;text-align:left;white-space:normal}.addrow .sign{flex:none;font-size:18px;color:var(--accent2)}.addrow.on{border-color:var(--accent)}
+#sheet-addsong h3{margin:16px 0 8px}#toSetForm{display:flex;align-items:flex-end;gap:8px;margin-top:16px}#toSetForm label{flex:1;min-width:0}#toSetForm button{min-height:44px}#sheet-toset .facts{margin:0 0 12px}
+/* ---------- playing a setlist: one song, readable from a music stand ---------- */
+#play{display:none}
+[data-view=setlist] #play{display:contents}
+[data-view=setlist] .hero,[data-view=setlist] .mainc{display:none}
+#playT:focus{outline:none}
+#playNow{display:flex;flex-direction:column;min-height:calc(100dvh - 130px)}
+.playhead{display:flex;align-items:center;gap:8px}.playhead h2{margin:0;font:600 15px/1.2 var(--disp)}#playPos{margin:0;font:500 13px var(--mono);color:var(--accent2)}#playClose{margin-left:-10px;background:none;border-color:transparent}
+.playsong{margin:22px 0 0;text-align:center;overflow-wrap:anywhere}.playsong p{margin:0}
+#playSong{font:700 clamp(32px,9vw,38px)/1.08 var(--disp);letter-spacing:-.03em}#playArtist{margin-top:8px;font-size:17px;color:var(--mute)}#playType{margin-top:6px;font:600 21px var(--disp);color:var(--accent)}
+#playCore{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:18px 0 0}
+#playCore div{display:flex;flex-direction:column-reverse;padding:9px 2px;border:1px solid var(--line2);border-radius:10px;background:var(--bg2);text-align:center}
+#playCore dd{margin:0;font:500 21px var(--mono);color:var(--accent2)}#playCore dt{font:500 10px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.playsend{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 20px}#playSend{min-height:52px;flex:1 1 100%;font-size:16px}#playCheck{min-height:44px}
+.playst{flex:1 1 220px;margin:0;overflow-wrap:anywhere;color:var(--ink)}.playst.ok::before{content:"✓ ";color:var(--ok);font-weight:700}.playst.err{color:#ff8a7d}
+.playbar{position:sticky;bottom:0;z-index:5;margin:auto -6px 0;padding:10px 6px calc(6px + env(safe-area-inset-bottom));background:var(--panel)}
+#playAutoRow{min-height:48px;padding:0 4px 10px}#playAutoRow span{display:flex;flex-direction:column}#playAutoRow b{font-size:14px}#playAuto{width:48px;height:28px}#playAuto::after{width:22px;height:22px}#playAuto:checked::after{left:23px}
+#playAsk{margin-bottom:12px;padding:14px;border:1px solid var(--accent);border-radius:14px;background:#23272d}#playAsk b{font:600 16px var(--disp);overflow-wrap:anywhere}#playAsk p{margin:6px 0 12px;font-size:13px}#playAsk button{flex:1 1 0;min-height:44px}
+.steps2{display:flex;gap:10px}.steps2 button{min-height:104px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;border-radius:16px;white-space:normal}
+.steps2 svg{flex:none}#playPrev{flex:1;flex-direction:column;gap:4px}#playPrev b{font:600 16px/1.2 var(--disp)}#playNext{flex:2;text-align:left}#playNext span{min-width:0;overflow-wrap:anywhere}#playNext b{display:block;font:700 22px/1.2 var(--disp)}#playNext small{font-size:13px;font-weight:400}
+.playbar .note{margin:10px 0 0;text-align:center}
+#play[inert] .playbar{opacity:.55}
+.librow .mark{flex:none;padding:0 8px;font:500 12px var(--mono);color:var(--ok)}.librow .mark[role=img]{font-size:18px}.librow.on .mark{color:var(--accent2)}
+@media (max-width:899px){#playList{display:none}}
+@media (min-width:900px){
+ #playList{padding:24px}#playList .libhead h2{margin-right:auto;overflow-wrap:anywhere}#playList .libhead button{min-height:44px}
+ #playNow{padding:24px;position:sticky;top:98px;min-height:calc(100dvh - 130px)}
+ #playClose,.playhead h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#playClose{display:none}
+ #playPos{text-transform:uppercase;letter-spacing:.1em}
+ .playsong{text-align:left}#playSong{font-size:clamp(38px,3.8vw,52px)}#playArtist{font-size:18px}#playType{font-size:23px}
+ #playCore{gap:8px;margin-top:24px}#playCore dd{font-size:26px}#playCore dt{font-size:11px}
+ #playSend{flex:0 1 auto;padding:0 24px}#playPrev{flex-direction:row}#playPrev b{font-size:20px}
+}
 /* ---------- first run ---------- */
 .firsthead{display:flex;align-items:center;gap:14px;margin-bottom:22px}
 .steps{display:flex;gap:6px;flex:1}
