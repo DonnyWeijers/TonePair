@@ -80,7 +80,9 @@ jobs:
     needs: macbook
     # Unsigned builds: checks that both apps compile, and gives the sideload app as an .ipa to sign yourself (SideStore).
     # Before TestFlight it also opens the App Store app on an iPhone and an iPad.
-    if: ${{ !cancelled() && !github.event.pull_request.draft && needs.macbook.result != 'failure' && needs.macbook.outputs.done != 'true' }}
+    if: >-
+      ${{ !cancelled() && !github.event.pull_request.draft && needs.macbook.outputs.done != 'true'
+      && contains(fromJSON('["success", "skipped"]'), needs.macbook.result) }}
     runs-on: macos-26 # the same image as ios-testflight.yml
     timeout-minutes: 30
     concurrency:
