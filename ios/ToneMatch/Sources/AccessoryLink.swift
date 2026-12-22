@@ -7,15 +7,26 @@ import SwiftUI
 
 enum LinkError: LocalizedError {
   case notFound
+  case cancelled
   case openFailed(String)
+  /// There is no session: the FX100 is off, out of range or was disconnected.
+  case closed
+  /// The FX100 stopped taking bytes, or its stream refused them.
+  case stalled
 
   // "Name: message", so the page can tell "nothing chosen" apart from other errors (see serial-shim.js).
   var errorDescription: String? {
     switch self {
     case .notFound:
-      return "NotFoundError: Geen FX100 gevonden. Koppel de FX100 in Instellingen > Bluetooth, sluit de AMPLIFi Remote-app en kijk op het tabblad FX100-test welke accessoires de app ziet."
+      return "NotFoundError: " + String(localized: "No FX100 found. Pair the FX100 in Settings > Bluetooth, close the AMPLIFi Remote app and see on the FX100-test tab which accessories the app sees.")
+    case .cancelled:
+      return "NotFoundError: " + String(localized: "No FX100 chosen.")
     case .openFailed(let p):
-      return "NetworkError: De FX100 is gevonden, maar de verbinding (\(p)) ging niet open. Is de AMPLIFi Remote-app nog verbonden? Sluit die app helemaal en probeer het opnieuw."
+      return "NetworkError: " + String(localized: "The FX100 was found, but the connection over \(p) did not open. Is the AMPLIFi Remote app still connected? Close that app completely and try again.")
+    case .closed:
+      return "NetworkError: " + String(localized: "The connection to the FX100 is gone.")
+    case .stalled:
+      return "NetworkError: " + String(localized: "The FX100 no longer accepts data.")
     }
   }
 }
@@ -34,7 +45,9 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
   var onClosed: (() -> Void)?
 
   private var session: EASession?
-  private var pending = Data()
+  private var queue = WriteQueue()
+  /// The accessory the user chose when more than one fits (its connectionID).
+  private var chosen: Int?
   private var rxChunks = 0
   private var txChunks = 0
   private var rxBytes = 0
@@ -76,27 +89,29 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
       + "hardware \(a.hardwareRevision)), protocollen: \(protocols)"
   }
 
-  /// The first connected accessory that speaks one of our protocols, with that protocol.
-  func target() -> (EAAccessory, String)? {
-    for a in EAAccessoryManager.shared().connectedAccessories {
-      for p in declared where a.protocolStrings.contains(p) { return (a, p) }
+  /// The connected accessories that speak one of our protocols, each with that protocol.
+  func targets() -> [(accessory: EAAccessory, protocolName: String)] {
+    EAAccessoryManager.shared().connectedAccessories.compactMap { a in
+      declared.first { a.protocolStrings.contains($0) }.map { (a, $0) }
     }
-    return nil
   }
+
+  /// Which of them the next open() uses.
+  func choose(_ a: EAAccessory) { chosen = a.connectionID }
 
   func open() throws {
     close()
-    guard let found = target() else {
+    let found = targets()
+    guard let (a, p) = found.first(where: { $0.accessory.connectionID == chosen }) ?? found.first else {
       log("Geen accessoire met een van de opgegeven protocollen.")
       throw LinkError.notFound
     }
-    let (a, p) = found
     guard let s = EASession(accessory: a, forProtocol: p) else {
       log("EASession voor \(p) ging niet open.")
       throw LinkError.openFailed(p)
     }
     session = s
-    pending = Data()
+    queue = WriteQueue()
     (rxChunks, txChunks, rxBytes, txBytes) = (0, 0, 0, 0)
     for st in [s.inputStream as Stream?, s.outputStream as Stream?] {
       guard let st else { continue }
@@ -121,13 +136,16 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     log("Sessie gesloten (ontvangen \(rxBytes) bytes, verstuurd \(txBytes) bytes)")
   }
 
-  func write(_ d: Data) {
-    guard session != nil else { return }
+  /// Hands bytes to the FX100. Throws when they can't be sent, so the page never counts a dropped write as done.
+  func write(_ d: Data) throws {
+    guard session != nil else { throw LinkError.closed }
     if txChunks < 8 { log("→ " + hex(d)) }
     txChunks += 1
+    guard queue.add(d), flush() else {
+      fail("De FX100 neemt geen gegevens meer aan.")
+      throw LinkError.stalled
+    }
     txBytes += d.count
-    pending.append(d)
-    flush()
   }
 
   /// Open, send nothing, log what the FX100 sends by itself, close after a few seconds.
@@ -141,15 +159,17 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     }
   }
 
-  private func flush() {
-    guard let out = session?.outputStream else { return }
-    while !pending.isEmpty && out.hasSpaceAvailable {
-      let n = pending.withUnsafeBytes { buf in
-        out.write(buf.bindMemory(to: UInt8.self).baseAddress!, maxLength: buf.count)
-      }
-      if n <= 0 { break }
-      pending.removeFirst(n)
-    }
+  /// False when the stream refused bytes.
+  private func flush() -> Bool {
+    guard let out = session?.outputStream else { return true }
+    return queue.flush(hasSpace: { out.hasSpaceAvailable }, write: { out.write($0, maxLength: $1) })
+  }
+
+  /// Ends the session and tells the page.
+  private func fail(_ reason: String) {
+    log(reason)
+    close()
+    onClosed?()
   }
 
   func stream(_ st: Stream, handle event: Stream.Event) {
@@ -167,15 +187,11 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
         onData?(d)
       }
     case .hasSpaceAvailable:
-      flush()
+      if !flush() { fail("De FX100 neemt geen gegevens meer aan.") }
     case .errorOccurred:
-      log("Fout in de verbinding: " + (st.streamError?.localizedDescription ?? "onbekend"))
-      close()
-      onClosed?()
+      fail("Fout in de verbinding: " + (st.streamError?.localizedDescription ?? "onbekend"))
     case .endEncountered:
-      log("De FX100 sloot de verbinding.")
-      close()
-      onClosed?()
+      fail("De FX100 sloot de verbinding.")
     default:
       break
     }

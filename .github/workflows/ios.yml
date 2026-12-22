@@ -41,8 +41,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: MIDI parser tests
-        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/ToneMatch/Sources/MIDIParsing.swift ios/ToneMatch/Sources/AppText.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
+      - name: Swift tests (MIDI parser, connection state, FX100 write queue)
+        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/ToneMatch/Sources/MIDIParsing.swift ios/ToneMatch/Sources/AppText.swift ios/ToneMatch/Sources/WriteQueue.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
       - name: Build the page from this commit
         run: npm ci && npm run build
       - run: brew install xcodegen

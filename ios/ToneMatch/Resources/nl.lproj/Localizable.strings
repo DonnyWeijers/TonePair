@@ -26,3 +26,9 @@
 "The MIDI output is gone." = "De MIDI-uitgang bestaat niet meer.";
 "Not sent: an earlier MIDI message was refused." = "Niet verstuurd: een eerder MIDI-bericht werd geweigerd.";
 "Connected" = "Verbonden";
+"Choose the FX100" = "Kies de FX100";
+"No FX100 chosen." = "Geen FX100 gekozen.";
+"No FX100 found. Pair the FX100 in Settings > Bluetooth, close the AMPLIFi Remote app and see on the FX100-test tab which accessories the app sees." = "Geen FX100 gevonden. Koppel de FX100 in Instellingen > Bluetooth, sluit de AMPLIFi Remote-app en kijk op het tabblad FX100-test welke accessoires de app ziet.";
+"The FX100 was found, but the connection over %@ did not open. Is the AMPLIFi Remote app still connected? Close that app completely and try again." = "De FX100 is gevonden, maar de verbinding via %@ ging niet open. Is de AMPLIFi Remote-app nog verbonden? Sluit die app helemaal en probeer het opnieuw.";
+"The connection to the FX100 is gone." = "De verbinding met de FX100 is weg.";
+"The FX100 no longer accepts data." = "De FX100 neemt geen gegevens meer aan.";
