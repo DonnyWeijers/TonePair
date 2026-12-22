@@ -113,6 +113,18 @@ test('Kemper engine: a rig changed without a message is found at the check after
   await sending;
   assert.equal(s.page.report, null);
   assert.deepEqual(s.page.stopped, [100, 100]);
+  assert.equal(s.kemper.sent.filter((d) => d[0] === 0xf0 && d[6] === 0x41).length, 0, 'no setting of the other rig is read back');
+});
+
+test('Kemper engine: a live write after a while asks the rig name again, and stops on another rig', async () => {
+  const s = await setup();
+  await s.stage.prepareTarget();
+  s.page.live = true;
+  s.kemper.foot(4, false); // without a message
+  await sleep(2100); // the check before is too old by now
+  s.stage.liveWrite(10, 4, 50);
+  await waitFor(() => !s.page.live, 3000);
+  assert.deepEqual([s.page.live, s.stage.armed, s.writes().length], [false, false, 0]);
 });
 
 test('Kemper engine: live writes are paced, end with the last value, and stop on another rig', async () => {

@@ -264,12 +264,15 @@ export function initFx100(): void {
     setStatus('fxReadSt', '');
     $btn('fxReadBtn').disabled = true;
     $btn('sendBtn').disabled = true;
-    await editor.reread();
-    $btn('fxReadBtn').disabled = !FX.ready;
-    $btn('sendBtn').disabled = !fx100.canSend();
-    // the same result next to the button, in the device sheet
-    $('fxReadSt').textContent = $('sendStatus').textContent;
-    $('fxReadSt').className = $('sendStatus').className;
-    notifyTop();
+    try {
+      await editor.reread();
+    } finally {
+      $btn('fxReadBtn').disabled = !FX.ready;
+      $btn('sendBtn').disabled = !fx100.canSend();
+      // the same result next to the button, in the device sheet
+      $('fxReadSt').textContent = $('sendStatus').textContent;
+      $('fxReadSt').className = $('sendStatus').className;
+      notifyTop();
+    }
   };
 }
