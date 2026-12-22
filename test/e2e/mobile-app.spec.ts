@@ -237,6 +237,19 @@ function fakeSearchApp(): void {
   w.ToneMatchApp = Object.freeze({ platform: 'ios', version: 'test' });
 }
 
+test('iOS app: the first run offers the FX100 by hand without its link, and over Bluetooth with it', async ({ page, context }) => {
+  await page.addInitScript(fakeSearchApp);
+  const errors = await open(page, { fresh: true });
+  const line = (p: typeof page) => p.locator('#deviceCards label', { hasText: 'FX100' }).locator('span');
+  await expect(line(page)).toHaveText('Toont de waarden om met de hand in te stellen.');
+  // the sideload app has the link
+  const sideload = await context.newPage();
+  await sideload.addInitScript(fakeSearchApp);
+  errors.push(...await open(sideload, { fresh: true, fx100: {} }));
+  await expect(line(sideload)).toHaveText('Bluetooth. Past de live toon aan.');
+  expect(errors).toEqual([]);
+});
+
 test('iOS app: FX100 by hand shows the values and tips, no connection controls and no promise of control', async ({ page }) => {
   // #29, #61
   await page.addInitScript(fakeSearchApp);
