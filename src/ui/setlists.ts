@@ -304,9 +304,10 @@ export function initSetlists(): void {
   $('setExport').onclick = () => {
     const cur = open();
     if (!cur) return;
-    // with the tones it plays now, so the other device gets the same
-    const songs = cur.songs.map((x) => ({ ...x, tone: toneFor(x)?.id }));
-    const used = new Set(songs.map((x) => x.tone));
+    // with the tones it plays, so the file is complete; a song keeps the tone it was given, and the one for the device
+    // chosen now goes along
+    const songs = cur.songs.map((x) => ({ ...x, tone: tones().some((y) => y.id === x.tone) ? x.tone : toneFor(x)?.id }));
+    const used = new Set([...songs.map((x) => x.tone), ...cur.songs.map((x) => toneFor(x)?.id)]);
     void exportFile(cur.name, tones().filter((x) => used.has(x.id)), [{ ...cur, songs }]);
   };
   $('setDelete').onclick = removeSet;

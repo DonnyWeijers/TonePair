@@ -134,6 +134,7 @@ function remember(it: SetItem): void {
   sentLive.set(key, list);
   prevLive.set(key, lastLive.get(key));
   lastLive.set(key, it.v);
+  tellChange('other'); // it does not play the tone that was sent any more
 }
 
 /** A live change the FX100 refused or did not confirm is not what it holds. */
@@ -286,8 +287,9 @@ export function previewAmp(reset = false): void {
 let linked = false;
 
 function fxUi(): void {
-  if (linked && !FX.ready) tellChange('link');
+  const lost = linked && !FX.ready;
   linked = FX.ready;
+  if (lost) tellChange('link');
   if (!FX.ready && monitored) clearReport();
   if (!FX.ready) $('fxReadSt').textContent = '';
   previewAmp();
@@ -389,7 +391,10 @@ async function fxSend(back: typeof old = null, only?: string): Promise<void> {
       const asked = Date.now();
       const now = await FX.snapshot();
       ensureActive();
-      if (!sameTarget(tone, now)) throw new Error(t('fx.send.otherTone'));
+      if (!sameTarget(tone, now)) {
+        FX.tone = now;
+        throw new Error(t('fx.send.otherTone'));
+      }
       if (Date.now() - asked > CONFIRM_MS) throw new Error(t('fx.live.tooSlow'));
       fresh = asked;
     };

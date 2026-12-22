@@ -421,6 +421,7 @@ async function flushLiveWrites(): Promise<void> {
     warnChanged(t('kemper.liveStopped', { error: (e as Error).message }));
     return;
   }
+  tellChange('other'); // it does not play the tone that was sent any more
   if (heldWrites.size) flushAt(lastLiveFlush + TYPE_MS);
 }
 
