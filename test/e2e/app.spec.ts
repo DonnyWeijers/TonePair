@@ -603,7 +603,7 @@ test('offline copy: the download is this page with the recent songs, and no song
   await expect(page.locator('#recent')).toContainText(evil.trackName);
   await page.locator('details:has(#download) > summary').click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
-  expect(download.suggestedFilename()).toBe('ToneMatch.html');
+  expect(download.suggestedFilename()).toBe('TonePair.html');
   const copy = await context.newPage();
   const errors: string[] = [];
   copy.on('pageerror', (e) => errors.push(String(e)));
