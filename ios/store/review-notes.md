@@ -1,6 +1,6 @@
 # Notes for App Review
 
-ToneMatch suggests a guitar tone for a song and can send it to a Kemper Profiler Stage (a guitar amplifier) over a
+TonePair suggests a guitar tone for a song and can send it to a Kemper Profiler Stage (a guitar amplifier) over a
 USB cable, as a class-compliant USB MIDI device. No account and no login.
 
 How to try it without the hardware:
@@ -20,6 +20,8 @@ Other choices in the connection screen, none of which connects to anything in th
 - "Line 6 Helix / HX (preset file)": "Download preset" makes a preset file on the device and opens the share sheet. The
   user imports it with Line 6's HX Edit on a computer.
 - "Line 6 AMPLIFi FX100": this app cannot connect to it and says so; it offers the values to set by hand.
+
+The privacy policy, the support page and the source code use the project name ToneMatch, which is also the website's name.
 
 The interface is in English and Dutch (it follows the device language). Network use: Apple's iTunes Search API for song search and artwork, MusicBrainz for
 genre tags, and Spotify's oEmbed endpoint only when a Spotify link is pasted. The privacy policy is in the app at

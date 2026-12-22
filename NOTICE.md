@@ -1,6 +1,6 @@
 # Notice
 
-ToneMatch
+ToneMatch (the iPhone and iPad app is called TonePair)
 Copyright 2026 Donny Weijers and ToneMatch contributors
 
 Licensed under the Apache License, Version 2.0 (see `LICENSE`).

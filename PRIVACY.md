@@ -1,6 +1,6 @@
 # Privacy policy / Privacyverklaring
 
-ToneMatch (the web page and the iPhone/iPad app). Last changed: 2026-12-22.
+ToneMatch (the web page) and TonePair (the same page as an iPhone and iPad app), both called ToneMatch below. Last changed: 2026-12-22.
 Nederlands: zie hieronder.
 
 ## English

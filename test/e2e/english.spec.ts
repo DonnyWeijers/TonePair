@@ -75,6 +75,27 @@ test('in the app: the app language decides and the page has no language menu', a
   await expect(page.locator('#langSel')).toBeHidden();
 });
 
+test('in the app the page calls itself TonePair, on the web ToneMatch', async ({ page, browser }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { ToneMatchApp: unknown }).ToneMatchApp = Object.freeze({ platform: 'ios', version: '0', language: 'en' });
+  });
+  await open(page);
+  await expect(page).toHaveTitle(/^TonePair · /);
+  await expect(page.locator('.brand b')).toHaveText('TonePair');
+  await expect(page.locator('#ver')).toHaveText(/^TonePair v/);
+  // the licenses and the privacy policy explain both names; everything else has the app's own
+  const left = await page.evaluate(() => {
+    const copy = document.body.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('script, style, pre').forEach((e) => e.remove());
+    return (copy.textContent ?? '').match(/.{0,40}ToneMatch.{0,20}/g);
+  });
+  expect(left).toBeNull();
+  const web = await (await browser.newContext()).newPage();
+  await open(web);
+  await expect(web.locator('.brand b')).toHaveText('ToneMatch');
+  await web.context().close();
+});
+
 // ---------- The devices in English (#32 part 2) ----------
 
 /** Words that only Dutch uses; none of them is English. */

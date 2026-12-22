@@ -1,4 +1,7 @@
-# ToneMatch for iPhone and iPad
+# TonePair: ToneMatch for iPhone and iPad
+
+The app is called **TonePair** in the App Store, under its icon and inside the app (#18). The code, the Xcode project and
+the website keep the name ToneMatch: `NAME` in `src/i18n/index.ts` puts the app's name in the page.
 
 Browsers on iOS can't reach either device: there is no Web Serial (FX100) and no Web MIDI (Kemper). This app wraps
 the normal ToneMatch page in a web view and adds both:
@@ -91,14 +94,14 @@ footer); raise it for a new App Store version. The identifiers and the key stay 
 1. Pair the FX100 in iOS Settings > Bluetooth. Close the AMPLIFi Remote app completely (the FX100 takes one controller).
 2. Tab **FX100-test** lists what iOS shows the app (name, firmware, protocols). **Luistertest** opens the connection
    for 3 s without sending anything and logs what arrives.
-3. Tab **ToneMatch**: tap the bar at the top, choose the FX100 and *Verbind via Bluetooth*. The Bluetooth log is under
+3. Tab **TonePair**: tap the bar at the top, choose the FX100 and *Verbind via Bluetooth*. The Bluetooth log is under
    *Meer instellingen > Geavanceerd*.
 
 ## Kemper
 
 1. Connect the Stage's USB-B port to the iPhone or iPad: a USB-B to USB-C cable, or for Lightning the Lightning to
    USB 3 Camera Adapter. Close other MIDI apps.
-2. Tab **ToneMatch**: tap the bar at the top, choose the Kemper and *Verbind MIDI*, then *Meer instellingen >
+2. Tab **TonePair**: tap the bar at the top, choose the Kemper and *Verbind MIDI*, then *Meer instellingen >
    Geavanceerd > Diagnose*. The app log (the **FX100-test** tab in the
    sideload app) also lists the MIDI ports the app sees.
 
@@ -115,7 +118,7 @@ OS versions here.
 - [ ] App to the background and back: the MIDI connection still works, or the page says it must reconnect.
 - [ ] Plug in a second MIDI device during a rig-name read: the read still completes.
 - [ ] *Check my tone*: the app asks for the microphone, and the meters follow the guitar (USB audio or microphone).
-- [ ] Microphone switched off for ToneMatch in Settings: *Check my tone* says so, and *Open Settings* opens the app's page there.
+- [ ] Microphone switched off for TonePair in Settings: *Check my tone* says so, and *Open Settings* opens the app's page there.
 - [ ] Delete one of your own guitars: the app asks first; *Annuleer* keeps it, *OK* deletes it.
 
 ## Find an accessory's protocol name

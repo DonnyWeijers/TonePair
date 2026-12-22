@@ -36,7 +36,7 @@ targetTemplates:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     info:
       properties:
-        CFBundleDisplayName: ToneMatch
+        CFBundleDisplayName: TonePair # the name in the store and under the icon (#18)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -50,7 +50,7 @@ targetTemplates:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         # English here; nl.lproj/InfoPlist.strings has the Dutch text.
-        NSMicrophoneUsageDescription: ToneMatch listens to your guitar for the tone analysis. The sound stays on this device.
+        NSMicrophoneUsageDescription: TonePair listens to your guitar for the tone analysis. The sound stays on this device.
         CFBundleLocalizations: [en, nl]
         # Only HTTPS through the system (URLSession, WKWebView): no encryption of its own, so no export documents.
         ITSAppUsesNonExemptEncryption: false
