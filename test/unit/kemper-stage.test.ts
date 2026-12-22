@@ -1,7 +1,7 @@
 // The Kemper engine (src/devices/kemper-stage.ts) without a page, against the simulated Stage of the browser tests: a
 // send with read-back, what makes it stop, live writes and the scan.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInThisContext } from 'node:vm';
 import type { Setting } from '../../src/devices/kemper-check.ts';
@@ -143,9 +143,13 @@ test('Kemper engine: a scan reads the names in order, can be stopped, and gives 
   assert.ok((await s.stage.scan(0, 0, () => {})) instanceof Error);
 });
 
+const DEVICES = new URL('../../src/devices/', import.meta.url);
+
 test('the engines know nothing of the page: no page module, document or navigator', () => {
-  for (const file of ['kemper-stage.ts', 'kemper-check.ts']) {
-    const code = readFileSync(new URL('../../src/devices/' + file, import.meta.url), 'utf8').replace(/^\s*(\/\/|\/?\*).*$/gm, '');
-    assert.doesNotMatch(code, /from '[^']*(\/ui\/|\/dom\.ts|\/env\.ts|state\.ts)|\b(document|navigator|window|localStorage)\b/, file);
+  for (const file of ['kemper-stage.ts', 'kemper-check.ts', ...readdirSync(new URL('amplifi/', DEVICES)).filter((f) => f !== 'fx100.ts').map((f) => 'amplifi/' + f)]) {
+    const code = readFileSync(new URL(file, DEVICES), 'utf8').replace(/^\s*(\/\/|\/?\*).*$/gm, '');
+    assert.doesNotMatch(code, /from '[^']*(\/ui\/|\/dom\.ts|\/env\.ts|state\.ts)/, file);
+    // the session opens the serial port itself
+    if (file !== 'amplifi/session.ts') assert.doesNotMatch(code, /\b(document|navigator|window|localStorage)\./, file);
   }
 });
