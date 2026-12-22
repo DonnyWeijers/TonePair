@@ -33,7 +33,7 @@ struct PageView: UIViewRepresentable {
     let language = Bundle.main.preferredLocalizations.first?.hasPrefix("nl") == true ? "nl" : "en"
     uc.addUserScript(
       WKUserScript(
-        source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)', language: '\(language)' });",
+        source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)', language: '\(language)', hears: \(SongListener.available) });",
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
     var shims = ["midi-shim"]
     #if FX100
@@ -69,6 +69,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   let log: AppLog
   let midi: MIDIBridge
   let connection: ConnectionModel
+  private lazy var listener = SongListener(log: { [weak self] in self?.log.add($0) })
   weak var webView: WKWebView?
   #if FX100
     let link: AccessoryLink
@@ -259,6 +260,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   /// "connection": the page's connection state for the native connection screen.
   /// "openConnection": opens that screen.
   /// "openSettings": the app's page in the Settings app, to allow the microphone.
+  /// "hear": listens which song is playing and answers with it (SongListener.swift). "stopHearing": stops that.
   /// "awake": keeps the screen on while a setlist is played.
   /// "copyLog": the app log on the pasteboard for a bug report ("Kopieer app-log" in the page). Version and system,
   /// not the iPhone's name or identifiers, and no MIDI port names (logPortName).
@@ -289,6 +291,11 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
     case "openSettings":
       // the microphone was refused: iOS asks only once, the switch is on the app's page in Settings
       if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+      reply(true, nil)
+    case "hear":
+      listener.start { reply($0, nil) }
+    case "stopHearing":
+      listener.stop()
       reply(true, nil)
     case "awake":
       UIApplication.shared.isIdleTimerDisabled = body["on"] as? Bool ?? false
@@ -395,6 +402,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
   /// Load the page again; settings and saved tones are in its localStorage, so they come back with it.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     log.add("De pagina is door iOS gestopt en opnieuw geladen.")
+    listener.stop()
     UIApplication.shared.isIdleTimerDisabled = false  // a setlist does not go on after this
     #if FX100
       link.close()

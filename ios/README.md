@@ -21,6 +21,14 @@ the native sheet has, and its Connect button opens the native sheet. The page re
 
 **Screen stays on** while the page plays a setlist: message `awake` on `tmApp` sets the idle timer.
 
+**Hear which song is playing** (`Sources/SongListener.swift`, iOS 17 and newer): message `hear` on `tmApp` listens with
+Apple's ShazamKit for at most 20 seconds and answers with the song; `stopHearing` turns the microphone off. The sheet is
+the page's (`src/ui/hear.ts`). It needs the ShazamKit **app service** on the App ID, once: Certificates, Identifiers &
+Profiles > Identifiers > the app's bundle identifier > tab **App Services** > **ShazamKit** > Save
+(<https://developer.apple.com/help/account/services/shazamkit>). There is no entitlement for it, so nothing in the project
+or the signing changes, and a build cannot show that it is missing: then the app says that song recognition isn't working,
+with `com.apple.ShazamKit 202` under *Details*. A free Apple ID may not offer the service.
+
 **Two apps from one source** (`project.yml`):
 
 | Scheme | For | FX100 | Diagnostics tab |
@@ -122,6 +130,10 @@ OS versions here.
 - [ ] Plug in a second MIDI device during a rig-name read: the read still completes.
 - [ ] *Check my tone*: the app asks for the microphone, and the meters follow the guitar (USB audio or microphone).
 - [ ] Microphone switched off for TonePair in Settings: *Check my tone* says so, and *Open Settings* opens the app's page there.
+- [ ] *Hear which song is playing*: a song from a speaker is found within 20 seconds, and *Get this tone* shows its tone. The
+      orange microphone dot is gone once the song is found, and after *Cancel*.
+- [ ] The same after *Check my tone* was open, and *Check my tone* again after that: both hear sound.
+- [ ] The same with the Stage connected over USB: note whether iOS listens to the Stage or to the iPhone's own microphone.
 - [ ] Delete one of your own guitars: the app asks first; *Annuleer* keeps it, *OK* deletes it.
 
 ## Find an accessory's protocol name

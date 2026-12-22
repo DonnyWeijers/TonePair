@@ -86,6 +86,26 @@
   <button type="button" class="alt wide" id="againBtn" data-i18n="bar.sendAgain">Stuur opnieuw</button>
  </div>
 </dialog>
+<dialog class="sheet" id="sheet-hear" aria-labelledby="sheetHearT">
+ <div class="sheet-head"><h2 id="sheetHearT"></h2><button type="button" class="alt" id="hearClose" data-close></button></div>
+ <div class="sheet-body">
+  <div id="hearOn">
+   <div class="hearing" aria-hidden="true"><i></i><i></i><span><svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 12h1M8 8v8M12 4v16M16 8v8M20 12h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div>
+   <p data-i18n="hear.hold">Houd je iPhone of iPad bij de speaker.</p>
+   <p class="note" data-i18n="hear.how">De muziekherkenning van Apple (Shazam) luistert een paar seconden. TonePair bewaart geen geluid.</p>
+  </div>
+  <div id="hearSong" class="facts" hidden>
+   <div id="hearArt" aria-hidden="true"></div>
+   <div><b id="hearTitle"></b><span id="hearArtist"></span><span class="pill" id="hearType"></span><div id="hearBadge"></div></div>
+  </div>
+  <div id="hearNo" class="facts" hidden>
+   <p id="hearWhy"></p>
+   <ol id="hearSteps"><li data-i18n="fail.mic.app1">Open Instellingen</li><li data-i18n="fail.mic.app2">Tik op TonePair</li><li data-i18n="fail.mic.app3">Zet Microfoon aan</li></ol>
+   <details id="hearDetails"><summary data-i18n="fail.details">Details</summary><p class="note" id="hearDetail"></p></details>
+  </div>
+  <div class="failacts" id="hearActs"><button type="button" class="alt" id="hearAlt"></button><button type="button" id="hearMain"></button></div>
+ </div>
+</dialog>
 <dialog class="sheet" id="sheet-listen" aria-labelledby="sheetListenT">
  <div class="sheet-head"><i class="led" id="ledAudio" aria-hidden="true"></i><h2 id="sheetListenT" data-i18n="audio.title">Luister mee via USB-audio</h2><button type="button" class="alt" data-close data-i18n="sheet.done">Klaar</button></div>
  <div class="sheet-body">
@@ -284,6 +304,7 @@
   <input id="term" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nummer, artiest of Spotify-link" aria-label="Nummer, artiest of Spotify-link" data-i18n-attr="placeholder=search.field;aria-label=search.field">
   <button type="submit" id="goBtn" data-i18n="search.go">Zoek toon</button>
  </form>
+ <button type="button" class="alt" id="hearBtn" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h1M8 8v8M12 4v16M16 8v8M20 12h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="hear.btn">Hoor welk nummer speelt</span></button>
  <div id="searchFail" hidden></div>
  <div class="status" id="aiStatus"></div>
  <div id="cands"></div>

@@ -456,6 +456,26 @@ export const en: Messages = {
   'fail.send.copyYourself': 'Copying failed. Open this address in Chrome or Edge on a computer: {url}',
   'fail.send.why': 'Why?',
 
+  // ---- hear which song is playing, in the iOS app (src/ui/hear.ts) ----
+  'hear.btn': 'Hear which song is playing',
+  'hear.listening': 'Listening…',
+  'hear.hold': 'Hold your iPhone or iPad near the speaker.',
+  'hear.how': 'Apple\'s song recognition (Shazam) hears a few seconds. TonePair keeps no sound.',
+  'hear.close': 'Close',
+  'hear.found': 'This is playing',
+  'hear.get': 'Get this tone',
+  'hear.notThis': 'Not this song, listen again',
+  'hear.again': 'Listen again',
+  'hear.type': 'Type it',
+  'hear.none': 'No song heard',
+  'hear.noneText': 'It was too quiet, or there was talking over the music. Move closer to the speaker, or type the title instead.',
+  'hear.blocked': 'TonePair can\'t use the microphone',
+  'hear.blockedText': 'Microphone access is off. Turn it on, or type the title instead.',
+  'hear.offline': 'You\'re offline',
+  'hear.offlineText': 'Recognizing a song needs the internet. Your recent songs and saved tones still work.',
+  'hear.failed': 'Song recognition isn\'t working right now',
+  'hear.failedText': 'Apple\'s song recognition gave no answer. Try again, or type the title instead.',
+
   // ---- tone analysis (src/audio.ts) ----
   'audio.input': 'audio input',
   'audio.listening': 'Listening to "{label}".',

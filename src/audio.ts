@@ -133,6 +133,17 @@ export function listen(): Promise<AudioFail | null> {
 /** Whether the open input still gives sound: false once it is unplugged or its permission is taken back. */
 export const inputOpen = (): boolean => !!stream?.active;
 
+/** Lets go of the audio input, for another listener (hear.ts). "Listen" or the tone match opens it again. */
+export function closeInput(): void {
+  if (!stream) return;
+  stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  src?.disconnect();
+  src = null;
+  setStatus('audSt', '');
+  for (const id of ['snapBtn', 'measureBtn', 'tuneBtn']) $btn(id).disabled = true;
+}
+
 /** Every analyser frame goes to the watcher too, while the tone match is open. */
 let watcher: ((frame: FrameStats) => void) | null = null;
 export const watchFrames = (cb: typeof watcher): void => {

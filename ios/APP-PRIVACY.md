@@ -21,6 +21,7 @@ Reasoning, per data the app sends off the device:
 | Request | Data | Why it is not "collected" |
 |---|---|---|
 | iTunes Search API, artwork (`itunes.apple.com`, `is*.mzstatic.com`) | search text, IP address | Sent to Apple. Apple: "You are not responsible for disclosing data collected by Apple." |
+| ShazamKit (Apple's framework, `SongListener.swift`) | a signature of a few seconds of sound, IP address | Sent to Apple, same as above. The sound cannot be made again from the signature (<https://developer.apple.com/documentation/shazamkit>). |
 | MusicBrainz (`musicbrainz.org`) | artist name or search text, IP address | Sent to service a request in real time; nothing reaches or is kept by the developer. |
 | Spotify oEmbed (`open.spotify.com`) | the pasted track link, IP address | Same. |
 
@@ -32,7 +33,8 @@ Reasoning, per data the app sends off the device:
   In the app no code from a server runs: the app itself fetches iTunes Search and the page reads the answer as data
   (on the website the same search is loaded as a script, JSONP, because iTunes sends no CORS headers).
 - No tracking, no advertising, no accounts, no analytics, no crash reporting of its own. Settings, saved tones and
-  recent songs stay in `localStorage` on the device. Audio is analysed on the device and not stored or sent; a tone
+  recent songs stay in `localStorage` on the device. Audio is analysed on the device and not stored or sent (song
+  recognition sends Apple a signature of it, see the table); a tone
   measurement the player keeps as a reference is stored as numbers only, in the same `localStorage`. Data that never
   leaves the device is not "collected" in Apple's sense, so the answer stays "Data Not Collected".
 - The bundled fonts are inside the page (no font server).

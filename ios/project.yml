@@ -50,7 +50,7 @@ targetTemplates:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         # English here; nl.lproj/InfoPlist.strings has the Dutch text.
-        NSMicrophoneUsageDescription: TonePair listens to your guitar for the tone analysis. The sound stays on this device.
+        NSMicrophoneUsageDescription: "TonePair listens to your guitar for the tone analysis, and to the music when you ask which song is playing. The sound is not stored or sent; to find a song, only a digital fingerprint of it goes to Apple."
         CFBundleLocalizations: [en, nl]
         # Only HTTPS through the system (URLSession, WKWebView): no encryption of its own, so no export documents.
         ITSAppUsesNonExemptEncryption: false
