@@ -469,6 +469,8 @@ export const nl = {
   'hear.type': 'Typ de titel',
   'hear.none': 'Geen nummer gehoord',
   'hear.noneText': 'Het was te zacht, of er werd door de muziek heen gepraat. Ga dichter bij de speaker staan, of typ de titel.',
+  'hear.slow': 'Geen antwoord op tijd',
+  'hear.slowText': 'Het was te zacht, of de internetverbinding is traag. Probeer het opnieuw, of typ de titel.',
   'hear.blocked': 'TonePair mag de microfoon niet gebruiken',
   'hear.blockedText': 'De toegang tot de microfoon staat uit. Zet die aan, of typ de titel.',
   'hear.offline': 'Je bent offline',

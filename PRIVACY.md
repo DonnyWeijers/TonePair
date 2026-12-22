@@ -32,7 +32,7 @@ cookie of its own.
 
 | Service | When | What TonePair sends |
 |---|---|---|
-| Apple iTunes Search API (`itunes.apple.com`) | every song search | your search text |
+| Apple iTunes Search API (`itunes.apple.com`) | every song search, and when the app heard a song | your search text, or the title and artist of that song |
 | Apple artwork servers (`is1.mzstatic.com` and similar) | when a song you pick has a cover | nothing beyond the request for that image |
 | Apple ShazamKit (iPhone and iPad app only) | when you tap "Hear which song is playing" | a signature of the sound, not the sound itself |
 | MusicBrainz (`musicbrainz.org`) | when you pick a song, and when iTunes finds nothing or cannot be reached | the artist name, or your search text |
@@ -85,7 +85,7 @@ apparaat-ID of eigen cookie mee.
 
 | Dienst | Wanneer | Wat TonePair stuurt |
 |---|---|---|
-| Apple iTunes Search API (`itunes.apple.com`) | bij elke zoekopdracht | je zoektekst |
+| Apple iTunes Search API (`itunes.apple.com`) | bij elke zoekopdracht, en als de app een nummer heeft gehoord | je zoektekst, of de titel en artiest van dat nummer |
 | Apple-servers voor hoesjes (`is1.mzstatic.com` en vergelijkbaar) | als een nummer dat je kiest een hoesje heeft | niets behalve het verzoek om die afbeelding |
 | Apple ShazamKit (alleen de app voor iPhone en iPad) | als je op "Hoor welk nummer speelt" tikt | een signatuur van het geluid, niet het geluid zelf |
 | MusicBrainz (`musicbrainz.org`) | als je een nummer kiest, en als iTunes niets vindt of niet bereikbaar is | de naam van de artiest, of je zoektekst |

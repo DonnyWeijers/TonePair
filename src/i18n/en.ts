@@ -469,6 +469,8 @@ export const en: Messages = {
   'hear.type': 'Type it',
   'hear.none': 'No song heard',
   'hear.noneText': 'It was too quiet, or there was talking over the music. Move closer to the speaker, or type the title instead.',
+  'hear.slow': 'No answer in time',
+  'hear.slowText': 'It was too quiet, or the internet connection is slow. Try again, or type the title instead.',
   'hear.blocked': 'TonePair can\'t use the microphone',
   'hear.blockedText': 'Microphone access is off. Turn it on, or type the title instead.',
   'hear.offline': 'You\'re offline',

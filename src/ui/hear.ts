@@ -5,11 +5,12 @@
 import { closeInput } from '../audio.ts';
 import { t, type Key } from '../i18n/index.ts';
 import { $, $btn, $in, announce } from '../lib/dom.ts';
-import { asTrack, type Track } from '../search.ts';
+import { asTrack, findTracks, type Track } from '../search.ts';
 import { artwork, pickHeard, sending, storeBadge, typeName } from './result.ts';
 import { closeSheet, openedSheet, openSheet } from './sheet.ts';
 
-type Why = 'none' | 'blocked' | 'offline' | 'failed';
+const FAILURES = ['none', 'slow', 'blocked', 'offline', 'failed'] as const;
+type Why = (typeof FAILURES)[number];
 
 const app = () => window.webkit?.messageHandlers?.tmApp;
 
@@ -63,6 +64,15 @@ function failed(why: Why, detail = ''): void {
   announce(`${t(`hear.${why}`)}. ${t(`hear.${why}Text`)}`, true);
 }
 
+/** The heard song as the search has it: with the genre and the year of the recording, which the suggestion looks at and
+ *  the app's answer lacks. Without a quick answer from the search, the song as it was heard. */
+async function complete(track: Track): Promise<Track> {
+  const same = (x: Track) => x.trackName.toLowerCase() === track.trackName.toLowerCase() && x.artistName.toLowerCase() === track.artistName.toLowerCase();
+  const late = new Promise<Track[]>((r) => setTimeout(r, 3000, []));
+  const hit = (await Promise.race([findTracks(track.trackName + ' ' + track.artistName).catch(() => []), late])).find(same);
+  return hit ? { ...track, primaryGenreName: hit.primaryGenreName || track.primaryGenreName, year: hit.year } : track;
+}
+
 async function listen(): Promise<void> {
   const mine = ++attempt;
   const refocus = $('hearActs').contains(document.activeElement); // the button that was pressed goes away
@@ -77,11 +87,12 @@ async function listen(): Promise<void> {
   } catch (e) {
     answer = { why: 'failed', detail: (e as Error).message };
   }
-  if (mine !== attempt || openedSheet() !== 'hear') return;
   const s = answer.song;
-  const track = s && asTrack({ trackName: s.title, artistName: s.artist, primaryGenreName: s.genre, artworkUrl100: s.artwork, trackViewUrl: s.page });
+  const heard = mine === attempt && s && asTrack({ trackName: s.title, artistName: s.artist, primaryGenreName: s.genre, artworkUrl100: s.artwork, trackViewUrl: s.page });
+  const track = heard && (await complete(heard));
+  if (mine !== attempt || openedSheet() !== 'hear') return;
   if (track) found(track);
-  else failed(answer.why === 'blocked' || answer.why === 'offline' || answer.why === 'failed' ? answer.why : 'none', String(answer.detail ?? ''));
+  else failed(FAILURES.find((x) => x === answer.why) ?? 'none', String(answer.detail ?? ''));
   $btn('hearMain').focus({ preventScroll: true });
 }
 

@@ -26,7 +26,7 @@ final class SongListener {
   init(log: @escaping (String) -> Void) { self.log = log }
 
   /// Listens until a song is known, nothing was recognised or `stop()`. Replies once, with `song` (title, artist, genre,
-  /// page, artwork) or `why`: none, blocked, offline, failed or cancelled.
+  /// page, artwork) or `why`: none, slow (no answer within the limit), blocked, offline, failed or cancelled.
   func start(_ reply: @escaping Reply) {
     stop()
     run += 1
@@ -47,7 +47,7 @@ final class SongListener {
       self.stopSession = { session.cancel() }
       Task { @MainActor [weak self] in
         try? await Task.sleep(nanoseconds: Self.limit * 1_000_000_000)
-        self?.finish(mine, ["why": "none"])
+        self?.finish(mine, ["why": "slow"])
       }
       let result = await session.result()
       self.finish(mine, self.answer(result))
@@ -100,10 +100,15 @@ final class SongListener {
       return ["why": "none"]  // too little sound to recognise
     }
     log("Nummer herkennen mislukt: " + detail)
-    let offline = chain.contains {
-      $0.domain == NSURLErrorDomain
-        && [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorDataNotAllowed].contains($0.code)
+    let network = chain.first { $0.domain == NSURLErrorDomain }?.code
+    switch network {
+    case NSURLErrorNotConnectedToInternet, NSURLErrorDataNotAllowed:
+      return ["why": "offline", "detail": detail]
+    case NSURLErrorTimedOut, NSURLErrorNetworkConnectionLost, NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost,
+      NSURLErrorDNSLookupFailed:
+      return ["why": "slow", "detail": detail]
+    default:
+      return ["why": "failed", "detail": detail]
     }
-    return ["why": offline ? "offline" : "failed", "detail": detail]
   }
 }

@@ -19,6 +19,8 @@ async function openApp(page: Page, hears = true): Promise<string[]> {
         tmApp: {
           postMessage(msg: { op: string }) {
             if (msg.op === 'connection') return Promise.resolve(true);
+            // the search knows the year, the app's answer does not
+            if (msg.op === 'itunes') return Promise.resolve(JSON.stringify({ results: [{ trackName: 'Old Song', artistName: 'Some Band', primaryGenreName: 'Rock', releaseDate: '1975-01-01T00:00:00Z' }] }));
             w.__ops.push(msg.op);
             if (msg.op === 'hear') return new Promise((resolve) => { w.__answer = resolve });
             if (msg.op === 'stopHearing') w.__answer?.({ why: 'cancelled' }); // like SongListener: every attempt gets its answer
@@ -71,6 +73,55 @@ for (const size of [{ width: 390, height: 780 }, { width: 1180, height: 820 }]) 
     expect(errors).toEqual([]);
   });
 }
+
+test('iOS app: a heard song gets the year of its recording from the search, so the same tone', async ({ page }) => {
+  const errors = await openApp(page);
+  await page.click('#hearBtn');
+  await answer(page, { song: { ...SULTANS, title: 'Old Song', artist: 'Some Band' } });
+  await page.click('#hearMain');
+  await expect(page.locator('#songTitle')).toHaveText('Old Song');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('recentTracks')!)[0].track.year)).toBe(1975);
+  expect(errors).toEqual([]);
+});
+
+test('iOS app: the tone analysis gives the microphone away, also when it is still opening', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__tracks = [];
+    const media = navigator.mediaDevices ?? new EventTarget();
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: media });
+    (media as any).enumerateDevices = async () => [];
+    (media as any).getUserMedia = async () => {
+      if (w.__slow) await new Promise((r) => { w.__open = r });
+      const s = new AudioContext().createMediaStreamDestination().stream;
+      w.__tracks.push(...s.getTracks());
+      return s;
+    };
+  });
+  const errors = await openApp(page);
+  const live = () => page.evaluate(() => (window as any).__tracks.map((x: MediaStreamTrack) => x.readyState));
+  const analysis = page.locator('#sheet-listen');
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.getByRole('button', { name: 'Open toonanalyse' }).click();
+  await page.click('#audBtn');
+  await expect(page.locator('#measureBtn')).toBeEnabled();
+  await page.click('#snapBtn'); // still running when the song is asked for
+  await analysis.locator('[data-close]').click();
+  await page.click('#hearBtn');
+  await expect.poll(live).toEqual(['ended']);
+  await page.click('#hearClose');
+  await page.waitForTimeout(3300);
+  await expect(page.locator('#snapBtn')).toBeDisabled();
+  await expect(page.locator('#measureBtn')).toBeDisabled();
+  await page.evaluate(() => { (window as any).__slow = true });
+  await page.getByRole('button', { name: 'Open toonanalyse' }).click();
+  await page.click('#audBtn');
+  await analysis.locator('[data-close]').click();
+  await page.click('#hearBtn');
+  await page.evaluate(() => (window as any).__open());
+  await expect.poll(live).toEqual(['ended', 'ended']);
+  expect(errors).toEqual([]);
+});
 
 test('iOS app: closing the sheet turns the microphone off, and a late answer changes nothing', async ({ page }) => {
   const errors = await openApp(page);

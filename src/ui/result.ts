@@ -472,7 +472,9 @@ export function pickHeard(track: Track): void {
   if (onCard(asSong(track))) return showView('tone');
   markCand(null);
   $in('term').value = track.trackName + ' – ' + track.artistName;
-  void pick(track);
+  // picked before: that entry has the year and the tags
+  const known = recent.find((r) => songKey(asSong(r.track)) === songKey(asSong(track)));
+  void (known ? pick(known.track, known.tags) : pick(track));
 }
 
 /** Counts searches and picks: what an earlier one still looks up is not shown any more. */
