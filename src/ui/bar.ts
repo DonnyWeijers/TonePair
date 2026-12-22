@@ -74,7 +74,7 @@ let heard: { target: string; title: string; tone: SavedTone } | undefined;
 const cardTone = (): SavedTone => ({ category: $sel('cat').value, params: { ...vals }, types: { ...fxType } });
 
 /** What the device plays as far as the page knows: the song sent last, and whether that is the tone on the card.
- *  Undefined after a send that stopped partway or a change on the device, and for another target. */
+ *  Undefined after a send that stopped or a change on the device, and for another target. */
 export function onDevice(): { title: string; same: boolean } | undefined {
   if (heard?.target !== targetNow()) return undefined;
   return { title: heard.title, same: sameSound(heard.tone, cardTone()) };
@@ -92,7 +92,7 @@ async function send(path: () => Promise<void> | undefined): Promise<boolean> {
   const sent = lastSend();
   const ran = sent !== before;
   if (ran && (sent.kind === 'verified' || sent.kind === 'unconfirmed')) heard = { target: targetNow(), title, tone };
-  else if (ran && sent.kind === 'stopped' && sent.written) heard = undefined;
+  else if (ran && sent.kind === 'stopped') heard = undefined; // also with nothing written: it may be another rig
   // a failed send leaves no report; a preset file has none, its status says whether it was made
   if (hasReport() || (dev().preset && status.classList.contains('ok'))) keepType();
   $('checkSum').textContent = status.textContent;

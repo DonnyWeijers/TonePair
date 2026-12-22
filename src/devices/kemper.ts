@@ -951,7 +951,8 @@ export const kemper: Device = {
   ],
   targets: () => [...$sel('rigSel').options].filter((o) => o.value).map((o) => ({ id: o.value, label: o.textContent ?? '' })),
   target: () => $sel('rigSel').value,
-  targetKey: () => ['rigSel', 'outSel', 'inSel', 'ch', 'proto'].map((id) => $in(id).value).join('|'),
+  // with the rig's name: a scan can find another rig in the same slot
+  targetKey: () => [...['rigSel', 'outSel', 'inSel', 'ch', 'proto'].map((id) => $in(id).value), kemper.targetLabel()].join('|'),
   targetFixed: () => $sel('rigSel').value !== 'current',
   chooseTarget: (id) => {
     const rig = $sel('rigSel');
@@ -1051,6 +1052,7 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
       await action();
     } finally {
       busy = false;
+      tellChange('other'); // another rig may be loaded now
       $btn('sendBtn').disabled = !kemper.canSend();
       $sel('devSel').disabled = false;
       pickPending();

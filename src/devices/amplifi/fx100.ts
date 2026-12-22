@@ -189,7 +189,9 @@ async function confirmTone(): Promise<boolean> {
     const now = await FX.snapshot();
     if (!liveOn() || gen !== liveGen) return false;
     if (!sameTarget(base, now)) {
+      FX.tone = now;
       changed(t('fx.live.otherTone'), 'target');
+      fxUi();
       return false;
     }
     if (Date.now() - asked > CONFIRM_MS) {
@@ -248,7 +250,10 @@ async function monitor(): Promise<void> {
     const current = await FX.snapshot();
     if (monitored !== snapshot) return;
     if (!sameSettings(snapshot.tone, current, snapshot.plan)) {
-      changed(t('fx.toneChanged'), sameTarget(snapshot.tone, current) ? 'other' : 'target');
+      const other = !sameTarget(snapshot.tone, current);
+      if (other) FX.tone = current; // the page names the tone that is live now
+      changed(t('fx.toneChanged'), other ? 'target' : 'other');
+      if (other) fxUi();
       return;
     }
     pollTimer = setTimeout(monitor, 8000);
@@ -278,7 +283,11 @@ export function previewAmp(reset = false): void {
     : t('fx.previewKeep', { current, target });
 }
 
+let linked = false;
+
 function fxUi(): void {
+  if (linked && !FX.ready) tellChange('link');
+  linked = FX.ready;
   if (!FX.ready && monitored) clearReport();
   if (!FX.ready) $('fxReadSt').textContent = '';
   previewAmp();

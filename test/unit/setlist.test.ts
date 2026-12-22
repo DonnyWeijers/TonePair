@@ -32,6 +32,8 @@ test('a song plays with its own tone, and with the suggestion once that tone is 
   assert.equal(toneOf(song, [mine, copy], 'sc', 'fx100'), copy); // the one that was chosen, whatever is selected now
   assert.equal(toneOf(song, [mine], 'hb', 'kemper'), mine); // deleted: what the song gets everywhere else
   assert.equal(toneOf(song, [], 'hb', 'kemper'), undefined);
+  const there = tone({ id: 't3', device: 'fx100' });
+  assert.equal(toneOf(songOfTone(mine), [mine, there], 'sc', 'fx100'), there); // the same song and guitar on this device
   assert.equal(toneOf(songOfTone(tone({ scope: 'artist', song: '' })), [], 'hb', 'kemper'), undefined);
   assert.equal(cardSong({ artist: 'AC/DC', song: '' }).typed, true);
   assert.equal(cardSong({ artist: 'AC/DC', song: 'T.N.T.' }).typed, undefined);

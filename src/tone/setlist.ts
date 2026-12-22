@@ -3,7 +3,7 @@
 
 import type { DeviceId } from '../devices/device.ts';
 import type { Song } from '../state.ts';
-import { cleanText, findTone, MAX_NAME, newId, type LibraryTone } from './library.ts';
+import { cleanText, findTone, MAX_NAME, newId, sameFor, type LibraryTone } from './library.ts';
 
 export interface SetSong {
   artist: string;
@@ -70,10 +70,14 @@ export const cardSong = (x: SetSong): Song => ({
   ...(x.song ? {} : { typed: true }),
 });
 
-/** The saved tone a song of a setlist plays with: its own, else (it was deleted, or there never was one) the one the
+/** The saved tone a song of a setlist plays with: its own (on another device the one for the same song and guitar
+ *  there, when there is one), else (it was deleted, or there never was one) the one the
  *  song gets everywhere else. Undefined: the suggestion. */
-export const toneOf = (x: SetSong, tones: LibraryTone[], guitar: string, device: DeviceId): LibraryTone | undefined =>
-  tones.find((y) => y.id === x.tone) ?? findTone(tones, cardSong(x), guitar, device);
+export const toneOf = (x: SetSong, tones: LibraryTone[], guitar: string, device: DeviceId): LibraryTone | undefined => {
+  const own = tones.find((y) => y.id === x.tone);
+  if (!own) return findTone(tones, cardSong(x), guitar, device);
+  return own.device && own.device !== device ? (tones.find((y) => sameFor(y, { ...own, device })) ?? own) : own;
+};
 
 /** The list with the item at `from` moved to `to`; the same list when that is no move. */
 export function moved<T>(list: T[], from: number, to: number): T[] {

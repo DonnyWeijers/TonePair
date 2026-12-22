@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { open, text } from './fixtures.ts';
+import { open, openDevice, text } from './fixtures.ts';
 
 const T = (id: string, artist: string, song: string, gain: number, device: string, category = 'clean') => ({
   id, name: '', scope: 'song', artist, song, guitar: 'hb', device, category, params: { gain }, at: 1766000000000, genre: 'Rock',
@@ -331,6 +331,8 @@ test('FX100: another tone chosen on the amp gets nothing, also when the page has
   await page.evaluate(() => (window as any).__fx.rename('Third tone'));
   await expect(page.locator('#playAuto')).not.toBeChecked({ timeout: 15_000 });
   await expect(text(page, 'playSt')).not.toContainText('speelt deze toon al');
+  await page.locator('#playAuto').click();
+  await expect(text(page, 'playAskT')).toContainText('Third tone');
   expect(errors).toEqual([]);
 });
 
@@ -350,6 +352,52 @@ test('FX100: a send that is not confirmed turns the switch off and leaves the vi
   // the next song is a new start: the failed send does not keep the switch off
   await page.click('#playNext');
   await turnOn(page);
+  expect(errors).toEqual([]);
+});
+
+test('Kemper: another rig found in the chosen slot turns the switch off', async ({ page }) => {
+  await open(page, { kemper: true, storage: seed('kemper') });
+  await page.click('#midiBtn');
+  await page.selectOption('#rigSel', '0:3');
+  await start(page);
+  await turnOn(page);
+  await page.evaluate(() => { (window as any).__kemper.names = { '0:3': 'Totally other' }; });
+  await openDevice(page);
+  await page.click('#rigCount');
+  await page.fill('#pTo', '1');
+  await page.click('#scanBtn');
+  await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 15_000 });
+  await page.locator('#sheet-device [data-close]').click();
+  await expect(page.locator('#playAuto')).not.toBeChecked();
+  await expect(text(page, 'playAutoN')).toHaveText('Uit: er is een andere rig of toon gekozen.');
+});
+
+test('the same setlist gives the same tones the second time, whatever guitar its last song has', async ({ page }) => {
+  const s = seed('manual');
+  const errors = await open(page, { storage: { ...s, tones: s.tones.map((x) => (x.id === 'c' ? { ...x, guitar: 'sc' } : x)) } });
+  const values = async () => {
+    const all: string[][] = [];
+    for (let i = 0; i < 4; i++) {
+      all.push(await page.locator('#playCore dd').allTextContents());
+      await page.keyboard.press('ArrowRight');
+    }
+    return all;
+  };
+  await start(page);
+  const first = await values();
+  await expect(page.locator('#gtr')).toHaveValue('sc');
+  // Forward onto the entry of a closed sheet does not end it
+  await page.locator('#devChip').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sheet-device')).toBeHidden();
+  await page.goForward();
+  await expect(text(page, 'playSong')).toHaveText('Little Wing');
+  await expect(page.locator('#play')).toBeVisible();
+  await page.click('#playEnd');
+  await expect(page.locator('#gtr')).toHaveValue('hb');
+  await expect(page.locator('#gtrNote')).toContainText('Humbuckers');
+  await page.click('#setStart');
+  expect(await values()).toEqual(first);
   expect(errors).toEqual([]);
 });
 

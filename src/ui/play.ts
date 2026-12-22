@@ -33,6 +33,8 @@ interface Playing {
   sent: Set<number>;
   /** The guitar that was chosen at the start, for the songs without a saved tone. */
   guitar: string;
+  /** Id of the device the song on the card was loaded for. */
+  device: string;
   /** "Send as I go": the target it was turned on for, or undefined while it is off. */
   armed?: string;
   /** The target the question names, while it is open. */
@@ -81,7 +83,7 @@ function deviceChange(what: DeviceChange): void {
 }
 
 /** Puts the song on the card. Nothing is sent. */
-function load(at: number): void {
+function load(at: number, say = true): void {
   if (!now) return;
   now.at = at;
   now.failed = '';
@@ -89,7 +91,7 @@ function load(at: number): void {
   const song = now.set.songs[at];
   const tone = toneOf(song, tones(), now.guitar, dev().id);
   playSong(cardSong(song), tone, tone?.guitar ?? now.guitar);
-  announce([t('play.pos', { n: at + 1, total: now.set.songs.length }), songTitle(song)].join(': '));
+  if (say) announce([t('play.pos', { n: at + 1, total: now.set.songs.length }), songTitle(song)].join(': '));
 }
 
 /** Previous and Next, from the buttons and the keys. A press while a send runs does nothing, also not later. */
@@ -164,6 +166,12 @@ function status(state: string): { text: string; kind: '' | 'ok' | 'err' } {
 export function renderPlay(): void {
   if (!now || !playing()) return;
   checkAuto();
+  if (now.device !== dev().id) {
+    // another device: its own saved tone, and nothing was sent to it yet
+    now.device = dev().id;
+    now.sent.clear();
+    load(now.at, false);
+  }
   const { set, at } = now;
   const song = set.songs[at];
   const last = set.songs[at + 1] === undefined;
@@ -225,7 +233,7 @@ export function renderPlay(): void {
 /** Starts a setlist at its first song. */
 export function play(set: Setlist): void {
   if (locked() || !set.songs.length) return;
-  now = { set, at: 0, sent: new Set(), guitar: $sel('gtr').value, failed: '', note: '' };
+  now = { set, at: 0, sent: new Set(), guitar: $sel('gtr').value, device: dev().id, failed: '', note: '' };
   $('playT').textContent = $('playListT').textContent = set.name;
   show('setlist');
   load(0);
@@ -243,8 +251,14 @@ export function play(set: Setlist): void {
 /** The view is left, by End, Back or a swipe. */
 function ended(): void {
   checkAuto();
+  const guitar = now?.guitar;
   now = undefined;
   keepAwake(false);
+  // a saved tone chose its own guitar: back to the player's, and the card with it
+  if (guitar !== undefined && $sel('gtr').value !== guitar) {
+    $sel('gtr').value = guitar;
+    $('gtr').dispatchEvent(new Event('change'));
+  }
 }
 
 /** Turning the switch on only asks; the answer turns it on. */

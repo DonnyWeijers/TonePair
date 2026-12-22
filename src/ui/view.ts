@@ -57,6 +57,7 @@ export function initView(closeSheet: () => void): void {
     }
     // a tone entry of an earlier page load has no tone any more; Forward does not play an ended setlist again, and a
     // setlist can be deleted
+    if (view === 'setlist' && playing()) return; // Forward onto the entry of a sheet that was closed
     if (view === 'set' || view === 'setlist') {
       const to = $('library').dataset.set ? 'set' : 'library';
       if (view !== to) setEntry(to, false);

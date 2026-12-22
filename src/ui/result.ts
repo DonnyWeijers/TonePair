@@ -421,12 +421,13 @@ async function pick(hit: Track, cachedTags?: string, tone?: LibraryTone): Promis
 }
 
 /** Another song on the card, with the saved tone it was opened with, if any, and the guitar of that tone. */
-function choose(tone?: LibraryTone, guitar = tone?.guitar): void {
+function choose(tone?: LibraryTone, playWith?: string): void {
+  const guitar = playWith ?? tone?.guitar;
   picked = tone;
   plain = false;
   if (guitar === undefined || $sel('gtr').value === guitar || !guitarList(own).some(([id]) => id === guitar)) return;
   $sel('gtr').value = guitar;
-  store.set('gtr', guitar);
+  if (playWith === undefined) store.set('gtr', guitar); // in a setlist only while it plays
   renderRecent();
 }
 
@@ -446,7 +447,8 @@ export async function openTone(tone: LibraryTone): Promise<void> {
 export const recentSongs = (): Song[] => recent.map(({ track, tags }) => asSong(track, tags));
 
 /** Puts a song of a setlist on the card: with its saved tone, or the suggestion for `guitar`. The card itself is not in
- *  view then, and nothing is looked up, so it also works without a connection. Nothing is sent. */
+ *  view then, and nothing is looked up, so it also works without a connection. Nothing is sent. The player's own choice
+ *  of guitar stays stored: play.ts puts it back at the end. */
 export function playSong(cur: Song, tone: LibraryTone | undefined, guitar: string): void {
   markCand(null);
   putTyped(cur, tone, guitar);
