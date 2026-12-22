@@ -79,6 +79,16 @@ test('report: overlapping, short and numeric names, and an input named after its
   assert.equal(clean('14:40:11  f0 00 20 33 00 00 01 00 0a 04 40 be f7, 40 van 40, v1.2.3, "40"'), '14:40:11  f0 00 20 33 00 00 01 00 0a 04 40 be f7, 40 van 40, v1.2.3, "[nummer]"');
 });
 
+test('report: names that look like bytes or numbers', () => {
+  const clean = redactor(new Map([
+    ['12 12 26 Jane', 'rig'], ['Gig 22 12 26', 'name'], ['12 12 26 44', 'rig'], ['1959', 'rig'], ['311', 'song'], ['40', 'song'], ['Ed', 'name'], ['!!!', 'song'],
+  ]), false);
+  assert.equal(clean('rig "12 12 26 Jane", Gig 22 12 26, "12 12 26 44"'), 'rig "Rig A", [naam], "Rig B"');
+  assert.equal(clean('"1959 " en 311 met !!!, "40", 40 van 40, Ed'), '"Rig C" en [nummer] met [nummer], "[nummer]", 40 van 40, [naam]');
+  assert.equal(clean('[Kemper] f0 00 20'), '[Kemper] f0 00 20');
+  assert.equal(clean('b0 40 ed 01'), 'b0 40 ed 01');
+});
+
 test('errors: the last 50, a repeated one counted', () => {
   for (let i = 0; i < 60; i++) noteError('error ' + i);
   noteError('error 59');

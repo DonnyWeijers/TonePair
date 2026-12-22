@@ -66,7 +66,9 @@ function cutBytes(hex: string): string {
 /** Takes names, songs, addresses and long byte strings out of a text. One redactor per report: a rig keeps its letter. */
 export function redactor(known: ReadonlyMap<string, Kind>, songs: boolean): (text: string) => string {
   const words = [...known].filter(([, kind]) => !songs || kind !== 'song').map(([w]) => w).sort((a, b) => b.length - a.length);
-  const any = words.length ? pattern(words) : null;
+  // as whole bytes a name can also be part of a byte string ("be", "40"): there only between quotes
+  const names = pattern(words.filter((w) => !PAIRS.test(w) && w.length > 2), words);
+  const short = pattern(words.filter((w) => /\p{L}/u.test(w)), []);
   const rigs = new Map<string, string>();
   const label = (word: string): string => {
     const kind = known.get(word);
@@ -75,25 +77,27 @@ export function redactor(known: ReadonlyMap<string, Kind>, songs: boolean): (tex
     if (!rigs.has(word)) rigs.set(word, 'Rig ' + letter(rigs.size));
     return rigs.get(word)!;
   };
+  const swap = (text: string, find: RegExp): string =>
+    text.replace(find, (_m, quoted?: string, before = '', word = '') => (quoted ? `"${label(quoted)}"` : before + label(word)));
   return (text) =>
-    text
-      .replace(/\b([a-z]+):\/\/([^\s/"'<>)]*)[^\s"'<>)]*/gi, (_m, scheme: string, host: string) => (/^https?$/i.test(scheme) ? `${scheme}://${host}/…` : `${scheme}:…`))
-      // the odd parts are bytes: they are cut, and a name does not eat into them
-      .split(BYTES)
-      .map((part, i) => (i % 2 ? cutBytes(part) : any ? part.replace(any, (_m, before = '', word = '', quoted = '') => (quoted ? `"${label(quoted)}"` : before + label(word))) : part))
+    swap(text.replace(URLS, (_m, scheme: string, host: string) => (/^https?$/i.test(scheme) ? `${scheme}://${host}/…` : `${scheme}:…`)), names)
+      .split(BYTES) // the odd parts are bytes
+      .map((part, i) => (i % 2 ? cutBytes(part) : swap(part, short)))
       .join('');
 }
 
-const BYTES = /(\b[0-9a-f]{2}(?: [0-9a-f]{2}){2,}\b)/gi;
+const URLS = /\b([a-z]+):\/\/([^\s/"'<>)]*)[^\s"'<>)]*/gi;
+const BYTES = /(\b[0-9a-f]{2}(?: [0-9a-f]{2}){3,}\b)/gi;
+const PAIRS = /^[0-9a-f]{2}(?: [0-9a-f]{2})*$/i;
 
-/** Finds the names, longest first, as whole words: a rig called "On" must not eat into "Only". One without a letter ("40",
- *  ".") only counts between quotes, or it would hit every time and count. No lookbehind: Safari before 16.4 has none. */
-function pattern(words: string[]): RegExp {
-  const L = '[\\p{L}\\p{N}]';
-  const end = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/[\p{L}\p{N}]$/u.test(w) ? `(?!${L})` : '');
-  const named = words.filter((w) => /\p{L}/u.test(w)).map(end).join('|') || '(?!)';
-  const other = words.filter((w) => !/\p{L}/u.test(w)).map(end).join('|') || '(?!)';
-  return new RegExp(`(^|[^\\p{L}\\p{N}])(${named})|"(${other})"`, 'gu');
+/** Finds names, longest first, as whole words (a rig called "On" must not eat into "Only"), and `quoted` ones between
+ *  quotes. A name of one or two digits is only found there, or it would hit every time and count. No lookbehind: Safari
+ *  before 16.4 has none. */
+function pattern(words: string[], quoted: string[]): RegExp {
+  const plain = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const any = (list: string[]) => list.join('|') || '(?!)';
+  const end = (w: string) => plain(w) + (/[\p{L}\p{N}]$/u.test(w) ? '(?![\\p{L}\\p{N}])' : '');
+  return new RegExp(`"\\s*(${any(quoted.map(plain))})\\s*"|(^|[^\\p{L}\\p{N}])(${any(words.map(end))})`, 'gu');
 }
 
 const block = (title: string, lines: string[]): string[] => ['', title, ...lines.map((x) => '  ' + x)];
