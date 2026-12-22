@@ -37,17 +37,18 @@ This note describes what to build, not what exists: a name marked *new* is not i
 
 ## 2. Screen model
 
-Four views. The page shows one of them, or two side by side on a wide screen.
+Five views. The page shows one of them, or two side by side on a wide screen.
 
 | View | Shows | Enters when |
 |---|---|---|
 | `first-run` | Two questions: device, guitar | First open with nothing stored (#90) |
 | `home` | Search, recent songs, example songs | Start; Back from `tone` |
-| `tone` | Song header, summary, fine-tune, action bar | A song or a tone type is chosen |
+| `library` | The saved tones: open, rename, copy, delete, export, import (#135) | "My tones" on `home` |
+| `tone` | Song header, summary, fine-tune, action bar | A song, a tone type or a saved tone is chosen |
 | `match` | Tone match meter | "Check my tone" (#96) |
 
 - **No router.** The view is one attribute, `data-view` on `<body>`, written only by `show(view)` in `src/ui/view.ts`
-  (*new*, #90). All four views are sections of `src/index.html`; CSS decides which are visible. Until #90 the page
+  (*new*, #90). All five views are sections of `src/index.html`; CSS decides which are visible. Until #90 the page
   keeps today's rule (`#result` hidden until there is a suggestion).
 - **History without URLs.** One module owns the history, `src/ui/nav.ts` (*new*, lands in #84 for the sheet; #90 adds
   views). An entry's state is `{ view, sheet }`, pushed with `history.pushState` and no URL change, so it works from
@@ -64,7 +65,8 @@ Four views. The page shows one of them, or two side by side on a wide screen.
 |---|---|---|
 | `first-run` | Full screen | Full screen, cards side by side |
 | `home` | Full screen | Left pane; the right pane shows the empty state |
-| `tone` | Full screen, replaces `home` | Right pane; `home` stays left |
+| `library` | Full screen, replaces `home` | Left pane, replaces `home`; the tone stays right |
+| `tone` | Full screen, replaces `home` or `library` | Right pane; `home` or `library` stays left |
 | `match` | Full screen, replaces `tone` | Right pane, replaces `tone`; `home` stays left |
 
 - Two panes are CSS grid on the same markup (#91). No element is moved by script when the width changes.
@@ -80,7 +82,7 @@ One module, `src/ui/sheet.ts` (*new*, lands with its first user in #84), on the 
 trap, Escape, the dimmed backdrop, the top layer and focus back to the opener; the module adds the rest.
 
 ```ts
-export type SheetId = 'device' | 'guitar' | 'check' | 'listen';
+export type SheetId = 'device' | 'guitar' | 'check' | 'listen' | 'save' | 'import';
 /** Opens the sheet; another open sheet closes first. `at` scrolls to and focuses a part of it. */
 export function openSheet(id: SheetId, at?: string): void;
 export function closeSheet(): void;

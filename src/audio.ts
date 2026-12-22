@@ -445,7 +445,7 @@ function addToSend(text: string, urgent = false): void {
   announce(text, urgent);
 }
 
-/** "Onthoud voor artiest": also keeps the last measurement as the reference, when the tone is still the one measured. */
+/** Saving the tone also keeps the last measurement as the reference, when the tone is still the one measured. */
 function saveRef(): void {
   const cur = app.cur;
   if (!last || !cur) return;
@@ -644,8 +644,13 @@ export function initAudio(): void {
     if (f) void refFromFile(f);
   };
   $('tuneStop').onclick = () => { tuneStopped = true; };
-  // after the page's own handler (ui/result.ts), which saves the settings and sets the status
-  $('saveBtn').addEventListener('click', saveRef);
+  // after the save sheet saved the settings and set the status
+  document.addEventListener('tonematch:saved', () => {
+    saveRef();
+    if (!last) return;
+    $('measureSt').textContent = $('sendStatus').textContent;
+    $('measureSt').className = 'status';
+  });
   // the references shown follow the song
   new MutationObserver(renderRefs).observe($('song'), { childList: true, characterData: true, subtree: true });
   $('freeze').onclick = () => {
@@ -655,12 +660,10 @@ export function initAudio(): void {
   };
   $('listenBtn').onclick = () => openSheet('listen');
   $('audBtn').onclick = $('audSel').onchange = () => void openHere();
-  // the save button is in the bar behind the sheet: the same press, with its answer here
+  // the same as the save button in the bar behind this sheet: the save sheet takes this one's place
   $('measureSave').onclick = () => {
     if ($btn('saveBtn').disabled || !app.cur) return;
     $btn('saveBtn').click();
-    $('measureSt').textContent = $('sendStatus').textContent;
-    $('measureSt').className = 'status';
   };
   $('snapBtn').onclick = snapshot;
   navigator.mediaDevices?.addEventListener('devicechange', () => void inputsChanged());

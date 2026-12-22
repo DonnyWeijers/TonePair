@@ -21,11 +21,8 @@
   const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
   let ctl = null;
-  let early = []; // bytes that arrive before the page reads
   window.__tmSerialRx = (s) => {
-    const b = fromB64(s);
-    if (ctl) ctl.enqueue(b);
-    else if (early) early.push(b);
+    if (ctl) ctl.enqueue(fromB64(s));
   };
   window.__tmSerialClosed = () => {
     if (ctl) {
@@ -47,23 +44,27 @@
       return { bluetoothServiceClassId: '00001101-0000-1000-8000-00805f9b34fb' };
     }
     async open() {
-      early = [];
+      // The controller is there before the app opens the session, so no byte can arrive too early.
       this.readable = new ReadableStream({
         start(c) {
           ctl = c;
-          for (const b of early || []) c.enqueue(b);
-          early = null;
         },
         cancel() {
           ctl = null;
         },
       });
       this.writable = new WritableStream({ write: (chunk) => call({ op: 'write', data: toB64(chunk) }) });
-      await call({ op: 'open' });
+      try {
+        await call({ op: 'open' });
+      } catch (e) {
+        ctl = null;
+        this.readable = null;
+        this.writable = null;
+        throw e;
+      }
     }
     async close() {
       ctl = null;
-      early = null;
       this.readable = null;
       this.writable = null;
       await call({ op: 'close' });

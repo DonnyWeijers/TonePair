@@ -4,6 +4,10 @@
 import SwiftUI
 import WebKit
 
+#if FX100
+  import ExternalAccessory
+#endif
+
 struct PageView: UIViewRepresentable {
   let log: AppLog
   let connection: ConnectionModel
@@ -76,9 +80,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
       self.midi = MIDIBridge(log: { [weak log] in log?.add($0) })
       super.init()
       connection.run = { [weak self] js in self?.run(js) }
-      link.onData = { [weak self] d in
-        self?.run("window.__tmSerialRx && window.__tmSerialRx('\(d.base64EncodedString())')")
-      }
+      link.onData = { [weak self] d in self?.receive(d) }
       link.onClosed = { [weak self] in self?.run("window.__tmSerialClosed && window.__tmSerialClosed()") }
       connectMidi()
     }
@@ -180,8 +182,12 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
     private func serialMessage(_ op: String, _ body: [String: Any], _ replyHandler: @escaping (Any?, String?) -> Void) {
       switch op {
       case "request":
-        // No chooser: the app talks to one kind of accessory. Check it is there now, open it on "open".
-        if link.target() != nil {
+        // Check it is there now, open it on "open". Only with more than one FX100 there is something to choose.
+        let found = link.targets()
+        if found.count > 1 {
+          chooseAccessory(found.map(\.accessory), replyHandler)
+        } else if let only = found.first {
+          link.choose(only.accessory)
           replyHandler(true, nil)
         } else {
           link.refresh()
@@ -195,8 +201,16 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
           replyHandler(nil, error.localizedDescription)
         }
       case "write":
-        if let s = body["data"] as? String, let d = Data(base64Encoded: s) { link.write(d) }
-        replyHandler(true, nil)
+        guard let s = body["data"] as? String, let d = Data(base64Encoded: s) else {
+          replyHandler(nil, "TypeError: ongeldige gegevens")
+          return
+        }
+        do {
+          try link.write(d)
+          replyHandler(true, nil)
+        } catch {
+          replyHandler(nil, error.localizedDescription)
+        }
       case "close":
         link.close()
         replyHandler(true, nil)
@@ -204,7 +218,43 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
         replyHandler(nil, "TypeError: onbekende opdracht \(op)")
       }
     }
+
+    /// Bytes from the FX100 for the page, passed as an argument instead of as script text.
+    private func receive(_ d: Data) {
+      webView?.callAsyncJavaScript(
+        "window.__tmSerialRx && window.__tmSerialRx(data); return true", arguments: ["data": d.base64EncodedString()],
+        in: nil, in: .page
+      ) { [weak self] result in
+        if case .failure(let e) = result { self?.log.add("De pagina nam gegevens niet aan: " + e.localizedDescription) }
+      }
+    }
+
+    /// Two FX100s with the same name are told apart by their order only: the serial number stays out of sight.
+    private func chooseAccessory(_ list: [EAAccessory], _ replyHandler: @escaping (Any?, String?) -> Void) {
+      guard let webView, let host = topController(webView) else {
+        replyHandler(nil, LinkError.cancelled.localizedDescription)
+        return
+      }
+      let alert = UIAlertController(title: String(localized: "Choose the FX100"), message: nil, preferredStyle: .alert)
+      for (i, a) in list.enumerated() {
+        alert.addAction(UIAlertAction(title: "\(i + 1). \(a.name)", style: .default) { [weak self] _ in
+          self?.link.choose(a)
+          replyHandler(true, nil)
+        })
+      }
+      alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { _ in
+        replyHandler(nil, LinkError.cancelled.localizedDescription)
+      })
+      host.present(alert, animated: true)
+    }
   #endif
+
+  /// The controller on top, to present an alert on.
+  private func topController(_ webView: WKWebView) -> UIViewController? {
+    var host = webView.window?.rootViewController
+    while let next = host?.presentedViewController { host = next }
+    return host
+  }
 
   /// "connection": the page's connection state for the native connection screen.
   /// "openConnection": opens that screen.
@@ -327,9 +377,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
     _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void
   ) {
-    var host = webView.window?.rootViewController
-    while let next = host?.presentedViewController { host = next }
-    guard let host else {
+    guard let host = topController(webView) else {
       completionHandler(false)
       return
     }

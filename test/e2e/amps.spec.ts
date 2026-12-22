@@ -1,6 +1,6 @@
 // Manual mode (#72): the player's own amp (layout and scale) and the effects chain in words.
 import { expect, test } from '@playwright/test';
-import { open, openBlock, search, text } from './fixtures.ts';
+import { open, openBlock, save, search, text } from './fixtures.ts';
 
 const AMP = { id: 'a1', name: 'Combo', eq: 'threeP', master: false, reverb: false, delay: false, scale: '0-10' };
 const own = (amp: object) => ({ device: 'manual', amps: [{ ...AMP, ...amp }], amp: 'a1' });
@@ -136,7 +136,7 @@ test('a tone for an amp is remembered as it was set, and the values follow the d
   await openBlock(page, 'eq');
   await page.focus('#k_tone');
   await page.keyboard.press('End');
-  await page.click('#saveBtn');
+  await save(page);
   await page.selectOption('#cat', 'crunch');
   await search(page);
   await expect(page.locator('#o_tone')).toHaveText('10');

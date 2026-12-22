@@ -62,6 +62,7 @@ targets:
         excludes:
           - Sources/AccessoryLink.swift
           - Sources/Diagnostics.swift
+          - Sources/WriteQueue.swift
           - Resources/serial-shim.js
     scheme: {}
     info:

@@ -19,6 +19,9 @@ if (!Object.hasOwn(DEVICES, current)) current = first();
 
 export const dev = (): Device => DEVICES[current];
 
+/** The device a saved tone is for, in a few words; empty for a tone of an earlier version, which did not store it. */
+export const deviceName = (id: DeviceId | ''): string => (id ? t(`saved.dev.${id}`) : '');
+
 export function chooseDevice(id: string): void {
   current = Object.hasOwn(DEVICES, id) ? (id as DeviceId) : first();
   store.set('device', current);

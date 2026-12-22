@@ -1,6 +1,6 @@
 // The general flow and the Kemper path (Chromium, simulated Kemper).
 import { expect, test } from '@playwright/test';
-import { closeDevice, open, openBlock, search, text } from './fixtures.ts';
+import { closeDevice, open, openBlock, save, search, text } from './fixtures.ts';
 
 const nrpn = (page: number, num: number, v: number) => {
   const x = Math.round((v / 10) * 16383);
@@ -40,10 +40,10 @@ test('search, suggestion, guitars, remembered tone and version', async ({ page }
   expect(await page.evaluate(() => localStorage.getItem('gtr'))).toBe('"sc_bright"');
   await page.selectOption('#cat', 'high_gain');
   await expect(text(page, 'o_gain')).toHaveText('9.1');
-  await page.click('#saveBtn');
-  await expect(text(page, 'sendStatus')).toHaveText('Opgeslagen voor Dire Straits met deze gitaar.');
+  await save(page);
+  await expect(text(page, 'sendStatus')).toHaveText('Opgeslagen voor Sultans of Swing met deze gitaar en dit apparaat.');
   await search(page);
-  await expect(text(page, 'desc')).toHaveText('Je opgeslagen instelling voor deze artiest met deze gitaar.');
+  await expect(text(page, 'desc')).toHaveText('Bewaard voor dit nummer met Single coils, fel brugelement (Kemper). Het voorstel is Clean.');
   await expect(text(page, 'o_gain')).toHaveText('9.1');
   expect(errors).toEqual([]);
 });
@@ -615,7 +615,7 @@ test('Kemper: a block switched off and "niet wijzigen" leave the effect type alo
   await page.selectOption('[data-s="cmp"]', 'B');
   await cmp.selectOption('57');
   await expect.poll(() => typeWrites(page)).toEqual([57]);
-  await page.click('#saveBtn');
+  await save(page);
   await page.selectOption('#cat', 'clean');
   await expect(cmp).toHaveValue('49');
   await page.selectOption('#gtr', { index: 1 });
@@ -767,7 +767,7 @@ test('my guitars: earlier guitars and their tones carry over; add, rename, trim 
   await expect(page.locator('#gtr option')).toHaveCount(9); // 2 carried over + 7 pickup types
   await search(page);
   await expect(page.locator('#gtrNote')).toContainText('Mijn gitaar met humbuckers:');
-  await expect(text(page, 'desc')).toHaveText('Je opgeslagen instelling voor deze artiest met deze gitaar.');
+  await expect(text(page, 'desc')).toHaveText('Bewaard voor elk nummer van Dire Straits met Mijn gitaar met humbuckers, op elk apparaat. Het voorstel is Clean.');
   await expect(text(page, 'o_gain')).toHaveText('7.0');
   expect(await page.locator('body').innerText()).not.toMatch(/Gibson|Squier|Les Paul|Stratocaster|Telecaster/);
   await page.click('#gtrEdit');
@@ -791,9 +791,10 @@ test('my guitars: earlier guitars and their tones carry over; add, rename, trim 
   await expect(text(page, 'o_gain')).toHaveText('2.4'); // 2.0 + 0.9 - 0.5
   await rows.first().getByRole('button', { name: 'Verwijder Goudtop' }).click();
   await expect(rows).toHaveCount(2);
-  const stored = await page.evaluate(() => ({ g: JSON.parse(localStorage.guitars), a: Object.keys(JSON.parse(localStorage.artists)) }));
+  const stored = await page.evaluate(() => ({ g: JSON.parse(localStorage.guitars), a: Object.keys(JSON.parse(localStorage.artists)), t: JSON.parse(localStorage.tones).map((x: { guitar: string }) => x.guitar) }));
   expect(stored.g.map((g: { id: string }) => g.id)).toEqual(['tele', 'g3']);
   expect(stored.a).toEqual(['dire straits|tele']);
+  expect(stored.t).toEqual(['tele']);
   expect(await page.evaluate(() => localStorage.gtr)).toBe('"g3"'); // the chosen guitar is kept
   await expect(page.locator('#gtr option')).toHaveCount(9);
   expect(errors).toEqual([]);
@@ -818,7 +819,7 @@ test('trying a tone type stores nothing, and going back gives the exact suggesti
   await page.click('#o_gain');
   await page.fill('#exact', '7');
   await page.keyboard.press('Enter');
-  await page.click('#saveBtn');
+  await save(page);
   await page.selectOption('#cat', { label: 'Crunch' });
   await search(page);
   await expect(page.locator('#cat option:checked')).toHaveText('Clean');

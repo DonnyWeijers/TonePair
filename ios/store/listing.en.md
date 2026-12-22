@@ -17,7 +17,8 @@ TonePair suggests a guitar tone for a song. Search by title and artist, or paste
 finds the genre and suggests a tone type (clean, edge of breakup, crunch, rhythm drive, lead or high gain) with
 settings on a 0–10 scale. It tells you what the suggestion is based on and how sure it is.
 
-Fine-tune it with the knobs, pick the kind of pickups on your guitar, and keep the result for that artist.
+Fine-tune it with the knobs, pick the kind of pickups on your guitar, and save the tone for that
+song or for every song by the artist. "My tones" lists them all, and exports and imports them as a file.
 
 WORKS WITH YOUR AMP
 • Kemper Profiler Stage over USB: TonePair loads the rig you pick and checks that it is active before it writes,

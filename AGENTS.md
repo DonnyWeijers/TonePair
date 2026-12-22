@@ -20,6 +20,9 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
 - No personal data in this public repo (names, hostnames, serial numbers).
 
 ## Layout
+- `src/tone/library.ts` the saved tones and which one a song gets, `tone-file.ts` their export and import
+  (`docs/tone-file.md`); `src/ui/saved.ts` keeps the list, `save-sheet.ts` and `library.ts` are the save sheet and the
+  "My tones" view
 - `src/tone/` tone data (`data.ts`: presets, genre rules, artists, songs with their sources, tips, guitars), knob map (`params.ts`), `suggest.ts`,
   the tone check (`measure.ts`, `score.ts`) and its closed loop that turns the tone knobs (`tune.ts`)
 - `src/devices/` the `Device` interface (`device.ts`), `kemper.ts`, `amplifi/` (FX100 protocol: bytes, frames,

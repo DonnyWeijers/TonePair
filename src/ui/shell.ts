@@ -10,12 +10,14 @@ import { initChip, renderChip } from './chip.ts';
 import { renderNoSend } from './fail.ts';
 import { buildKnobs } from './knobs.ts';
 import { paintPart } from './part.ts';
+import { deviceChanged } from './result.ts';
 
 /** Status lines as they were before a device said why it cannot send: put back when it can again. */
 const before: Record<string, [text: string, className: string]> = {};
 const shown: Record<string, string> = {};
 /** Whether the values on the page are shaped for the player's own amp (a device's `fold`). */
 let shaped = false;
+let lastDevice = '';
 
 /** Applies the chosen device. Also called when what the browser can do changed (the demo device). */
 export function applyDevice(): void {
@@ -40,9 +42,12 @@ export function applyDevice(): void {
   } else if (status.textContent === shown[d.statusId]) [status.textContent, status.className] = before[d.statusId];
   renderNoSend();
   const adapts = !!d.adapts?.();
+  // a saved tone belongs to its device
+  const another = d.id !== lastDevice && deviceChanged();
+  lastDevice = d.id;
   if (app.cur && !$('result').hidden) {
     // shaped values are worked out again when the device (and so the shaping) changes; others only get new knobs
-    if (adapts || shaped) document.dispatchEvent(new Event('tonematch:refill'));
+    if (adapts || shaped || another) document.dispatchEvent(new Event('tonematch:refill'));
     else buildKnobs();
     paintPart();
     $('fx').textContent = noteText();

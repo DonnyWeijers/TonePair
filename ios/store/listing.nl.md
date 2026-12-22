@@ -17,7 +17,8 @@ TonePair stelt een gitaartoon voor bij een nummer. Zoek op titel en artiest, of 
 TonePair zoekt het genre op en stelt een toontype voor (clean, edge of breakup, crunch, rhythm drive, lead of high
 gain) met instellingen op een schaal van 0–10. Je ziet waar het voorstel op gebaseerd is en hoe zeker het is.
 
-Stel het bij met de knoppen, kies het soort elementen in je gitaar en bewaar het resultaat voor die artiest.
+Stel het bij met de knoppen, kies het soort elementen in je gitaar en bewaar de toon voor dat
+nummer of voor elk nummer van die artiest. "Mijn tonen" toont ze allemaal en exporteert en importeert ze als bestand.
 
 WERKT MET JE VERSTERKER
 • Kemper Profiler Stage via USB: TonePair laadt de rig die je kiest en controleert dat die actief is voordat het
