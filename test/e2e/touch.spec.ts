@@ -7,14 +7,16 @@ import { open, search } from './fixtures.ts';
 const { defaultBrowserType: _, ...phone } = devices['Pixel 7'];
 test.use(phone);
 
-/** `quick`: the first moves that follow at once, without a frame between them. */
+/** `quick`: the first moves that follow at once: sent together, without waiting for the page to answer each one. */
 async function finger(cdp: CDPSession, points: [number, number][], holdMs = 0, quick = 0): Promise<void> {
   const at = ([x, y]: [number, number]) => [{ x, y, id: 1 }];
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(points[0]) });
+  const start = [cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(points[0]) })];
+  for (const p of points.slice(1, quick + 1)) start.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(p) }));
+  await Promise.all(start);
   if (holdMs) await new Promise((r) => setTimeout(r, holdMs));
-  for (const [i, p] of points.slice(1).entries()) {
+  for (const p of points.slice(quick + 1)) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(p) });
-    if (i >= quick) await new Promise((r) => setTimeout(r, 16));
+    await new Promise((r) => setTimeout(r, 16));
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
@@ -61,7 +63,7 @@ test('a swipe that starts slowly, a pixel at a time, still scrolls the page', as
   const y = await page.evaluate(() => scrollY);
   const start: [number, number][] = [[k.cx, k.cy], [k.cx, k.cy - 1], [k.cx, k.cy - 2], [k.cx, k.cy - 3], [k.cx, k.cy - 6]];
   // Slow in distance, not in time: a start that takes longer than the knob's hold (300 ms) is a hold and turns the
-  // knob, which a busy CI runner reached now and then with a frame between each pixel.
+  // knob, which a busy CI runner reached now and then, also when it only had to answer each pixel.
   await finger(cdp, [...start, ...line(k.cx, k.cy - 6, k.cx, k.cy - 200).slice(1)], 0, start.length - 1);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y);
   expect(await k.value()).toBe(before);
