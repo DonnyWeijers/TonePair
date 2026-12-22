@@ -1,7 +1,7 @@
-// Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift) and the helpers in Sources/AppText.swift (text, the
-// page's connection state) without a device; no CoreMIDI needed. CI runs:
+// Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift), the helpers in Sources/AppText.swift (text, the page's
+// connection state) and WriteQueue (Sources/WriteQueue.swift) without a device; no CoreMIDI needed. CI runs:
 //   swiftc -swift-version 5 -o miditest ios/ToneMatch/Sources/MIDIParsing.swift ios/ToneMatch/Sources/AppText.swift \
-//     ios/Tests/main.swift && ./miditest
+//     ios/ToneMatch/Sources/WriteQueue.swift ios/Tests/main.swift && ./miditest
 
 import Foundation
 
@@ -121,5 +121,24 @@ same(
   "connection action: JSON argument",
   connectionScript(["op": "device", "id": "fx100\"); alert(1); (\""]),
   "window.ToneMatchNative && window.ToneMatchNative.connection({\"id\":\"fx100\\\"); alert(1); (\\\"\",\"op\":\"device\"})")
+
+// The FX100 write path with a fake stream that takes `room` bytes at a time.
+var sent: [UInt8] = []
+var room = 3
+func take(_ p: UnsafePointer<UInt8>, _ n: Int) -> Int {
+  let k = min(n, room)
+  sent += UnsafeBufferPointer(start: p, count: k)
+  room -= k
+  return k
+}
+var q = WriteQueue()
+same("write queue: bytes accepted", q.add(Data([1, 2, 3, 4])) && q.add(Data([5])))
+same("write queue: a full stream is no error", q.flush(hasSpace: { room > 0 }, write: take))
+same("write queue: the rest waits", sent == [1, 2, 3] && q.pending == Data([4, 5]))
+room = 9
+same("write queue: the rest follows in order", q.flush(hasSpace: { room > 0 }, write: take) && sent == [1, 2, 3, 4, 5] && q.pending.isEmpty)
+same("write queue: more than the limit is refused", !q.add(Data(count: WriteQueue.limit + 1)) && q.pending.isEmpty)
+same("write queue: exactly the limit fits", q.add(Data(count: WriteQueue.limit)) && !q.add(Data([1])))
+same("write queue: a stream error is reported", !q.flush(hasSpace: { true }, write: { _, _ in -1 }))
 
 exit(failed == 0 ? 0 : 1)
