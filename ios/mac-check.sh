@@ -128,6 +128,10 @@ screens() {
   say "Every screen opened"
 }
 watch() {
+  if ! xcrun simctl list runtimes | grep -q '^watchOS'; then # ios.yml sees this file and lets a Mac of GitHub do it
+    echo "No Apple Watch simulator on this Mac: xcodebuild -downloadPlatform watchOS" | tee "$out/no-watch.txt"
+    return
+  fi
   ios/watch-shots.sh "$new/Watch/TonePairWatch.app" "$out"
   say "The Watch app opened in every state"
 }

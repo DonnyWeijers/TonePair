@@ -48,6 +48,7 @@ jobs:
       done: ${{ steps.mac.outputs.done }}
       native: ${{ steps.plan.outputs.native }}
       old: ${{ steps.plan.outputs.old }}
+      watch: ${{ steps.mac.outputs.watch }} # 'missing': no Watch simulator on the MacBook
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,6 +93,7 @@ jobs:
               echo "::warning::No screenshots from the MacBook ($(wc -c < "$log") bytes of log; $(head -c 200 "$why"))"
             # The full build log stays in the private repository; here only what the compiler says
             find mac -name build.log -exec sed -n 's#^.*/src-[^/]*/\(.*: error: .*\)#\1#p' {} + | sort -u | head -40
+            [[ -z "$(find mac -name no-watch.txt)" ]] || echo "watch=missing" >> "$GITHUB_OUTPUT"
             find mac -name '._*' -delete
             find mac -type f ! -name '*.jpg' ! -name result.txt ! -name report.txt -delete
           }
@@ -255,4 +257,33 @@ jobs:
         with:
           name: TonePair-native-screens
           path: ios/out/native
+          if-no-files-found: ignore
+  watch:
+    # The Watch app's screens, only when the MacBook passed the rest and has no Watch simulator of its own.
+    needs: macbook
+    if: ${{ needs.macbook.outputs.watch == 'missing' }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    concurrency:
+      group: ios-watch-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install xcodegen
+      - name: Build the Watch app, open it in every state
+        run: |
+          mkdir -p dist # the page and the script are not in the Watch app
+          echo "not in the Watch app" | tee dist/TonePair.html > dist/core.js
+          ios/setup.sh
+          xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairWatch -configuration Debug \
+            -destination 'generic/platform=watchOS Simulator' -derivedDataPath ios/build/watch \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
+          GENTLE=1 ios/watch-shots.sh ios/build/watch/Build/Products/Debug-watchsimulator/TonePairWatch.app ios/out/watch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: TonePair-watch-screens
+          path: ios/out/watch
           if-no-files-found: ignore
