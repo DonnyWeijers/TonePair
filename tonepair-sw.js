@@ -17,8 +17,9 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
+  // ToneMatch.html is the file's earlier name: a bookmark to it still opens without a network
   if (event.request.mode !== 'navigate' || event.request.method !== 'GET' || url.search ||
-      url.origin !== root.origin || ![root.pathname, root.pathname + 'index.html', root.pathname + 'TonePair.html'].includes(url.pathname)) return;
+      url.origin !== root.origin || ![root.pathname, root.pathname + 'index.html', root.pathname + 'TonePair.html', root.pathname + 'ToneMatch.html'].includes(url.pathname)) return;
   event.respondWith(update(url.href).catch(async () => {
     const cache = await caches.open(cacheName);
     return await cache.match(url.href) || await cache.match(root.href) || Response.error();

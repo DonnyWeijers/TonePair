@@ -31,6 +31,7 @@ test('offline: the page is kept when it loads and comes back when the network is
   net = () => { throw new TypeError('offline') };
   assert.equal(await (await w.get(ROOT))!.text(), PAGE);
   assert.equal(await (await w.get(ROOT + 'index.html'))!.text(), PAGE); // never opened: the start page
+  assert.equal(await (await w.get(ROOT + 'ToneMatch.html'))!.text(), PAGE); // the file's earlier name
   assert.equal((await worker(net).get(ROOT))!.type, 'error');
 });
 
