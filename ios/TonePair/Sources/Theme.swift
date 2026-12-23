@@ -69,6 +69,23 @@ struct SecondButtonStyle: ButtonStyle {
   }
 }
 
+/// A button of only a few words or a symbol. The room around it is part of the button: a frame outside a button does not take taps.
+struct SmallButtonStyle: ButtonStyle {
+  var alignment = Alignment.center
+  var color: Color?
+  @Environment(\.isEnabled) private var enabled
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(color.map(AnyShapeStyle.init) ?? (configuration.role == .destructive ? AnyShapeStyle(Theme.failed) : AnyShapeStyle(.tint)))
+      .frame(minWidth: 44, minHeight: 44, alignment: alignment)
+      .contentShape(.rect)
+      .opacity(!enabled ? 0.4 : configuration.isPressed ? 0.6 : 1)
+  }
+}
+
+extension ButtonStyle where Self == SmallButtonStyle {
+  static func small(_ alignment: Alignment = .center, color: Color? = nil) -> SmallButtonStyle { .init(alignment: alignment, color: color) }
+}
 extension ButtonStyle where Self == MainButtonStyle { static var main: MainButtonStyle { .init() } }
 extension ButtonStyle where Self == SecondButtonStyle { static var second: SecondButtonStyle { .init() } }
 

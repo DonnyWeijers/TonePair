@@ -151,8 +151,7 @@ struct KnobSlider: View {
           .tint(Theme.accent)
           .accessibilityLabel(knob.label)
           .accessibilityValue(knob.text)
-        Button(knob.text, action: type).buttonStyle(.plain).font(.value(16, .callout)).foregroundStyle(Theme.accentText)
-          .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+        Button(knob.text, action: type).font(.value(16, .callout)).buttonStyle(.small(.trailing, color: Theme.accentText))
       }
     }
   }

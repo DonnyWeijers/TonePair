@@ -103,7 +103,7 @@ iPhone app (`<bundle identifier>.watchkitapp`). It only asks; the script does ev
 | The Watch and the iPhone: late, lost, double and out-of-reach presses | `RemoteTests.swift` in the package, `remote:` in `test/unit/native.test.ts` |
 | The Watch app in every state at 40, 45 and 49 mm | `ios/watch-shots.sh`, from the same script |
 | The widgets on a simulator's Home Screen and the Live Activity | `ios/UITests/`, from the same script |
-| Xcode's accessibility audit of each main screen; its findings are in `audit.txt` and do not fail the check yet | `ios/UITests/AuditTests.swift`, from the same script |
+| Xcode's accessibility audit of each main screen; a small touch target, a missing label or a wrong trait fails, the rest is in `audit.txt` | `ios/UITests/AuditTests.swift`, from the same script |
 | Every text key in the Swift code is in both catalogues | `test/unit/app-texts.test.ts` |
 | Real iPhone, iPad, Kemper and FX100 | the owner, before the switch |
 
