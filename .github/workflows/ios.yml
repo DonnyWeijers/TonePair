@@ -65,6 +65,9 @@ jobs:
             done
             mkdir -p mac && sed 's/^[^ ]* //' "$log" | tr -d '\r' | sed -n '/^screens-begin$/,/^screens-end$/p' | sed '1d;$d' | base64 -d | tar -xz -C mac ||
               echo "::warning::No screenshots from the MacBook"
+            # The full build log stays in the private repository; here only what the compiler says
+            find mac -name build.log -exec sed -n 's#^.*/src-[^/]*/\(.*: error: .*\)#\1#p' {} + | sort -u | head -40
+            find mac -type f ! -name '*.jpg' ! -name result.txt ! -name report.txt -delete
           }
           trap 'stop; exit 130' INT TERM
           [[ -n "$GH_TOKEN" ]] || fallback "No token for the MacBook"
@@ -80,7 +83,7 @@ jobs:
             app=$(jq -r '.jobs[] | select(.name == "mac") | .steps[]? | select(.name == "The app passed") | .conclusion // ""' <<< "$jobs")
             case "$app" in
               success) echo "done=true" >> "$GITHUB_OUTPUT"; echo "The apps passed on the MacBook"; screens; exit 0 ;;
-              failure) echo "::error::An app failed on the MacBook. Its build log is in the artifact of this run"; screens; exit 1 ;;
+              failure) echo "::error::An app failed on the MacBook. The full log is in run $run of the private repository"; screens; exit 1 ;;
             esac
             if jq -e '(.jobs | length > 0) and all(.jobs[]; .status == "completed")' <<< "$jobs" > /dev/null; then
               fallback "The MacBook was busy, or refused this commit"
