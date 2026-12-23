@@ -9,6 +9,7 @@ carry on. Read this with [../ui-architecture.md](../ui-architecture.md) (how to 
 | Audit of v13.5.0, design direction, tone match, flows, motion tokens, failure states, the plan in four releases, Mobbin references | [audit-and-design-plan.md](audit-and-design-plan.md) |
 | A screenshot of every mock-up board | [screens/](screens/) |
 | The mock-up's source, one file per board, and the board list (`canvas.json`) | [mockup/](mockup/) |
+| The board of the design review for the native app (iPhone, iPad, light mode, Apple Watch, one web fix): source, generator and a picture per artboard. Not approved yet, see [../design-review.md](../design-review.md) | [review/](review/) |
 
 The mock-up is the reference for layout. Where it and the device code disagree on device behaviour, the code's
 safety rules win (AGENTS.md).

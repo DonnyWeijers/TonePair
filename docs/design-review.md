@@ -1,7 +1,8 @@
 # Design review: iPhone, iPad and Apple Watch
 
 A review of TonePair's design before it becomes a native SwiftUI app (#148), with the web app as evidence. Steps 0 to 3
-of the review are below. Nothing was changed in the app, the boards or the issues. The private boards and plans are
+of the review are below, then step 4: a copy of the board, [DESIGN.md](../DESIGN.md) and the issue drafts. Nothing was
+changed in the app, the first boards or the issues. The private boards and plans are
 named, not linked: this repository is public.
 
 | Step | State |
@@ -10,7 +11,7 @@ named, not linked: this repository is public.
 | 1. Understand | Done, 2026-12-23 |
 | 2. Research | Done, 2026-12-23 |
 | 3. Review | Done, 2026-12-23. Approved by the owner, 2026-12-23 (see "Decisions") |
-| 4. Improve the design | In progress |
+| 4. Improve the design | Drawn and drafted, 2026-12-23. **Waiting for the owner's approval of the board copy and the issue drafts** |
 | 5. Build one screen | Not started |
 | 6. Build for Apple Watch | Only when the owner asks |
 
@@ -20,8 +21,9 @@ named, not linked: this repository is public.
   and web finding 1 (the wrapped "Check my tone" button) gets a small web issue.
 - **Apple Watch:** not overruled, so the outcome of step 3 stands: a small Watch app as the remote for a setlist,
   designed in step 4 and built last.
-- **Open, finding 6:** dark only, or light as well. The owner has not chosen; step 4 draws light for the two main
-  screens so the choice can be made on a picture.
+- **2026-12-23, finding 6, the owner:** "redraw where required." Read as: redraw the approved screens in the board copy,
+  with light versions too. That reading is not the owner's own words, so it is named again where step 4 asks for
+  approval. Step 4 draws every redrawn iPhone screen and two iPad screens in light; the Watch stays black.
 
 ## Step 0: access
 
@@ -276,3 +278,235 @@ iPhone app reliably during a rehearsal can only be shown on real devices; if it 
 | 6 | Haptics | Success when a send is verified, failure when it is not. Needs a real Watch to judge |
 | 7 | Always On and the Smart Stack | Dimmed: title and place, no buttons. The setlist as a Live Activity on the iPhone also shows in the Smart Stack |
 | 8 | Sizes, battery, permissions | Check 40 mm and 49 mm. Active only while a setlist plays. No health data, no permission |
+
+## Step 4: improve the design
+
+**Not approved yet.** The board copy and the issue drafts below wait for the owner. No issue was created.
+
+### The board copy
+
+A new board, "TonePair native app: design review". The first mock-up was not changed. Its source and a picture of
+every artboard are in [design/review/](design/review/) (`node gen.js <folder>` writes them again). It holds only what
+the fifteen findings and the web fix change. Nothing of it was seen in a simulator: these are drawings.
+
+| Artboard | Findings | Picture |
+|---|---|---|
+| iPhone 1 · Find | 3, 8, 9 | [dark](design/review/screens/Main.png), [light](design/review/screens/RvFindLight.png) |
+| iPhone 2 · Find: searching, results, no result, offline | 3, 13 | [dark](design/review/screens/RvFindStates.png), [light](design/review/screens/RvFindStatesLight.png) |
+| iPhone 3 · A tone | 1, 2, 8, 9, 10, 11 | [dark](design/review/screens/RvTone.png), [light](design/review/screens/RvToneLight.png) |
+| iPhone 4 · A tone: block open, sent, saved, sending | 2, 11, 13 | [dark](design/review/screens/RvToneStates.png), [light](design/review/screens/RvToneStatesLight.png) |
+| iPhone 5 · A tone at the largest text size | 7 | [dark](design/review/screens/RvToneLarge.png), [light](design/review/screens/RvToneLargeLight.png) |
+| iPhone 6 · Device sheet: not connected, looking, connected | 5, 11, 13, 15 | [dark](design/review/screens/RvDevice.png), [light](design/review/screens/RvDeviceLight.png) |
+| iPhone 7 · First run, five devices | 5, 15 | [dark](design/review/screens/RvFirstRun.png), [light](design/review/screens/RvFirstRunLight.png) |
+| iPhone 8 · My tones: swipe, and delete with undo | 12 | [dark](design/review/screens/RvTones.png), [light](design/review/screens/RvTonesLight.png) |
+| iPhone 9 · More: export, report, privacy, licences | 14 | [dark](design/review/screens/RvMore.png), [light](design/review/screens/RvMoreLight.png) |
+| iPad 1 · Landscape: sidebar and tone | 4 | [dark](design/review/screens/RvPad.png), [light](design/review/screens/RvPadLight.png) |
+| iPad 2 · Landscape: results in the sidebar | 4 | [dark](design/review/screens/RvPadResults.png) |
+| iPad 3 · Portrait: sidebar hidden, a block open | 4 | [dark](design/review/screens/RvPadPortrait.png), [light](design/review/screens/RvPadPortraitLight.png) |
+| iPad 4 · Split View, narrow: the iPhone layout | 4 | [dark](design/review/screens/RvPadNarrow.png) |
+| Apple Watch · The setlist remote: the remote, Send as I go on, sending, verified, not confirmed, iPhone out of reach, Always On, Smart Stack, 40 mm, 49 mm, Digital Crown | Watch | [black](design/review/screens/RvWatch.png) |
+| Web · The bar after a send on a phone | web 1 | [dark](design/review/screens/RvWebSent.png) |
+
+- **Finding 6 (light):** every redrawn iPhone screen and two iPad screens have a light version. The website stays dark.
+- **Watch:** no notification and no complication artboard, because the chosen option uses neither (step 3).
+- **Web:** one artboard, for the one approved fix that changes the layout.
+- **Not redrawn:** the setlist screens, the tone check and the failure cards keep their first boards; the findings
+  reach them through the rules in `DESIGN.md` (system navigation, text styles, state as a symbol and a word).
+
+### The flows
+
+Planned with the SwiftUI flows skill, from the Mobbin references of step 2, Apple's guidelines and the web app; the
+skill's own library of real journeys was not connected. The three flows as numbered screens, with main action, way
+back and states, are in [DESIGN.md](../DESIGN.md), section "iPhone and iPad".
+
+### Issue drafts
+
+Drafts only. On approval they are created with the priority block, labels and "blocked by" links of
+[roadmap.md](roadmap.md), and added to its table. Two things to know before approving:
+
+- **They overlap #153 to #155.** Those three steps already build these screens from the first boards. Proposal: the
+  screen bullets of #153, #154 and #155 move to the issues below (one pull request per screen), and those three keep
+  the models, the tests and everything that is not on a screen. Their bodies are edited once, on approval.
+- **The rule of #148 stays:** nothing of the native app is picked before the owner says building has started.
+- A label `web` does not exist yet; it is created with the web issue.
+
+Every draft ends, like the other issues, with the Models line, "Always a pull request; merge once the review has
+passed and CI is green", and the pointer to the table in #77.
+
+#### D1 · Native app: the smallest Xcode project, with the colours, the fonts and the three tabs
+
+Labels `ios`, `v1.1+`. Blocked by #149. Models: build Opus 5.6 at high effort, review Opus 5.6 at medium effort.
+
+**Goal.** The app `ios/TonePair` opens on iPhone and iPad and shows three empty tabs in the right colours, light and
+dark. Nothing else. Every screen issue starts from this one. No web code changes in this pull request.
+
+**To do**
+- [ ] The Xcode project and target next to the 1.x ones (`docs/native-app.md`), iOS 18, linked to `ToneCore`.
+- [ ] The colours of `DESIGN.md` as named colours with a dark and a light value; the fonts with their licences.
+- [ ] `TabView` with Find, My tones and Setlists, `.sidebarAdaptable`, a `NavigationStack` per tab, each with
+      an empty state.
+- [ ] CI compiles it; one UI test opens every tab.
+
+**Acceptance criteria**
+- [ ] The app opens on an iPhone and an iPad simulator, in light and in dark; the pull request shows the four screenshots (two devices, two appearances).
+- [ ] A unit test checks every text and background pair of `DESIGN.md` for a contrast of 4.5:1.
+- [ ] Nothing in `ios/ToneMatch/` or `src/` changed.
+
+#### D2 · Native app, Find: search as you type and its four states
+
+Labels `ios`, `v1.1+`. Blocked by D1, #150. Board: iPhone 1 and 2. Findings 3, 8, 9, 13.
+
+**Goal.** Find a song with the system's search and always see what is happening.
+
+**To do**
+- [ ] `.searchable` with results while typing; recent songs with Clear and the examples when the field is empty.
+- [ ] Searching, results, no result (with "Set the tone by hand"), offline (with "Try again"; saved tones stay reachable).
+- [ ] "Hear which song is playing" as a button in the list; the microphone question comes only on that tap.
+- [ ] The model for the four states in `ToneCore`, test first.
+
+**Acceptance criteria**
+- [ ] Each of the four states has a screenshot in both languages, light and dark, next to its board.
+- [ ] VoiceOver reads a result as one row: title, artist, tone type.
+- [ ] The screen holds at the largest accessibility text size.
+
+#### D3 · Native app, the tone screen: sources, states and large text
+
+Labels `ios`, `v1.1+`. Blocked by D2, #152. Board: iPhone 3, 4 and 5. Findings 1, 2, 7, 8, 10, 11.
+
+**Goal.** The tone screen says where the tone comes from, shows every state it can be in, and works at any text size.
+
+**To do**
+- [ ] Apple's badge and the MusicBrainz credit as on the website (#24, #26); "Why this tone?".
+- [ ] Tone type as a menu on a button, with previous and next; rhythm and lead; the guitar row; "On your guitar".
+- [ ] `Dial` and the chain strip; an open block with its knobs and tips.
+- [ ] From the first accessibility text size: a row per knob with minus and plus instead of the dials.
+- [ ] Save and "Check my tone" with a label, not a symbol alone; one symbol per meaning.
+- [ ] States: changed since saved, saved, sending with a count, sent and verified, not confirmed, each as a symbol and a word.
+
+**Acceptance criteria**
+- [ ] The values on screen for the UI test's songs equal the website's.
+- [ ] VoiceOver reads and adjusts every knob; no state is told by colour alone (checked in greyscale screenshots).
+- [ ] A screenshot at the largest text size matches board 5: nothing is cut off, everything is reached in one scroll.
+- [ ] Screenshots of every state in both languages, light and dark, next to their boards.
+
+#### D4 · Native app, the device sheet: five devices, three states
+
+Labels `ios`, `v1.1+`. Blocked by D3, #151. Board: iPhone 6. Findings 5, 11, 13, 15.
+
+**Goal.** Choose and connect a device in one sheet that always says what it is doing.
+
+**To do**
+- [ ] A toolbar button with the device's state as a symbol and a word; it opens the sheet (medium and large).
+- [ ] A picker for the five devices, each with its full name and one line of what the app can do with it.
+- [ ] Not connected (with what to check), looking (with Cancel), connected (rig name, "Disconnect").
+- [ ] Bluetooth and local network are asked for at Connect, with a line that says why; denied leaves "Set it by hand".
+
+**Acceptance criteria**
+- [ ] No device check in a view: the sheet asks `Device`. Old names ("Stage", "FX100" alone) appear nowhere a user reads.
+- [ ] With the simulated Stage: connect, lose the connection, connect again, each state as on the board.
+- [ ] Screenshots of the three states in both languages, light and dark.
+
+#### D5 · Native app, first run: device and guitar, with Skip
+
+Labels `ios`, `v1.1+`. Blocked by D4. Board: iPhone 7. Findings 5, 15.
+
+**Goal.** Two questions, both skippable, and no permission asked.
+
+**To do**
+- [ ] A full-screen cover: the five devices and "No device, set it by hand"; then the guitar's pickups.
+- [ ] Skip on both steps; Back keeps the answer; "Start again with the two questions" in More shows it again.
+
+**Acceptance criteria**
+- [ ] A UI test: first launch shows it once; Skip twice lands on Find; no system permission question appears.
+- [ ] Screenshots in both languages, light and dark, and at the largest text size.
+
+#### D6 · Native app, My tones: swipe actions and delete with undo
+
+Labels `ios`, `v1.1+`. Blocked by D3, #152. Board: iPhone 8. Finding 12.
+
+**Goal.** Manage saved tones the way every list on an iPhone works.
+
+**To do**
+- [ ] `List` with two swipe actions, Setlist and Delete; hold a row for Share, Export and Rename. A filter field.
+- [ ] Delete acts at once and shows Undo for five seconds; the model for that in `ToneCore`, test first.
+- [ ] An empty state with one action: "Find a song".
+
+**Acceptance criteria**
+- [ ] A deleted tone is back in its old place after Undo, also in the setlists that used it.
+- [ ] VoiceOver offers all five as actions on a row.
+
+#### D7 · Native app, More: export, report, privacy and licences
+
+Labels `ios`, `v1.1+`. Blocked by D6. Board: iPhone 9. Finding 14.
+
+**Goal.** One sheet for everything that is not a tone, opened from the More button in My tones.
+
+**To do**
+- [ ] Export and import of tones (`docs/tone-file.md`), "Report a problem" (text only, sent nowhere), privacy,
+      licences and sources, language (opens the system's setting), version, "Start again with the two questions".
+
+**Acceptance criteria**
+- [ ] Every row of the board opens something; the report contains no name and no song (as `src/lib/private.ts`).
+- [ ] The licences of the three fonts and the credits for Apple and MusicBrainz are readable in the app.
+
+#### D8 · Native app, iPad: sidebar, portrait and Split View
+
+Labels `ios`, `v1.1+`. Blocked by D3. Board: iPad 1 to 4. Finding 4.
+
+**Goal.** The iPad uses its width, and keeps working when the window is narrow.
+
+**To do**
+- [ ] Landscape: the sidebar stays; results replace its list while the open tone stays.
+- [ ] Portrait and narrow windows: the sidebar hides behind its button; a narrow Split View uses the iPhone layout.
+- [ ] Tone check, failure states and the report as a sheet 540 points wide.
+
+**Acceptance criteria**
+- [ ] UI tests on iPad in landscape, portrait, Split View at one third, and Slide Over: no cut-off text, no lost tone.
+- [ ] A screenshot of each next to its board.
+
+#### W1 · iPhone: a playing setlist as a Live Activity
+
+Labels `ios`, `v1.1+`. Blocked by #155. Board: Apple Watch, "Smart Stack". After the iPhone setlist screen.
+
+**Goal.** The playing song is visible on the lock screen, and through that in the Watch's Smart Stack.
+
+**To do**
+- [ ] A Live Activity while a setlist plays: song, position, the last send's result. It ends with Stop.
+
+**Acceptance criteria**
+- [ ] It starts and ends with playing, and never shows a result the device did not confirm.
+- [ ] It has no button that sends.
+
+#### W2 · Apple Watch: the remote for a setlist
+
+Labels `ios`, `v1.1+`. Blocked by W1, #155. Board: Apple Watch. Built last, and only when the owner asks (step 6).
+
+**Goal.** Next, Previous and Send from the wrist while the iPhone lies on the amp.
+
+**To do**
+- [ ] A watchOS 11 app with one screen, as on the board; the Digital Crown looks ahead and never sends.
+- [ ] Every press goes to the iPhone app, which sends through its own checked send (#136). With the iPhone out of
+      reach the buttons are off and nothing is queued.
+- [ ] Send as I go is shown and can only be turned on on the iPhone.
+- [ ] Haptics: success when verified, failure when not. Always On: song and position, no buttons.
+- [ ] The message between Watch and iPhone as a type in `ToneCore`, test first.
+
+**Acceptance criteria**
+- [ ] A test proves that a press made while the iPhone was out of reach never sends later.
+- [ ] Screenshots at 40, 45 and 49 mm next to the board.
+- [ ] The owner has tried it in a rehearsal with a real Watch and Kemper. If the link is not reliable there, the
+      Watch app is dropped and this issue closes as not planned.
+
+#### Web1 · Web: "Check my tone" wraps next to the sent chip on a phone
+
+Labels `bug`, `web`. Not blocked. Board: Web. Models: build Sonnet 5.6, review Sonnet 5.6.
+
+**Goal.** At 390 px wide, after a send, the action bar's buttons keep their label on one line.
+
+**To do**
+- [ ] The state chip goes on its own line when the row is too narrow; a button's label never wraps.
+- [ ] A browser test at 390 px after a send: the button is one line high.
+
+**Acceptance criteria**
+- [ ] The test fails on main and passes with the fix; the wide layout is unchanged.
+- [ ] Both languages checked: the Dutch label is the longer one.
