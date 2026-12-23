@@ -34,9 +34,11 @@ jobs:
     uses: ./.github/workflows/ios.yml
     with:
       simulator: true
+    secrets: # starts the check on the owner's MacBook; the signing values never go there
+      MACBOOK_TOKEN: ${{ secrets.MACBOOK_TOKEN }}
   testflight:
     needs: check
-    # Named, because the check always skips its MacBook job here, and a skipped job can skip everything after it.
+    # Named, because the check always skips some of its jobs, and a skipped job can skip everything after it.
     if: ${{ !cancelled() && needs.check.result == 'success' }}
     # App Store Connect only accepts builds made with Xcode 26 or later; this image's default Xcode is 26.x.
     runs-on: macos-26

@@ -1,7 +1,7 @@
 name: iOS
 # The owner's pull requests are checked on the owner's MacBook, and on a Mac of GitHub when the MacBook gives no answer: asleep,
-# away, or busy too long. Everyone else's, a start by hand and the check before TestFlight always use GitHub's Macs, which cost
-# nothing for a public repository. No self-hosted runner here: a pull request from a fork could run code on it. The MacBook is
+# away, or busy too long. The check before TestFlight and a start by hand on main work the same way. Everyone else's pull requests
+# always use GitHub's Macs, which cost nothing for a public repository. No self-hosted runner here: a pull request from a fork could run code on it. The MacBook is
 # a runner of a private repository, which only builds the owner's commits (docs/testing.md).
 # Not repeated on main: a merge needs an up-to-date branch, so the pull request already checked the same code.
 on:
@@ -26,20 +26,24 @@ on:
         default: false
   workflow_call: # ios-testflight.yml runs this check, with the simulators, before it signs
     inputs: *inputs
+    secrets:
+      MACBOOK_TOKEN:
+        required: false
 permissions:
   contents: read
 jobs:
   macbook:
     # Without the token (a fork never gets it) this says so and GitHub's Mac does the work. Only a failed app fails this job.
     if: >-
-      ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft
+      ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft
       && github.event.pull_request.head.repo.full_name == github.repository
-      && github.event.pull_request.user.login == github.repository_owner }}
+      && github.event.pull_request.user.login == github.repository_owner)
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     concurrency:
-      group: ios-macbook-${{ github.ref }}
-      cancel-in-progress: true
+      group: ios-macbook-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     outputs:
       done: ${{ steps.mac.outputs.done }}
     steps:
@@ -48,8 +52,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.MACBOOK_TOKEN }} # may only start and read workflows of that private repository
           API: repos/${{ github.repository_owner }}/homelab/actions
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }} # empty: main
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set +e -uo pipefail
           run=""
