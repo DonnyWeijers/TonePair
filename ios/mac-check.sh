@@ -97,11 +97,11 @@ widgets() { # on the Home Screen and the Live Activity, on an iPhone of its own
   trap "xcrun simctl shutdown $udid || true; xcrun simctl delete $udid" EXIT
   uitest() {
     xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairUITests -destination "id=$udid" -derivedDataPath "$derived/TonePair-Debug" \
-      "${here[@]}" -jobs "$cores" -quiet "$1" >> "$log" 2>&1
+      "${here[@]}" -jobs "$cores" "$@" >> "$log" 2>&1
   }
   say "Test the widgets"
   : > "$log"
-  if ! { uitest build-for-testing && xcrun simctl bootstatus "$udid" -b > /dev/null && TEST_RUNNER_OUT="$out" uitest test-without-building; }; then
+  if ! { uitest -quiet build-for-testing && xcrun simctl bootstatus "$udid" -b > /dev/null && TEST_RUNNER_OUT="$out" uitest test-without-building; }; then
     grep -E "error:|Failing tests|^\s+WidgetTests" "$log" | sort -u | head -30
     cp "$log" "$out/build.log"
     exit 1

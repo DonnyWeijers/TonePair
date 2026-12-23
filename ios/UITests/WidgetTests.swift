@@ -8,6 +8,7 @@ final class WidgetTests: XCTestCase {
   private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
   override func setUp() async throws { continueAfterFailure = false }
+  override func tearDown() async throws { if testRun?.hasSucceeded == false { shot("failed") } }
 
   private func shot(_ name: String) {
     guard let out = ProcessInfo.processInfo.environment["OUT"] else { return }
@@ -38,9 +39,14 @@ final class WidgetTests: XCTestCase {
     if allow.waitForExistence(timeout: 5) { allow.tap() }
     sleep(2)
     shot("lock")
+    // the app can be in front of nothing but the Lock Screen: then a tap on its buttons lands there
+    home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)).press(forDuration: 0.05, thenDragTo: home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+    sleep(2)
     app.activate()
     XCTAssert(app.wait(for: .runningForeground, timeout: 10))
-    let end = app.buttons["End the setlist"].firstMatch
+    let end = app.navigationBars.buttons["End the setlist"].firstMatch
+    XCTAssert(end.waitForExistence(timeout: 10))
+    shot("back")
     end.tap()
     XCTAssert(end.waitForNonExistence(timeout: 5))
     let shown = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Song 3 of 7'")).firstMatch
