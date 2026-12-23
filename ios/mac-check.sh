@@ -127,8 +127,7 @@ screens() {
   ios/shots.sh "$new" "$out"
   say "Every screen opened"
 }
-builds() {
-  release
+watch() {
   ios/watch-shots.sh "$new/Watch/TonePairWatch.app" "$out"
   say "The Watch app opened in every state"
 }
@@ -139,7 +138,7 @@ phone() {
 
 # Side by side: taking the screenshots is mostly waiting, so the Mac builds in the meantime, at a lower priority. One after the
 # other on a Mac with little memory, such as GitHub's, or one that someone works on.
-parts=(screens phone builds)
+parts=(screens phone release watch)
 gigabytes=$(($(sysctl -n hw.memsize) / 1073741824))
 ids=()
 for part in "${parts[@]}"; do
