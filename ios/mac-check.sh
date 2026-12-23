@@ -1,6 +1,6 @@
 #!/bin/bash
 # Checks the native app (2.0, docs/native-app.md) on a Mac: both apps compile, only the sideload app has the FX100 link, the update
-# over 1.x keeps the player's data, a debug build opens every main screen on an iPhone and an iPad, and the widgets work.
+# over 1.x keeps the player's data, a debug build opens every main screen on an iPhone and an iPad, and the widgets and the Watch app work.
 # The owner's MacBook runs this first and a Mac of GitHub when that one gives no answer (ios.yml). A new target or screen goes in here.
 # Usage: ios/mac-check.sh ; DERIVED = build folder, OUT = folder for the screenshots, QUICK=1 for a change in src/ alone: one debug
 # build and a few screens ; GENTLE=1 on a Mac someone works on: half the cores, and no build next to a simulator
@@ -52,7 +52,7 @@ if [[ -n "${QUICK:-}" ]]; then
 fi
 
 release() { # both apps as they go out, and what is in them
-  local store side app file widgets lower=5
+  local store side app file widgets watch key lower=5
   build TonePair Release iOS
   build TonePairSideload Release iOS
   store=$derived/TonePair-Release/Build/Products/Release-iphoneos/TonePair.app
@@ -73,6 +73,20 @@ release() { # both apps as they go out, and what is in them
       exit 1
     fi
     test "$(plutil -extract CFBundleShortVersionString raw "$widgets/Info.plist")" = "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")"
+    # The Watch app asks the iPhone app and has nothing of its own to send with
+    watch=$app/Watch/TonePairWatch.app
+    for file in nl.lproj/Localizable.strings SpaceGrotesk-Bold.ttf Assets.car; do
+      test -f "$watch/$file" || { echo "Not in the Watch app: $file" >&2; exit 1; }
+    done
+    test ! -e "$watch/core.js" || { echo "The Watch app has the script" >&2; exit 1; }
+    if otool -L "$watch/TonePairWatch" | grep -E "JavaScriptCore|CoreMIDI|ExternalAccessory|CoreBluetooth"; then
+      echo "The Watch app links something that can reach a device" >&2
+      exit 1
+    fi
+    for key in CFBundleShortVersionString CFBundleVersion; do
+      test "$(plutil -extract $key raw "$watch/Info.plist")" = "$(plutil -extract $key raw "$app/Info.plist")"
+    done
+    test "$(plutil -extract WKCompanionAppBundleIdentifier raw "$watch/Info.plist")" = "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
   done
   if plutil -extract UISupportedExternalAccessoryProtocols json -o - "$store/Info.plist" > /dev/null 2>&1 ||
     otool -L "$store/TonePair" | grep -q ExternalAccessory; then
@@ -103,7 +117,7 @@ widgets() { # on the Home Screen and the Live Activity, on an iPhone of its own
   : > "$log"
   if ! { uitest -quiet build-for-testing && xcrun simctl bootstatus "$udid" -b > /dev/null && TEST_RUNNER_OUT="$out" uitest test-without-building; }; then
     grep -E "error:|Failing tests|^\s+WidgetTests" "$log" | sort -u | head -30
-    cp "$log" "$out/build.log"
+    cp "$log" "$out/widgets.log"
     exit 1
   fi
   say "The widgets work"
@@ -113,6 +127,11 @@ screens() {
   ios/shots.sh "$new" "$out"
   say "Every screen opened"
 }
+builds() {
+  release
+  ios/watch-shots.sh "$new/Watch/TonePairWatch.app" "$out"
+  say "The Watch app opened in every state"
+}
 phone() {
   update
   widgets
@@ -120,7 +139,7 @@ phone() {
 
 # Side by side: taking the screenshots is mostly waiting, so the Mac builds in the meantime, at a lower priority. One after the
 # other on a Mac with little memory, such as GitHub's, or one that someone works on.
-parts=(screens phone release)
+parts=(screens phone builds)
 gigabytes=$(($(sysctl -n hw.memsize) / 1073741824))
 ids=()
 for part in "${parts[@]}"; do

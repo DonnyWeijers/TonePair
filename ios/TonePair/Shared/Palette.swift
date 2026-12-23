@@ -1,4 +1,4 @@
-// TonePair's colours and type (DESIGN.md), for the app and its widgets.
+// TonePair's colours and type (DESIGN.md), for the app, its widgets and the Watch app, which is always dark.
 
 import SwiftUI
 
@@ -19,7 +19,11 @@ enum Theme {
   static let radius: CGFloat = 14
 
   private static func color(_ dark: UInt32, _ light: UInt32) -> Color {
-    Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+    #if os(watchOS)
+      Color(uiColor: ui(dark))
+    #else
+      Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+    #endif
   }
   private static func ui(_ hex: UInt32) -> UIColor {
     UIColor(red: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)

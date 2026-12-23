@@ -61,7 +61,7 @@ export function createCore(host: Host, lang: Lang) {
     clearTimeout(timer);
     c.play.render(); // it can turn "Send as I go" off
     const views: Record<string, () => unknown> = {
-      tone: c.card.view, bar: c.send.view, device: c.devices.view, find: c.find.view, play: c.play.view, asks: c.library.asksView,
+      tone: c.card.view, bar: c.send.view, device: c.devices.view, find: c.find.view, play: c.play.view, remote: () => c.play.remote(), asks: c.library.asksView,
       check: c.check.view,
       said: () => c.said,
       ...(lists ? { library: () => c.library.view(), setlists: c.setlists.view, guitars: c.card.guitarsView } : {}),
@@ -142,6 +142,20 @@ export function createCore(host: Host, lang: Lang) {
     }
   }
 
+  /** A press on the Watch. Like a shortcut: refused while something runs or a sheet is open, and never done later. */
+  function remote(a: Args): Answer {
+    if (running) return no(t('short.busy'));
+    if (a.sheet === true) return no(t('short.dialog'));
+    const by = { next: 1, previous: -1, send: 0 }[str(a.what)];
+    if (by === undefined) return no('Unknown action');
+    const { done, ...answer } = c.play.press({ id: str(a.id), at: num(a.at), title: str(a.title), auto: a.auto === true }, by);
+    if (done) {
+      running = true;
+      void done.catch((e: Error) => noteError(e.message)).finally(() => { running = false; flush(); });
+    }
+    return answer;
+  }
+
   // ---------- actions ----------
 
   const { card, check, devices, find, library, setlists, play, send } = c;
@@ -164,7 +178,7 @@ export function createCore(host: Host, lang: Lang) {
     closeLink: () => library.closeLink(),
     clearSearch: () => find.clear(),
     playAnswer: (a) => play.answer(a.yes === true),
-    report, shortcut,
+    report, shortcut, remote,
     checkStart: () => check.start(),
     checkStop: () => check.stop(),
     checkRetry: () => check.retry(),

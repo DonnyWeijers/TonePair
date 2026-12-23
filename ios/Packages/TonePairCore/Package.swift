@@ -13,15 +13,18 @@ targets += [
   .target(name: "TonePairCore", dependencies: engine),
   // What the widgets show. Apart, so the widget extension has nothing of the engine: it can't send.
   .target(name: "TonePairWidgetData"),
-  .testTarget(name: "TonePairCoreTests", dependencies: ["TonePairCore", "TonePairWidgetData"]),
+  // What the Watch and the iPhone say to each other. Apart, so the Watch app has nothing of the engine: it only asks.
+  .target(name: "TonePairRemote"),
+  .testTarget(name: "TonePairCoreTests", dependencies: ["TonePairCore", "TonePairWidgetData", "TonePairRemote"]),
 ]
 
 let package = Package(
   name: "TonePairCore",
-  platforms: [.iOS(.v18), .macOS(.v15)],
+  platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
   products: [
     .library(name: "TonePairCore", targets: ["TonePairCore"]),
     .library(name: "TonePairWidgetData", targets: ["TonePairWidgetData"]),
+    .library(name: "TonePairRemote", targets: ["TonePairRemote"]),
   ],
   targets: targets,
   swiftLanguageModes: [.v5]

@@ -50,8 +50,9 @@ targetTemplates:
         buildPhase: resources
     dependencies:
       - package: TonePairCore
-        products: [TonePairCore, TonePairWidgetData]
+        products: [TonePairCore, TonePairWidgetData, TonePairRemote]
       - target: TonePairWidgets
+      - target: TonePairWatch
     # The folder the app shares with its widgets. The simulator needs it too, so ios/mac-check.sh signs that build for itself.
     entitlements:
       path: Generated/TonePair.entitlements
@@ -184,6 +185,41 @@ targets:
         TonePairGroup: "group.${TONEPAIR_BUNDLE_ID}"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  # The remote for a setlist, on the Watch. It only asks the iPhone app: no core.js, no device code. It is part of both apps.
+  TonePairWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "11.0"
+    sources:
+      - path: TonePairWatch
+      - path: TonePair/Shared/Palette.swift
+      - path: TonePair/Resources/Fonts/SpaceGrotesk-Bold.ttf
+      - path: TonePairWeb/Assets.xcassets
+    dependencies:
+      - package: TonePairCore
+        product: TonePairRemote
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${TONEPAIR_BUNDLE_ID}.watchkitapp
+        TARGETED_DEVICE_FAMILY: "4"
+        MARKETING_VERSION: "2.0.0"
+        SKIP_INSTALL: true
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: Generated/TonePairWatch-Info.plist
+      properties:
+        CFBundleDisplayName: TonePair
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, nl]
+        UIAppFonts: [SpaceGrotesk-Bold.ttf]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: ${TONEPAIR_BUNDLE_ID}
+        # A tap on the iPhone's Live Activity in the Smart Stack opens the remote; empty means every Live Activity of the app.
+        WKSupportsLiveActivityLaunchAttributeTypes: []
+        ITSAppUsesNonExemptEncryption: false
   # Puts the widgets on a simulator's Home Screen and looks at them there (ios/mac-check.sh).
   TonePairUITests:
     type: bundle.ui-testing

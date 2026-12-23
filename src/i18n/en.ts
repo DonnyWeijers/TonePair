@@ -1138,6 +1138,8 @@ export const en: Messages = {
   'app.playPartly': 'Not confirmed',
   'app.playUnchecked': 'Sent, not checked',
   'app.playFailed': 'Not sent',
+  'app.watchAutoOff': 'Send as I go went off.',
+  'app.watchOld': 'Just changed. Look at the song first.',
   'app.privacy': 'Privacy',
   'app.privacyText': 'Everything stays on this device',
   'app.recent': 'Recently chosen',

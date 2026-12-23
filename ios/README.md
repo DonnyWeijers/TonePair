@@ -85,6 +85,19 @@ Needs a Mac with Xcode and `brew install xcodegen`.
 With a free Apple ID the app runs for 7 days, then it needs a new Run from Xcode. CI (`.github/workflows/ios.yml`)
 builds both apps. Started by hand (Actions > iOS > Run workflow) it keeps the sideload app as an unsigned `TonePair-sideload-unsigned.ipa` artifact, which SideStore or AltStore can sign with your own Apple ID.
 
+## The Apple account, once for 2.0's widgets and Watch app
+
+As Account Holder or Admin, in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), with the
+app's own bundle identifier in place of `<app>`:
+
+1. Identifiers, **+**, App Groups: register `group.<app>`.
+2. Open the App ID `<app>`: turn on App Groups, Configure, choose that group, save.
+3. Identifiers, **+**, App IDs, App: register `<app>.widgets`, and give it App Groups with the same group.
+4. The same for `<app>.watchkitapp`, without App Groups.
+
+Automatic signing makes the new profiles. It can also make the identifiers by itself, but not surely the group and its two links. A
+simulator needs none of this.
+
 ## TestFlight from CI
 
 `.github/workflows/ios-testflight.yml` builds the page from the same commit, archives the App Store app (scheme
