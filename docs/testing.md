@@ -53,6 +53,19 @@ The spare route, one-time setup in [ios/README.md](../ios/README.md), "TestFligh
 
 Xcode Cloud is not used.
 
+App Store Connect warned on an upload (seen 2026-12-22) that from April 2027 uploads need the iOS 27 SDK.
+
+## In a cloud container
+
+Seen on 2026-12-22 and 2026-12-24.
+
+- Only Chromium is installed (`/opt/pw-browsers/chromium`). The `webkit` project, which holds the `mobile*` specs, runs in CI:
+  use `npx playwright test --project=chromium`.
+- A Playwright filter matches the whole path, so `home` also matches `/home/...` and runs everything. Use `home.spec`.
+- A screenshot script that mocks the network blocks service workers, or the worker answers instead of the mock.
+- `tsc -p .` skips the tests. `npm run typecheck` checks both.
+- Swift on Linux: [native-app.md](native-app.md), section 5. SwiftUI builds only on a Mac.
+
 ## This repo is public
 
 - Never register a self-hosted runner here: a pull request from a fork could run code on it. The owner's Mac is a runner of a

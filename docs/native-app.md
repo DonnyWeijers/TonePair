@@ -91,6 +91,8 @@ iPhone app (`<bundle identifier>.watchkitapp`). It only asks; the script does ev
 - The iPhone app has to be on the screen: in the background iOS can stop it in the middle of a send.
 - Send as I go is shown and can't be turned on from the Watch. The Digital Crown only shows the list.
 
+Left out of 2.0: the live spectrum graph with A/B snapshots (2026-12-23, an agent's choice that the owner can change).
+
 ## 5. Tests
 
 | What | Where |
