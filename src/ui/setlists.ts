@@ -320,8 +320,8 @@ export function initSetlists(): void {
     renderTo();
     setStatus('toSetSt', t('set.added', { name: toneTitle(adding), set: made.name }), 'ok');
   };
-  document.addEventListener('tonematch:setlists', renderSets);
-  document.addEventListener('tonematch:tones', renderSet);
+  document.addEventListener('tonepair:setlists', renderSets);
+  document.addEventListener('tonepair:tones', renderSet);
   $('gtr').addEventListener('change', renderSet);
   renderSets();
 }

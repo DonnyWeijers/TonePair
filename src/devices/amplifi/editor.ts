@@ -96,7 +96,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   // Live editing guard (#39). Outside a full send, live knob changes are planned against a tone that is confirmed by
   // reading it again: before a write when the last confirmation is older than CONFIRM_MS, and every IDLE_MS while
   // nothing happens. Another tone name, block model or FX layout (a delay moved to another slot) stops live editing
-  // before anything is written. A parameter event for a setting ToneMatch writes, with a value it did not send, stops
+  // before anything is written. A parameter event for a setting TonePair writes, with a value it did not send, stops
   // it too. While a full send runs, its own checks apply and the guard sends nothing.
   const CONFIRM_MS = 1500;
   const IDLE_MS = 5000;
@@ -104,10 +104,10 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   let confirming = false;
   const heldKeys = new Set<string>();
   /** Values sent live in the last ECHO_MS per "block.param", newest last: an event echoing one of them is
-   *  ToneMatch's own change. */
+   *  TonePair's own change. */
   const ECHO_MS = 3000;
   const sentLive = new Map<string, { v: number | boolean; at: number }[]>();
-  /** The value ToneMatch last sent live per "block.param": what the FX100 should hold now. */
+  /** The value TonePair last sent live per "block.param": what the FX100 should hold now. */
   const lastLive = new Map<string, number | boolean>();
   /** The knob a queued live change came from, to hold it again when it is no longer confirmed when its turn comes. */
   const liveKnobOf = new Map<string, string>();
@@ -133,7 +133,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   /** The value the FX100 held before each change in flight, to restore when the FX100 refuses it. */
   const prevLive = new Map<string, number | boolean | undefined>();
 
-  /** Called as a live change leaves: only from then on is its echo ToneMatch's own. */
+  /** Called as a live change leaves: only from then on is its echo TonePair's own. */
   function remember(it: SetItem): void {
     const key = it.block + '.' + it.param;
     const now = Date.now();
@@ -286,7 +286,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   const toneKey = (tone: Tone | null | undefined): string => (tone ? [tone.name, ...tone.blocks.map((b) => b.symbol + ':' + b.flow)].join('|') : '');
 
   /** The tone as it was read before a send, and what that send and any repeat after it changed: to send back when a send
-   *  stops partway. Not kept once the amp model was switched, because that also replaces settings ToneMatch does not send. */
+   *  stops partway. Not kept once the amp model was switched, because that also replaces settings TonePair does not send. */
   let old: { tone: Tone; items: Map<string, PlanItem> } | null = null;
   /** A send stopped partway and none was finished since: the tone read now may be part new, so it is never the old one. */
   let mixed = false;

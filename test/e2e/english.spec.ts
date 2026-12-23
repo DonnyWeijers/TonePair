@@ -100,7 +100,7 @@ test('a browser in another language gets English, a Dutch one Dutch', async ({ b
 
 test('in the app: the app language decides and the page has no language menu', async ({ page }) => {
   await page.addInitScript(() => {
-    (window as unknown as { ToneMatchApp: unknown }).ToneMatchApp = Object.freeze({ platform: 'ios', version: '0', language: 'en' });
+    (window as unknown as { TonePairApp: unknown }).TonePairApp = Object.freeze({ platform: 'ios', version: '0', language: 'en' });
   });
   await open(page, { storage: { lang: 'nl' } }); // an earlier web choice does not count in the app
   await expect(page.locator('#goBtn')).toHaveText('Find tone');

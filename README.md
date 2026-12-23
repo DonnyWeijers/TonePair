@@ -1,6 +1,6 @@
 # TonePair
 
-Called ToneMatch before December 2026. The repository, the release file and the code keep that name.
+Called ToneMatch before December 2026.
 
 ![TonePair: search a song, get a suggested tone, turn the knobs, pick the device](docs/demo.gif)
 
@@ -72,7 +72,7 @@ A pickup type is one entry in `GTR` in `src/tone/data.ts`: a name, the adjustmen
 
 ## Use
 
-Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeijers/tonematch/releases/latest) and open it in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
+Download `TonePair.html` from the [latest release](https://github.com/DonnyWeijers/TonePair/releases/latest) and open it in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
 `localhost`) and pick the device under **Apparaat**.
 
 **Kemper Profiler**
@@ -146,7 +146,7 @@ bridges it to the FX100 through Apple's ExternalAccessory framework.
 ## Releases
 
 Versions follow [semantic versioning](https://semver.org/): git tags `vX.Y.Z`, with notes on the
-[Releases](https://github.com/DonnyWeijers/tonematch/releases) page. Major: a device or a stored setting (such as
+[Releases](https://github.com/DonnyWeijers/TonePair/releases) page. Major: a device or a stored setting (such as
 remembered artist tones) stops working as before. Minor: a new feature or device. Patch: fixes. CI releases the next patch on pushes to `main`, including documentation changes.
 For a minor or major release, set a higher version in `package.json` and update `package-lock.json`.
 CI applies the release version in the temporary checkout before testing and publishes the tested HTML and

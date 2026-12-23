@@ -18,7 +18,7 @@ if [ -f ../dist/ToneMatch.html ]; then
   cp ../dist/ToneMatch.html "$page"
   echo "page: ../dist/ToneMatch.html"
 else
-  curl -fsSL -o "$page" https://github.com/DonnyWeijers/tonematch/releases/latest/download/ToneMatch.html
+  curl -fsSL -o "$page" https://github.com/DonnyWeijers/TonePair/releases/latest/download/TonePair.html
   echo "page: latest release"
 fi
 

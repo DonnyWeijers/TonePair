@@ -1,7 +1,7 @@
 # App Store listing
 
 What goes into App Store Connect for the App Store app (scheme `ToneMatch`, no FX100), kept here so it is reviewed
-like code (#60). The app is called TonePair (chosen in #18), and so is the website; this repository stays tonematch.
+like code (#60). The app is called TonePair (chosen in #18), and so are the website and this repository.
 No trademark TonePair was found on 2026-12-22 in the EU, its member states and the Benelux (TMview, EUIPO) or the US
 (USPTO). The app is not released in the UK, so that register was not searched. Checked against the app with the Helix export (#75) and own amps (#72) on
 2026-12-22.
@@ -25,9 +25,9 @@ read 2026-12-22).
 | Category | Music | |
 | Price | Free (the owner's decision, 2026-12-22) | keeps the MusicBrainz tag licence (CC BY-NC-SA 3.0, #26) simple |
 | Availability | every country or region except the United Kingdom (the owner's decision, 2026-12-22) | Pricing and Availability > App Availability > Specific Countries or Regions. <https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store/> |
-| Privacy policy URL | `https://github.com/DonnyWeijers/tonematch/blob/main/PRIVACY.md` | |
+| Privacy policy URL | `https://github.com/DonnyWeijers/TonePair/blob/main/PRIVACY.md` | |
 | App Privacy | see `../APP-PRIVACY.md` | |
-| Support URL | `https://github.com/DonnyWeijers/tonematch/blob/main/SUPPORT.md` | has the contact address, the only place in this repository that does. Apple wants "actual contact information" on this page, "as may be required by local law" |
+| Support URL | `https://github.com/DonnyWeijers/TonePair/blob/main/SUPPORT.md` | has the contact address, the only place in this repository that does. Apple wants "actual contact information" on this page, "as may be required by local law" |
 | Age rating | the lowest rating (4+) | no violence, mature themes, gambling, web browsing or user-generated content; song and artist names come from search results. The questionnaire was renewed in 2025/2026 (<https://developer.apple.com/news/upcoming-requirements/>): answer it in App Store Connect |
 | Export compliance | answered by `ITSAppUsesNonExemptEncryption = NO` in Info.plist | |
 | EU trader status (DSA) | Non-trader (the owner's decision, 2026-12-22) | a non-trader (not acting in a trade or business) declares that in App Store Connect; a trader's address, phone and email would be shown on the product page. Look at it again if the app ever earns money. <https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/> |

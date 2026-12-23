@@ -35,7 +35,7 @@ export function fromBrowser(list: readonly string[]): Lang {
  */
 function detect(): Lang {
   if (typeof document === 'undefined') return 'nl';
-  const app = window.ToneMatchApp?.language;
+  const app = window.TonePairApp?.language;
   if (isLang(app)) return app;
   const chosen = store.get<unknown>(STORE_KEY, null);
   if (isLang(chosen)) return chosen;
@@ -95,7 +95,7 @@ export function initLang(): void {
   translatePage();
   const sel = document.getElementById('langSel') as HTMLSelectElement | null;
   if (!sel) return;
-  if (window.ToneMatchApp) {
+  if (window.TonePairApp) {
     (sel.closest('.langrow') as HTMLElement | null)?.setAttribute('hidden', '');
     return;
   }

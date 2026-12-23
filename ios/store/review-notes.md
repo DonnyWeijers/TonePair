@@ -27,7 +27,7 @@ Other choices in the connection screen, none of which connects to anything in th
 "Report a problem" (at the bottom of the page) shows a text about the app and the connection. The app sends it nowhere: the
 user shares it with the share sheet, copies it, or opens an empty GitHub issue in Safari.
 
-The support page is the source code repository, which still has the earlier project name, tonematch.
+The support page is the source code repository.
 
 The interface is in English and Dutch (it follows the device language). Network use: Apple's iTunes Search API for song search and artwork, Apple's ShazamKit for song recognition, MusicBrainz for
 genre tags, and Spotify's oEmbed endpoint only when a Spotify link is pasted. The privacy policy is in the app at

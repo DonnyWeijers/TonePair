@@ -164,7 +164,7 @@ async function fxSend(run: () => Promise<void>): Promise<void> {
   }
 }
 
-// The FX100 only has these ToneMatch knobs (Definition, Clarity, cab, drive and modulation blocks do not exist there)
+// The FX100 only has these TonePair knobs (Definition, Clarity, cab, drive and modulation blocks do not exist there)
 const FXKEEP: Record<string, string[]> = { amp: ['gain'], eq: ['bass', 'mid', 'treble', 'presence'], dly: ['dly_mix'], rev: ['rev_mix'] };
 const fxGroups = (): Record<string, Group> => Object.fromEntries(
   Object.entries(FXKEEP).map(([g, keys]) => [

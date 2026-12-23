@@ -61,7 +61,7 @@ suggest a tone. The makers of TonePair do not receive, store or see this data. T
 report that you send them, and use it to find and fix the problem.
 
 Questions
-Open an issue in the TonePair repository, which is still called tonematch: https://github.com/DonnyWeijers/tonematch/issues
+Open an issue in the TonePair repository: https://github.com/DonnyWeijers/TonePair/issues
 
 Changes
 Changes to this policy are made in the same repository, so every version and its date can be seen there.
@@ -125,7 +125,7 @@ TonePair een toon kan voorstellen. De makers van TonePair ontvangen, bewaren of 
 alleen een verslag van een probleem dat je ze zelf stuurt, en gebruiken het om het probleem te vinden en op te lossen.
 
 Vragen
-Open een issue in de TonePair-repository, die nog tonematch heet: https://github.com/DonnyWeijers/tonematch/issues
+Open een issue in de TonePair-repository: https://github.com/DonnyWeijers/TonePair/issues
 
 Wijzigingen
 Deze verklaring wordt in dezelfde repository aangepast, zodat elke versie met datum daar te zien is.

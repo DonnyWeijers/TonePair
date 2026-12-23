@@ -263,7 +263,7 @@ the live tone, and every send reads it again first.
 - "Keep as it is" sets `kept`. The chip stays amber and the main button becomes Check my tone.
 - "Send the old tone back" (#88) is offered only when the device read the values before the send started, and it
   is a guarded send like any other. Today only the FX100 path reads first. It keeps those values over a repeat that also
-  stops partway, and offers nothing once the amp model was switched: that replaces settings ToneMatch does not send.
+  stops partway, and offers nothing once the amp model was switched: that replaces settings TonePair does not send.
 - "A browser that cannot send" is not a bar state. It is a failure card (#88) whose main button chooses the manual
   device; the bar is then in `none`.
 

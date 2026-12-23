@@ -1,4 +1,4 @@
-// The ToneMatch page (bundled ToneMatch.html) in a web view, with navigator.requestMIDIAccess bridged to the Kemper
+// The TonePair page (bundled TonePair.html) in a web view, with navigator.requestMIDIAccess bridged to the Kemper
 // (CoreMIDI) and, in the sideload build (FX100), navigator.serial bridged to the FX100 (ExternalAccessory).
 
 import SwiftUI
@@ -28,12 +28,12 @@ struct PageView: UIViewRepresentable {
     // Names the app in the User-Agent of the page's requests: MusicBrainz asks for application, version and a
     // contact URL. "Mobile/15E148" is the default value, kept so the header still reads as an iPhone or iPad.
     cfg.applicationNameForUserAgent =
-      "Mobile/15E148 TonePair/\(version) ( https://github.com/DonnyWeijers/tonematch )"
+      "Mobile/15E148 TonePair/\(version) ( https://github.com/DonnyWeijers/TonePair )"
     // The app's language (en or nl, iOS Settings per app): the page speaks it too (src/i18n).
     let language = Bundle.main.preferredLocalizations.first?.hasPrefix("nl") == true ? "nl" : "en"
     uc.addUserScript(
       WKUserScript(
-        source: "window.ToneMatchApp = Object.freeze({ platform: 'ios', version: '\(version)', language: '\(language)', hears: \(SongListener.available) });",
+        source: "window.TonePairApp = Object.freeze({ platform: 'ios', version: '\(version)', language: '\(language)', hears: \(SongListener.available) });",
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
     var shims = ["midi-shim"]
     #if FX100
@@ -137,7 +137,7 @@ final class PageBridge: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate,
       wv.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
     } else {
       wv.loadHTMLString(
-        "<p style='font:17px -apple-system;padding:2em'>ToneMatch.html is missing from this build. Run ios/setup.sh and build again.</p>",
+        "<p style='font:17px -apple-system;padding:2em'>TonePair.html is missing from this build. Run ios/setup.sh and build again.</p>",
         baseURL: nil)
     }
   }

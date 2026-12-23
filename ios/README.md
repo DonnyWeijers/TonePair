@@ -1,9 +1,10 @@
-# TonePair: ToneMatch for iPhone and iPad
+# TonePair for iPhone and iPad
 
-The app and the website are called **TonePair** (#18). The code and the Xcode project keep the name ToneMatch.
+The app and the website are called **TonePair** (#18). The Xcode project, its schemes and
+the folder keep the earlier name, ToneMatch, until the native app replaces them.
 
 Browsers on iOS can't reach either device: there is no Web Serial (FX100) and no Web MIDI (Kemper). This app wraps
-the normal ToneMatch page in a web view and adds both:
+the normal TonePair page in a web view and adds both:
 
 | Page API | App side | Device |
 |---|---|---|
@@ -17,12 +18,12 @@ The app only passes bytes and MIDI messages; the protocols and their safety rule
 *More settings* opens the page's own sheet for the rig tools and Advanced; the page hides its device chip and the parts
 the native sheet has, and its Connect button opens the native sheet. The page reports its state
 (`src/ui/native.ts`, message `connection` on `tmApp`) and the sheet's actions go through the page's own controls
-(`window.ToneMatchNative`), so there is one copy of the device logic.
+(`window.TonePairNative`), so there is one copy of the device logic.
 
 **Screen stays on** while the page plays a setlist: message `awake` on `tmApp` sets the idle timer.
 
 **Shortcuts** (`Sources/Shortcuts.swift`, App Intents): *Next song*, *Previous song* and *Send a saved tone*, for the
-Shortcuts app, Siri and the Action button. They open the app and call `window.ToneMatchShortcut` in the page
+Shortcuts app, Siri and the Action button. They open the app and call `window.TonePairShortcut` in the page
 (`src/ui/shortcuts.ts`), which uses its own buttons' code: Next sends only while *Send as I go* is on, and a send goes
 through the device's checks. The page answers with a sentence, also for what went wrong (nothing connected, no rig).
 
@@ -46,7 +47,7 @@ maker which apps may use it ("The manufacturer of an MFi accessory decides which
 their accessories", <https://developer.apple.com/documentation/externalaccessory>). So the App Store app leaves out
 `AccessoryLink.swift`, `WriteQueue.swift`, `Diagnostics.swift`, `serial-shim.js` and the protocol key; the sideload app has them, with the
 Swift compilation condition `FX100`. CI builds both and checks this. The page sees
-`window.ToneMatchApp` (`src/lib/env.ts` `APP`) and shows connection tips for iPhone/iPad instead of for a computer.
+`window.TonePairApp` (`src/lib/env.ts` `APP`) and shows connection tips for iPhone/iPad instead of for a computer.
 
 **Status**
 - **FX100: works** (connect, read the live tone, send). Its accessory protocol is `com.line6.bt` (from the AMPLIFi
@@ -82,7 +83,7 @@ Needs a Mac with Xcode and `brew install xcodegen`.
    Management), and Run.
 
 With a free Apple ID the app runs for 7 days, then it needs a new Run from Xcode. CI (`.github/workflows/ios.yml`)
-builds both apps. Started by hand (Actions > iOS > Run workflow) it keeps the sideload app as an unsigned `ToneMatch-sideload-unsigned.ipa` artifact, which SideStore or AltStore can sign with your own Apple ID.
+builds both apps. Started by hand (Actions > iOS > Run workflow) it keeps the sideload app as an unsigned `TonePair-sideload-unsigned.ipa` artifact, which SideStore or AltStore can sign with your own Apple ID.
 
 ## TestFlight from CI
 

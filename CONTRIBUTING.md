@@ -1,4 +1,4 @@
-# Contributing to ToneMatch
+# Contributing to TonePair
 
 Fork the repository, create a branch from current `main` and open a pull request.
 No repository write access or server credentials are needed. Explain the behavior change,

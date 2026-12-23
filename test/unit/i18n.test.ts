@@ -52,7 +52,7 @@ test('language: texts follow the chosen language, also the tone data read throug
 test('language: Dutch for a Dutch-speaking browser, English for everyone else', () => {
   assert.equal(fromBrowser(['nl-NL']), 'nl');
   assert.equal(fromBrowser(['nl-BE', 'en']), 'nl');
-  assert.equal(fromBrowser(['de-DE', 'nl']), 'nl'); // the first language ToneMatch speaks
+  assert.equal(fromBrowser(['de-DE', 'nl']), 'nl'); // the first language TonePair speaks
   assert.equal(fromBrowser(['en-US', 'nl']), 'en');
   assert.equal(fromBrowser(['fr-FR']), 'en');
   assert.equal(fromBrowser(['']), 'en');

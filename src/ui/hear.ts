@@ -103,7 +103,7 @@ function stop(): void {
 }
 
 export function initHear(): void {
-  if (!window.ToneMatchApp?.hears || !app()) return;
+  if (!window.TonePairApp?.hears || !app()) return;
   $('hearBtn').hidden = false;
   $('hearBtn').onclick = () => {
     if ($btn('goBtn').disabled || sending()) return;

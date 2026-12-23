@@ -172,7 +172,7 @@ for (const device of ['kemper', 'fx100'] as const) {
       // counts the reports of sends: each is one read-back
       await page.evaluate(() => {
         (window as any).__reports = [];
-        document.addEventListener('tonematch:sent', () => (window as any).__reports.push([document.getElementById('playSong')!.textContent, document.querySelectorAll('#checkRows tr').length > 0]));
+        document.addEventListener('tonepair:sent', () => (window as any).__reports.push([document.getElementById('playSong')!.textContent, document.querySelectorAll('#checkRows tr').length > 0]));
       });
       if (device === 'kemper') {
         await page.click('#midiBtn');
@@ -473,11 +473,11 @@ for (const [mode, why] of [['wrong', 'Uit: niet alles is bevestigd.'], ['disconn
 }
 
 test('iOS app: the shortcuts step through the setlist, send a saved tone by name, and say why not', async ({ page }) => {
-  await page.addInitScript(() => { (window as any).ToneMatchApp = Object.freeze({ platform: 'ios', version: 'test', language: 'en' }) });
+  await page.addInitScript(() => { (window as any).TonePairApp = Object.freeze({ platform: 'ios', version: 'test', language: 'en' }) });
   await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
   const { rigs, ...rest } = seed('kemper');
   const errors = await open(page, { storage: { ...rest, rigs } });
-  const ask = (action: string, name = '') => page.evaluate(([a, n]) => (window as any).ToneMatchShortcut(a, n), [action, name]) as Promise<{ ok: boolean; text: string }>;
+  const ask = (action: string, name = '') => page.evaluate(([a, n]) => (window as any).TonePairShortcut(a, n), [action, name]) as Promise<{ ok: boolean; text: string }>;
   const sent = () => page.evaluate(() => (window as any).__kemper.trace.filter((e: any) => e.k === 'write').length);
   expect(await ask('next')).toEqual({ ok: false, text: 'No setlist is playing. Start one in TonePair first.' });
   expect(await ask('send', 'Wonderwall')).toEqual({ ok: false, text: 'No saved tone found for "Wonderwall".' });
@@ -489,7 +489,7 @@ test('iOS app: the shortcuts step through the setlist, send a saved tone by name
   await page.evaluate(() => { const r = document.getElementById('rigSel') as HTMLSelectElement; r.value = '0:3'; r.dispatchEvent(new Event('change')) });
   expect(await sent()).toBe(0);
   // two presses: the second is refused, not done later
-  const both = await page.evaluate(() => Promise.all([(window as any).ToneMatchShortcut('send', 'back in black'), (window as any).ToneMatchShortcut('send', 'little wing')]));
+  const both = await page.evaluate(() => Promise.all([(window as any).TonePairShortcut('send', 'back in black'), (window as any).TonePairShortcut('send', 'little wing')]));
   expect(both).toEqual([{ ok: true, text: 'Back in Black. Sent to Rig P1-3 (P1-3) and checked.' }, { ok: false, text: 'TonePair is still busy. Try again in a moment.' }]);
   const once = await sent();
   expect(once).toBeGreaterThan(30);

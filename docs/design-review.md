@@ -30,7 +30,7 @@ named, not linked: this repository is public.
 
 ## Step 0: access
 
-- **App:** TonePair (repository `tonematch`). The repository is **public**.
+- **App:** TonePair (repository `TonePair`). The repository is **public**.
 - **Boards and plans:** all three opened. The mock-up canvas (45 boards on 7 pages; its copy is `docs/design/mockup/`,
   without the page "Version 2"), the native Swift plan and the UX plan of 2026-12-21. There is no Watch idea yet.
 - **Tools:** Mobbin and the SwiftUI review, flows and screens skills are available.
@@ -67,7 +67,7 @@ Board names are the files in `docs/design/mockup/`. "Swift" means native code th
 | A setlist | SetlistEdit | No | Yes |
 | Playing a setlist | SetlistPlay, IPadSetlist | No | Yes |
 | Hear which song is playing | IdentifySong, IPadIdentify | Yes (bridge; the sheet is the page's) | App only |
-| Tone match meter | ToneMatch (iPhone only) | No | Yes |
+| Tone match meter | TonePair (iPhone only) | No | Yes |
 | Tone analysis: spectrum, reference, tuning loop | Missing | No | Yes |
 | Other gear over MIDI | MidiSetup, MidiSend, IPadMidi | No | Yes |
 | Helix preset export | Missing | No | Yes |
@@ -151,7 +151,7 @@ tone file, storage and audio; the simulated Stage and FX100. From the 1.x app: `
 
 | Conflict | Which wins |
 |---|---|
-| Boards of first run, a setlist, failure states and the report say "ToneMatch"; the canvas and the UX plan carry it in their titles | The name is TonePair (#18). Fix in the board copy |
+| Boards of first run, a setlist, failure states and the report said "ToneMatch"; the canvas and the UX plan carried it in their titles | The name is TonePair (#18). Fixed in the board copy; the screenshots still show it |
 | Boards say "Kemper Stage" and "Stage"; the app says "Kemper Profiler" since other Kempers are supported | Current code |
 | First-run and device-sheet boards show 3 devices; the app has 5 (Helix, other gear over MIDI, any amp) | Current code. A segmented control no longer fits |
 | The native tone board shows artwork without Apple's badge and no source credit; #153 says "Apple's badge as today" | The issue and #24 |

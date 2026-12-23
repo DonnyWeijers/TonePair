@@ -15,7 +15,7 @@ export const TUNE_KNOBS: Record<string, Metric[]> = {
   treble: ['high'],
   presence: ['presence'],
 };
-/** The first turn of a knob (ToneMatch scale 0-10). */
+/** The first turn of a knob (TonePair scale 0-10). */
 export const FIRST_STEP = 1.5;
 /** A knob whose step has been halved below this has nothing left to give. */
 export const MIN_STEP = 0.25;

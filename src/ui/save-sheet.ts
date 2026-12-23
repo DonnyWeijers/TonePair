@@ -98,7 +98,7 @@ export function initSave(): void {
     const name = typed === toneTitle(toneFor(scope)) ? '' : typed;
     closeThen(() => {
       saveTone(scope, name);
-      if (!matched) document.dispatchEvent(new Event('tonematch:saved')); // the tone check keeps its measurement with it
+      if (!matched) document.dispatchEvent(new Event('tonepair:saved')); // the tone check keeps its measurement with it
     });
   };
   $('saveRemove').onclick = () => {

@@ -142,11 +142,11 @@ jobs:
         run: |
           mkdir -p ios/out/Payload
           cp -R ios/build/ToneMatchSideload/Build/Products/Release-iphoneos/ToneMatch.app ios/out/Payload/
-          cd ios/out && zip -qr ToneMatch-sideload-unsigned.ipa Payload
+          cd ios/out && zip -qr TonePair-sideload-unsigned.ipa Payload
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ToneMatch-ios-sideload-unsigned
-          path: ios/out/ToneMatch-sideload-unsigned.ipa
+          name: TonePair-ios-sideload-unsigned
+          path: ios/out/TonePair-sideload-unsigned.ipa
       - name: The App Store app opens on an iPhone and an iPad simulator
         if: ${{ inputs.simulator }}
         run: |
@@ -157,6 +157,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() && inputs.simulator }}
         with:
-          name: ToneMatch-ios-screens
+          name: TonePair-ios-screens
           path: ios/out/screens
           if-no-files-found: ignore

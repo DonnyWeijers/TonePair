@@ -1,4 +1,4 @@
-// Browser APIs that TypeScript's DOM library does not (yet) describe. Only what ToneMatch uses.
+// Browser APIs that TypeScript's DOM library does not (yet) describe. Only what TonePair uses.
 
 // Web Serial (Chrome/Edge 117+ on desktop with Bluetooth RFCOMM, Chrome 138+ on Android)
 interface SerialPortInfo {
@@ -41,15 +41,15 @@ interface Navigator {
   readonly userAgentData?: NavigatorUAData;
 }
 
-// Set by the ToneMatch iOS app before the page loads (ios/ToneMatch/Sources/PageView.swift).
+// Set by the TonePair iOS app before the page loads (ios/ToneMatch/Sources/PageView.swift).
 interface Window {
   /** `language`: the app's language (nl or en), so the page speaks it too; older apps leave it out.
    *  `hears`: the app can hear which song is playing (iOS 17 and newer). */
-  readonly ToneMatchApp?: { readonly platform: string; readonly version: string; readonly language?: string; readonly hears?: boolean };
+  readonly TonePairApp?: { readonly platform: string; readonly version: string; readonly language?: string; readonly hears?: boolean };
   /** The app's message handlers (WKScriptMessageHandlerWithReply): tmApp, tmMidi and, in the sideload app, tmSerial. */
   readonly webkit?: { readonly messageHandlers?: Record<string, { postMessage(message: unknown): Promise<unknown> } | undefined> };
   /** Set by the page in the app (src/ui/native.ts): the app's connection screen calls it with an action. */
-  ToneMatchNative?: { readonly connection: (action: import('../ui/native.ts').ConnectionAction) => boolean };
+  TonePairNative?: { readonly connection: (action: import('../ui/native.ts').ConnectionAction) => boolean };
   /** The app's shortcuts (src/ui/shortcuts.ts). */
-  ToneMatchShortcut?: (action: string, name?: string) => Promise<{ ok: boolean; text: string }>;
+  TonePairShortcut?: (action: string, name?: string) => Promise<{ ok: boolean; text: string }>;
 }

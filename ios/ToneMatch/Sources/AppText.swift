@@ -135,11 +135,11 @@ struct PageConnection: Equatable {
   var showsDemo: Bool { device == "kemper" && (demoOn || link == .none || link == .off) }
 }
 
-/// An action of the connection screen as a call into the page (window.ToneMatchNative, src/ui/native.ts). The
+/// An action of the connection screen as a call into the page (window.TonePairNative, src/ui/native.ts). The
 /// argument is JSON, so no value can break out of the call.
 func connectionScript(_ action: [String: Any]) -> String? {
   guard JSONSerialization.isValidJSONObject(action), let d = try? JSONSerialization.data(withJSONObject: action, options: [.sortedKeys]),
     let s = String(data: d, encoding: .utf8)
   else { return nil }
-  return "window.ToneMatchNative && window.ToneMatchNative.connection(\(s))"
+  return "window.TonePairNative && window.TonePairNative.connection(\(s))"
 }

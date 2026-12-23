@@ -1,4 +1,4 @@
-// The knobs ToneMatch knows, grouped as on the Kemper, with their Kemper addresses.
+// The knobs TonePair knows, grouped as on the Kemper, with their Kemper addresses.
 // Addresses from the Kemper "Profiler MIDI Parameter Documentation" (rev. 145, firmware 4.2.1+); all knobs use the
 // Kemper scale 0-10. Devices with fewer knobs show a subset (see ui/devices/fx100.ts).
 
@@ -115,7 +115,7 @@ export const G: Record<string, Group> = {
 /** Parameter number of the effect type on an effect slot's page; writing it swaps the effect in that slot. */
 export const TYPE_PARAM = 0;
 
-/** Effect types ToneMatch can put in a movable slot, per group: [Kemper type id, name]. Ids from the Kemper "Profiler
+/** Effect types TonePair can put in a movable slot, per group: [Kemper type id, name]. Ids from the Kemper "Profiler
  *  MIDI Parameter Documentation" (type list of the stomp/effect modules). Only types that use the parameters of their
  *  group (drive/tone, intensity/attack, rate/depth/feedback/mix) are offered, so the knobs keep their meaning. */
 export const FX_TYPES: Record<string, [id: number, name: string][]> = {
@@ -131,5 +131,5 @@ export const FX_TYPES: Record<string, [id: number, name: string][]> = {
   ],
 };
 
-/** Name of an effect type id in a group, or undefined when ToneMatch does not offer it there. */
+/** Name of an effect type id in a group, or undefined when TonePair does not offer it there. */
 export const typeName = (group: string, id: number): string | undefined => FX_TYPES[group]?.find(([t]) => t === id)?.[1];

@@ -246,7 +246,7 @@ export function initMidi(): void {
     $in('ccName').value = map.name;
     hide('name', map.name);
     changed();
-    document.dispatchEvent(new Event('tonematch:renamed'));
+    document.dispatchEvent(new Event('tonepair:renamed'));
   };
   $('ccCh').onchange = () => {
     const channel = Number($in('ccCh').value);

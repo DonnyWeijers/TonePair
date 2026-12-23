@@ -244,7 +244,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     }
   }
 
-  /** The rig ToneMatch last confirmed, when, and how (shown to the user). Live writes re-check it (#40). */
+  /** The rig TonePair last confirmed, when, and how (shown to the user). Live writes re-check it (#40). */
   let confirmed: { name: string; at: number; level: string; input: MIDIInput | undefined; output: string } | null = null;
   /** Position and performance-name checks cannot tell the slot from the name: they need the Stage's own slot message. */
   const needsSlotMessage = (): boolean => nameMethod.key === 'pos' || nameMethod.key === 'perf47';

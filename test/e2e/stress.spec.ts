@@ -447,7 +447,7 @@ for (const seed of SEEDS) {
         }
         case 'move': await F('__fx.moveDelay()'); await run.note('delay moved'); break;
         case 'foreign': {
-          // a knob turned on the amp itself, to a value clearly away from what it holds and from what ToneMatch sent
+          // a knob turned on the amp itself, to a value clearly away from what it holds and from what TonePair sent
           // for it lately (the app takes values within 0.006 for its own)
           const par = run.pick(['Bass', 'Mid', 'Treble', 'Presence', 'Gain']);
           const r = run.rnd();

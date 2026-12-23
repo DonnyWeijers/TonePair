@@ -130,7 +130,7 @@ same("connection state: not a state", PageConnection(["op": "connection"]).map {
 same(
   "connection action: JSON argument",
   connectionScript(["op": "device", "id": "fx100\"); alert(1); (\""]),
-  "window.ToneMatchNative && window.ToneMatchNative.connection({\"id\":\"fx100\\\"); alert(1); (\\\"\",\"op\":\"device\"})")
+  "window.TonePairNative && window.TonePairNative.connection({\"id\":\"fx100\\\"); alert(1); (\\\"\",\"op\":\"device\"})")
 
 // The FX100 write path with a fake stream that takes `room` bytes at a time.
 var sent: [UInt8] = []

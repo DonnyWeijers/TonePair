@@ -85,7 +85,7 @@ export async function spotifyTitle(url: string): Promise<string> {
  *  from a server runs next to the app's MIDI and serial bridges. On the web it is JSONP (no CORS headers). */
 async function itunes(term: string): Promise<{ results?: unknown }> {
   const native = window.webkit?.messageHandlers?.tmApp;
-  if (window.ToneMatchApp) {
+  if (window.TonePairApp) {
     if (!native) throw new Error(t('search.unreachable'));
     return JSON.parse(String(await native.postMessage({ op: 'itunes', term }))) as { results?: unknown };
   }

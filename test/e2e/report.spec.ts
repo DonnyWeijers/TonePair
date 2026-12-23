@@ -56,7 +56,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await page.evaluate(() => navigator.clipboard.writeText(''));
     const [tab] = await Promise.all([page.waitForEvent('popup'), page.locator('#repGit').click()]);
     await tab.waitForLoadState();
-    expect(tab.url()).toBe('https://github.com/DonnyWeijers/tonematch/issues/new'); // nothing in the address
+    expect(tab.url()).toBe('https://github.com/DonnyWeijers/TonePair/issues/new'); // nothing in the address
     await tab.close();
     await page.bringToFront();
     await expect(text(page, 'repSt')).toHaveText('Gekopieerd. Plak de tekst in het GitHub-issue.');

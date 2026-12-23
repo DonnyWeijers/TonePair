@@ -66,5 +66,5 @@ async function run(action: string, name = ''): Promise<Answer> {
 }
 
 export function initShortcuts(): void {
-  if (APP) window.ToneMatchShortcut = run;
+  if (APP) window.TonePairShortcut = run;
 }

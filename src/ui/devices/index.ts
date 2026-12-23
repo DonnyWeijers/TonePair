@@ -1,4 +1,4 @@
-// The devices ToneMatch can send to, and which one is chosen.
+// The devices TonePair can send to, and which one is chosen.
 
 import { t } from '../../i18n/index.ts';
 import { $, store } from '../../lib/dom.ts';
@@ -38,6 +38,6 @@ export const readyText = (): string =>
         ? t('ready.manual')
         : t('ready.hand', { device: dev().short });
 
-/** Note under the knobs. Without a connection nothing is sent, so the device's own note (what ToneMatch sets and
+/** Note under the knobs. Without a connection nothing is sent, so the device's own note (what TonePair sets and
  *  reads back) would promise control that is not there. */
 export const noteText = (): string => (dev().canSend() || dev().adapts?.() ? dev().noteText() : t('ready.noteManual'));

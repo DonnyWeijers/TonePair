@@ -222,7 +222,7 @@ function runImport(): void {
     setTones(applyImport(p, tones(), how, (x) => t('lib.copy', { name: toneTitle(x) })));
     setSetlists(applySetlists(p, setlists(), how, (name) => t('lib.copy', { name })));
     // the tone on the card has other values now
-    if (how === 'file' && p.exists.some(({ mine }) => mine.id === open)) document.dispatchEvent(new Event('tonematch:refill'));
+    if (how === 'file' && p.exists.some(({ mine }) => mine.id === open)) document.dispatchEvent(new Event('tonepair:refill'));
     say(t('imp.done', { tones: added(n, p.sets.length) }));
   }, { once: true });
   closeSheet();
@@ -295,8 +295,8 @@ export function initLibrary(): void {
       if (f) void readFile(f);
     });
   }
-  document.addEventListener('tonematch:tones', renderList);
-  document.addEventListener('tonematch:setlists', renderList); // whether there is something to export
+  document.addEventListener('tonepair:tones', renderList);
+  document.addEventListener('tonepair:setlists', renderList); // whether there is something to export
   // another song on the card: it may not be the tone that is marked any more
   new MutationObserver(markOpen).observe($('songhead'), { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
   renderList();

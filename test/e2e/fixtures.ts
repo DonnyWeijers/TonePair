@@ -1,9 +1,9 @@
-// Opens ToneMatch on a fake https origin (a secure context, like the real site) with the network mocked:
+// Opens TonePair on a fake https origin (a secure context, like the real site) with the network mocked:
 // Spotify oEmbed, iTunes Search (JSONP) and MusicBrainz. Collects page errors.
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const HTML = readFileSync(process.env.TONEMATCH_HTML || 'dist/ToneMatch.html', 'utf8');
+const HTML = readFileSync(process.env.TONEPAIR_HTML || 'dist/ToneMatch.html', 'utf8');
 const mock = (name: string) => readFileSync(`test/mocks/${name}.js`, 'utf8');
 const SULTANS = [
   { trackName: 'Sultans of Swing', artistName: 'Dire Straits', primaryGenreName: 'Rock' },
@@ -36,7 +36,7 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
   if (o.kemper) await page.addInitScript(mock('kemper'));
   if (o.cc) await page.addInitScript(mock('cc'));
   if (o.noSerial) await page.addInitScript(() => { delete (Navigator.prototype as { serial?: unknown }).serial });
-  await page.route('https://tonematch.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
+  await page.route('https://tonepair.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
   await page.route('https://open.spotify.com/oembed**', (r) => r.fulfill({ json: { title: 'Sultans of Swing' } }));
   await page.route('https://itunes.apple.com/search**', (r) => {
     const cb = new URL(r.request().url()).searchParams.get('callback');
@@ -46,13 +46,13 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
   // the loose search after no results (search.ts); a test that wants suggestions routes it again
   await page.route('https://musicbrainz.org/ws/2/recording/**', (r) => r.fulfill({ json: { recordings: [] } }));
   reachControls(page);
-  await page.goto('https://tonematch.test/');
+  await page.goto('https://tonepair.test/');
   return errors;
 }
 
 /** In the app: an action of the native connection screen (ios/ToneMatch/Sources/ConnectionView.swift). */
 export const native = (page: Page, action: unknown): Promise<boolean> =>
-  page.evaluate((a) => (window as any).ToneMatchNative.connection(a), action);
+  page.evaluate((a) => (window as any).TonePairNative.connection(a), action);
 
 /** Searches "Sultans of Swing Dire Straits" and picks the first candidate (Dire Straits: tone type clean, gain 2). */
 export async function search(page: Page): Promise<void> {
@@ -69,7 +69,7 @@ export async function search(page: Page): Promise<void> {
 /** Opens the device sheet with the chip, in the app with the native screen's "More settings" (and its Advanced part), or closes it with Done. */
 export async function openDevice(page: Page, advanced = false): Promise<void> {
   if (!(await page.locator('#sheet-device').evaluate((d: HTMLDialogElement) => d.open))) {
-    if (await page.evaluate(() => !!window.ToneMatchApp)) await native(page, { op: 'more' });
+    if (await page.evaluate(() => !!window.TonePairApp)) await native(page, { op: 'more' });
     else await page.locator('#devChip').click();
   }
   await expect(page.locator('#sheet-device')).toBeVisible();

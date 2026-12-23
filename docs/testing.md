@@ -1,6 +1,6 @@
 # Testing and release
 
-ToneMatch is a public repository with a web app and an iPhone and iPad app that holds the same page. The web app goes live
+TonePair is a public repository with a web app and an iPhone and iPad app that holds the same page. The web app goes live
 after a merge. The iOS app goes to TestFlight only when the owner starts it.
 
 | Step | When | Where |

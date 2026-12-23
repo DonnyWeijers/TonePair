@@ -144,13 +144,14 @@ jobs:
           grep -Fq "<meta name=\"version\" content=\"$version\"" dist/ToneMatch.html
           refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag")
           jq -e --arg ref "refs/tags/$tag" 'all(.[]; .ref != $ref)' <<< "$refs"
-          (cd dist && sha256sum ToneMatch.html > SHA256SUMS)
+          mv dist/ToneMatch.html dist/TonePair.html # the name people download
+          (cd dist && sha256sum TonePair.html > SHA256SUMS)
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Attest the tested HTML
         if: steps.prepare.outputs.ready == 'true'
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
-          subject-path: dist/ToneMatch.html
+          subject-path: dist/TonePair.html
       - name: Publish the tested HTML and GHCR image
         if: steps.prepare.outputs.ready == 'true'
         env:
@@ -164,7 +165,7 @@ jobs:
           tag=v$version
           image=ghcr.io/donnyweijers/tonematch
           mkdir image
-          cp dist/ToneMatch.html image/index.html
+          cp dist/TonePair.html image/index.html
           cat > image/Dockerfile <<'DOCKER'
           FROM caddy:2-alpine
           COPY index.html /srv/index.html
@@ -182,8 +183,8 @@ jobs:
             docker logs "$cid"
             exit 1
           fi
-          cmp served.html dist/ToneMatch.html
+          cmp served.html dist/TonePair.html
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$image:$tag"
           docker push "$image:latest"
-          gh release create "$tag" dist/ToneMatch.html dist/SHA256SUMS --target "$GITHUB_SHA" --title "ToneMatch $tag" --generate-notes
+          gh release create "$tag" dist/TonePair.html dist/SHA256SUMS --target "$GITHUB_SHA" --title "TonePair $tag" --generate-notes

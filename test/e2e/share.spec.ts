@@ -76,7 +76,7 @@ test('a link that arrives while a setlist plays leaves it playing', async ({ pag
   await page.locator('#setList .libopen').first().click();
   await page.click('#setStart');
   await expect(text(page, 'playSong')).toHaveText('Sultans of Swing');
-  await arrive(page, toneLink('https://tonematch.test/', TONE as LibraryTone, []));
+  await arrive(page, toneLink('https://tonepair.test/', TONE as LibraryTone, []));
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
   await expect(page.locator('#play')).toBeVisible();
   await expect(page.locator('#sheet-shared')).toBeHidden();
@@ -89,7 +89,7 @@ test('a link that arrives while a dialog is open leaves the dialog, and Back sti
   await search(page);
   await page.click('#saveBtn');
   await page.fill('#saveName', 'Repetitie');
-  await arrive(page, toneLink('https://tonematch.test/', TONE as LibraryTone, []));
+  await arrive(page, toneLink('https://tonepair.test/', TONE as LibraryTone, []));
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
   await expect(page.locator('#sheet-save')).toBeVisible();
   await expect(page.locator('#saveName')).toHaveValue('Repetitie');

@@ -93,5 +93,5 @@ export const esc = (text: string): string => String(text).replace(/[&<>"']/g, (c
 
 /** Asks the top bar to refresh its lamps (state that is not visible as a class or `hidden` change). */
 export const notifyTop = (): void => {
-  document.dispatchEvent(new Event('tonematch:top'));
+  document.dispatchEvent(new Event('tonepair:top'));
 };

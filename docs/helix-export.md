@@ -14,10 +14,10 @@ Line 6 does not publish the `.hlx` format. It is JSON, and what is known comes f
 - `ariefs-dev/hx-tools` (`CLAUDE.md`, `tests/fixtures/minimal_preset.hlx`): the amp + cab link (`@cab`), the `@type`
   values per kind of block, and that a snapshot lists every block.
 
-Nothing was copied: the structure is a fact about the file, and ToneMatch writes its own. The model ids (`HD2_...`) and the
+Nothing was copied: the structure is a fact about the file, and TonePair writes its own. The model ids (`HD2_...`) and the
 default of every parameter are the editor's, as a file has to list them.
 
-## What ToneMatch writes
+## What TonePair writes
 
 - Chain: drive (Scream 808), amp + cab, delay (Transistor Tape), reverb (Plate). An effect that is off
   is in the file, switched off, in the preset and in the snapshots. Four blocks and the cab are within the 6 blocks of an HX Stomp.
@@ -35,7 +35,7 @@ default of every parameter are the editor's, as a file has to list them.
 2. **Interoperability and trademark**, as for the AMPLIFi (#17): the names "Helix", "HX Edit" and the model names are
    shown in the page and the file only to say what the file is for and which model it uses (see NOTICE.md). The file says
    `"application": "HX Edit"` in its meta, like community generators: the editor may need it, but it is not true. Decide
-   whether to keep it, or try `ToneMatch`.
+   whether to keep it, or try `TonePair`.
 3. **Which device.** The file has the HX Stomp device id. HX Edit converts presets between the Helix family, but this
    is not checked for Helix Floor/LT, and an HX Effects has no amp.
 4. **iOS app.** `saveFile` uses `navigator.share` with a file in the app. Not tried in the app's web view; if it is

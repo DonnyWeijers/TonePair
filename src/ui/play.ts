@@ -338,9 +338,9 @@ export function initPlay(): void {
   document.addEventListener('keydown', key);
   // holding Enter presses a button again and again: one press is one song
   $('play').addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); });
-  document.addEventListener('tonematch:device', (e) => deviceChange((e as CustomEvent<DeviceChange>).detail));
-  document.addEventListener('tonematch:ended', ended);
-  document.addEventListener('tonematch:sent', (e) => sent((e as CustomEvent<boolean>).detail));
+  document.addEventListener('tonepair:device', (e) => deviceChange((e as CustomEvent<DeviceChange>).detail));
+  document.addEventListener('tonepair:ended', ended);
+  document.addEventListener('tonepair:sent', (e) => sent((e as CustomEvent<boolean>).detail));
   // the progress of a send, in the device's own words
   new MutationObserver(renderPlay).observe($('sendStatus'), { childList: true, characterData: true, subtree: true });
 }

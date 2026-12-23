@@ -91,7 +91,7 @@ export function toneNow(): SavedTone {
   return { category: $sel('cat').value, params: { ...rhythm.vals }, ...(Object.keys(types).length ? { types } : {}) };
 }
 
-/** What a saved tone is for, and where it differs from what ToneMatch would suggest. */
+/** What a saved tone is for, and where it differs from what TonePair would suggest. */
 function savedLine(tone: LibraryTone): string {
   const facts = { artist: tone.artist, guitar: guitarName(tone.guitar), device: deviceName(tone.device) };
   const line = t(tone.scope === 'song' ? (tone.device ? 'saved.forSong' : 'saved.forSongAny') : tone.device ? 'saved.forArtist' : 'saved.forArtistAny', facts);
@@ -150,13 +150,13 @@ function tonesChanged(): void {
     paintSaved();
   }
   renderRecent();
-  document.dispatchEvent(new Event('tonematch:tones'));
+  document.dispatchEvent(new Event('tonepair:tones'));
 }
 
 /** Another device was chosen: whether the card should show another tone for it. */
 export function deviceChanged(): boolean {
   renderRecent();
-  document.dispatchEvent(new Event('tonematch:tones'));
+  document.dispatchEvent(new Event('tonepair:tones'));
   if (picked?.device && picked.device !== dev().id) picked = undefined;
   if (!app.cur || $('result').hidden) return false;
   if (plain) {
@@ -249,7 +249,7 @@ function rememberType(category: string | null): void {
   renderRecent();
 }
 
-/** After a send: the tone type that went out is the suggestion for this song next time. The type ToneMatch suggests
+/** After a send: the tone type that went out is the suggestion for this song next time. The type TonePair suggests
  *  by itself needs no note, which also keeps its exact values. */
 export function keepType(): void {
   if (!app.cur || $('result').hidden || looking) return;
@@ -520,7 +520,7 @@ function listTracks(tracks: Track[]): void {
 }
 
 /** A tone without a song from the search: the card for what was typed, with the tone type list ready to choose from.
- *  What was typed stands in for the artist too, so an artist ToneMatch knows still gives its tone. */
+ *  What was typed stands in for the artist too, so an artist TonePair knows still gives its tone. */
 function ownType(typed: string): void {
   if ($btn('goBtn').disabled || sending()) return;
   newSearch();
@@ -715,7 +715,7 @@ export function initResult(): void {
     if (app.cur && !$('result').hidden) show(analyse());
   };
   initAmps(refill);
-  document.addEventListener('tonematch:refill', refill);
+  document.addEventListener('tonepair:refill', refill);
   initPart();
   renderExamples();
   $('clearHistory').onclick = () => {

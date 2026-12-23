@@ -1,4 +1,4 @@
-// What ToneMatch sets on the FX100: Amp knobs (0-10 becomes 0-1) and the mix and on/off of the delay (a delay or echo
+// What TonePair sets on the FX100: Amp knobs (0-10 becomes 0-1) and the mix and on/off of the delay (a delay or echo
 // model in FX1-3) and the reverb (FX4) in GuitarProc. Only parameters the live tone really has, holding a number
 // between 0 and 1, are sent; the rest is reported as skipped. No DOM, so it can be unit-tested.
 
@@ -35,13 +35,13 @@ export function fxParam(t: Tone | null, block: string, name: string): Param | un
   return b && (b.params[name + 'State'] || b.params[name]);
 }
 
-/** A ToneMatch knob (0-10) as an FX100 value (0-1); null when the knob holds no finite number in that range, so a
+/** A TonePair knob (0-10) as an FX100 value (0-1); null when the knob holds no finite number in that range, so a
  *  damaged saved tone never becomes NaN on the device. */
 export function fxScaled(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 10 ? Math.round(v * 100) / 1000 : null;
 }
 
-/** The settings to send for the current knobs; `only` limits it to one ToneMatch key (live changes). */
+/** The settings to send for the current knobs; `only` limits it to one TonePair key (live changes). */
 export function fxPlan(
   t: Tone | null,
   vals: Settings,

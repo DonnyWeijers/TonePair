@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>ToneMatch first run</title>
+<title>TonePair first run</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -78,7 +78,7 @@ class Component extends DCLogic {
       options: options, isDevice: dev, isGuitar: !dev,
       eyebrow: dev ? 'Step 1 of 2' : 'Step 2 of 2', progress: dev ? 'Step 1 of 2' : 'Step 2 of 2',
       question: dev ? 'What do you play through?' : 'Which guitar do you play?',
-      hint: dev ? 'ToneMatch sends the tone there, or shows it for any amp.' : 'The pickups change how much gain and treble a song needs.',
+      hint: dev ? 'TonePair sends the tone there, or shows it for any amp.' : 'The pickups change how much gain and treble a song needs.',
       bar2: dev ? '#262a31' : '#f2a93b', backVis: dev ? 'hidden' : 'visible',
       next: function () { self.setState({ step: 1 }); }, back: function () { self.setState({ step: 0 }); }
     };

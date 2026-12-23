@@ -25,8 +25,8 @@ export function initNative(): void {
   new MutationObserver(soon).observe(document.body, {
     subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'inert'],
   });
-  document.addEventListener('tonematch:top', soon);
+  document.addEventListener('tonepair:top', soon);
   $('rigSel').addEventListener('change', soon); // before a connection nothing else on the page changes with the rig
-  window.ToneMatchNative = Object.freeze({ connection: (a: ConnectionAction) => connectionAction(a) });
+  window.TonePairNative = Object.freeze({ connection: (a: ConnectionAction) => connectionAction(a) });
   post();
 }

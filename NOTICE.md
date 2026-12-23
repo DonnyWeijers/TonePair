@@ -1,13 +1,13 @@
 # Notice
 
 TonePair (called ToneMatch before December 2026)
-Copyright 2026 Donny Weijers and ToneMatch contributors
+Copyright 2026 Donny Weijers and TonePair contributors
 
 Licensed under the Apache License, Version 2.0 (see `LICENSE`).
 
 ## Amplifree
 
-TonePair's Line 6 AMPLIFi code (the "Line 6 AMPLIFi FX100: protocol" section of `ToneMatch.html`) is a
+TonePair's Line 6 AMPLIFi code (the "Line 6 AMPLIFi FX100: protocol" section of `TonePair.html`) is a
 JavaScript port of the AMPLIFi protocol code in Amplifree:
 
 > Amplifree
@@ -21,7 +21,7 @@ loads, model changes, the tuner and preset scanning were left out.
 
 ## Fonts
 
-`ToneMatch.html` contains three fonts, each under the SIL Open Font License, Version 1.1. The license texts are in
+`TonePair.html` contains three fonts, each under the SIL Open Font License, Version 1.1. The license texts are in
 `src/fonts/`:
 
 - Inter. Copyright 2016 The Inter Project Authors (<https://github.com/rsms/inter>). `src/fonts/Inter-OFL.txt`

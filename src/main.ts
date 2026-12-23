@@ -1,4 +1,4 @@
-// ToneMatch entry point: wires up the page in the same order the original single script did, after the page's own
+// TonePair entry point: wires up the page in the same order the original single script did, after the page's own
 // texts are in its language (modules read some of them, such as the status lines they put back).
 
 import { initLang } from './i18n/index.ts';

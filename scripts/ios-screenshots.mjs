@@ -1,4 +1,4 @@
-// App Store screenshots from the built page (dist/ToneMatch.html) in WebKit, as the app shows it: window.ToneMatchApp
+// App Store screenshots from the built page (dist/ToneMatch.html) in WebKit, as the app shows it: window.TonePairApp
 // is set, the first run is done, the demo Stage stands in for the Kemper, and the network is mocked with a made-up song without artwork, so
 // the pictures hold no album art, no real artist and no third-party logo. Sizes: iPhone 6.9" (1320 x 2868) and
 // iPad 13" (2064 x 2752), Apple's required sizes. The app's own bar above the page is not in them. Run after
@@ -25,22 +25,22 @@ for (const [name, viewport, scale] of DEVICES) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: scale, isMobile: name.startsWith('iphone'), hasTouch: true });
   await page.addInitScript(({ songs, language }) => {
     localStorage.setItem('onboarded', 'true');
-    window.ToneMatchApp = Object.freeze({ platform: 'ios', version: 'screenshot', language });
+    window.TonePairApp = Object.freeze({ platform: 'ios', version: 'screenshot', language });
     // in the app, the app fetches iTunes Search for the page
     const tmApp = { postMessage: async (m) => (m.op === 'itunes' ? JSON.stringify({ results: songs }) : 0) };
     window.webkit = { messageHandlers: { tmApp } };
   }, { songs: SONGS, language: LANGUAGE });
-  await page.route('https://tonematch.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
+  await page.route('https://tonepair.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
   await page.route('https://musicbrainz.org/**', (r) => r.fulfill({ json: { artists: [{ tags: [{ name: 'rock', count: 9 }, { name: 'hard rock', count: 5 }] }] } }));
-  await page.goto('https://tonematch.test/');
+  await page.goto('https://tonepair.test/');
 
   // The demo Stage, connected and checked, with its current rig picked: what the app's own connection screen does.
-  const native = (action) => page.evaluate((a) => window.ToneMatchNative.connection(a), action);
+  const native = (action) => page.evaluate((a) => window.TonePairNative.connection(a), action);
   await native({ op: 'device', id: 'kemper' });
   await Promise.all([page.waitForEvent('load'), native({ op: 'demo', on: true })]); // reloads with the simulated Stage
   await page.locator('#outSel option', { hasText: '(demo)' }).first().waitFor({ state: 'attached' });
   await page.locator('#rigSel option[value="current"]').waitFor({ state: 'attached' });
-  await page.waitForFunction(() => window.ToneMatchNative.connection({ op: 'target', id: 'current' }));
+  await page.waitForFunction(() => window.TonePairNative.connection({ op: 'target', id: 'current' }));
 
   // 1. Search with its results.
   await page.fill('#term', 'Midnight Highway');

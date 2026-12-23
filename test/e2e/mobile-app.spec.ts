@@ -85,7 +85,7 @@ function fakeApp(): void {
       },
     },
   };
-  w.ToneMatchApp = Object.freeze({ platform: 'ios', version: 'test' });
+  w.TonePairApp = Object.freeze({ platform: 'ios', version: 'test' });
 }
 
 test('iOS app: Kemper through the app MIDI bridge, and app connection tips', async ({ page }) => {
@@ -250,7 +250,7 @@ function fakeSearchApp(): void {
       },
     },
   };
-  w.ToneMatchApp = Object.freeze({ platform: 'ios', version: 'test' });
+  w.TonePairApp = Object.freeze({ platform: 'ios', version: 'test' });
 }
 
 test('iOS app: the first run offers the FX100 by hand without its link, and over Bluetooth with it', async ({ page, context }) => {
@@ -441,7 +441,7 @@ for (const size of [{ width: 390, height: 780 }, { width: 1180, height: 760 }]) 
 test('iOS app in English: a refused MIDI message gives an English reason', async ({ page }) => {
   await page.addInitScript(readFileSync('test/mocks/kemper.js', 'utf8'));
   await page.addInitScript(fakeApp);
-  await page.addInitScript(() => { (window as any).ToneMatchApp = Object.freeze({ platform: 'ios', version: 'test', language: 'en' }) });
+  await page.addInitScript(() => { (window as any).TonePairApp = Object.freeze({ platform: 'ios', version: 'test', language: 'en' }) });
   await page.addInitScript(SHIM);
   await open(page);
   expect(await native(page, { op: 'connect' })).toBe(true);

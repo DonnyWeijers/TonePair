@@ -1,5 +1,5 @@
 {
-  "name": "tonematch",
+  "name": "tonepair",
   "version": "13.12.0",
   "private": true,
   "description": "Suggests a guitar tone for a song and sends it to a Kemper Profiler Stage or a Line 6 AMPLIFi FX100",

@@ -5,7 +5,7 @@
 // files exported from HX Edit show: the block layout of https://github.com/planbnet/hxgen (example.hlx, data/template.json)
 // and https://github.com/ariefs-dev/hx-tools (the amp + cab link, @type values). `test/fixtures/helix-reference.hlx` pins
 // that structure; verifying it against a file from the editor itself is on the checklist in docs/helix-export.md.
-// Model ids and parameter defaults are the editor's own (the "symbolicID" of a model); ToneMatch only writes the values
+// Model ids and parameter defaults are the editor's own (the "symbolicID" of a model); TonePair only writes the values
 // of its knobs and puts every other parameter at the model's default.
 
 import type { Category, Settings } from '../../tone/data.ts';
@@ -60,7 +60,7 @@ export const MODELS: Record<Category, ToneModels> = {
   high_gain: { amp: RECTIFIRE, cab: cab('HD2_Cab4X12CaliV30', '4x12 Cali V30', 6, 3), drive: DRIVE, dly: DELAY, rev: REVERB },
 };
 
-/** ToneMatch knob -> [block, parameter of the model]. All of them run 0-1 on the models used, so 0-10 maps straight on. */
+/** TonePair knob -> [block, parameter of the model]. All of them run 0-1 on the models used, so 0-10 maps straight on. */
 export const KNOBS: Record<string, [block: 'amp' | 'drive' | 'dly' | 'rev', param: string]> = {
   gain: ['amp', 'Drive'], bass: ['amp', 'Bass'], mid: ['amp', 'Mid'], treble: ['amp', 'Treble'], presence: ['amp', 'Presence'],
   drv_drive: ['drive', 'Gain'], drv_tone: ['drive', 'Tone'], drv_vol: ['drive', 'Level'],
@@ -82,7 +82,7 @@ const CHAIN = ['drive', 'amp', 'dly', 'rev'] as const;
 const input = { '@input': 1, '@model': 'HelixStomp_AppDSPFlowInput', decay: 0.5, noiseGate: false, threshold: -48 };
 const SNAPSHOTS = 3;
 
-/** The values of a model's block: its defaults, with the knobs of ToneMatch on top (0-10 becomes 0-1). */
+/** The values of a model's block: its defaults, with the knobs of TonePair on top (0-10 becomes 0-1). */
 function params(block: keyof typeof FLAGS | 'cab', model: Model, vals: Settings): Record<string, Value> {
   const out = { ...model.defaults };
   for (const [key, [b, param]] of Object.entries(KNOBS)) {

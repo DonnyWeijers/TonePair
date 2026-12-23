@@ -1,10 +1,12 @@
-# TonePair (repository: tonematch): notes for agents
+# TonePair (repository: TonePair): notes for agents
 
 A static web app that suggests a guitar tone for a song and sends it to a Kemper Profiler Stage (Web MIDI) or a
 Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-contained HTML file; there is no backend.
 
-The product is called **TonePair** wherever a user can read it (#18). The repository, file names, code identifiers and
-comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which is a name of Line 6.
+The name is **TonePair** everywhere (#18): never write the earlier name, ToneMatch, in new text or code. It only stays
+where a rename breaks something: `ToneMatchGuitarFlow` (a name of Line 6), the Xcode project with its schemes, folder,
+bundle id and `TONEMATCH_` settings (`ios/ToneMatch/`, replaced by the native app), the build file `dist/ToneMatch.html`
+(a release calls it `TonePair.html`), `tonematch-sw.js`, the container image, the `tonematch-owner` check and `mac-test tonematch`.
 
 ## Rules
 - **UI text is Dutch and English, code and comments are English.** A user-visible text goes in both catalogues in

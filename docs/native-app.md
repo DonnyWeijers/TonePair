@@ -39,7 +39,7 @@ ios/
     App/ Views/ Controls/     thin views over ToneCore's models; Dial, chain strip, meter
     Platform/                 CoreMIDI transport, ExternalAccessory transport (FX100 only), AVAudioEngine input,
                               ShazamKit, App Intents, MetricKit, the one-time read of the web view's storage
-  ToneMatch/                  the 1.x app. Untouched until the switch.
+  ToneMatch/                 the 1.x app. Untouched until the switch.
 scripts/native-export.mjs     writes Generated/ and test/vectors/ from the TypeScript sources
 test/vectors/                 what the TypeScript code answers; both test suites check against it
 ```
