@@ -21,11 +21,12 @@ after a merge. The iOS app goes to TestFlight only when the owner starts it.
   MacBook* in the owner's private `homelab` repository, which compiles both apps of 1.x, opens the App Store app on both
   simulators and runs `ios/mac-check.sh` for the native app (2.0). The screenshots are in the artifact `TonePair-macbook` of the
   check. Every new target or screen goes in `ios/mac-check.sh`, so it is built on the owner's Mac first too. When the Mac is asleep or away (4 minutes) or busy (5 minutes), a Mac of GitHub does the check by itself.
-- **GitHub's Macs** do that fallback, the check of everyone else's pull requests, and all of TestFlight: the signing key stays
-  there. They are free because this repository is public. Sometimes none is free and a run fails before it starts; start it
-  again. For an upload the owner can then run `testflight.sh local` from `homelab` on their Mac.
-- The owner's Mac can have a newer Xcode than GitHub's image, which makes the TestFlight build. That build is compiled and opened
-  there before anything is signed.
+- **GitHub's Macs** do that fallback, the check of everyone else's pull requests, and the signing for TestFlight: the key stays
+  there. The check before the signing runs on the owner's Mac first too. They are free because this repository is public. Sometimes none is free and a run fails before it starts; start it
+  again. For an upload the owner can then run `testflight.sh local` (1.x) or `testflight.sh local native fx100` (2.0) from
+  `homelab` on their Mac. It takes the page and `core.js` from the attested web release, so no npm runs there.
+- The owner's Mac can have a newer Xcode than GitHub's image, which makes the TestFlight build. The archive for TestFlight is
+  still made with that image's Xcode.
 - **A real iPhone or iPad** is needed for what a simulator cannot show: USB MIDI, Bluetooth, the microphone and VoiceOver
   ([ios/README.md](../ios/README.md), and #18).
 
