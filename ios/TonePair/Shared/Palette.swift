@@ -14,6 +14,8 @@ enum Theme {
   static let accentText = color(0xffcf7a, 0x8a5300)
   static let verified = color(0x43d68a, 0x12804a)
   static let failed = color(0xff7a6b, 0xc4321f)
+  /// The Live Activity is dark in both appearances: iOS draws its text for the Lock Screen, whatever the background is.
+  static let activity = Color(uiColor: ui(0x15171b))
   static let radius: CGFloat = 14
 
   private static func color(_ dark: UInt32, _ light: UInt32) -> Color {

@@ -34,14 +34,20 @@ final class WidgetTests: XCTestCase {
     sleep(2)
     XCUIDevice.shared.press(.home)
     sleep(3)
+    let allow = home.buttons["Allow"].firstMatch // iOS asks this the first time
+    if allow.waitForExistence(timeout: 5) { allow.tap() }
+    sleep(2)
     shot("lock")
     app.activate()
     XCTAssert(app.wait(for: .runningForeground, timeout: 10))
-    app.buttons["End the setlist"].firstMatch.tap()
-    sleep(2)
+    let end = app.buttons["End the setlist"].firstMatch
+    end.tap()
+    XCTAssert(end.waitForNonExistence(timeout: 5))
+    let shown = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Song 3 of 7'")).firstMatch
     XCUIDevice.shared.press(.home)
-    sleep(3)
+    let gone = shown.waitForNonExistence(timeout: 10)
     shot("ended")
+    XCTAssert(gone, "The Live Activity stays after the setlist")
   }
 
   func testAWidgetOnTheHomeScreenOpensItsSetlist() {
@@ -59,11 +65,9 @@ final class WidgetTests: XCTestCase {
     search.typeText("TonePair")
     sleep(3)
     shot("search")
-    print(home.debugDescription)
     home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'TonePair'")).allElementsBoundByIndex.last?.tap()
     sleep(3)
     shot("gallery")
-    print(home.debugDescription)
     home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap()
     sleep(2)
     XCUIDevice.shared.press(.home)

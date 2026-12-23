@@ -56,8 +56,10 @@
     /// Seven songs in a setlist and a tone with a turned knob; `widgets-play` also plays, at the third song.
     private func fillWidgets() async {
       let screen = UserDefaults.standard.string(forKey: "screen")
-      if setlists.isEmpty {
-        act("newSet", ["name": Self.language == "nl" ? "Repetitie vrijdag" : "Friday rehearsal"])
+      let name = Self.language == "nl" ? "Repetitie vrijdag" : "Friday rehearsal"
+      if setlists.first?.name != name {
+        for old in setlists { act("removeSet", ["id": old.id]) }
+        act("newSet", ["name": name])
         guard let set = setlists.first else { return }
         for n in 0..<7 {
           _ = await ask(Bool.self, "pickExample", ["n": n % max(1, find?.examples.count ?? 1)])

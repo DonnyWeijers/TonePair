@@ -44,7 +44,7 @@
         KnobsFace(tone: data.tone, size: .small, far: true).padding(12).frame(width: 170, height: 170).background(.black).environment(\.colorScheme, .dark)
       }
       ForEach(["ok", "err", ""], id: \.self) { kind in
-        PlayingBanner(playing: playing(kind), old: false).background(Theme.panel, in: .rect(cornerRadius: 24)).frame(width: 364)
+        PlayingBanner(playing: playing(kind), old: false).background(Theme.activity, in: .rect(cornerRadius: 24)).frame(width: 364)
       }
       PlayingSmall(playing: playing(""), old: true).frame(width: 190).background(.black, in: .rect(cornerRadius: 20)).environment(\.colorScheme, .dark)
     }

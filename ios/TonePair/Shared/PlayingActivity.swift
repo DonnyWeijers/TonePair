@@ -50,6 +50,7 @@ struct PlayingBanner: View {
     .foregroundStyle(Theme.text)
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .environment(\.colorScheme, .dark)
   }
 }
 

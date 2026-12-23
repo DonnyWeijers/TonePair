@@ -136,7 +136,7 @@ struct PlayingWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: PlayingAttributes.self) { context in
       PlayingContent(playing: context.state, old: context.isStale)
-        .activityBackgroundTint(Theme.panel).widgetURL(WidgetLink.playing.url)
+        .activityBackgroundTint(Theme.activity).widgetURL(WidgetLink.playing.url)
     } dynamicIsland: { context in
       let playing = context.state
       return DynamicIsland {
