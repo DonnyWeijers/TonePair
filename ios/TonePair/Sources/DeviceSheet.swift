@@ -26,6 +26,7 @@ struct DeviceSheet: View {
         if let midi = device.midi { MidiParts(midi: midi) }
         if let amps = device.amps { AmpParts(amps: amps) }
         if device.file { Section { Text(t("conn.fileNote")).foregroundStyle(Theme.secondary) }.listRowBackground(Theme.panel) }
+        ProblemLink()
       }
     }
     .themedList()
@@ -58,6 +59,7 @@ private struct Connection: View {
         } icon: {
           Image(systemName: device.status.kind == "err" ? "exclamationmark.triangle" : linked ? "checkmark" : "cable.connector")
             .foregroundStyle(device.status.kind == "err" ? Theme.failed : linked ? Theme.verified : Theme.secondary)
+            .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
       }
@@ -119,7 +121,7 @@ private struct Targets: View {
           HStack {
             Text(target.label).foregroundStyle(Theme.text)
             Spacer()
-            if target.id == device.target { Image(systemName: "checkmark").foregroundStyle(Theme.accentText) }
+            if target.id == device.target { Image(systemName: "checkmark").foregroundStyle(Theme.accentText).accessibilityHidden(true) }
           }
           .contentShape(.rect)
         }

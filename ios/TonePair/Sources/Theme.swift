@@ -82,6 +82,7 @@ struct StatusLine: View {
       } icon: {
         Image(systemName: status.kind == "err" ? "exclamationmark.triangle" : status.kind == "ok" ? "checkmark" : "info.circle")
           .foregroundStyle(status.kind == "err" ? Theme.failed : status.kind == "ok" ? Theme.verified : Theme.secondary)
+          .accessibilityHidden(true)
       }
       .font(.footnote)
       .frame(maxWidth: .infinity, alignment: .leading)

@@ -87,7 +87,7 @@ struct Choice: View {
         }
         .multilineTextAlignment(.leading)
         Spacer(minLength: 8)
-        Image(systemName: chosen ? "largecircle.fill.circle" : "circle").font(.title2).foregroundStyle(chosen ? Theme.accent : Theme.line)
+        Image(systemName: chosen ? "largecircle.fill.circle" : "circle").font(.title2).foregroundStyle(chosen ? Theme.accentText : Theme.secondary).accessibilityHidden(true)
       }
       .padding(14)
       .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)

@@ -34,8 +34,8 @@ WORKS WITH YOUR AMP
 
 CHECK YOUR TONE
 Keep the sound of your own rig as a reference, and "Check my tone" shows how close you are and which knob to try
-first. Or open the tone analysis, listen over USB audio or the microphone, and compare low, mid and high between two
-snapshots. The sound is analysed on your device and never stored or sent.
+first. With an amp that is connected, TonePair can turn the tone knobs for you until the sound fits. It listens over
+USB audio or the microphone. The sound is analysed on your device and never stored or sent.
 
 PRIVATE BY DESIGN
 No account, no ads, no tracking. Song lookups go to Apple's iTunes Search, MusicBrainz and, when you paste a link,

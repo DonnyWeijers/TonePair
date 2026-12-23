@@ -39,6 +39,7 @@ struct ToneScreen: View {
           if !tone.effects.isEmpty { EffectsCard(effects: tone.effects) }
           Button(t("match.btn"), systemImage: "waveform") { model.sheet = .match }.buttonStyle(.second)
           Text(tone.note).font(.footnote).foregroundStyle(Theme.secondary)
+          source(tone.tags)
         }
         .disabled(model.locked)
         .opacity(model.locked ? 0.45 : 1)
@@ -65,6 +66,15 @@ struct ToneScreen: View {
     .alert(t("knob.invalid"), isPresented: $invalid) { Button("OK") {} }
   }
   @State private var invalid = false
+
+  /// Where the genre tags come from, as the terms of MusicBrainz ask.
+  @ViewBuilder private func source(_ tags: String?) -> some View {
+    if tags != "" {
+      let credit = "\(t("src.tags")) [MusicBrainz](https://musicbrainz.org/) (CC BY-NC-SA 3.0)"
+      Text(tags == nil ? AttributedString(t("src.noTags")) : (try? AttributedString(markdown: credit)) ?? AttributedString(credit))
+        .font(.footnote).foregroundStyle(Theme.secondary)
+    }
+  }
 
   private func turn(_ knob: ToneView.Knob, _ value: Double) { model.act("knob", ["key": knob.key, "value": value]) }
   private func type(_ knob: ToneView.Knob) {
@@ -102,7 +112,7 @@ struct ToneScreen: View {
     }
   }
   private func step(_ symbol: String, _ label: String, _ on: Bool, _ by: Int) -> some View {
-    Button { model.act("step", ["by": by]) } label: { Image(systemName: symbol).font(.footnote.weight(.semibold)).frame(width: 40, height: 44) }
+    Button { model.act("step", ["by": by]) } label: { Image(systemName: symbol).font(.footnote.weight(.semibold)).frame(width: 44, height: 44) }
       .disabled(!on)
       .accessibilityLabel(label)
   }
@@ -183,7 +193,7 @@ private struct GuitarCard: View {
       HStack {
         Label(tone.guitar.name, systemImage: "guitars").font(.body.weight(.semibold)).lineLimit(2)
         Spacer()
-        Button(t("app.change")) { model.sheet = .guitar }.font(.subheadline).frame(minHeight: 32)
+        Button(t("app.change")) { model.sheet = .guitar }.font(.subheadline).frame(minHeight: 44)
           .accessibilityLabel("\(t("app.change")): \(t("ctl.guitar"))")
       }
       if !tone.guitar.note.isEmpty {
@@ -317,7 +327,7 @@ struct SendBar: View {
         if let chip = bar.chip {
           Button { model.sheet = .report } label: {
             HStack(spacing: 6) {
-              Image(systemName: chip.ok ? "checkmark" : "exclamationmark.triangle").foregroundStyle(chip.ok ? Theme.verified : Theme.failed)
+              Image(systemName: chip.ok ? "checkmark" : "exclamationmark.triangle").foregroundStyle(chip.ok ? Theme.verified : Theme.failed).accessibilityHidden(true)
               Text(chip.text).foregroundStyle(Theme.text)
               Text("· " + t("app.show")).foregroundStyle(Theme.secondary)
             }
@@ -351,6 +361,7 @@ struct SendBar: View {
     }
     .buttonStyle(.main)
     .disabled(bar.op == "wait")
+    .keyboardShortcut(model.covered ? nil : KeyboardShortcut(.return))
     .overlay(alignment: .leading) {
       if let progress = bar.progress {
         GeometryReader { Rectangle().fill(Theme.accent.opacity(0.22)).frame(width: $0.size.width * progress) }
@@ -372,6 +383,7 @@ struct SendBar: View {
       .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Theme.line))
     }
     .buttonStyle(.plain)
+    .keyboardShortcut(model.covered ? nil : KeyboardShortcut("s"))
   }
 }
 
@@ -391,6 +403,7 @@ struct CheckSheet: View {
                 Spacer()
                 Image(systemName: row.state == "match" ? "checkmark" : row.state == "mismatch" ? "xmark" : row.state == "skipped" ? "minus" : "questionmark")
                   .foregroundStyle(row.state == "match" ? Theme.verified : row.state == "mismatch" ? Theme.failed : Theme.secondary)
+                  .accessibilityHidden(true)  // the line below says it in words
               }
               Text("\(t("verify.thSent")) \(row.expected) · \(t("verify.thBack")) \(row.actual) · \(row.detail)").font(.footnote).foregroundStyle(Theme.secondary)
             }
@@ -398,6 +411,7 @@ struct CheckSheet: View {
           }
         }
       }
+      ProblemLink()
     }
     .themedList()
     .navigationTitle(t("verify.title"))
