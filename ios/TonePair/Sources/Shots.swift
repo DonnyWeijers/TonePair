@@ -47,6 +47,7 @@
           act("checkFile", ["name": "Riff.wav", "artist": tone?.artist ?? "", "song": tone?.title ?? "", "frames": frames])
         }
         sheet = .match
+      case "problem": sheet = .problem
       default: break
       }
     }

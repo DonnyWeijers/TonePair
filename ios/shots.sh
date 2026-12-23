@@ -33,6 +33,7 @@ one() {
   shot large tone 5
   shot large-play play 5
   shot large-check check 25
+  shot large-problem problem 5
   xcrun simctl ui "$udid" content_size large
   running=$(xcrun simctl spawn "$udid" launchctl list)
   xcrun simctl shutdown "$udid"

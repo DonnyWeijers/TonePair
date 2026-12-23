@@ -26,6 +26,7 @@ struct DeviceSheet: View {
         if let midi = device.midi { MidiParts(midi: midi) }
         if let amps = device.amps { AmpParts(amps: amps) }
         if device.file { Section { Text(t("conn.fileNote")).foregroundStyle(Theme.secondary) }.listRowBackground(Theme.panel) }
+        ProblemLink()
       }
     }
     .themedList()

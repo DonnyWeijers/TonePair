@@ -58,6 +58,8 @@ final class AppModel {
   @ObservationIgnored private var crashes: CrashLog?
   @ObservationIgnored private var clock: Timer?
 
+  /// Something lies over the screen, so its keys must not work.
+  var covered: Bool { sheet != nil || playing || firstRun }
   /// Everything that changes the tone waits while a send runs.
   var locked: Bool { bar?.op == "wait" || device?.busy == true }
 

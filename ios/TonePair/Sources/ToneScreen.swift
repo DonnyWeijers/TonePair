@@ -39,6 +39,7 @@ struct ToneScreen: View {
           if !tone.effects.isEmpty { EffectsCard(effects: tone.effects) }
           Button(t("match.btn"), systemImage: "waveform") { model.sheet = .match }.buttonStyle(.second)
           Text(tone.note).font(.footnote).foregroundStyle(Theme.secondary)
+          source(tone.tags)
         }
         .disabled(model.locked)
         .opacity(model.locked ? 0.45 : 1)
@@ -65,6 +66,15 @@ struct ToneScreen: View {
     .alert(t("knob.invalid"), isPresented: $invalid) { Button("OK") {} }
   }
   @State private var invalid = false
+
+  /// Where the genre tags come from, as the terms of MusicBrainz ask.
+  @ViewBuilder private func source(_ tags: String?) -> some View {
+    if tags != "" {
+      let credit = "\(t("src.tags")) [MusicBrainz](https://musicbrainz.org/) (CC BY-NC-SA 3.0)"
+      Text(tags == nil ? AttributedString(t("src.noTags")) : (try? AttributedString(markdown: credit)) ?? AttributedString(credit))
+        .font(.footnote).foregroundStyle(Theme.secondary)
+    }
+  }
 
   private func turn(_ knob: ToneView.Knob, _ value: Double) { model.act("knob", ["key": knob.key, "value": value]) }
   private func type(_ knob: ToneView.Knob) {
@@ -351,6 +361,7 @@ struct SendBar: View {
     }
     .buttonStyle(.main)
     .disabled(bar.op == "wait")
+    .keyboardShortcut(model.covered ? nil : KeyboardShortcut(.return))
     .overlay(alignment: .leading) {
       if let progress = bar.progress {
         GeometryReader { Rectangle().fill(Theme.accent.opacity(0.22)).frame(width: $0.size.width * progress) }
@@ -372,6 +383,7 @@ struct SendBar: View {
       .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Theme.line))
     }
     .buttonStyle(.plain)
+    .keyboardShortcut(model.covered ? nil : KeyboardShortcut("s"))
   }
 }
 
@@ -398,6 +410,7 @@ struct CheckSheet: View {
           }
         }
       }
+      ProblemLink()
     }
     .themedList()
     .navigationTitle(t("verify.title"))

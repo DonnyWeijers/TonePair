@@ -95,11 +95,12 @@ struct DeviceButton: View {
 private struct PadRoot: View {
   @Environment(AppModel.self) private var model
   @State private var columns = NavigationSplitViewVisibility.automatic
+  @State private var finding = false
   private var nothing: Bool { model.tab == .find && model.tone == nil }
 
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
-      PadSidebar().navigationSplitViewColumnWidth(min: 280, ideal: 320, max: 380)
+      PadSidebar(finding: $finding).navigationSplitViewColumnWidth(min: 280, ideal: 320, max: 380)
     } detail: {
       switch model.tab {
       case .find:
@@ -121,6 +122,12 @@ private struct PadRoot: View {
       case .setlists: NavigationStack(path: model.path(.setlists)) { SetlistsView().routes(.setlists) }
       }
     }
+    .background {
+      FindKey {
+        columns = .all
+        finding = true
+      }
+    }
     // Upright the system hides the sidebar, and the search is in it: show it until there is something to look at.
     .onAppear { if nothing { columns = .all } }
     .onChange(of: [model.tab.rawValue, model.tone?.artist, model.tone?.title]) { columns = nothing ? .all : .automatic }
@@ -129,6 +136,7 @@ private struct PadRoot: View {
 
 private struct PadSidebar: View {
   @Environment(AppModel.self) private var model
+  @Binding var finding: Bool
 
   var body: some View {
     @Bindable var model = model
@@ -147,7 +155,7 @@ private struct PadSidebar: View {
     .scrollContentBackground(.hidden)
     .background(Theme.panel)
     .navigationTitle("TonePair")
-    .modifier(SongSearch())
+    .modifier(SongSearch(wanted: $finding))
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button(t("app.more"), systemImage: "ellipsis") { model.sheet = .more }

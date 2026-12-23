@@ -33,8 +33,8 @@ WERKT MET JE VERSTERKER
 
 CHECK JE TOON
 Bewaar de klank van je eigen rig als referentie, en "Check mijn toon" laat zien hoe dichtbij je bent en welke
-knop je het eerst probeert. Of open de toonanalyse, luister mee via USB-audio of de microfoon en vergelijk laag,
-mid en hoog tussen twee momentopnames. Het geluid wordt op je apparaat geanalyseerd en nooit bewaard of verstuurd.
+knop je het eerst probeert. Met een verbonden versterker kan TonePair de toonknoppen voor je draaien tot de klank past. Het
+luistert via USB-audio of de microfoon. Het geluid wordt op je apparaat geanalyseerd en nooit bewaard of verstuurd.
 
 PRIVACY
 Geen account, geen advertenties, geen tracking. Nummers worden opgezocht bij iTunes Search van Apple, MusicBrainz en,

@@ -17,8 +17,11 @@ struct FindView_: View {
   }
 }
 
-/// The search field. The search starts after a pause in typing.
+/// The search field. The search starts after a pause in typing. Command-F goes to it.
 struct SongSearch: ViewModifier {
+  /// Set by the iPad's Command-F, which works when the sidebar with this field is hidden too.
+  var wanted: Binding<Bool>?
+  @FocusState private var focused: Bool
   @Environment(AppModel.self) private var model
   @Environment(\.horizontalSizeClass) private var width
 
@@ -27,6 +30,13 @@ struct SongSearch: ViewModifier {
     content
       .searchable(
         text: $model.query, placement: width == .regular ? .sidebar : .navigationBarDrawer(displayMode: .always), prompt: t("search.field"))
+      .searchFocused($focused)
+      .background { if wanted == nil { FindKey { focused = true } } }
+      .onChange(of: wanted?.wrappedValue) {
+        guard wanted?.wrappedValue == true else { return }
+        focused = true
+        wanted?.wrappedValue = false
+      }
       .autocorrectionDisabled()
       .onSubmit(of: .search) { search() }
       .task(id: model.query) {
@@ -40,6 +50,15 @@ struct SongSearch: ViewModifier {
   }
 
   private func search() { model.act("search", ["text": model.query]) }
+}
+
+/// Command-F on a hardware keyboard. The button itself is not seen.
+struct FindKey: View {
+  @Environment(AppModel.self) private var model
+  let find: () -> Void
+  var body: some View {
+    Button(t("app.find"), action: find).keyboardShortcut(model.covered ? nil : KeyboardShortcut("f")).opacity(0).accessibilityHidden(true)
+  }
 }
 
 struct HearButton: View {

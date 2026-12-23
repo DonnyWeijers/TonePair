@@ -88,6 +88,13 @@ private struct LongText: View {
   }
 }
 
+/// The way to the report from a screen where something can go wrong.
+struct ProblemLink: View {
+  var body: some View {
+    Section { NavigationLink(t("report.title")) { ProblemSheet(inside: true) } }.listRowBackground(Theme.panel)
+  }
+}
+
 /// The problem report: the player reads the text first and chooses where it goes.
 struct ProblemSheet: View {
   @Environment(AppModel.self) private var model
@@ -116,6 +123,13 @@ struct ProblemSheet: View {
       }
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
+      Section {
+        if let issue = URL(string: "https://github.com/DonnyWeijers/TonePair/issues/new") { Link(t("report.github"), destination: issue) }
+        if let support = URL(string: "https://github.com/DonnyWeijers/TonePair/blob/main/SUPPORT.md") { Link(t("app.support"), destination: support) }
+      } footer: {
+        Text(t("app.issuePublic")).foregroundStyle(Theme.secondary)
+      }
+      .listRowBackground(Theme.panel)
     }
     .themedList()
     .navigationTitle(t("report.title"))
