@@ -57,14 +57,14 @@ jobs:
           fallback() { echo "::notice::$1: a Mac of GitHub does this check"; stop; exit 0; }
           # The build logs and screenshots are packed in the job's log, which is there once the job has ended
           screens() {
-            local job log="$RUNNER_TEMP/mac.log"
+            local job log="$RUNNER_TEMP/mac.log" why="$RUNNER_TEMP/mac.err"
             job=$(jq -r '.jobs[] | select(.name == "mac") | .id' <<< "$jobs")
             for _ in {1..12}; do
               sleep 5
-              gh api "$API/jobs/$job/logs" > "$log" 2> /dev/null && grep -q ' screens-end' "$log" && break
+              gh api "$API/jobs/$job/logs" > "$log" 2> "$why" && grep -q ' screens-end' "$log" && break
             done
             mkdir -p mac && sed 's/^[^ ]* //' "$log" | tr -d '\r' | sed -n '/^screens-begin$/,/^screens-end$/p' | sed '1d;$d' | base64 -d | tar -xz -C mac ||
-              echo "::warning::No screenshots from the MacBook"
+              echo "::warning::No screenshots from the MacBook ($(wc -c < "$log") bytes of log; $(head -c 200 "$why"))"
             # The full build log stays in the private repository; here only what the compiler says
             find mac -name build.log -exec sed -n 's#^.*/src-[^/]*/\(.*: error: .*\)#\1#p' {} + | sort -u | head -40
             find mac -name '._*' -delete
