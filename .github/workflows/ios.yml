@@ -211,6 +211,13 @@ jobs:
           fi
           test "$(plutil -extract UISupportedExternalAccessoryProtocols.0 raw "$side/Info.plist")" = com.line6.bt
           otool -L "$side/TonePair" | grep -q ExternalAccessory
+      - name: The update over 1.x keeps tones, setlists and settings
+        run: |
+          xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairWeb -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
+          products=ios/build/simulator/Build/Products/Debug-iphonesimulator
+          ios/update-test.sh "$products/TonePairWeb.app" "$products/TonePair.app" ios/out/native
       - name: Open every main screen
         run: ios/shots.sh ios/build/simulator/Build/Products/Debug-iphonesimulator/TonePair.app ios/out/native
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -7,6 +7,10 @@
   extension AppModel {
     func openShot() async {
       guard let screen = UserDefaults.standard.string(forKey: "screen") else { return }
+      if screen == "kept" {  // after an update over 1.x: only looks
+        tab = .tones
+        return
+      }
       firstRun = screen == "first"
       if screen == "first" || screen == "find" { return }
       if ["connected", "send", "sent"].contains(screen) {
