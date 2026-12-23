@@ -74,13 +74,16 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | 35 | #171 Native app, iPad layout | #166 |
 | 36 | #172 A playing setlist as a Live Activity | #155 |
 | 37 | #173 Apple Watch: the remote for a setlist (only when the owner asks) | #172, #155 |
+| 38 | #179 Native app, widget: a setlist on the Home Screen | #155 |
+| 39 | #180 Native app, widget: the knobs of your last tone, also in StandBy | #166 |
+| 40 | #181 Native app, control: "Hear which song is playing" | #155 |
 
 #148 tracks the native app (TonePair 2.0): native screens, with the website's own logic behind them. **Building started on
 2026-12-23**, in four pull requests that each close several of these issues: the table is in
 [native-app.md](native-app.md), section 7, and it replaces the order of picks 18 to 35.
 
 #164 to #173 come from the design review ([design-review.md](design-review.md), [DESIGN.md](../DESIGN.md)), approved by the
-owner on 2026-12-23: one issue per screen, whose blockers set the order among steps 18 to 27. #173 is built only when
+owner on 2026-12-23: one issue per screen, whose blockers set the order among steps 18 to 27. #179 to #181 are the widgets the owner chose on 2026-12-23, built after the main app works. #173 is built only when
 the owner asks.
 
 #174 (pick 16, Could, labels `bug` and `web`) is the one website fix from that review: "Check my tone" wraps next to
