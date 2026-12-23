@@ -5,8 +5,8 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 
 The product, the repository and the code are called **TonePair**. The project's first name, ToneMatch, stays only where
 changing it breaks something: `ToneMatchGuitarFlow` (a name of Line 6), the default bundle ID in `ios/setup.sh` (another
-ID is another app, without the saved tones), the old image and check names in `ci.yml` and `owner.yml`, and the old file
-name in `tonepair-sw.js`.
+ID is another app, without the saved tones), the old check name in `owner.yml`, and the old file name in
+`tonepair-sw.js`. Never write it in new text or code.
 
 ## Rules
 - **UI text is Dutch and English, code and comments are English.** A user-visible text goes in both catalogues in
