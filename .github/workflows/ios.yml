@@ -15,7 +15,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.json'
-      - 'tonematch-sw.js'
+      - 'tonepair-sw.js'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
     inputs: &inputs
@@ -56,14 +56,14 @@ jobs:
           fallback() { echo "::notice::$1: a Mac of GitHub does this check"; stop; exit 0; }
           trap 'stop; exit 130' INT TERM
           [[ -n "$GH_TOKEN" ]] || fallback "No token for the MacBook"
-          run=$(gh api -X POST "$API/workflows/tonematch-mac.yml/dispatches" -F return_run_details=true -f ref=main \
+          run=$(gh api -X POST "$API/workflows/tonepair-mac.yml/dispatches" -F return_run_details=true -f ref=main \
             -f "inputs[pr]=$PR" -f "inputs[sha]=$SHA" -f "inputs[release]=true" -f "inputs[patience]=5" --jq .workflow_run_id) || run=""
           [[ "$run" =~ ^[0-9]+$ ]] || { run=""; fallback "The MacBook's workflow did not start"; }
           echo "Run $run in the private repository"
           while ((SECONDS < 1500)); do
             sleep 15 & wait $!
             jobs=$(gh api "$API/runs/$run/jobs") || continue
-            # The step names come from tonematch-mac.yml
+            # The step names come from tonepair-mac.yml
             mac=$(jq -r '.jobs[] | select(.name == "mac") | .status' <<< "$jobs")
             app=$(jq -r '.jobs[] | select(.name == "mac") | .steps[]? | select(.name == "The app passed") | .conclusion // ""' <<< "$jobs")
             case "$app" in
@@ -93,28 +93,28 @@ jobs:
         with:
           persist-credentials: false
       - name: Swift tests (MIDI parser, connection state, FX100 write queue)
-        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/ToneMatch/Sources/MIDIParsing.swift ios/ToneMatch/Sources/AppText.swift ios/ToneMatch/Sources/WriteQueue.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
+        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/TonePairWeb/Sources/MIDIParsing.swift ios/TonePairWeb/Sources/AppText.swift ios/TonePairWeb/Sources/WriteQueue.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
       - name: Build the page from this commit
         run: npm ci && npm run build
       - run: brew install xcodegen
       - name: Generate the Xcode project with that page
         run: |
           ios/setup.sh | tee "$RUNNER_TEMP/setup.log"
-          grep -q '^page: ../dist/ToneMatch.html$' "$RUNNER_TEMP/setup.log"
+          grep -q '^page: ../dist/TonePair.html$' "$RUNNER_TEMP/setup.log"
       - name: Bundle id from setup.sh reached the project
-        run: grep -q 'PRODUCT_BUNDLE_IDENTIFIER = io.github.tonematch.app;' ios/ToneMatch.xcodeproj/project.pbxproj
-      # Two apps (project.yml): ToneMatch for the App Store, ToneMatchSideload with the FX100 link.
+        run: grep -q 'PRODUCT_BUNDLE_IDENTIFIER = io.github.tonematch.app;' ios/TonePair.xcodeproj/project.pbxproj
+      # Two apps (project.yml): TonePairWeb for the App Store, TonePairWebSideload with the FX100 link.
       - name: Build the App Store app and the sideload app
         run: |
-          for scheme in ToneMatch ToneMatchSideload; do
-            xcodebuild -project ios/ToneMatch.xcodeproj -scheme "$scheme" -configuration Release \
+          for scheme in TonePairWeb TonePairWebSideload; do
+            xcodebuild -project ios/TonePair.xcodeproj -scheme "$scheme" -configuration Release \
               -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "ios/build/$scheme" \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           done
       - name: Privacy manifest, localized prompts and texts, export key and icon are in both apps
         run: |
-          for scheme in ToneMatch ToneMatchSideload; do
-            app="ios/build/$scheme/Build/Products/Release-iphoneos/ToneMatch.app"
+          for scheme in TonePairWeb TonePairWebSideload; do
+            app="ios/build/$scheme/Build/Products/Release-iphoneos/TonePairWeb.app"
             plutil -lint "$app/PrivacyInfo.xcprivacy"
             test -f "$app/en.lproj/InfoPlist.strings" && test -f "$app/nl.lproj/InfoPlist.strings"
             # The app's own screen in Dutch (the code holds the English).
@@ -126,37 +126,37 @@ jobs:
           done
       - name: The App Store app has no FX100 link, the sideload app has it
         run: |
-          store=ios/build/ToneMatch/Build/Products/Release-iphoneos/ToneMatch.app
-          side=ios/build/ToneMatchSideload/Build/Products/Release-iphoneos/ToneMatch.app
+          store=ios/build/TonePairWeb/Build/Products/Release-iphoneos/TonePairWeb.app
+          side=ios/build/TonePairWebSideload/Build/Products/Release-iphoneos/TonePairWeb.app
           if plutil -extract UISupportedExternalAccessoryProtocols json -o - "$store/Info.plist" >/dev/null 2>&1; then
             echo "::error::The App Store app declares an accessory protocol"; exit 1
           fi
-          if otool -L "$store/ToneMatch" | grep -q ExternalAccessory; then
+          if otool -L "$store/TonePairWeb" | grep -q ExternalAccessory; then
             echo "::error::The App Store app links ExternalAccessory"; exit 1
           fi
           test ! -e "$store/serial-shim.js"
           test "$(plutil -extract UISupportedExternalAccessoryProtocols.0 raw "$side/Info.plist")" = com.line6.bt
-          otool -L "$side/ToneMatch" | grep -q ExternalAccessory
+          otool -L "$side/TonePairWeb" | grep -q ExternalAccessory
           test -f "$side/serial-shim.js"
       - name: Package the sideload app as an unsigned .ipa
         run: |
           mkdir -p ios/out/Payload
-          cp -R ios/build/ToneMatchSideload/Build/Products/Release-iphoneos/ToneMatch.app ios/out/Payload/
-          cd ios/out && zip -qr ToneMatch-sideload-unsigned.ipa Payload
+          cp -R ios/build/TonePairWebSideload/Build/Products/Release-iphoneos/TonePairWeb.app ios/out/Payload/
+          cd ios/out && zip -qr TonePair-sideload-unsigned.ipa Payload
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ToneMatch-ios-sideload-unsigned
-          path: ios/out/ToneMatch-sideload-unsigned.ipa
+          name: TonePair-ios-sideload-unsigned
+          path: ios/out/TonePair-sideload-unsigned.ipa
       - name: The App Store app opens on an iPhone and an iPad simulator
         if: ${{ inputs.simulator }}
         run: |
-          xcodebuild -project ios/ToneMatch.xcodeproj -scheme ToneMatch -configuration Debug \
+          xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairWeb -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
-          ios/smoke.sh ios/build/simulator/Build/Products/Debug-iphonesimulator/ToneMatch.app ios/out/screens
+          ios/smoke.sh ios/build/simulator/Build/Products/Debug-iphonesimulator/TonePairWeb.app ios/out/screens
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() && inputs.simulator }}
         with:
-          name: ToneMatch-ios-screens
+          name: TonePair-ios-screens
           path: ios/out/screens
           if-no-files-found: ignore

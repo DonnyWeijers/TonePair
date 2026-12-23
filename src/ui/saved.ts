@@ -28,7 +28,7 @@ export const setlists = (): Setlist[] => sets;
 export function setSetlists(next: Setlist[]): void {
   sets = next;
   store.set(SETS, sets);
-  document.dispatchEvent(new Event('tonematch:setlists'));
+  document.dispatchEvent(new Event('tonepair:setlists'));
 }
 
 /** `names`: artists the page knows, for the names of earlier versions' tones. `changed` runs after every change. */
@@ -45,7 +45,7 @@ export function loadTones(names: string[], changed: () => void): void {
       onChange();
     } else if (e.key === SETS) {
       sets = cleanSetlists(store.get<unknown>(SETS, []));
-      document.dispatchEvent(new Event('tonematch:setlists'));
+      document.dispatchEvent(new Event('tonepair:setlists'));
     }
   });
 }

@@ -1,5 +1,5 @@
 // The connection as one state with two renderers: the chip and the device sheet of the page (chip.ts), and the iOS
-// app's native bar and sheet (native.ts, ios/ToneMatch/Sources/ConnectionView.swift). Actions go through the page's
+// app's native bar and sheet (native.ts, ios/TonePairWeb/Sources/ConnectionView.swift). Actions go through the page's
 // own controls, so the device code and its safety checks are the same everywhere.
 
 import { $, $btn, $in, $sel } from '../lib/dom.ts';

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The app's privacy manifest. ToneMatch tracks nobody, collects no data, and its own code calls none of the
+<!-- The app's privacy manifest. TonePair tracks nobody, collects no data, and its own code calls none of the
      "required reason" APIs (user defaults, file timestamps, boot time, disk space, active keyboards). Update this
      file in the same change that adds such a call, or that adds a third-party SDK. -->
 <plist version="1.0">

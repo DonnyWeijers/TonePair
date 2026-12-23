@@ -1,4 +1,4 @@
-// The iOS app's shortcuts (ios/ToneMatch/Sources/Shortcuts.swift): the Shortcuts app, Siri and the Action button. The app
+// The iOS app's shortcuts (ios/TonePairWeb/Sources/Shortcuts.swift): the Shortcuts app, Siri and the Action button. The app
 // passes the name of an action, the page does it with its own controls and answers with a sentence. A send is sendTone(),
 // the same as the action bar's, so the device's own checks come first.
 
@@ -66,5 +66,5 @@ async function run(action: string, name = ''): Promise<Answer> {
 }
 
 export function initShortcuts(): void {
-  if (APP) window.ToneMatchShortcut = run;
+  if (APP) window.TonePairShortcut = run;
 }

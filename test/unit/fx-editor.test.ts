@@ -14,7 +14,7 @@ const lead = (): Tone => ({
     { symbol: 'GuitarProc', flow: null, params: { FX4Enable: { type: 1, i: 0 }, FX4Mix: f(0.1) } },
   ],
 });
-/** What ToneMatch can set on that tone: five amp knobs, and the reverb's switch and mix. */
+/** What TonePair can set on that tone: five amp knobs, and the reverb's switch and mix. */
 const ITEMS = 7;
 
 /** An editor with a fake FX100 that holds `amp`, and what it wrote and told the page. */

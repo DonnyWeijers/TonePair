@@ -667,7 +667,7 @@ export function initAudio(): void {
   };
   $('tuneStop').onclick = () => { tuneStopped = true; };
   // after the save sheet saved the settings and set the status
-  document.addEventListener('tonematch:saved', () => {
+  document.addEventListener('tonepair:saved', () => {
     saveRef();
     if (!last) return;
     $('measureSt').textContent = $('sendStatus').textContent;

@@ -13,7 +13,7 @@ export interface Song {
   typed?: true;
 }
 
-/** Current knob values, ToneMatch scale 0-10, keyed by parameter (gain, bass, dly_mix, ...). */
+/** Current knob values, TonePair scale 0-10, keyed by parameter (gain, bass, dly_mix, ...). */
 export const vals: Settings = {};
 
 /** Which effect blocks are switched on, keyed by group (drive, cmp, mod, dly, rev). */

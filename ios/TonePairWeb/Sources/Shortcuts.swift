@@ -21,7 +21,7 @@ final class ShortcutRunner {
     for _ in 0..<50 {
       if let webView, await isReady(webView) {
         let answer = try await webView.callAsyncJavaScript(
-          "return await window.ToneMatchShortcut(action, name)", arguments: ["action": action, "name": name],
+          "return await window.TonePairShortcut(action, name)", arguments: ["action": action, "name": name],
           in: nil, contentWorld: .page)
         guard let answer = answer as? [String: Any], let text = answer["text"] as? String else { break }
         if answer["ok"] as? Bool == true { return text }
@@ -34,7 +34,7 @@ final class ShortcutRunner {
 
   private func isReady(_ webView: WKWebView) async -> Bool {
     let ready = try? await webView.callAsyncJavaScript(
-      "return typeof window.ToneMatchShortcut === 'function'", arguments: [:], in: nil, contentWorld: .page)
+      "return typeof window.TonePairShortcut === 'function'", arguments: [:], in: nil, contentWorld: .page)
     return ready as? Bool == true
   }
 }
@@ -85,7 +85,7 @@ struct SendToneIntent: AppIntent {
 }
 
 /// Ready to use without setting anything up: in the Shortcuts app, for the Action button and by voice.
-struct ToneMatchShortcuts: AppShortcutsProvider {
+struct TonePairShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
       intent: NextSongIntent(),

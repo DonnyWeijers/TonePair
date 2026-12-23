@@ -1,5 +1,5 @@
 // Which of your rigs fits a tone type best, by its name. The Kemper cannot swap the amp or cabinet of a rig over MIDI
-// (they are the profile inside the rig), so ToneMatch picks the rig whose name points to the suggested amp.
+// (they are the profile inside the rig), so TonePair picks the rig whose name points to the suggested amp.
 
 import { AMP_WORDS, type Category } from './data.ts';
 

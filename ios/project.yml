@@ -1,11 +1,11 @@
-# XcodeGen spec for the iOS app. Generate the project with ./setup.sh (it also puts ToneMatch.html in the app).
-# Two apps from one source:
-#   ToneMatch          the App Store build: the page and the Kemper over CoreMIDI. No FX100: its accessory protocol
-#                      (com.line6.bt) is Line 6's MFi accessory, and only Line 6 can authorise an app for it (#17).
-#   ToneMatchSideload  for your own iPhone (Xcode, SideStore), and for internal testers once Line 6 has approved the app
-#                      (README.md, "TestFlight from CI"): adds the FX100 link over ExternalAccessory and the
-#                      diagnostics tab (compilation condition FX100).
-name: ToneMatch
+# XcodeGen spec for the iOS app. Generate the project with ./setup.sh (it also puts TonePair.html in the app).
+# Two apps from one source (the page in a web view, 1.x; the native app of docs/native-app.md gets the name TonePair):
+#   TonePairWeb          the App Store build: the page and the Kemper over CoreMIDI. No FX100: its accessory protocol
+#                         (com.line6.bt) is Line 6's MFi accessory, and only Line 6 can authorise an app for it (#17).
+#   TonePairWebSideload  for your own iPhone (Xcode, SideStore), and for internal testers once Line 6 has approved the app
+#                         (README.md, "TestFlight from CI"): adds the FX100 link over ExternalAccessory and the
+#                         diagnostics tab (compilation condition FX100).
+name: TonePair
 options:
   deploymentTarget:
     iOS: "16.0"
@@ -16,8 +16,8 @@ settings:
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "3"
     # Your own values from ios/local.env (see setup.sh), so a new `setup.sh` run keeps them.
-    PRODUCT_BUNDLE_IDENTIFIER: ${TONEMATCH_BUNDLE_ID}
-    DEVELOPMENT_TEAM: ${TONEMATCH_TEAM}
+    PRODUCT_BUNDLE_IDENTIFIER: ${TONEPAIR_BUNDLE_ID}
+    DEVELOPMENT_TEAM: ${TONEPAIR_TEAM}
     TARGETED_DEVICE_FAMILY: "1,2"
     CODE_SIGN_STYLE: Automatic
   configs:
@@ -30,8 +30,8 @@ targetTemplates:
     platform: iOS
     settings:
       base:
-        PRODUCT_NAME: ToneMatch
-        PRODUCT_MODULE_NAME: ToneMatch
+        PRODUCT_NAME: TonePairWeb
+        PRODUCT_MODULE_NAME: TonePairWeb
         # Assets.xcassets: the icon (drawn by scripts/ios-icon.mjs) and the page's amber as the accent colour.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -56,10 +56,10 @@ targetTemplates:
         # Only HTTPS through the system (URLSession, WKWebView): no encryption of its own, so no export documents.
         ITSAppUsesNonExemptEncryption: false
 targets:
-  ToneMatch:
+  TonePairWeb:
     templates: [App]
     sources:
-      - path: ToneMatch
+      - path: TonePairWeb
         excludes:
           - Sources/AccessoryLink.swift
           - Sources/Diagnostics.swift
@@ -67,17 +67,17 @@ targets:
           - Resources/serial-shim.js
     scheme: {}
     info:
-      path: Generated/ToneMatch-Info.plist
-  ToneMatchSideload:
+      path: Generated/TonePairWeb-Info.plist
+  TonePairWebSideload:
     templates: [App]
     sources:
-      - path: ToneMatch
+      - path: TonePairWeb
     scheme: {}
     settings:
       base:
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) FX100
     info:
-      path: Generated/ToneMatchSideload-Info.plist
+      path: Generated/TonePairWebSideload-Info.plist
       properties:
         # The FX100's accessory protocol. iOS only shows and opens accessories that speak one of these.
         # Read from the AMPLIFi Remote app's Info.plist (see README.md).

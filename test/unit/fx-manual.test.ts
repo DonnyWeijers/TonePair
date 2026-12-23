@@ -8,7 +8,7 @@ import type { Tone } from '../../src/devices/amplifi/records.ts';
 import { ARTISTS, CATS, GTR, type Category } from '../../src/tone/data.ts';
 import { knobValues, suggest } from '../../src/tone/suggest.ts';
 
-// a tone with every knob ToneMatch sets: a drive amp, a delay in FX3, a reverb in FX4
+// a tone with every knob TonePair sets: a drive amp, a delay in FX3, a reverb in FX4
 const f = (v: number) => ({ type: 3, f: v });
 const TONE: Tone = {
   name: 'Test',

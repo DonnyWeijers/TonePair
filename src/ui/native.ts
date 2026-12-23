@@ -1,5 +1,5 @@
 // The iOS app's native connection screen (#29, App Review guideline 4.2): device choice, connection status, connect
-// and the demo in SwiftUI (ios/ToneMatch/Sources/ConnectionView.swift), next to the page. The page stays in charge:
+// and the demo in SwiftUI (ios/TonePairWeb/Sources/ConnectionView.swift), next to the page. The page stays in charge:
 // it reports what it shows to the app, and the app's actions go through the page's own controls, so the device
 // code and its safety checks are the same as on the web.
 
@@ -25,8 +25,8 @@ export function initNative(): void {
   new MutationObserver(soon).observe(document.body, {
     subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'inert'],
   });
-  document.addEventListener('tonematch:top', soon);
+  document.addEventListener('tonepair:top', soon);
   $('rigSel').addEventListener('change', soon); // before a connection nothing else on the page changes with the rig
-  window.ToneMatchNative = Object.freeze({ connection: (a: ConnectionAction) => connectionAction(a) });
+  window.TonePairNative = Object.freeze({ connection: (a: ConnectionAction) => connectionAction(a) });
   post();
 }

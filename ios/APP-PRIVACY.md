@@ -10,7 +10,7 @@ Source for the definitions below: Apple, "App privacy details on the App Store",
 
 ## Privacy policy URL
 
-`https://github.com/DonnyWeijers/tonematch/blob/main/PRIVACY.md` (English and Dutch). The app shows the same text
+`https://github.com/DonnyWeijers/TonePair/blob/main/PRIVACY.md` (English and Dutch). The app shows the same text
 under "Privacy" at the bottom of the page, without a network connection (App Review Guideline 5.1.1(i),
 <https://developer.apple.com/app-store/review/guidelines/>).
 
@@ -29,7 +29,7 @@ Reasoning, per data the app sends off the device:
   partners to access it for a period longer than what is necessary to service the transmitted request in real time",
   and says an IP address "sent on a server call and not retained" need not be disclosed.
 - "Third-party partners" are "analytics tools, advertising networks, third-party SDKs, or other external vendors whose
-  code you've added to your app". ToneMatch contains no third-party code that sends data; it calls public web APIs.
+  code you've added to your app". TonePair contains no third-party code that sends data; it calls public web APIs.
   In the app no code from a server runs: the app itself fetches iTunes Search and the page reads the answer as data
   (on the website the same search is loaded as a script, JSONP, because iTunes sends no CORS headers).
 - No tracking, no advertising, no accounts, no analytics, nothing that reports crashes to the developer. Settings, saved tones and

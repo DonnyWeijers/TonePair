@@ -1,12 +1,12 @@
 # Testing and release
 
-ToneMatch is a public repository with a web app and an iPhone and iPad app that holds the same page. The web app goes live
+TonePair is a public repository with a web app and an iPhone and iPad app that holds the same page. The web app goes live
 after a merge. The iOS app goes to TestFlight only when the owner starts it.
 
 | Step | When | Where |
 | --- | --- | --- |
 | 1. `npm test` | Every change | Linux |
-| 2. `mac-test tonematch` | A change to `ios/`, or to the page where the app can differ | The owner's Mac |
+| 2. `mac-test tonepair` | A change to `ios/`, or to the page where the app can differ | The owner's Mac |
 | 3. `ci.yml` and `ios.yml` | Every pull request; `ios.yml` only when the app or page changed | GitHub's runners; `ios.yml` of the owner's pull requests on the owner's Mac |
 | 4. Web release | By itself after a merge to `main` | `ci.yml` |
 | 5. TestFlight | The owner starts it, at most once a week and only when there is something to test | `ios-testflight.yml` |
@@ -17,7 +17,7 @@ after a merge. The iOS app goes to TestFlight only when the owner starts it.
 - **The owner's Mac** is for the loop while building: build, open on an iPhone and an iPad simulator, look at the
   screenshots, fix. About 3 minutes. The rules are in [AGENTS.md](../AGENTS.md), "Testing the iOS app". Contributors do not
   have this command: say in the pull request what you could not test.
-- **The iOS check of the owner's pull requests** runs on the owner's Mac too: `ios.yml` asks the workflow *ToneMatch on the
+- **The iOS check of the owner's pull requests** runs on the owner's Mac too: `ios.yml` asks the workflow *TonePair on the
   MacBook* in the owner's private `homelab` repository, which compiles both apps and opens the App Store app on both
   simulators. When the Mac is asleep or away (4 minutes) or busy (5 minutes), a Mac of GitHub does the check by itself.
 - **GitHub's Macs** do that fallback, the check of everyone else's pull requests, and all of TestFlight: the signing key stays

@@ -1,5 +1,5 @@
 // Tone data: tone types, genre rules, presets, artist exceptions, song entries, tips per block and guitars.
-// Plain data, so a tone tweak is a small, reviewable diff. Values use ToneMatch's 0-10 scale (the Kemper scale).
+// Plain data, so a tone tweak is a small, reviewable diff. Values use TonePair's 0-10 scale (the Kemper scale).
 // The texts (tips, guitar notes, artist and song notes) are in src/i18n/tone.*.ts, one file per language.
 
 import { tone } from '../i18n/index.ts';

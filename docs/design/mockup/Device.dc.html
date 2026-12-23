@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>ToneMatch device sheet</title>
+<title>TonePair device sheet</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -79,13 +79,13 @@ button,a{transition:background-color var(--t-fast) var(--ease),border-color var(
    <ol style="list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
     <li style="display: flex; gap: 12px"><span style="width: 26px; height: 26px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 12px 'JetBrains Mono', monospace; background: #f2a93b; color: #1a1206">1</span><span><b style="display: block">Update the FX100</b><span style="font-size: 13px; color: #a2a6ad">Firmware 1.0.4 or newer, with Line 6 Updater.</span></span></li>
     <li style="display: flex; gap: 12px"><span style="width: 26px; height: 26px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 12px 'JetBrains Mono', monospace; background: #262a31; color: #c9c6c0">2</span><span><b style="display: block">Pair it in Bluetooth settings</b><span style="font-size: 13px; color: #a2a6ad">On the computer, before you connect here.</span></span></li>
-    <li style="display: flex; gap: 12px"><span style="width: 26px; height: 26px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 12px 'JetBrains Mono', monospace; background: #262a31; color: #c9c6c0">3</span><span><b style="display: block">Connect and read the tone</b><span style="font-size: 13px; color: #a2a6ad">ToneMatch only changes the live tone. Save on the FX100 itself.</span></span></li>
+    <li style="display: flex; gap: 12px"><span style="width: 26px; height: 26px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 12px 'JetBrains Mono', monospace; background: #262a31; color: #c9c6c0">3</span><span><b style="display: block">Connect and read the tone</b><span style="font-size: 13px; color: #a2a6ad">TonePair only changes the live tone. Save on the FX100 itself.</span></span></li>
    </ol>
    <button type="button" style="margin-top: 20px; min-height: 52px; border: 0; border-radius: 12px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px">Connect via Bluetooth</button>
   </sc-if>
 
   <sc-if value="{{isManual}}" hint-placeholder-val="{{ false }}">
-   <p style="margin: 18px 0 0; color: #c9c6c0">No device needed. ToneMatch shows the values for any amp, and you set the knobs by hand.</p>
+   <p style="margin: 18px 0 0; color: #c9c6c0">No device needed. TonePair shows the values for any amp, and you set the knobs by hand.</p>
    <a href="Result.dc.html" style="margin-top: 20px; min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: linear-gradient(180deg,#ffcf7a,#f2a93b); color: #1a1206; font-weight: 600; font-size: 15px">Show the values</a>
   </sc-if>
 
@@ -106,7 +106,7 @@ class Component extends DCLogic {
     var steps = [
       ['1', 'Plug in the Stage', 'USB cable to the computer. Chrome or Edge.'],
       ['2', 'Allow MIDI access', 'Say yes when the browser asks for MIDI devices.'],
-      ['3', 'Pick the rig to edit', 'ToneMatch only writes to that rig, after checking its name.']
+      ['3', 'Pick the rig to edit', 'TonePair only writes to that rig, after checking its name.']
     ].map(function (x, i) { return { n: x[0], title: x[1], body: x[2], bg: i === 0 ? '#f2a93b' : '#262a31', color: i === 0 ? '#1a1206' : '#c9c6c0' }; });
     return {
       devices: devices, steps: steps, isKemper: s.dev === 0, isFx: s.dev === 1, isManual: s.dev === 2,

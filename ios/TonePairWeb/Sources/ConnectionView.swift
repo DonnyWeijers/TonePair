@@ -1,6 +1,6 @@
 // The native connection screen (#29, App Review guideline 4.2): a status bar above the page and a sheet with the
 // device choice, the connection status, the steps, connect, help, the rig and the demo. The page reports its state (PageConnection, through
-// tmApp "connection") and does every action itself (window.ToneMatchNative), so the device code and its safety
+// tmApp "connection") and does every action itself (window.TonePairNative), so the device code and its safety
 // checks stay in one place: src/ui/native.ts.
 
 import Combine

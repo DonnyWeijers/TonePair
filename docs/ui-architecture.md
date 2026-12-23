@@ -126,7 +126,7 @@ and the only source for both renderers:
 
 - **Web:** `src/ui/chip.ts` renders the chip in the page header (top right at every width: LED, device, target)
   and opens `sheet-device`.
-- **App:** `ios/ToneMatch/Sources/ConnectionView.swift` renders the native bar (the chip) and the native sheet from the
+- **App:** `ios/TonePairWeb/Sources/ConnectionView.swift` renders the native bar (the chip) and the native sheet from the
   same state. `native.ts` keeps only the bridge.
 
 The header's three pills (MIDI, Audio, rig) become this one chip. The audio lamp moves to the Listen sheet.
@@ -263,7 +263,7 @@ the live tone, and every send reads it again first.
 - "Keep as it is" sets `kept`. The chip stays amber and the main button becomes Check my tone.
 - "Send the old tone back" (#88) is offered only when the device read the values before the send started, and it
   is a guarded send like any other. Today only the FX100 path reads first. It keeps those values over a repeat that also
-  stops partway, and offers nothing once the amp model was switched: that replaces settings ToneMatch does not send.
+  stops partway, and offers nothing once the amp model was switched: that replaces settings TonePair does not send.
 - "A browser that cannot send" is not a bar state. It is a failure card (#88) whose main button chooses the manual
   device; the bar is then in `none`.
 

@@ -1,9 +1,10 @@
-# TonePair: ToneMatch for iPhone and iPad
+# TonePair for iPhone and iPad
 
-The app and the website are called **TonePair** (#18). The code and the Xcode project keep the name ToneMatch.
+This is the 1.x app. Its targets are called `TonePairWeb`, because the native app of
+[docs/native-app.md](../docs/native-app.md) gets the name `TonePair`; under the icon both say TonePair.
 
 Browsers on iOS can't reach either device: there is no Web Serial (FX100) and no Web MIDI (Kemper). This app wraps
-the normal ToneMatch page in a web view and adds both:
+the normal TonePair page in a web view and adds both:
 
 | Page API | App side | Device |
 |---|---|---|
@@ -17,12 +18,12 @@ The app only passes bytes and MIDI messages; the protocols and their safety rule
 *More settings* opens the page's own sheet for the rig tools and Advanced; the page hides its device chip and the parts
 the native sheet has, and its Connect button opens the native sheet. The page reports its state
 (`src/ui/native.ts`, message `connection` on `tmApp`) and the sheet's actions go through the page's own controls
-(`window.ToneMatchNative`), so there is one copy of the device logic.
+(`window.TonePairNative`), so there is one copy of the device logic.
 
 **Screen stays on** while the page plays a setlist: message `awake` on `tmApp` sets the idle timer.
 
 **Shortcuts** (`Sources/Shortcuts.swift`, App Intents): *Next song*, *Previous song* and *Send a saved tone*, for the
-Shortcuts app, Siri and the Action button. They open the app and call `window.ToneMatchShortcut` in the page
+Shortcuts app, Siri and the Action button. They open the app and call `window.TonePairShortcut` in the page
 (`src/ui/shortcuts.ts`), which uses its own buttons' code: Next sends only while *Send as I go* is on, and a send goes
 through the device's checks. The page answers with a sentence, also for what went wrong (nothing connected, no rig).
 
@@ -38,15 +39,15 @@ with `com.apple.ShazamKit 202` under *Details*. A free Apple ID may not offer th
 
 | Scheme | For | FX100 | Diagnostics tab |
 |---|---|---|---|
-| `ToneMatch` | the App Store and TestFlight | no: the page shows the values to set by hand | no |
-| `ToneMatchSideload` | your own iPhone or iPad (Xcode, SideStore) | yes | yes ("FX100-test") |
+| `TonePairWeb` | the App Store and TestFlight | no: the page shows the values to set by hand | no |
+| `TonePairWebSideload` | your own iPhone or iPad (Xcode, SideStore) | yes | yes ("FX100-test") |
 
 The FX100's accessory protocol `com.line6.bt` belongs to Line 6's MFi accessory, and Apple leaves it to the accessory
 maker which apps may use it ("The manufacturer of an MFi accessory decides which third-party apps may communicate with
 their accessories", <https://developer.apple.com/documentation/externalaccessory>). So the App Store app leaves out
 `AccessoryLink.swift`, `WriteQueue.swift`, `Diagnostics.swift`, `serial-shim.js` and the protocol key; the sideload app has them, with the
 Swift compilation condition `FX100`. CI builds both and checks this. The page sees
-`window.ToneMatchApp` (`src/lib/env.ts` `APP`) and shows connection tips for iPhone/iPad instead of for a computer.
+`window.TonePairApp` (`src/lib/env.ts` `APP`) and shows connection tips for iPhone/iPad instead of for a computer.
 
 **Status**
 - **FX100: works** (connect, read the live tone, send). Its accessory protocol is `com.line6.bt` (from the AMPLIFi
@@ -54,7 +55,7 @@ Swift compilation condition `FX100`. CI builds both and checks this. The page se
   the same as over Bluetooth serial.
 - **Kemper: to test.** The Stage is a standard USB MIDI device (Profiler OS 10.2+), which iOS supports.
 
-**Icon.** `ToneMatch/Assets.xcassets/AppIcon.appiconset` holds one 1024 px icon with dark and tinted variants: the
+**Icon.** `TonePairWeb/Assets.xcassets/AppIcon.appiconset` holds one 1024 px icon with dark and tinted variants: the
 page's own amber waveform (`src/offline.ts`), no third-party mark. `node scripts/ios-icon.mjs` draws them again
 (Playwright's Chromium); the default icon is written without an alpha channel, which App Store Connect requires.
 
@@ -70,24 +71,24 @@ a third-party SDK must update it. The permission prompts are in `Resources/<lang
 Needs a Mac with Xcode and `brew install xcodegen`.
 
 1. Create `ios/local.env` (not in git) with a bundle identifier of your own:
-   `printf 'TONEMATCH_BUNDLE_ID=nl.yourname.tonematch\n' > ios/local.env`
+   `printf 'TONEPAIR_BUNDLE_ID=nl.yourname.tonepair\n' > ios/local.env`
 2. `ios/setup.sh`. It takes the page from `dist/` if you ran `npm run build` (Node 22.18+), else from the latest
    GitHub release.
-3. Open `ios/ToneMatch.xcodeproj` and pick the scheme: `ToneMatchSideload` for the FX100, `ToneMatch` for the
+3. Open `ios/TonePair.xcodeproj` and pick the scheme: `TonePairWebSideload` for the FX100, `TonePairWeb` for the
    App Store app. In *Signing & Capabilities*: *Automatically manage signing* on, *Team* = your
    Personal Team. Connect the iPhone and pick it as the run destination, so Xcode can register it.
-4. Keep the team for later `setup.sh` runs: `grep -m1 DEVELOPMENT_TEAM ios/ToneMatch.xcodeproj/project.pbxproj`
-   gives the ID; add `TONEMATCH_TEAM=<id>` to `ios/local.env`.
+4. Keep the team for later `setup.sh` runs: `grep -m1 DEVELOPMENT_TEAM ios/TonePair.xcodeproj/project.pbxproj`
+   gives the ID; add `TONEPAIR_TEAM=<id>` to `ios/local.env`.
 5. Turn on Developer Mode (iOS: Settings > Privacy & Security), trust your Apple ID (Settings > General > VPN & Device
    Management), and Run.
 
 With a free Apple ID the app runs for 7 days, then it needs a new Run from Xcode. CI (`.github/workflows/ios.yml`)
-builds both apps. Started by hand (Actions > iOS > Run workflow) it keeps the sideload app as an unsigned `ToneMatch-sideload-unsigned.ipa` artifact, which SideStore or AltStore can sign with your own Apple ID.
+builds both apps. Started by hand (Actions > iOS > Run workflow) it keeps the sideload app as an unsigned `TonePair-sideload-unsigned.ipa` artifact, which SideStore or AltStore can sign with your own Apple ID.
 
 ## TestFlight from CI
 
 `.github/workflows/ios-testflight.yml` builds the page from the same commit, archives the App Store app (scheme
-`ToneMatch`, no FX100) with Xcode 26, signs it
+`TonePairWeb`, no FX100) with Xcode 26, signs it
 with automatic signing and uploads it to App Store Connect. It only runs when you start it (Actions > iOS TestFlight >
 Run workflow). One-time setup:
 
@@ -99,7 +100,7 @@ Run workflow). One-time setup:
    `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the whole text of the `.p8` file), `IOS_BUNDLE_ID`, `IOS_TEAM_ID`.
 3. Run the workflow once with *upload* off: it archives and signs without sending anything.
 
-**With the FX100 link.** Turn on *fx100* when you start the workflow. It then archives the scheme `ToneMatchSideload`,
+**With the FX100 link.** Turn on *fx100* when you start the workflow. It then archives the scheme `TonePairWebSideload`,
 marks the build *TestFlight Internal Only* (App Store Connect does not take it for external testers or the App Store) and
 gives it a build number that ends in `.100`. Never submit such a build for review. Apple's Developer Program License
 Agreement, 3.3.7 A, holds for TestFlight too: only do this when Line 6 has put the app on the approved list of its MFi
@@ -153,7 +154,7 @@ OS versions here.
 ## Find an accessory's protocol name
 
 iOS only shows an accessory to apps that declare its protocol in `UISupportedExternalAccessoryProtocols`
-(`project.yml`, target `ToneMatchSideload`). The name is in the maker's app's `Info.plist`. With Apple Configurator (Mac App Store): connect the
+(`project.yml`, target `TonePairWebSideload`). The name is in the maker's app's `Info.plist`. With Apple Configurator (Mac App Store): connect the
 iPhone, *Actions > Add > Apps*, pick the app, and leave the "already exists" question open. The download is then a file
 named after the App Store id (no extension) in
 `~/Library/Group Containers/K36BKF7T3D.group.com.apple.configurator/Library/Caches/Assets/TemporaryItems/MobileApps/*/`.

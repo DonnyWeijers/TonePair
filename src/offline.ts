@@ -34,7 +34,7 @@ export function initOffline(): void {
   };
   if (location.protocol !== 'https:' || !('serviceWorker' in navigator)) return;
   // Only sites explicitly hosting the optional worker can cache the app.
-  navigator.serviceWorker.register('./tonematch-sw.js').then(async registration => {
+  navigator.serviceWorker.register('./tonepair-sw.js').then(async registration => {
     if (registration.active || registration.installing || registration.waiting) {
       await navigator.serviceWorker.ready;
       $('offlineInfo').textContent = t('offline.ready');

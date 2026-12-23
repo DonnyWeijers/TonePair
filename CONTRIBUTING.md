@@ -1,4 +1,4 @@
-# Contributing to ToneMatch
+# Contributing to TonePair
 
 Fork the repository, create a branch from current `main` and open a pull request.
 No repository write access or server credentials are needed. Explain the behavior change,
@@ -8,7 +8,7 @@ outside workflows. New commits require fresh review.
 ## Build and test
 
 Use Node.js 22.18 or newer. Run `npm ci`, then `npm run build` to create
-`dist/ToneMatch.html`. Run `npx playwright install chromium webkit` and `npm test`
+`dist/TonePair.html`. Run `npx playwright install chromium webkit` and `npm test`
 for type checks, unit tests, the build and simulated device tests. CI uses the
 Playwright container specified in `.github/workflows/ci.yml`. Add regression tests for fixes.
 

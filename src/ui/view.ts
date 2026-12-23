@@ -25,7 +25,7 @@ function apply(view: View): void {
   const from = current();
   if (from === view) return;
   document.body.dataset.view = view;
-  if (from === 'setlist') document.dispatchEvent(new Event('tonematch:ended'));
+  if (from === 'setlist') document.dispatchEvent(new Event('tonepair:ended'));
   // two panes: the tone is on screen already, only the left pane changes
   if (wide() && (view === 'home' || view === 'tone') && (from === 'home' || from === 'tone')) return;
   $(HEAD[view]).focus({ preventScroll: true });

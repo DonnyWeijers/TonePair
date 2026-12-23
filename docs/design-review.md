@@ -30,13 +30,13 @@ named, not linked: this repository is public.
 
 ## Step 0: access
 
-- **App:** TonePair (repository `tonematch`). The repository is **public**.
+- **App:** TonePair. The repository is **public**.
 - **Boards and plans:** all three opened. The mock-up canvas (45 boards on 7 pages; its copy is `docs/design/mockup/`,
   without the page "Version 2"), the native Swift plan and the UX plan of 2026-12-21. There is no Watch idea yet.
 - **Tools:** Mobbin and the SwiftUI review, flows and screens skills are available.
-- **Web app:** `src/`, built by `npm run build` to `dist/ToneMatch.html`. It runs locally with the mocked network and
+- **Web app:** `src/`, built by `npm run build` to `dist/TonePair.html`. It runs locally with the mocked network and
   the simulated Kemper of `test/e2e/fixtures.ts` and `test/mocks/`. There is no backend and no production data.
-- **Case B:** Swift is planned and not started. `ios/ToneMatch/` is the 1.x app, the page in a web view with a native
+- **Case B:** Swift is planned and not started. `ios/TonePairWeb/` is the 1.x app, the page in a web view with a native
   connection sheet (`ConnectionView.swift`), Shortcuts and song recognition. `ios/Packages/ToneCore` and `ios/TonePair`
   do not exist; #148 to #158 are open.
 - `mac-test` is not on the machine this review ran on. That matters from step 5 on.
@@ -67,7 +67,7 @@ Board names are the files in `docs/design/mockup/`. "Swift" means native code th
 | A setlist | SetlistEdit | No | Yes |
 | Playing a setlist | SetlistPlay, IPadSetlist | No | Yes |
 | Hear which song is playing | IdentifySong, IPadIdentify | Yes (bridge; the sheet is the page's) | App only |
-| Tone match meter | ToneMatch (iPhone only) | No | Yes |
+| Tone match meter | MatchMeter (iPhone only) | No | Yes |
 | Tone analysis: spectrum, reference, tuning loop | Missing | No | Yes |
 | Other gear over MIDI | MidiSetup, MidiSend, IPadMidi | No | Yes |
 | Helix preset export | Missing | No | Yes |
@@ -151,7 +151,7 @@ tone file, storage and audio; the simulated Stage and FX100. From the 1.x app: `
 
 | Conflict | Which wins |
 |---|---|
-| Boards of first run, a setlist, failure states and the report say "ToneMatch"; the canvas and the UX plan carry it in their titles | The name is TonePair (#18). Fix in the board copy |
+| The screenshots of first run, a setlist, failure states and the report show the project's first name | The name is TonePair (#18). The boards' sources are corrected |
 | Boards say "Kemper Stage" and "Stage"; the app says "Kemper Profiler" since other Kempers are supported | Current code |
 | First-run and device-sheet boards show 3 devices; the app has 5 (Helix, other gear over MIDI, any amp) | Current code. A segmented control no longer fits |
 | The native tone board shows artwork without Apple's badge and no source credit; #153 says "Apple's badge as today" | The issue and #24 |
@@ -356,7 +356,7 @@ dark. Nothing else. Every screen issue starts from this one. No web code changes
 **Acceptance criteria**
 - [ ] The app opens on an iPhone and an iPad simulator, in light and in dark; the pull request shows the four screenshots (two devices, two appearances).
 - [ ] A unit test checks every text and background pair of `DESIGN.md` for a contrast of 4.5:1.
-- [ ] Nothing in `ios/ToneMatch/` or `src/` changed.
+- [ ] Nothing in `ios/TonePairWeb/` or `src/` changed.
 
 #### D2 · Native app, Find: search as you type and its four states
 

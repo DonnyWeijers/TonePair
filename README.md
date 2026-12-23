@@ -1,7 +1,5 @@
 # TonePair
 
-Called ToneMatch before December 2026. The repository, the release file and the code keep that name.
-
 ![TonePair: search a song, get a suggested tone, turn the knobs, pick the device](docs/demo.gif)
 
 A single-page web app for guitar multi-effects processors and profilers: paste a Spotify link or search by title
@@ -72,7 +70,7 @@ A pickup type is one entry in `GTR` in `src/tone/data.ts`: a name, the adjustmen
 
 ## Use
 
-Download `ToneMatch.html` from the [latest release](https://github.com/DonnyWeijers/tonematch/releases/latest) and open it in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
+Download `TonePair.html` from the [latest release](https://github.com/DonnyWeijers/TonePair/releases/latest) and open it in **Chrome or Edge** on a computer (double-click it, or serve it over HTTPS or
 `localhost`) and pick the device under **Apparaat**.
 
 **Kemper Profiler**
@@ -146,12 +144,12 @@ bridges it to the FX100 through Apple's ExternalAccessory framework.
 ## Releases
 
 Versions follow [semantic versioning](https://semver.org/): git tags `vX.Y.Z`, with notes on the
-[Releases](https://github.com/DonnyWeijers/tonematch/releases) page. Major: a device or a stored setting (such as
+[Releases](https://github.com/DonnyWeijers/TonePair/releases) page. Major: a device or a stored setting (such as
 remembered artist tones) stops working as before. Minor: a new feature or device. Patch: fixes. CI releases the next patch on pushes to `main`, including documentation changes.
 For a minor or major release, set a higher version in `package.json` and update `package-lock.json`.
 CI applies the release version in the temporary checkout before testing and publishes the tested HTML and
 GHCR image. The latest release tag records the published version. Local builds use `package.json`. v13.0.0 continues the
-numbering of the earlier `ToneMatch-vNN.html` files.
+numbering of the earlier `vNN` files.
 
 ## Adding a device
 
@@ -162,7 +160,7 @@ In code: implement the `Device` interface (`src/devices/device.ts`) in `src/ui/d
 
 ## Development
 
-TypeScript in `src/`, built by esbuild into one file, `dist/ToneMatch.html`. `npm ci`, then `npm run build`, or
+TypeScript in `src/`, built by esbuild into one file, `dist/TonePair.html`. `npm ci`, then `npm run build`, or
 `npm test` for the type check, unit tests, build and browser tests (Playwright, with a simulated Kemper and FX100).
 CI runs the same on every pull request. Notes for coding agents: [AGENTS.md](AGENTS.md).
 

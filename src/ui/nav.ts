@@ -4,7 +4,7 @@
 
 type Entry = { view: string; sheet: string | null; n: number; back?: boolean };
 
-const KEY = 'toneMatch';
+const KEY = 'tonePair';
 let count = 0;
 /** The entry pushed for the open sheet, or 0. */
 let sheetEntry = 0;
