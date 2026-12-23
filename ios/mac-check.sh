@@ -3,7 +3,7 @@
 # over 1.x keeps the player's data, a debug build opens every main screen on an iPhone and an iPad, and the widgets work.
 # The owner's MacBook runs this first and a Mac of GitHub when that one gives no answer (ios.yml). A new target or screen goes in here.
 # Usage: ios/mac-check.sh ; DERIVED = build folder, OUT = folder for the screenshots, QUICK=1 for a change in src/ alone: one debug
-# build and a few screens
+# build and a few screens ; GENTLE=1 on a Mac someone works on: half the cores, and no build next to a simulator
 set -euo pipefail
 cd "$(dirname "$0")/.."
 derived=${DERIVED:-$PWD/ios/build/native}
@@ -11,6 +11,7 @@ out=${OUT:-$PWD/ios/out/native}
 mkdir -p "$out" "$derived"
 say() { echo "$(date +%T) (${SECONDS} s) $*"; }
 
+say "$(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores, $(($(sysctl -n hw.memsize) / 1073741824)) GB"
 npm ci
 npm run build &
 page=$!
@@ -19,6 +20,8 @@ wait $page
 ios/setup.sh
 
 lower=0
+cores=$(sysctl -n hw.ncpu)
+[[ -z "${GENTLE:-}" ]] || cores=$((cores / 2))
 build() { # scheme, configuration, destination, more settings
   local scheme=$1 config=$2 to=$3 log
   shift 3
@@ -26,7 +29,7 @@ build() { # scheme, configuration, destination, more settings
   say "Build $scheme, $config"
   # A folder per configuration: two builds in one folder have to wait for each other. wholemodule: every compiler error at once
   if ! nice -n "$lower" xcodebuild -project ios/TonePair.xcodeproj -scheme "$scheme" -configuration "$config" -destination "generic/platform=$to" \
-    -derivedDataPath "$derived/$scheme-$config" CODE_SIGNING_ALLOWED=NO "$@" -quiet build > "$log" 2>&1; then
+    -derivedDataPath "$derived/$scheme-$config" CODE_SIGNING_ALLOWED=NO "$@" -jobs "$cores" -quiet build > "$log" 2>&1; then
     tail -n 60 "$log"
     echo "What the compiler says:"
     grep -E "^/[^ ]+: error:|^error:" "$log" | sort -u | head -80 || true
@@ -88,16 +91,19 @@ update() { # over an app of 1.x with data in it
 }
 
 widgets() { # on the Home Screen and the Live Activity, on an iPhone of its own
-  local udid
+  local udid log=$derived/uitest.log
   udid=$(xcrun simctl create "TonePair widgets" "$(xcrun simctl list devicetypes | grep -E '^iPhone 1[67] \(' | tail -1 | grep -oE 'com\.apple[^)]*')")
   # shellcheck disable=SC2064 # this one, now
   trap "xcrun simctl shutdown $udid || true; xcrun simctl delete $udid" EXIT
-  xcrun simctl bootstatus "$udid" -b > /dev/null
+  uitest() {
+    xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairUITests -destination "id=$udid" -derivedDataPath "$derived/TonePair-Debug" \
+      "${here[@]}" -jobs "$cores" -quiet "$1" >> "$log" 2>&1
+  }
   say "Test the widgets"
-  if ! TEST_RUNNER_OUT="$out" xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairUITests -destination "id=$udid" \
-    -derivedDataPath "$derived/TonePair-Debug" "${here[@]}" -quiet test > "$derived/uitest.log" 2>&1; then
-    grep -E "error:|Failing tests|^\s+WidgetTests" "$derived/uitest.log" | sort -u | head -30
-    cp "$derived/uitest.log" "$out/build.log"
+  : > "$log"
+  if ! { uitest build-for-testing && xcrun simctl bootstatus "$udid" -b > /dev/null && TEST_RUNNER_OUT="$out" uitest test-without-building; }; then
+    grep -E "error:|Failing tests|^\s+WidgetTests" "$log" | sort -u | head -30
+    cp "$log" "$out/build.log"
     exit 1
   fi
   say "The widgets work"
@@ -113,14 +119,14 @@ phone() {
 }
 
 # Side by side: taking the screenshots is mostly waiting, so the Mac builds in the meantime, at a lower priority. One after the
-# other on a Mac with little memory, such as GitHub's.
+# other on a Mac with little memory, such as GitHub's, or one that someone works on.
 parts=(screens phone release)
 gigabytes=$(($(sysctl -n hw.memsize) / 1073741824))
 ids=()
 for part in "${parts[@]}"; do
   ("$part") > "$derived/$part.txt" 2>&1 &
   ids+=($!)
-  ((gigabytes >= 16)) || wait $! || true
+  ((gigabytes >= 16)) && [[ -z "${GENTLE:-}" ]] || wait $! || true
 done
 failed=""
 for n in "${!parts[@]}"; do
