@@ -9,15 +9,19 @@ named, not linked: this repository is public.
 | 0. Check access | Done, 2026-12-23 |
 | 1. Understand | Done, 2026-12-23 |
 | 2. Research | Done, 2026-12-23 |
-| 3. Review | Done, 2026-12-23. **Waiting for the owner's choice** (see "Decisions") |
-| 4. Improve the design | Not started |
+| 3. Review | Done, 2026-12-23. Approved by the owner, 2026-12-23 (see "Decisions") |
+| 4. Improve the design | In progress |
 | 5. Build one screen | Not started |
 | 6. Build for Apple Watch | Only when the owner asks |
 
 ## Decisions
 
-Not recorded yet. The owner chooses which findings of step 3 to fix and which web fixes to make. The Watch outcome
-below stands unless the owner overrules it.
+- **2026-12-23, step 3, the owner:** "All 15, plus the web fix". All fifteen iPhone and iPad findings go into step 4,
+  and web finding 1 (the wrapped "Check my tone" button) gets a small web issue.
+- **Apple Watch:** not overruled, so the outcome of step 3 stands: a small Watch app as the remote for a setlist,
+  designed in step 4 and built last.
+- **Open, finding 6:** dark only, or light as well. The owner has not chosen; step 4 draws light for the two main
+  screens so the choice can be made on a picture.
 
 ## Step 0: access
 
