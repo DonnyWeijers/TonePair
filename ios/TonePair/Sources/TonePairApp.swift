@@ -1,0 +1,20 @@
+// TonePair for iPhone and iPad (2.0): SwiftUI screens over the logic of the website, which runs in JavaScriptCore
+// (docs/native-app.md). The screens show views and call actions; they decide nothing about tones or devices.
+
+import SwiftUI
+
+@main
+struct TonePairApp: App {
+  @State private var model = AppModel()
+
+  init() { Theme.setUp() }
+
+  var body: some Scene {
+    WindowGroup {
+      RootView()
+        .environment(model)
+        .tint(Theme.accentText)
+        .task { await model.start() }
+    }
+  }
+}

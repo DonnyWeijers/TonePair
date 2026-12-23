@@ -1,5 +1,7 @@
-# XcodeGen spec for the iOS app. Generate the project with ./setup.sh (it also puts TonePair.html in the app).
-# Two apps from one source (the page in a web view, 1.x; the native app of docs/native-app.md gets the name TonePair):
+# XcodeGen spec for the iOS app. Generate the project with ./setup.sh (it also puts TonePair.html and core.js in the apps).
+# The app with native screens (2.0, docs/native-app.md), which replaces the two of 1.x below once the owner has tested it:
+#   TonePair, TonePairSideload   the same split as below: only the sideload app has the FX100 link.
+# Two apps from one source (the page in a web view, 1.x):
 #   TonePairWeb          the App Store build: the page and the Kemper over CoreMIDI. No FX100: its accessory protocol
 #                         (com.line6.bt) is Line 6's MFi accessory, and only Line 6 can authorise an app for it (#17).
 #   TonePairWebSideload  for your own iPhone (Xcode, SideStore), and for internal testers once Line 6 has approved the app
@@ -24,7 +26,59 @@ settings:
     # Explicit, so `#if DEBUG` (web inspector) never depends on a generator default.
     debug:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+packages:
+  TonePairCore:
+    path: Packages/TonePairCore
 targetTemplates:
+  Native:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: TonePair
+      # what both apps share: the devices, song recognition, the logs, the icon, the prompts and the privacy manifest
+      - path: TonePairWeb/Sources
+        includes: [AppLog.swift, AppText.swift, CrashLog.swift, MIDIBridge.swift, MIDIParsing.swift, SongListener.swift]
+      - path: TonePairWeb/Assets.xcassets
+      - path: TonePairWeb/Resources
+        excludes: ["*.html", "*.js"]
+      - path: ../PRIVACY.md
+        buildPhase: resources
+      - path: ../NOTICE.md
+        buildPhase: resources
+      - path: ../LICENSE
+        buildPhase: resources
+    dependencies:
+      - package: TonePairCore
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_NAME: TonePair
+        PRODUCT_MODULE_NAME: TonePair
+        MARKETING_VERSION: "2.0.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      properties:
+        UIAppFonts: [SpaceGrotesk-Bold.ttf, JetBrainsMono-Medium.ttf]
+        CFBundleDisplayName: TonePair # the name in the store and under the icon (#18)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # English here; nl.lproj/InfoPlist.strings has the Dutch text.
+        NSMicrophoneUsageDescription: "TonePair listens to your guitar for the tone analysis, and to the music when you ask which song is playing. The sound is not stored or sent; to find a song, only a digital fingerprint of it goes to Apple."
+        CFBundleLocalizations: [en, nl]
+        # Only HTTPS through the system (URLSession, WKWebView): no encryption of its own, so no export documents.
+        ITSAppUsesNonExemptEncryption: false
   App:
     type: application
     platform: iOS
@@ -81,5 +135,22 @@ targets:
       properties:
         # The FX100's accessory protocol. iOS only shows and opens accessories that speak one of these.
         # Read from the AMPLIFi Remote app's Info.plist (see README.md).
+        UISupportedExternalAccessoryProtocols:
+          - com.line6.bt
+  TonePair:
+    templates: [Native]
+    info:
+      path: Generated/TonePair-Info.plist
+  TonePairSideload:
+    templates: [Native]
+    sources:
+      - path: TonePairWeb/Sources
+        includes: [AccessoryLink.swift, WriteQueue.swift]
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) FX100
+    info:
+      path: Generated/TonePairSideload-Info.plist
+      properties:
         UISupportedExternalAccessoryProtocols:
           - com.line6.bt

@@ -12,6 +12,7 @@ on:
       - 'ios/**'
       - 'src/**'
       - 'scripts/build.mjs'
+      - 'scripts/build-app.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.json'
@@ -159,4 +160,57 @@ jobs:
         with:
           name: TonePair-ios-screens
           path: ios/out/screens
+          if-no-files-found: ignore
+  native:
+    # The app with native screens (2.0, docs/native-app.md): both apps compile, and a debug build opens every main screen on an
+    # iPhone and an iPad. The MacBook does not build it yet, so this is always a Mac of GitHub.
+    if: ${{ !github.event.pull_request.draft && github.event_name != 'workflow_call' }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    concurrency:
+      group: ios-native-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Generate the Xcode project with the script of this commit
+        run: |
+          brew install xcodegen & npm ci && npm run build && npm run build:app
+          wait $!
+          ios/setup.sh
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/TonePair.xcodeproj -scheme TonePair -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: What the compiler says
+        if: failure()
+        run: grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -80
+      - name: Build the App Store app and the sideload app, and look for the FX100 link
+        run: |
+          for scheme in TonePair TonePairSideload; do
+            xcodebuild -project ios/TonePair.xcodeproj -scheme "$scheme" -configuration Release \
+              -destination 'generic/platform=iOS' -derivedDataPath "ios/build/$scheme" CODE_SIGNING_ALLOWED=NO -quiet build
+          done
+          store=ios/build/TonePair/Build/Products/Release-iphoneos/TonePair.app
+          side=ios/build/TonePairSideload/Build/Products/Release-iphoneos/TonePair.app
+          for app in "$store" "$side"; do
+            plutil -lint "$app/PrivacyInfo.xcprivacy"
+            for file in core.js storage.html PRIVACY.md NOTICE.md LICENSE SpaceGrotesk-Bold.ttf nl.lproj/Localizable.strings; do test -f "$app/$file"; done
+          done
+          if plutil -extract UISupportedExternalAccessoryProtocols json -o - "$store/Info.plist" > /dev/null 2>&1 ||
+            otool -L "$store/TonePair" | grep -q ExternalAccessory; then
+            echo "::error::The App Store app has the FX100 link"; exit 1
+          fi
+          test "$(plutil -extract UISupportedExternalAccessoryProtocols.0 raw "$side/Info.plist")" = com.line6.bt
+          otool -L "$side/TonePair" | grep -q ExternalAccessory
+      - name: Open every main screen
+        run: ios/shots.sh ios/build/simulator/Build/Products/Debug-iphonesimulator/TonePair.app ios/out/native
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: TonePair-native-screens
+          path: ios/out/native
           if-no-files-found: ignore
