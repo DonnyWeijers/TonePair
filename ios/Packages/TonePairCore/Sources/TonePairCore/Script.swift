@@ -66,7 +66,13 @@ final class Script {
     guard let property = JSObjectGetProperty(context, JSContextGetGlobalObject(context), name, &thrown),
       let object = JSValueToObject(context, property, nil)
     else { throw ScriptError(text: "\(function) is missing") }
-    let values = arguments.map { Optional(value($0)) }
+    // the array is out of sight of the garbage collector
+    let values = arguments.map { text -> JSValueRef? in
+      let value = value(text)
+      JSValueProtect(context, value)
+      return value
+    }
+    defer { for value in values { JSValueUnprotect(context, value) } }
     let result = JSObjectCallAsFunction(context, object, nil, values.count, values, &thrown)
     return try answer(result, thrown)
   }

@@ -6,6 +6,8 @@ import Foundation
 public final class Files {
   private let folder: URL
   private var values: [String: String] = [:]
+  /// Values whose file could not be written: the next write tries again, also with the same value.
+  private var failed: Set<String> = []
 
   /// Reads what is there. The folder is made when it is missing.
   public init(folder: URL) throws {
@@ -20,14 +22,16 @@ public final class Files {
 
   /// Stores a value, or removes it (nil). When that fails the app goes on with the new value and the file keeps the old one.
   public func write(_ key: String, _ json: String?) throws {
-    guard values[key] != json else { return }
+    guard values[key] != json || failed.contains(key) else { return }
     values[key] = json
+    failed.insert(key)
     let file = url(key)
     if let json {
       try Data(json.utf8).write(to: file, options: .atomic)
     } else if FileManager.default.fileExists(atPath: file.path) {
       try FileManager.default.removeItem(at: file)
     }
+    failed.remove(key)
   }
 
   /// What the file holds, past the copy in memory.

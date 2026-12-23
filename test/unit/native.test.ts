@@ -251,3 +251,28 @@ test('native core: a search that finds nothing says so, and the report has no na
   assert.match(report, /It broke/);
   assert.doesNotMatch(report, /Rig P1-1/);
 });
+
+test('native core: while a setlist plays, no link or saved tone replaces its tone', async () => {
+  const { act, views } = await withStage();
+  await act('save', { scope: 'artist' });
+  const id = views.library.groups[0].tones[0].id;
+  const { link } = act('share', { id }) as unknown as { link: string };
+  await act('newSet', { name: 'Gig', tone: id });
+  await act('play', { id: views.setlists[0].id });
+  const { title } = views.tone;
+  await act('openLink', { text: link });
+  assert.equal(views.asks.link, null);
+  assert.equal(await act('open', { id }), false);
+  assert.equal(views.tone.title, title);
+});
+
+test('native core: the Kemper still hears that it was unplugged after other gear used the ports', async () => {
+  const { act, views, stage } = await withStage();
+  await act('device', { id: 'midi' });
+  await act('connect');
+  await act('device', { id: 'kemper' });
+  assert.equal(views.device.link, 'ready');
+  stage.unplug();
+  await sleep(50);
+  assert.equal(views.device.link, 'off');
+});

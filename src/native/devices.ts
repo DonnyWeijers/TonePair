@@ -15,10 +15,29 @@ export type Devices = ReturnType<typeof createDevices>;
 
 export function createDevices(c: Context) {
   let stage: unknown;
-  const midi = () => (c.store.demo ? async () => stage as MIDIAccess : c.host.midi);
+  /** The ports as one device sees them: the app has one MIDIAccess with one listener, and each device needs its own. */
+  function ports() {
+    let real: MIDIAccess | undefined;
+    let mine: MIDIAccess | undefined;
+    return () => (c.store.demo ? async () => stage as MIDIAccess : c.host.midi && (async (options?: MIDIOptions) => {
+      const access = await c.host.midi!(options);
+      if (access !== real) {
+        real = access;
+        const own = { get inputs() { return access.inputs; }, get outputs() { return access.outputs; }, sysexEnabled: access.sysexEnabled, onstatechange: null };
+        mine = own as unknown as MIDIAccess;
+        const before = access.onstatechange;
+        access.onstatechange = (e) => {
+          before?.call(access, e);
+          mine?.onstatechange?.(e);
+        };
+      }
+      return mine as MIDIAccess;
+    }));
+  }
+  const midi = ports();
   const kemper = createKemper(c, midi);
   const fx100 = createFx100(c);
-  const cc = createMidi(c, midi);
+  const cc = createMidi(c, ports());
   const manual = createManual(c);
   const all: Record<DeviceId, Device> = { kemper: kemper.device, fx100: fx100.device, helix: createHelix(c), midi: cc.device, manual: manual.device };
 

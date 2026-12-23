@@ -94,7 +94,7 @@ export function createLibrary(c: Context) {
   /** Shows a saved tone on the card. Nothing is sent. `asSaved`: with the values and the part it was saved with, also
    *  when it is open and the player changed it. */
   async function open(tone: LibraryTone, asSaved = false): Promise<boolean> {
-    if (c.send.busy()) return false;
+    if (c.send.busy() || c.play.on) return false; // while a setlist plays, only that puts a tone on the card
     if (!asSaved && c.card.shown()?.id === tone.id) return true; // it is open: keep the player's changes
     if (tone.scope === 'artist') c.find.typed(tone.artist, tone);
     else if (!(await c.find.openSong(tone))) return false;
@@ -165,6 +165,11 @@ export function createLibrary(c: Context) {
     openLink(text: string): boolean {
       const code = codeIn(text);
       if (!code) return false;
+      if (c.play.on) {
+        c.status('find', t('shared.busy'), 'err');
+        c.say(t('shared.busy'));
+        return true;
+      }
       const own = c.card.own();
       const read = readCode(code, own.find((g) => g.id === c.card.guitar()));
       const p = typeof read === 'string' ? read : planImport(read.text, list, own);

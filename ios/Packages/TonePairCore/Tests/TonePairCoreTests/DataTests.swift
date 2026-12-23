@@ -62,4 +62,31 @@ private func storage(_ values: [String: String]) -> String {
     #expect(!WebImport.run(storage(["gtr": #""lp""#]), into: files))
     #expect(WebImport.isNeeded(files))
   }
+
+  @Test func anOldGuitarWithATakenNumberKeepsItsTones() throws {
+    let files = try Files(folder: folder())
+    try files.write("guitars", #"[{"id":"g1","name":"New"}]"#)
+    try files.write("songTypes", #"{"a|b":"lead"}"#)
+    let old = [
+      "guitars": #"[{"id":"g1","name":"Old"},{"id":"g2","name":"Other"}]"#, "gtr": #""g1""#,
+      "tones": #"[{"id":"t1","guitar":"g1"},{"id":"t2","guitar":"g2"}]"#, "artists": #"{"x|g1":{}}"#, "songTypes": #"{"a|b":"clean","c|d":"edge"}"#,
+    ]
+    #expect(WebImport.run(storage(old), into: files))
+    func read(_ key: String) throws -> Any { try JSONSerialization.jsonObject(with: Data(files.read(key)!.utf8), options: [.fragmentsAllowed]) }
+    #expect((try read("guitars") as? [[String: String]])?.map { $0["id"]! + $0["name"]! } == ["g1New", "g3Old", "g2Other"])
+    #expect((try read("tones") as? [[String: String]])?.map { $0["guitar"] } == ["g3", "g2"])
+    #expect(try read("gtr") as? String == "g3")
+    #expect((try read("artists") as? [String: Any])?.keys.first == "x|g3")
+    #expect(try read("songTypes") as? [String: String] == ["a|b": "lead", "c|d": "edge"])
+  }
+
+  @Test func aValueThatWasNotStoredIsStoredTheNextTime() throws {
+    let place = folder()
+    let files = try Files(folder: place)
+    try FileManager.default.removeItem(at: place)
+    #expect(throws: (any Error).self) { try files.write("ch", "3") }
+    try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+    try files.write("ch", "3")
+    #expect(files.stored("ch") == "3")
+  }
 }
