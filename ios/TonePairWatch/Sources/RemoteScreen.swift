@@ -55,11 +55,16 @@ private struct Pages: View {
   }
 
   var body: some View {
-    TabView(selection: $page) {
-      Controls(remote: remote, playing: playing).tag(0)
-      Songs(playing: playing).tag(1)
+    // The stack puts the song's place next to the clock, so the smallest Watch has room for the song and all buttons
+    NavigationStack {
+      TabView(selection: $page) {
+        Controls(remote: remote, playing: playing).tag(0)
+        Songs(playing: playing).tag(1)
+      }
+      .tabViewStyle(.verticalPage)
+      .navigationTitle(Text("\(playing.at + 1) of \(playing.songs.count)"))
+      .navigationBarTitleDisplayMode(.inline)
     }
-    .tabViewStyle(.verticalPage)
     .onChange(of: playing.at) { page = 0 }
   }
 }
@@ -69,17 +74,18 @@ private struct Controls: View {
   let playing: RemoteState.Playing
 
   var body: some View {
-    // with very large text it scrolls, and no button gets smaller
+    // First the text gives way, then it scrolls (very large text). No button gets smaller
     ViewThatFits(in: .vertical) {
-      content
-      ScrollView { content }
+      content(tight: false)
+      content(tight: true)
+      ScrollView { content(tight: false) }
     }
   }
 
-  private var content: some View {
-    VStack(spacing: 6) {
-      Song(playing: playing, note: note)
-      Spacer(minLength: 2)
+  private func content(tight: Bool) -> some View {
+    VStack(spacing: tight ? 4 : 6) {
+      Song(playing: playing, note: note, place: false, tight: tight)
+      Spacer(minLength: 0)
       HStack(spacing: 6) {
         Button { press(.previous) } label: {
           HStack(spacing: 3) {
@@ -137,16 +143,18 @@ private struct Song: View {
   }
   let playing: RemoteState.Playing
   let note: Note?
+  var place = true
+  var tight = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 1) {
-      Text(playing.position).font(.caption2.weight(.semibold)).foregroundStyle(Theme.secondary).lineLimit(1)
-      Text(playing.title).font(.title(18, .headline)).foregroundStyle(Theme.text).lineLimit(2).minimumScaleFactor(0.75)
+    VStack(alignment: .leading, spacing: tight ? 0 : 1) {
+      if place { Text(playing.position).font(.caption2.weight(.semibold)).foregroundStyle(Theme.secondary).lineLimit(1) }
+      Text(playing.title).font(.title(tight ? 15 : 18, .headline)).foregroundStyle(Theme.text).lineLimit(2).minimumScaleFactor(0.75)
       Group {
         if let note {
           HStack(alignment: .firstTextBaseline, spacing: 3) {
             if let symbol = note.symbol { Image(systemName: symbol).imageScale(.small).accessibilityHidden(true) }
-            note.text.lineLimit(2).minimumScaleFactor(0.8)
+            note.text.lineLimit(tight ? 1 : 2).minimumScaleFactor(tight ? 0.7 : 0.8)
           }
           .foregroundStyle(note.color)
         } else {

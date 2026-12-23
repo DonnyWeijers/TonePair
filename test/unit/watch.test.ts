@@ -20,6 +20,6 @@ test('watch: it can only ask the iPhone, and nothing on either side is kept for 
 test('watch: every text has its Dutch', () => {
   const dutch = new Map([...read('ios/TonePairWatch/nl.lproj/Localizable.strings').matchAll(/^"(.*)" = "(.*)";$/gm)].map((m) => [m[1], m[2]]));
   const code = watch.split('#if DEBUG\n  extension Remote')[0];
-  const texts = [...code.matchAll(/(?:\bText\(|Label\(|title: |text: )"((?:[^"\\]|\\\([^)]*\))*)"/g)].map((m) => m[1].replace(/\\\([^)]*\)/g, '%@'));
+  const texts = [...code.matchAll(/(?:\bText\(|Label\(|title: |text: )"((?:[^"\\]|\\\([^)]*\))*)"/g)].map((m) => m[1].replace(/\\\([^)]*\)/g, (value) => (/\+ 1|count/.test(value) ? '%lld' : '%@')));
   assert.deepEqual([...new Set(texts)].sort(), [...dutch.keys()].sort());
 });
