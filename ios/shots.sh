@@ -55,6 +55,7 @@ one() {
   shot large tone 5
   shot large-play play 5
   shot large-check check 25
+  shot large-problem problem 5
   xcrun simctl ui "$udid" content_size large
   stop "$udid" "$kind"
 }

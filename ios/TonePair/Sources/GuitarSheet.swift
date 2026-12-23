@@ -14,7 +14,7 @@ struct GuitarSheet: View {
           ForEach(guitars.mine) { own in
             HStack {
               choice(own.id, own.name, own.type, guitars.chosen)
-              NavigationLink(value: own.id) { EmptyView() }.frame(width: 24).accessibilityLabel("\(t("guitar.edit")): \(own.name)")
+              NavigationLink(value: own.id) { EmptyView() }.frame(width: 44).accessibilityLabel("\(t("guitar.edit")): \(own.name)")
             }
           }
           Button(t("guitar.add"), systemImage: "plus") { model.act("addGuitar", ["base": "hb", "name": ""]) }
@@ -47,7 +47,7 @@ struct GuitarSheet: View {
           Text(note).font(.footnote).foregroundStyle(Theme.secondary)
         }
         Spacer()
-        if id == chosen { Image(systemName: "checkmark").foregroundStyle(Theme.accentText) }
+        if id == chosen { Image(systemName: "checkmark").foregroundStyle(Theme.accentText).accessibilityHidden(true) }
       }
       .contentShape(.rect)
     }

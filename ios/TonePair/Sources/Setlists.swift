@@ -185,7 +185,7 @@ private struct AddSongs: View {
           Text(song.facts).font(.footnote).foregroundStyle(Theme.secondary)
         }
         Spacer()
-        Image(systemName: song.added ? "checkmark" : "plus.circle").foregroundStyle(song.added ? Theme.verified : Theme.accentText)
+        Image(systemName: song.added ? "checkmark" : "plus.circle").foregroundStyle(song.added ? Theme.verified : Theme.accentText).accessibilityHidden(true)
       }
       .contentShape(.rect)
     }

@@ -82,6 +82,8 @@ public struct ToneView: Decodable, Equatable, Sendable {
   public let toggle: String
   public let description: String
   public let recording: String
+  /// The genre tags of MusicBrainz that were used: empty when nothing was looked up, nil when they could not be reached.
+  public let tags: String?
   public let note: String
   public let type: Named
   public let types: [Named]

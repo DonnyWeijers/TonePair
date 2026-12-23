@@ -86,6 +86,7 @@ widgets stay empty and the app works as always.
 | Each main screen on an iPhone and an iPad simulator, dark and light, Dutch and English, with large text | `ios/shots.sh`, from the same script; someone looks at its screenshots before a screen pull request merges |
 | The update over a filled 1.x app keeps tones, setlists and settings | `ios/update-test.sh`, from the same script |
 | The widgets on a simulator's Home Screen and the Live Activity | `ios/UITests/`, from the same script |
+| Xcode's accessibility audit of each main screen; its findings are in `audit.txt` and do not fail the check yet | `ios/UITests/AuditTests.swift`, from the same script |
 | Every text key in the Swift code is in both catalogues | `test/unit/app-texts.test.ts` |
 | Real iPhone, iPad, Kemper and FX100 | the owner, before the switch |
 

@@ -10,6 +10,7 @@ No trademark TonePair was found on 2026-12-22 in the EU, its member states and t
 |---|---|
 | `listing.en.md`, `listing.nl.md` | name, subtitle, promotional text, description, keywords, what's new |
 | `review-notes.md` | notes for App Review: how to try the app without hardware |
+| `review-notes-2.0.md` | the same for the app with native screens, for when it takes over (#158) |
 | `screenshots/` (not in git) | made by `node scripts/ios-screenshots.mjs` after `npm run build` |
 
 Field limits: name and subtitle 30 characters, promotional text 170, description 4000, keywords 100 bytes with every

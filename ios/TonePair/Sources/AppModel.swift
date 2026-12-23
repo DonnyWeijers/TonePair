@@ -74,6 +74,8 @@ final class AppModel {
   @ObservationIgnored private lazy var widgets = WidgetFeed(log: log)
   @ObservationIgnored private var clock: Timer?
 
+  /// Something lies over the screen, so its keys must not work.
+  var covered: Bool { sheet != nil || playing || firstRun }
   /// Everything that changes the tone waits while a send runs.
   var locked: Bool { bar?.op == "wait" || device?.busy == true }
 
@@ -139,7 +141,14 @@ final class AppModel {
       case "bar":
         let before = bar?.state
         bar = try decoder.decode(BarView.self, from: json)
-        if let before, before != bar?.state { Haptics.sent(bar?.state ?? "") }
+        if let before, let bar, before != bar.state {
+          Haptics.sent(bar.state)
+          // the end of a send, for who can't see it
+          let said = [bar.chip?.text ?? bar.status.text, bar.lost].filter { !$0.isEmpty }.joined(separator: " ")
+          if ["verified", "unconfirmed", "unchecked", "lost", "stopped"].contains(bar.state), !said.isEmpty {
+            AccessibilityNotification.Announcement(said).post()
+          }
+        }
       case "device": device = try decoder.decode(DeviceView.self, from: json)
       case "find": find = try decoder.decode(FindView.self, from: json)
       case "play":
