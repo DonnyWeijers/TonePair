@@ -146,3 +146,28 @@ test('FX100: a half-sent tone is never offered as the old one', async ({ page })
   await stopPartway(0.96);
   await expect(page.locator('#undoBtn')).toBeVisible();
 });
+
+for (const [locale, label] of [['nl-NL', 'Check mijn toon'], ['en-US', 'Check my tone']] as const) {
+  test.describe(`after a send on a phone, ${locale}`, () => {
+    test.use({ locale, viewport: { width: 390, height: 844 } });
+    test('the main button keeps its label on one line; the chip goes below it', async ({ page }) => {
+      await open(page, { kemper: true });
+      await page.click('#midiBtn');
+      await search(page);
+      await page.selectOption('#rigSel', 'current');
+      const lines = () => main(page).evaluate((el) => {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        return text.getClientRects().length;
+      });
+      expect(await lines()).toBe(1); // "Send to rig"
+      await page.click('#sendBtn');
+      await expect(page.locator('#sentChip')).toBeVisible({ timeout: 15_000 });
+      await expect(main(page)).toHaveText(label);
+      expect(await lines()).toBe(1);
+      const [bar, button, chip] = await Promise.all(['#actionBar', '#checkBtn', '#sentChip'].map(async (s) => (await page.locator(s).boundingBox())!));
+      expect(chip.y).toBeGreaterThanOrEqual(button.y + button.height);
+      for (const b of [button, chip]) expect(b.x + b.width).toBeLessThanOrEqual(bar.x + bar.width);
+    });
+  });
+}
