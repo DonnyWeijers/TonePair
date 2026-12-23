@@ -497,3 +497,50 @@ test('widgets: a setlist follows every change, and shows the song, the next one 
   await act('removeSet', { id });
   assert.deepEqual(views.widgets.setlists, []);
 });
+
+test('widgets: the last tone comes back as it was: with the guitar chosen now, both parts, and the suggestion as a suggestion', async () => {
+  const first = start();
+  await first.act('pickExample', { n: 0 });
+  await first.act('knob', { key: 'gain', value: 9.1 });
+  await first.act('part', { part: 'lead' });
+  await first.act('knob', { key: 'gain', value: 7.7 });
+  const both = start({ lastTone: first.stored('lastTone') });
+  await both.act('openLast');
+  const gain = () => both.views.tone.core[0].value;
+  assert.deepEqual([both.views.tone.part, gain()], ['lead', 7.7]);
+  await both.act('part', { part: 'rhythm' });
+  assert.equal(gain(), 9.1);
+  await both.act('part', { part: 'lead' });
+  assert.equal(gain(), 7.7);
+
+  await first.act('part', { part: 'rhythm' });
+  await first.act('save', { scope: 'song' });
+  const [saved] = first.stored('tones') as { guitar: string }[];
+  assert.equal(first.views.tone.mine, true);
+  await first.act('toggleSaved');
+  assert.notEqual(first.views.tone.core[0].value, 9.1);
+  const again = start({ tones: [saved], lastTone: first.stored('lastTone') });
+  await again.act('openLast');
+  assert.deepEqual([again.views.tone.mine, again.views.tone.core[0].value], [false, first.views.tone.core[0].value]);
+  await again.act('toggleSaved');
+  assert.deepEqual([again.views.tone.mine, again.views.tone.core[0].value], [true, 9.1]);
+
+  const guitar = saved.guitar === 'sc' ? 'hb' : 'sc';
+  await first.act('toggleSaved');
+  const other = start({ tones: [saved], lastTone: first.stored('lastTone'), gtr: guitar });
+  await other.act('device', { id: 'helix' }); // opens it too
+  await other.act('openLast');
+  assert.deepEqual([other.views.tone.guitar.id, other.stored('gtr'), other.views.tone.mine], [guitar, guitar, false]);
+});
+
+test('widgets: a song in a setlist follows the tone type that was sent for it', async () => {
+  const { act, views } = await withStage();
+  const id = (await act('newSet', { name: 'Gig' })) as string;
+  await act('addSong', { id, recent: 0 });
+  const before = views.widgets.setlists[0].songs[0].type;
+  await act('type', { id: 'high_gain' });
+  await act('send');
+  assert.equal(views.bar.state, 'verified');
+  assert.notEqual(views.widgets.setlists[0].songs[0].type, before);
+  assert.equal(views.widgets.setlists[0].songs[0].type, views.tone.type.name);
+});

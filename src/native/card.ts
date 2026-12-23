@@ -30,6 +30,10 @@ interface Last extends Snap {
   tone: string;
   category: string;
   part: Part;
+  /** The part that was not shown, when it had been made. */
+  other: Snap | null;
+  /** The suggestion was shown although there is a saved tone. */
+  plain: boolean;
   guitar: string;
   shape: string;
   view: ReturnType<Card['brief']>;
@@ -265,21 +269,34 @@ export function createCard(c: Context) {
 
   const shape = (): string => [c.dev().id, ...Object.values(c.dev().groups()).flatMap((g) => Object.keys(g.p))].join();
 
+  /** Puts stored knobs, blocks and effect types in `to`, as far as they are of this version. */
+  function restore(to: Snap, from: Partial<Snap>): void {
+    for (const [k, v] of Object.entries(record(from.vals))) if (k in to.vals && typeof v === 'number' && v >= 0 && v <= 10) to.vals[k] = v;
+    for (const [g, v] of Object.entries(record(from.on))) if (g in to.on) to.on[g] = v === true;
+    for (const [g, v] of Object.entries(record(from.fxType))) if (g in FX_TYPES && typeof v === 'number') to.fxType[g] = v;
+    for (const [g, v] of Object.entries(record(from.fxChosen))) if (g in FX_TYPES) to.fxChosen[g] = v === true;
+  }
+
   /** Puts the tone that was open last on the card again when the card is empty, with its knobs as they were left. For another
    *  device or guitar they are worked out again. False when there is none. */
   function openLast(): boolean {
     if (song && !looking) return true;
     const last = store.get<Partial<Last> | null>(LAST_KEY, null);
     if (typeof last?.song?.song !== 'string' || typeof last.song.artist !== 'string') return false;
-    const tone = tones().find((x) => x.id === last.tone);
-    api.put({ ...last.song, genre: last.song.genre ?? '' }, tone, { track: last.track ?? undefined });
+    // the player's guitar stays: a saved tone for another one is not for now
+    const tone = tones().find((x) => x.id === last.tone && x.guitar === guitar);
+    api.put({ ...last.song, genre: last.song.genre ?? '' }, tone, { track: last.track ?? undefined, play: guitar });
+    if (last.plain && shown) api.toggleSaved();
     if (last.category !== category) chooseType(last.category ?? '');
     if (last.part === 'lead' || last.part === 'rhythm') switchPart(last.part, false, false);
     if (last.shape === shape() && last.guitar === guitar && last.category === category) {
-      for (const [k, v] of Object.entries(record(last.vals))) if (k in vals && typeof v === 'number' && v >= 0 && v <= 10) vals[k] = v;
-      for (const [g, v] of Object.entries(record(last.on))) if (g in on) on[g] = v === true;
-      for (const [g, v] of Object.entries(record(last.fxType))) if (g in FX_TYPES && typeof v === 'number') fxType[g] = v;
-      for (const [g, v] of Object.entries(record(last.fxChosen))) if (g in FX_TYPES) fxChosen[g] = v === true;
+      restore(c, last);
+      const hidden = part === 'lead' ? 'rhythm' : 'lead';
+      if (last.other && typeof last.other === 'object') {
+        const to = kept[hidden] ?? deriveLead(snap());
+        restore(to, last.other);
+        kept[hidden] = to;
+      }
     }
     c.touch();
     return true;
@@ -406,7 +423,7 @@ export function createCard(c: Context) {
       if (!song || looking) return;
       rememberType(category === analyse(false).category ? null : category);
       settled();
-      c.touch();
+      c.touch(true); // the setlists show it
     },
     /** After saving: the card holds this saved tone now, with the knobs as they are. */
     saved(tone: LibraryTone): void {
@@ -525,7 +542,7 @@ export function createCard(c: Context) {
           label, value, text, said: scale === 'clock' ? text : t('app.knobOf', { value: text, max: scale === '0-12' ? 12 : 10 }),
         })),
       };
-      const last: Last = { song, track, tone: shown?.id ?? '', category, part, guitar, shape: shape(), ...snap(), view };
+      const last: Last = { song, track, tone: shown?.id ?? '', category, part, other: kept[part === 'lead' ? 'rhythm' : 'lead'] ?? null, plain: plain && !shown, guitar, shape: shape(), ...snap(), view };
       store.set(LAST_KEY, last); // the app writes only what changed
       return view;
     },

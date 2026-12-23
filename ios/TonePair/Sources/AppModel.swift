@@ -9,6 +9,10 @@ enum Route: Hashable {
   case tone
   case setlist(String)
 }
+struct SongPlace: Equatable {
+  let setlist: String
+  let song: Int
+}
 enum Sheet: String, Identifiable {
   case device, guitar, save, report, more, hear, problem, match
   var id: String { rawValue }
@@ -54,7 +58,8 @@ final class AppModel {
   /// Values could not be stored.
   var storageFailed = false
   /// From a widget: the song to scroll to in the setlist that opens, and the question for a new setlist's name.
-  var songToShow: Int?
+  var songToShow: SongPlace?
+  @ObservationIgnored var clearing = false
   var makingSetlist = false
   /// What a widget asked for while the app was starting.
   @ObservationIgnored var arrived: ((AppModel) -> Void)?

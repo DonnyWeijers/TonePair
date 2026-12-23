@@ -10,6 +10,7 @@ test('iOS check: a change does what it needs and no more', () => {
   assert.deepEqual(plan(['src/tone/data.ts', 'ios/TonePair/Sources/ToneScreen.swift']), { native: 'full', old: false });
   assert.deepEqual(plan(['ios/TonePairWeb/Sources/MIDIBridge.swift']), { native: 'full', old: true });
   assert.deepEqual(plan(['ios/TonePairWeb/Resources/midi-shim.js']), { native: 'full', old: true });
+  for (const path of ['ios/project.yml', 'ios/setup.sh', 'package-lock.json', '.github/workflows/ios.yml']) assert.equal(plan([path]).old, true, path);
   for (const path of ['ios/project.yml', 'ios/mac-check.sh', 'package-lock.json', 'scripts/build-app.mjs', '.github/workflows/ios.yml', 'PRIVACY.md', 'something-new']) {
     assert.equal(plan([path]).native, 'full', path);
   }

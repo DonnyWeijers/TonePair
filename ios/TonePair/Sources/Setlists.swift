@@ -96,15 +96,17 @@ struct SetlistScreen: View {
       }
       .themedList()
       .task(id: model.songToShow) {
-        guard let song = model.songToShow else { return }
+        guard let place = model.songToShow, place.setlist == id else { return }
+        let song = place.song
         try? await Task.sleep(for: .milliseconds(400)) // the list has to be there
+        if Task.isCancelled { return }
         withAnimation {
           list.scrollTo(song, anchor: .center)
           marked = song
         }
         try? await Task.sleep(for: .seconds(2))
         withAnimation { marked = nil }
-        model.songToShow = nil
+        if !Task.isCancelled { model.songToShow = nil }
       }
     }
     .navigationTitle(set?.name ?? "")

@@ -103,11 +103,9 @@ extension AppModel {
     guard clear({ $0.open(link) }) else { return }
     switch link {
     case .setlist(let id, let song):
-      showSetlist(id)
-      songToShow = song
+      if showSetlist(id), let song { songToShow = SongPlace(setlist: id, song: song) }
     case .start(let id):
-      showSetlist(id)
-      startPlaying(id)
+      if showSetlist(id) { startPlaying(id) }
     case .newSetlist:
       tab = .setlists
       paths[.setlists] = []
@@ -128,24 +126,36 @@ extension AppModel {
     sheet = .hear
   }
 
-  /// Whether the main screens are free. A setlist that plays and the first questions stay; an open sheet closes first.
+  /// Whether the main screens are free. A setlist that plays and the first questions stay; what is open on top closes first,
+  /// also a sheet a screen opened by itself.
   private func clear(_ again: @escaping (AppModel) -> Void) -> Bool {
     if firstRun { return false }
     if play != nil {
       playing = true
       return false
     }
-    guard sheet != nil else { return true }
+    guard sheet != nil || Share.depth() > 0 else { return true }
+    guard !clearing else { return false }
+    clearing = true
     sheet = nil
     Task {
       try? await Task.sleep(for: .milliseconds(700))
-      if sheet == nil { again(self) }
+      if Share.depth() > 0 {
+        Share.close()
+        try? await Task.sleep(for: .milliseconds(700))
+      }
+      clearing = false
+      if sheet == nil && Share.depth() == 0 { again(self) }
     }
     return false
   }
 
-  private func showSetlist(_ id: String) {
+  /// False when it is not there any more: then the list of setlists shows.
+  @discardableResult
+  private func showSetlist(_ id: String) -> Bool {
+    let there = setlists.contains { $0.id == id }
     tab = .setlists
-    paths[.setlists] = setlists.contains { $0.id == id } ? [.setlist(id)] : []
+    paths[.setlists] = there ? [.setlist(id)] : []
+    return there
   }
 }

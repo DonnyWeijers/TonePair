@@ -10,8 +10,8 @@ const PAGE = /^(?!src\/ui\/action\.ts$)(src\/(ui|fonts|badges|types)\/|src\/(mai
 const OUTSIDE = /^(docs|test|docker|\.github)\/|^[^/]+\.md$|^ios\/(.*\.md|store\/.*)$/;
 /** The app's logic: one script, tested on Linux too. A short look at the app is enough. */
 const LOGIC = /^src\//;
-/** The app of 1.x. 2.0 uses some of these files too. */
-const OLD = /^ios\/(TonePairWeb|Tests)\//;
+/** The app of 1.x: its files, and what it is built with. 2.0 uses some of these too. */
+const OLD = /^ios\/(TonePairWeb|Tests)\/|^ios\/(project\.yml|setup\.sh|smoke\.sh)$|^package(-lock)?\.json$|^\.github\/workflows\/ios\.yml$/;
 
 export function plan(paths) {
   const left = paths.filter((p) => p && (!OUTSIDE.test(p) || p === '.github/workflows/ios.yml' || p === 'PRIVACY.md') && !PAGE.test(p));
