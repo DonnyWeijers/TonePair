@@ -22,6 +22,8 @@ export interface Options {
   tracks?: { trackName: string; artistName: string; primaryGenreName: string }[];
   /** A first visit: without it the profile counts as one that went through the first run already. */
   fresh?: boolean;
+  /** Another address that serves the page, to open it there. */
+  at?: string;
 }
 
 export async function open(page: Page, o: Options = {}): Promise<string[]> {
@@ -37,6 +39,7 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
   if (o.cc) await page.addInitScript(mock('cc'));
   if (o.noSerial) await page.addInitScript(() => { delete (Navigator.prototype as { serial?: unknown }).serial });
   await page.route('https://tonepair.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
+  if (o.at) await page.route(o.at + '**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }));
   await page.route('https://open.spotify.com/oembed**', (r) => r.fulfill({ json: { title: 'Sultans of Swing' } }));
   await page.route('https://itunes.apple.com/search**', (r) => {
     const cb = new URL(r.request().url()).searchParams.get('callback');
@@ -46,7 +49,7 @@ export async function open(page: Page, o: Options = {}): Promise<string[]> {
   // the loose search after no results (search.ts); a test that wants suggestions routes it again
   await page.route('https://musicbrainz.org/ws/2/recording/**', (r) => r.fulfill({ json: { recordings: [] } }));
   reachControls(page);
-  await page.goto('https://tonepair.test/');
+  await page.goto(o.at ?? 'https://tonepair.test/');
   return errors;
 }
 

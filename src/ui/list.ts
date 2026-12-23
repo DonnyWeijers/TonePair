@@ -47,10 +47,14 @@ export function clearSaid(): void {
 /** Letters and digits of a name, for a file name. */
 const slug = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
-export async function exportFile(title: string, tones: LibraryTone[], sets: Setlist[] = []): Promise<void> {
+/** Writes the file; the answer is what went wrong, or '' when it was handed over. */
+export async function exportFile(title: string, tones: LibraryTone[], sets: Setlist[] = []): Promise<string> {
   try {
     await saveFile((slug(title) || 'tone') + '.tones.json', exportTones(tones, ownGuitars(), sets));
+    return '';
   } catch (e) {
-    setStatus('libSt', t('lib.exportFailed', { error: (e as Error).message }), 'err');
+    const error = t('lib.exportFailed', { error: (e as Error).message });
+    setStatus('libSt', error, 'err');
+    return error;
   }
 }

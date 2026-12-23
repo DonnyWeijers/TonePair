@@ -23,6 +23,15 @@ body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.5 Inter,"Segoe UI",s
 .pill{transition:border-color var(--t-fast),box-shadow var(--t-fast);display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font:500 12px var(--mono);color:var(--mute);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .led{width:8px;height:8px;border-radius:50%;background:#3a3d44;flex:none;transition:background-color var(--t-fast),box-shadow var(--t-fast)}
 .led.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}.led.err{background:var(--hot);box-shadow:0 0 10px var(--hot)}.led.on{background:var(--accent);box-shadow:0 0 10px var(--accent)}
+/* ---------- the old address (moved.ts): above every view but playing a setlist ---------- */
+#moved{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;max-width:1304px;margin:18px auto 0;padding:16px 20px;border:1px solid var(--accent);border-radius:var(--r);background:var(--panel)}
+#moved>div:first-child{flex:1 1 340px}#moved h2{margin:0 0 4px}#moved .row>*{min-height:44px;display:flex;align-items:center;justify-content:center}
+#moved .btn.main{background:linear-gradient(180deg,var(--accent2),var(--accent));border-color:transparent;color:#1a1206}
+[data-view=setlist] #moved{display:none}
+@media (max-width:1359px){#moved{margin-inline:28px}}
+@media (max-width:1050px){#moved{margin-inline:18px}}
+@media (max-width:899px){[data-view=tone] #moved{display:none}}
+@media (max-width:600px){#moved{margin:12px 10px 0;padding:16px}#moved .row{width:100%}#moved .row>*{flex:1 1 auto}}
 /* ---------- layout ---------- */
 /* One column in DOM order: search, then the tone. From 900 px two panes: search left, the tone right. */
 .shell{display:flex;flex-direction:column;gap:18px;max-width:1360px;margin:0 auto;padding:26px 28px 120px}
