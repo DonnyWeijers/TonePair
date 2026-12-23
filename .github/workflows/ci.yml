@@ -163,7 +163,6 @@ jobs:
           version=$RELEASE_VERSION
           tag=v$version
           image=ghcr.io/donnyweijers/tonepair
-          old=ghcr.io/donnyweijers/tonematch # the deployment pulls this one until the new package is public
           mkdir image
           cp dist/TonePair.html image/index.html
           cat > image/Dockerfile <<'DOCKER'
@@ -187,5 +186,4 @@ jobs:
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$image:$tag"
           docker push "$image:latest"
-          for t in "$tag" latest; do docker tag "$image:$tag" "$old:$t" && docker push "$old:$t"; done
           gh release create "$tag" dist/TonePair.html dist/SHA256SUMS --target "$GITHUB_SHA" --title "TonePair $tag" --generate-notes
