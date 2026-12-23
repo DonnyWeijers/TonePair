@@ -1,7 +1,7 @@
 #!/bin/bash
 # Opens a debug simulator build of the Watch app in every state, on the sizes the board shows (40, 45 and 49 mm), and saves a
 # screenshot of each. Without an iPhone: the states come from the app itself (`-screen`, RemoteScreen.swift).
-# Usage: ios/watch-shots.sh <path to .app> <folder>
+# Usage: ios/watch-shots.sh <path to .app> <folder> ; FEW=1 for a fix: the smallest Watch, where things stop fitting, and 45 mm
 set -euo pipefail
 app=$1
 out=$2
@@ -46,6 +46,12 @@ create 45 46
 middle=$udid
 create 40
 small=$udid
+if [[ -n "${FEW:-}" ]]; then
+  shots "$middle" 45 remote last list
+  xcrun simctl shutdown "$middle"
+  shots "$small" 40 remote auto last failed none list
+  exit
+fi
 create 49
 large=$udid
 if [[ -n "${GENTLE:-}" ]]; then # one at a time on a Mac someone works on

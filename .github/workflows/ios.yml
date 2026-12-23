@@ -3,7 +3,8 @@ name: iOS
 # away, or busy too long. The check before TestFlight and a start by hand on main work the same way. Everyone else's pull requests
 # always use GitHub's Macs, which cost nothing for a public repository. No self-hosted runner here: a pull request from a fork
 # could run code on it. The MacBook is a runner of a private repository, which only builds the owner's commits (docs/testing.md).
-# Not repeated on main: a merge needs an up-to-date branch, so the pull request already checked the same code.
+# A pull request gets a quick check of what it changes (scripts/ios-plan.mjs). Started by hand on main it checks everything: do that once
+# before a TestFlight build.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -103,11 +104,11 @@ jobs:
             echo "::notice::Only the website changed: nothing to check in the apps"
             exit 0
           fi
-          quick=false; [[ "$NATIVE" != quick ]] || quick=true
+          only=$NATIVE; [[ "$NATIVE" != full ]] || only=""
           [[ -n "$GH_TOKEN" ]] || fallback "No token for the MacBook"
           run=$(gh api -X POST "$API/workflows/tonepair-mac.yml/dispatches" -F return_run_details=true -f ref=main \
             -f "inputs[pr]=$PR" -f "inputs[sha]=$SHA" -f "inputs[release]=true" -f "inputs[native]=true" -f "inputs[old]=$OLD" \
-            -f "inputs[quick]=$quick" -f "inputs[patience]=20" --jq .workflow_run_id) || run=""
+            -f "inputs[only]=$only" -f "inputs[patience]=20" --jq .workflow_run_id) || run=""
           [[ "$run" =~ ^[0-9]+$ ]] || { run=""; fallback "The MacBook's workflow did not start"; }
           echo "Run $run in the private repository"
           idle=0
@@ -250,7 +251,7 @@ jobs:
       - run: brew install xcodegen
       - name: Build both apps, update over 1.x, open every main screen
         env:
-          QUICK: ${{ needs.macbook.outputs.native == 'quick' && '1' || '' }}
+          ONLY: ${{ !contains(fromJSON('["full", ""]'), needs.macbook.outputs.native || '') && needs.macbook.outputs.native || '' }}
         run: ios/mac-check.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
