@@ -366,6 +366,7 @@ struct SendBar: View {
         Text(t(tone.saved ? "save.savedShort" : "save.go")).font(.caption.weight(.semibold)).lineLimit(1)
       }
       .foregroundStyle(tone.saved ? Theme.accentText : Theme.text)
+      .padding(.horizontal, 8)
       .frame(minWidth: 64, minHeight: 52)
       .background(Theme.panel, in: .rect(cornerRadius: Theme.radius))
       .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Theme.line))
@@ -381,7 +382,7 @@ struct CheckSheet: View {
   var body: some View {
     List {
       if let report = model.bar?.report {
-        Section { Text(report.summary) } footer: { Text(report.note) }
+        Section { Text(report.summary) } footer: { Text(report.note).foregroundStyle(Theme.secondary) }
         Section(t("verify.title")) {
           ForEach(Array(report.rows.enumerated()), id: \.offset) { _, row in
             VStack(alignment: .leading, spacing: 2) {

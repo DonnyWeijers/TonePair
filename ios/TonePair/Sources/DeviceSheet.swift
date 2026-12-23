@@ -11,11 +11,11 @@ struct DeviceSheet: View {
       if let device = model.device {
         Section {
           Picker(t("conn.device"), selection: Binding { device.id } set: { model.act("device", ["id": $0]) }) {
-            ForEach(model.devices) { Text($0.name).tag($0.id) }
+            ForEach(model.devices) { Text($0.name.sentence).tag($0.id) }
           }
           .disabled(device.busy || device.kemper?.scanning == true)
         } footer: {
-          Text(device.blurb)
+          Text(device.blurb).foregroundStyle(Theme.secondary)
         }
         .listRowBackground(Theme.panel)
         if !device.cannot.isEmpty { Section { Text(device.cannot).foregroundStyle(Theme.secondary) }.listRowBackground(Theme.panel) }
@@ -53,7 +53,7 @@ private struct Connection: View {
         Label {
           VStack(alignment: .leading, spacing: 2) {
             Text(device.state).font(.headline)
-            Text(device.status.text).font(.subheadline).foregroundStyle(device.status.kind == "err" ? Theme.failed : Theme.secondary)
+            Text(device.status.text.after(device.state)).font(.subheadline).foregroundStyle(device.status.kind == "err" ? Theme.failed : Theme.secondary)
           }
         } icon: {
           Image(systemName: device.status.kind == "err" ? "exclamationmark.triangle" : linked ? "checkmark" : "cable.connector")
@@ -100,7 +100,7 @@ private struct Connection: View {
       Section {
         Toggle(t("demo.label"), isOn: Binding { device.demo } set: { model.act("demo", ["on": $0]) }).tint(Theme.verified).disabled(device.busy)
       } footer: {
-        Text(t("demo.note"))
+        Text(t("demo.note")).foregroundStyle(Theme.secondary)
       }
       .listRowBackground(Theme.panel)
     }
@@ -130,7 +130,7 @@ private struct Targets: View {
     } header: {
       Text(t(device.kemper == nil ? "conn.device" : "rig.edit"))
     } footer: {
-      if device.kemper != nil { Text(t("app.onlyThisRig")) }
+      if device.kemper != nil { Text(t("app.onlyThisRig")).foregroundStyle(Theme.secondary) }
     }
     .listRowBackground(Theme.panel)
   }
@@ -162,7 +162,7 @@ private struct KemperParts: View {
       } header: {
         Text(kemper.count)
       } footer: {
-        Text(t("rig.scanNote"))
+        Text(t("rig.scanNote")).foregroundStyle(Theme.secondary)
       }
       .listRowBackground(Theme.panel)
       Section {
@@ -244,7 +244,7 @@ private struct FX100Parts: View {
           Toggle(t("fx.changeAmp"), isOn: Binding { fx100.changeAmp } set: { model.act("fxAmp", ["on": $0]) }).tint(Theme.verified).disabled(device.busy)
         }
       } footer: {
-        Text(fx100.amp)
+        Text(fx100.amp).foregroundStyle(Theme.secondary)
       }
       .listRowBackground(Theme.panel)
     }
@@ -276,7 +276,7 @@ private struct MidiParts: View {
         ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
       }
     } footer: {
-      Text(t("cc.warn"))
+      Text(t("cc.warn")).foregroundStyle(Theme.secondary)
     }
     .listRowBackground(Theme.panel)
     Section {
@@ -295,7 +295,7 @@ private struct MidiParts: View {
     } header: {
       Text(t("cc.title"))
     } footer: {
-      Text(t("cc.tableNote"))
+      Text(t("cc.tableNote")).foregroundStyle(Theme.secondary)
     }
     .listRowBackground(Theme.panel)
     .onAppear(perform: load)
@@ -331,7 +331,7 @@ private struct AmpParts: View {
     } header: {
       Text(t("amp.mineTitle"))
     } footer: {
-      Text(t("amp.mineNote"))
+      Text(t("amp.mineNote")).foregroundStyle(Theme.secondary)
     }
     .listRowBackground(Theme.panel)
   }

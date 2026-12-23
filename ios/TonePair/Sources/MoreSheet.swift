@@ -33,7 +33,7 @@ struct MoreSheet: View {
       } header: {
         Text(t("app.about"))
       } footer: {
-        Text("TonePair \(AppModel.version) · \(t("app.independent"))")
+        Text("TonePair \(AppModel.version) · \(t("app.independent"))").foregroundStyle(Theme.secondary)
       }
       .listRowBackground(Theme.panel)
     }
@@ -99,7 +99,7 @@ struct ProblemSheet: View {
 
   var body: some View {
     List {
-      Section { TextField(t("report.what"), text: $what, axis: .vertical).lineLimit(3...8) } footer: { Text(t("report.promise")) }
+      Section { TextField(t("report.what"), text: $what, axis: .vertical).lineLimit(3...8) } footer: { Text(t("report.promise")).foregroundStyle(Theme.secondary) }
         .listRowBackground(Theme.panel)
       Section {
         Toggle(t("report.songs"), isOn: $songs).tint(Theme.verified)

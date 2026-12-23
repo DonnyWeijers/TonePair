@@ -95,6 +95,7 @@ struct DeviceButton: View {
 private struct PadRoot: View {
   @Environment(AppModel.self) private var model
   @State private var columns = NavigationSplitViewVisibility.automatic
+  private var nothing: Bool { model.tab == .find && model.tone == nil }
 
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
@@ -104,7 +105,13 @@ private struct PadRoot: View {
       case .find:
         NavigationStack {
           if model.tone == nil {
-            ContentUnavailableView(t("app.find"), systemImage: "magnifyingglass", description: Text(t("app.findText")))
+            ContentUnavailableView {
+              Label(t("app.find"), systemImage: "magnifyingglass")
+            } description: {
+              Text(t("app.findText"))
+            } actions: {
+              if columns != .all { Button(t("app.find")) { columns = .all }.buttonStyle(.borderedProminent).tint(Theme.accent).foregroundStyle(Theme.onAccent) }
+            }
               .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background).deviceButton()
           } else {
             ToneScreen()
@@ -114,6 +121,9 @@ private struct PadRoot: View {
       case .setlists: NavigationStack(path: model.path(.setlists)) { SetlistsView().routes(.setlists) }
       }
     }
+    // Upright the system hides the sidebar, and the search is in it: show it until there is something to look at.
+    .onAppear { if nothing { columns = .all } }
+    .onChange(of: [model.tab.rawValue, model.tone?.artist, model.tone?.title]) { columns = nothing ? .all : .automatic }
   }
 }
 

@@ -27,7 +27,7 @@ struct FirstRunView: View {
           if step == 1 {
             ForEach(model.devices) { x in
               if x != model.devices.first { Divider() }
-              Choice(title: x.name, note: x.blurb, chosen: device == x.id) { device = x.id }
+              Choice(title: x.name.sentence, note: x.blurb, chosen: device == x.id) { device = x.id }
             }
           } else if let types = model.guitars?.types {
             ForEach(types) { x in

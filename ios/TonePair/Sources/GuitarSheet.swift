@@ -21,7 +21,7 @@ struct GuitarSheet: View {
         } header: {
           Text(t("guitar.mineTitle"))
         } footer: {
-          Text(t("guitar.mineNote"))
+          Text(t("guitar.mineNote")).foregroundStyle(Theme.secondary)
         }
         .listRowBackground(Theme.panel)
         Section(t("guitar.types")) {

@@ -67,6 +67,7 @@ jobs:
               echo "::warning::No screenshots from the MacBook"
             # The full build log stays in the private repository; here only what the compiler says
             find mac -name build.log -exec sed -n 's#^.*/src-[^/]*/\(.*: error: .*\)#\1#p' {} + | sort -u | head -40
+            find mac -name '._*' -delete
             find mac -type f ! -name '*.jpg' ! -name result.txt ! -name report.txt -delete
           }
           trap 'stop; exit 130' INT TERM

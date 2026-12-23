@@ -42,7 +42,7 @@ struct Dial: View {
         Text(knob.text).font(.value(16, .callout)).foregroundStyle(Theme.accentText).lineLimit(1).minimumScaleFactor(0.6)
       }
       .buttonStyle(.plain)
-      Text(knob.label).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.7)
+      Text(knob.label).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.5)
     }
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .ignore)

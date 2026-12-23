@@ -33,6 +33,15 @@ enum Theme {
   }
 }
 
+extension String {
+  /// With a capital, for a name that the shared texts use in the middle of a sentence ("any amp").
+  var sentence: String { prefix(1).uppercased() + dropFirst() }
+  /// Without its first sentence when the line above already says that.
+  func after(_ title: String) -> String {
+    hasPrefix(title + ". ") ? String(dropFirst(title.count + 2)) : self
+  }
+}
+
 extension Font {
   static func title(_ size: CGFloat, _ style: TextStyle) -> Font { .custom("SpaceGrotesk-Bold", size: size, relativeTo: style) }
   static func value(_ size: CGFloat, _ style: TextStyle) -> Font { .custom("JetBrainsMono-Medium", size: size, relativeTo: style) }

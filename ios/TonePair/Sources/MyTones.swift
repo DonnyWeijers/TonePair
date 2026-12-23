@@ -139,7 +139,7 @@ struct SaveSheet: View {
           }
         }
         .listRowBackground(Theme.panel)
-        Section { TextField(t("save.name"), text: $name) } header: { Text(t("save.name")) } footer: { Text("\(view.facts)\n\(t("save.belongs"))") }
+        Section { TextField(t("save.name"), text: $name) } header: { Text(t("save.name")) } footer: { Text("\(view.facts)\n\(t("save.belongs"))").foregroundStyle(Theme.secondary) }
           .listRowBackground(Theme.panel)
         if let old = view.options.first(where: { $0.scope == scope })?.replaces, !old.isEmpty {
           Section {
@@ -341,7 +341,7 @@ private struct FileSheet: View {
 
   var body: some View {
     List {
-      Section { Text(file.name).font(.headline) } footer: { Text(file.made) }.listRowBackground(Theme.panel)
+      Section { Text(file.name).font(.headline) } footer: { Text(file.made).foregroundStyle(Theme.secondary) }.listRowBackground(Theme.panel)
       Section(t("imp.what")) { ForEach(file.lines, id: \.self) { Text($0) } }.listRowBackground(Theme.panel)
       if !file.exists.isEmpty {
         Section {
@@ -351,7 +351,7 @@ private struct FileSheet: View {
             Text(t("imp.keepBoth")).tag("both")
           }
         } footer: {
-          Text(file.exists.joined(separator: ", "))
+          Text(file.exists.joined(separator: ", ")).foregroundStyle(Theme.secondary)
         }
         .listRowBackground(Theme.panel)
       }
@@ -359,7 +359,7 @@ private struct FileSheet: View {
       Section {
         Button(file.go.isEmpty ? t("imp.nothing") : file.go) { model.act("runImport") }.buttonStyle(.main).disabled(file.go.isEmpty).listRowInsets(EdgeInsets())
       } footer: {
-        Text(t("imp.note"))
+        Text(t("imp.note")).foregroundStyle(Theme.secondary)
       }
       .listRowBackground(Color.clear)
     }
