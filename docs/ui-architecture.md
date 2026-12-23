@@ -1,7 +1,7 @@
 # UI architecture for the redesign
 
 The agreed structure for releases 2 to 4 of the redesign (#77), decided in #78. Each issue builds the section named
-for it under [Pull requests](#8-pull-requests). The [mock-up](https://claude.ai/artifact/LENaZqUrbtugBt25atAdy7) is
+for it under [Pull requests](#8-pull-requests). The mock-up (copies in [design/](design/README.md)) is
 the reference for layout; where it and the device code disagree on device behaviour, the code's safety rules win.
 This note describes what to build, not what exists: a name marked *new* is not in the code yet.
 

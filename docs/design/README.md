@@ -83,10 +83,8 @@ Designed on 2026-12-22 from the backlog (#47), on the mock-up's page "Share a to
 - A `.dc.html` file is plain HTML and CSS inside an `<x-dc>` element, with a small script for the clicks. It needs
   the design canvas runtime (`support.js`, not in the repo) to run, so read it as source: sizes, colours, spacing,
   texts and timings are all in the file.
-- The live copies, for those with access to the project: the
-  [mock-up](https://claude.ai/artifact/LENaZqUrbtugBt25atAdy7) and the
-  [audit and design plan](https://claude.ai/artifact/GnX2gVuAKhRcAuRJuoVPDh). When either changes, copy it here again
-  in the same pull request as the issue that changed it.
+- The live copies of the mock-up and of the audit and design plan are private to the project. When either changes, copy it
+  here again in the same pull request as the issue that changed it.
 - Mock-up texts are English only and name example gear; the app's texts go in both catalogues and follow the
   naming rules in #18.
 
