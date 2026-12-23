@@ -254,6 +254,7 @@ export function createCard(c: Context) {
     fmt, toneNow, isSaved, switchPart, chooseGuitar, chooseType, songTypes, toneFor,
     song: (): Song | null => song,
     category: (): string => category,
+    part: (): Part => part,
     guitar: (): string => guitar,
     shown: (): LibraryTone | undefined => shown,
     own: (): OwnGuitar[] => own,

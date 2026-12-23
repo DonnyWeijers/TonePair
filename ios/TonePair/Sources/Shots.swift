@@ -38,6 +38,11 @@
         tab = screen == "tones" ? .tones : .setlists
         guard let set = setlists.first, screen != "tones" else { return }
         if screen == "play" { startPlaying(set.id) } else { paths[.setlists] = [.setlist(set.id)] }
+      case "check", "checknew":
+        if screen == "check", let frames = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(AudioInput.example(bright: 0.6))) {
+          act("checkFile", ["name": "Riff.wav", "frames": frames])
+        }
+        sheet = .match
       default: break
       }
     }

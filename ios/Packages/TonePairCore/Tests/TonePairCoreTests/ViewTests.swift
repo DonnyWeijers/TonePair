@@ -25,6 +25,7 @@ struct ViewTests {
       case "find": _ = try decoder.decode(FindView.self, from: json)
       case "play": _ = try decoder.decode(PlayView?.self, from: json)
       case "asks": _ = try decoder.decode(AsksView.self, from: json)
+      case "check": _ = try decoder.decode(CheckView?.self, from: json)
       case "said": _ = try decoder.decode(Said?.self, from: json)
       case "library": _ = try decoder.decode(LibraryView.self, from: json)
       case "setlists": _ = try decoder.decode([SetlistView].self, from: json)
@@ -36,7 +37,10 @@ struct ViewTests {
       last[section] = json
       do { try fit(section, json) } catch { Issue.record("\(section): \(error)") }
     }
-    engine.ask = { _, _, reply in reply(.success(["status": 200, "text": "{}"])) }
+    engine.ask = { _, message, reply in 
+      let answer: [String: Any] = message["op"] as? String == "listen" ? ["input": "USB"] : ["status": 200, "text": "{}"]
+      reply(.success(answer))
+    }
     let boot = try JSONDecoder().decode(Boot.self, from: engine.start(source("dist/core.js")))
     #expect(boot.first && boot.devices.count == 5 && boot.texts["bar.connect"] != nil)
     await engine.act("device", ["id": device])
@@ -61,6 +65,18 @@ struct ViewTests {
     engine.now("newSet", ["name": "Gig", "tone": tone.id])
     let set = try #require(read([SetlistView].self, last["setlists"]).first)
     _ = try read(AddView.self, engine.now("addView", ["id": set.id, "find": ""]))
+    await engine.act("checkStart")
+    let riff = Analyser(rate: 48000).add((0..<240_000).map { Float(sin(Double($0) * 0.02) * 0.2 + sin(Double($0) * 0.11) * 0.05) })
+    let kept = riff.map { ["ago": $0.ago, "level": $0.level, "bands": $0.bands, "centroid": $0.centroid, "rms": $0.rms, "peak": $0.peak, "note": NSNull()] as [String: Any] }
+    #expect(engine.now("checkFile", ["name": "riff.wav", "frames": kept]) == Data("true".utf8))
+    engine.heard(riff)
+    try await Task.sleep(for: .milliseconds(100))
+    let check = try #require(try read(CheckView?.self, last["check"]))
+    #expect(check.reference && check.meter.percent == 100 && check.meter.matched)
+    engine.inputLost("lost")
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(try read(CheckView?.self, last["check"])?.fail != nil)
+    engine.now("checkStop")
     await engine.act("play", ["id": set.id])
     #expect(try read(PlayView?.self, last["play"]) != nil)
     let answer = try #require(await engine.act("shortcut", ["what": "next", "sheet": false]))

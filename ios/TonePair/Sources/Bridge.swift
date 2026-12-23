@@ -18,6 +18,7 @@ final class Bridge {
   private unowned let engine: Engine
   private let midi: MIDIBridge
   private lazy var listener = SongListener(log: { [log] in log.add($0) })
+  private let sound = AudioInput()
   private let log: AppLog
   #if FX100
     private let link: AccessoryLink
@@ -46,6 +47,9 @@ final class Bridge {
         self.engine.midiPorts(self.ports())
       }
     }
+    sound.onFrames = { [weak engine] in engine?.heard($0) }
+    sound.onInput = { [weak engine] in engine?.inputChanged($0) }
+    sound.onLost = { [weak engine] in engine?.inputLost($0) }
     engine.ask = { [weak self] channel, message, reply in
       guard let self else { return }
       let op = message["op"] as? String ?? ""
@@ -73,6 +77,12 @@ final class Bridge {
       guard let url = (message["url"] as? String).flatMap(URL.init), url.scheme == "https", ["musicbrainz.org", "open.spotify.com"].contains(url.host())
       else { return reply(.failure(BridgeError(text: "Address not allowed"))) }
       fetch(url) { reply($0.map { ["status": $0, "text": $1] as [String: Any] }) }
+    case "listen":
+      listener.stop()
+      Task { reply(.success(await sound.start(own: message["own"] as? String ?? "."))) }
+    case "stopListening":
+      sound.stop()
+      reply(.success(true))
     case "file":
       guard let name = message["name"] as? String, let text = message["text"] as? String else { return reply(.failure(BridgeError(text: "No file"))) }
       do {

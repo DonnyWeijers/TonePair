@@ -9,7 +9,7 @@ enum Route: Hashable {
   case setlist(String)
 }
 enum Sheet: String, Identifiable {
-  case device, guitar, save, report, more, hear, problem
+  case device, guitar, save, report, more, hear, problem, match
   var id: String { rawValue }
 }
 
@@ -39,6 +39,7 @@ final class AppModel {
   private(set) var setlists: [SetlistView] = []
   private(set) var guitars: GuitarsView?
   private(set) var asks: AsksView?
+  private(set) var check: CheckView?
   private(set) var said: Said?
 
   var firstRun = false
@@ -125,9 +126,12 @@ final class AppModel {
       case "find": find = try decoder.decode(FindView.self, from: json)
       case "play":
         play = try decoder.decode(PlayView?.self, from: json)
-        UIApplication.shared.isIdleTimerDisabled = play != nil
+        UIApplication.shared.isIdleTimerDisabled = check != nil || play != nil
         if play == nil { playing = false }
       case "asks": asks = try decoder.decode(AsksView.self, from: json)
+      case "check":
+        check = try decoder.decode(CheckView?.self, from: json)
+        UIApplication.shared.isIdleTimerDisabled = check != nil || play != nil
       case "said": said = try decoder.decode(Said?.self, from: json)
       case "library": library = try decoder.decode(LibraryView.self, from: json)
       case "setlists": setlists = try decoder.decode([SetlistView].self, from: json)
@@ -180,7 +184,8 @@ final class AppModel {
     switch bar?.op {
     case "connect", "target":
       sheet = .device
-    case "send", "check": act("send")
+    case "send": act("send")
+    case "check": sheet = .match
     default: break
     }
   }
@@ -190,6 +195,13 @@ final class AppModel {
       _ = await engine?.act("play", ["id": id])
       playing = play != nil
     }
+  }
+
+  /// A recording of the tone the player wants, as what the tone is compared with.
+  func useRecording(_ url: URL) async {
+    let frames = await Task.detached { await AudioInput.frames(of: url) }.value
+    let list = frames.flatMap { try? JSONEncoder().encode($0) }.flatMap { try? JSONSerialization.jsonObject(with: $0) }
+    act("checkFile", ["name": url.lastPathComponent, "frames": list ?? NSNull()])
   }
 
   func hear() async -> [String: Any] { await bridge?.hear() ?? ["why": "failed"] }

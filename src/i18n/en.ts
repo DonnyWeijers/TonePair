@@ -1148,4 +1148,9 @@ export const en: Messages = {
   'app.typeValue': 'Type the value',
   'app.why': 'Why this tone?',
   'app.yourTones': 'Your tones',
+  'app.noRef': 'No measurement kept yet for {artist} with this guitar, this device and this input. Sounds right? Tap "Save this tone".',
+  'app.measure': 'Measure my tone',
+  'app.measureHelp': 'Play the same short riff twice, then one note that rings out. Takes about 20 seconds.',
+  'app.fromFile': 'Use a recording as the example',
+  'app.details': 'All measurements',
 };

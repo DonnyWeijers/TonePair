@@ -37,6 +37,7 @@ struct ToneScreen: View {
           }
           if tone.canLive { LiveCard(tone: tone) }
           if !tone.effects.isEmpty { EffectsCard(effects: tone.effects) }
+          Button(t("match.btn"), systemImage: "waveform") { model.sheet = .match }.buttonStyle(.second)
           Text(tone.note).font(.footnote).foregroundStyle(Theme.secondary)
         }
         .disabled(model.locked)
@@ -346,7 +347,7 @@ struct SendBar: View {
 
   private func main(_ bar: BarView) -> some View {
     Button { model.main() } label: {
-      Text(bar.op == "check" ? t("bar.sendAgain") : bar.main).lineLimit(size.isAccessibilitySize ? 3 : 2).minimumScaleFactor(0.8)
+      Text(bar.main).lineLimit(size.isAccessibilitySize ? 3 : 2).minimumScaleFactor(0.8)
     }
     .buttonStyle(.main)
     .disabled(bar.op == "wait")

@@ -22,8 +22,8 @@ one() {
   }
   xcrun simctl ui "$udid" appearance dark
   shot first first "${SMOKE_WAIT:-15}"
-  for screen in find tone device connected guitar save sent more tones setlist play; do
-    case $screen in connected | sent) wait=9 ;; *) wait=5 ;; esac
+  for screen in find tone device connected guitar save sent check checknew more tones setlist play; do
+    case $screen in connected | sent | check) wait=9 ;; *) wait=5 ;; esac
     shot "$screen" "$screen" "$wait"
   done
   xcrun simctl ui "$udid" appearance light
@@ -32,6 +32,7 @@ one() {
   xcrun simctl ui "$udid" content_size accessibility-extra-large
   shot large tone 5
   shot large-play play 5
+  shot large-check check 9
   xcrun simctl ui "$udid" content_size large
   running=$(xcrun simctl spawn "$udid" launchctl list)
   xcrun simctl shutdown "$udid"

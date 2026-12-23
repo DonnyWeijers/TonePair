@@ -96,6 +96,13 @@ public final class Engine {
   public func midiPorts(_ ports: [String: [[String: String]]]) { tell("midiPorts", Self.json(ports)) }
   public func midiIn(_ id: String, _ message: Data) { tell("midiIn", id, message.base64EncodedString()) }
   public func serialReceived(_ data: Data) { tell("serialRx", data.base64EncodedString()) }
+  /// What the open sound input heard, and what happened to it.
+  public func heard(_ frames: [Frame]) {
+    guard let list = try? JSONEncoder().encode(frames) else { return }
+    tell("frames", String(decoding: list, as: UTF8.self))
+  }
+  public func inputChanged(_ name: String) { tell("input", name) }
+  public func inputLost(_ why: String) { tell("inputLost", why) }
   public func serialClosed() { tell("serialClosed") }
 
   private func tell(_ arguments: String...) {

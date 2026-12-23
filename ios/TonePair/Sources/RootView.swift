@@ -211,6 +211,7 @@ struct SheetView: View {
       case .more: MoreSheet()
       case .hear: HearSheet()
       case .problem: ProblemSheet()
+      case .match: MatchScreen()
       }
     }
     .presentationDetents(sheet == .save || sheet == .hear ? [.medium, .large] : [.large])

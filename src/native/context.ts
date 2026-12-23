@@ -5,6 +5,7 @@ import { noteError } from '../lib/errors.ts';
 import type { Settings } from '../tone/data.ts';
 import type { Device } from '../devices/device.ts';
 import type { Card } from './card.ts';
+import type { Check, Why } from './check.ts';
 import type { Devices } from './devices.ts';
 import type { Find } from './find.ts';
 import type { Library } from './library.ts';
@@ -26,6 +27,10 @@ export interface Host {
   serial?: Navigator['serial'];
   /** False when the app knows that there is no connection to the internet. */
   online(): boolean;
+  /** Opens the sound input for the tone check: the one whose name fits `own` when there is one. The frames come through
+   *  `check.heard()`. Answers with the name of the input, or why it did not open. */
+  listen?(own: string): Promise<{ input: string } | { why: Why; detail?: string }>;
+  stopListening?(): void;
   /** Hands a file to the share sheet. */
   file(name: string, text: string): Promise<void>;
   version: string;
@@ -96,6 +101,7 @@ export interface Context {
   library: Library;
   setlists: Setlists;
   play: Play;
+  check: Check;
 }
 
 const IDS: StatusId[] = ['send', 'midi', 'scan', 'fx', 'fxRead', 'cc', 'ccField', 'find'];

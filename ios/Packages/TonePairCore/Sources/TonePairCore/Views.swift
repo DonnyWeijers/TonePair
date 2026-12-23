@@ -415,3 +415,82 @@ public struct ShortcutAnswer: Decodable, Equatable, Sendable {
   public let ok: Bool
   public let text: String
 }
+
+/// "Check my tone", while its screen is open.
+public struct CheckView: Decodable, Equatable, Sendable {
+  public struct Meter: Decodable, Equatable, Sendable {
+    public struct Band: Decodable, Hashable, Sendable {
+      public let name: String
+      public let value: String
+      /// -1 to 1: how far below or above the tone that was kept.
+      public let fill: Double
+      /// The difference counts.
+      public let off: Bool
+      public let note: String
+    }
+    public struct Try: Decodable, Hashable, Sendable {
+      public let label: String
+      public let note: String
+      public let ready: Bool
+    }
+    /// "wait", "far", "close" or "matched".
+    public let state: String
+    public let percent: Int?
+    public let word: String
+    public let detail: String
+    public let vs: String
+    public let bands: [Band]
+    /// The state once it holds still, and that as a sentence.
+    public let settled: String
+    public let said: String
+    public let `try`: Try?
+    public let hint: String
+    public let matched: Bool
+    public let stuck: String
+    public let again: Bool
+  }
+  public struct Result: Decodable, Equatable, Sendable {
+    public struct Row: Decodable, Hashable, Sendable {
+      public let name: String
+      public let ref: String
+      public let now: String
+      public let diff: String
+      public let clear: Bool
+    }
+    public let notes: [String]
+    public let lines: [String]
+    /// The one knob to try.
+    public let first: String
+    public let rows: [Row]
+  }
+  public struct Failure: Decodable, Equatable, Sendable {
+    /// The switch is in the system's Settings.
+    public let settings: Bool
+    public let title: String
+    public let text: String
+    public let steps: [String]
+    public let detail: String
+  }
+  public struct Reference: Decodable, Hashable, Identifiable, Sendable {
+    public let id: Double
+    public let name: String
+  }
+  public let song: String
+  public let type: String
+  public let input: String
+  public let listening: Bool
+  /// "measure", "tune" or empty.
+  public let running: String
+  public let canSkip: Bool
+  public let status: Status
+  public let turns: [String]
+  public let fail: Failure?
+  /// The lead part is on: only the rhythm part is compared.
+  public let solo: Bool
+  public let reference: Bool
+  public let noRef: String
+  public let meter: Meter
+  public let result: Result?
+  public let canTune: Bool
+  public let refs: [Reference]
+}

@@ -1148,6 +1148,11 @@ export const nl = {
   'app.typeValue': 'Typ de waarde',
   'app.why': 'Waarom deze toon?',
   'app.yourTones': 'Je tonen',
+  'app.noRef': 'Nog geen bewaarde meting voor {artist} met deze gitaar, dit apparaat en deze ingang. Klinkt het goed? Tik op "Bewaar deze toon".',
+  'app.measure': 'Meet mijn toon',
+  'app.measureHelp': 'Speel twee keer dezelfde korte riff, daarna één noot die uitklinkt. Duurt ongeveer 20 seconden.',
+  'app.fromFile': 'Gebruik een opname als voorbeeld',
+  'app.details': 'Alle metingen',
 };
 
 export type Messages = Record<keyof typeof nl, string>;
