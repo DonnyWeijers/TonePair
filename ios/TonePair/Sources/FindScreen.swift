@@ -107,7 +107,7 @@ struct SongLists: View {
             HStack {
               Text(t("app.recent"))
               Spacer()
-              Button(t("app.clear")) { model.act("clearRecent") }.font(.footnote).frame(minWidth: 44, minHeight: 44, alignment: .trailing).textCase(nil)
+              Button(t("app.clear")) { model.act("clearRecent") }.font(.footnote).buttonStyle(.small(.trailing)).textCase(nil)
             }
           }
         } else if !typed {

@@ -159,7 +159,7 @@ struct MatchScreen: View {
               Text(ref.name).font(.subheadline).foregroundStyle(Theme.secondary)
               Spacer()
               Button(t("lib.delete"), systemImage: "trash", role: .destructive) { model.act("removeRef", ["id": ref.id]) }
-                .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44).accessibilityLabel(t("ref.removeLabel", ["ref": ref.name]))
+                .labelStyle(.iconOnly).buttonStyle(.small()).accessibilityLabel(t("ref.removeLabel", ["ref": ref.name]))
             }
           }
         }
