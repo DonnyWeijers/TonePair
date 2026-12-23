@@ -34,7 +34,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
   override init() {
     super.init()
     #if DEBUG
-      if let screen = UserDefaults.standard.string(forKey: "screen") { return remote.shot(screen) }
+      if let screen = UserDefaults.standard.string(forKey: "screen") {
+        remote.shot(screen)
+        return
+      }
     #endif
     WCSession.default.delegate = self
     WCSession.default.activate()
