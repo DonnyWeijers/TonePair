@@ -11,7 +11,7 @@ named, not linked: this repository is public.
 | 1. Understand | Done, 2026-12-23 |
 | 2. Research | Done, 2026-12-23 |
 | 3. Review | Done, 2026-12-23. Approved by the owner, 2026-12-23 (see "Decisions") |
-| 4. Improve the design | Drawn and drafted, 2026-12-23. **Waiting for the owner's approval of the board copy and the issue drafts** |
+| 4. Improve the design | Done, 2026-12-23. Board copy and issues approved by the owner, 2026-12-23; issues #164 to #174 created |
 | 5. Build one screen | Not started |
 | 6. Build for Apple Watch | Only when the owner asks |
 
@@ -24,6 +24,9 @@ named, not linked: this repository is public.
 - **2026-12-23, finding 6, the owner:** "redraw where required." Read as: redraw the approved screens in the board copy,
   with light versions too. That reading is not the owner's own words, so it is named again where step 4 asks for
   approval. Step 4 draws every redrawn iPhone screen and two iPad screens in light; the Watch stays black.
+- **2026-12-23, step 4, the owner:** "Approve both, create the issues". The board copy and the eleven drafts are
+  approved. Created as #164 to #174; the screen parts of #153, #154 and #155 point to them. Nothing is built yet:
+  step 5 needs its own go-ahead, and the rule of #148 holds.
 
 ## Step 0: access
 
@@ -281,7 +284,8 @@ iPhone app reliably during a rehearsal can only be shown on real devices; if it 
 
 ## Step 4: improve the design
 
-**Not approved yet.** The board copy and the issue drafts below wait for the owner. No issue was created.
+**Approved by the owner on 2026-12-23** (see "Decisions"). The drafts below are kept as they were approved; the issues are
+the live text.
 
 ### The board copy
 
@@ -320,6 +324,8 @@ skill's own library of real journeys was not connected. The three flows as numbe
 back and states, are in [DESIGN.md](../DESIGN.md), section "iPhone and iPad".
 
 ### Issue drafts
+
+Created as: D1 #164, D2 #165, D3 #166, D4 #167, D5 #168, D6 #169, D7 #170, D8 #171, W1 #172, W2 #173, Web1 #174.
 
 Drafts only. On approval they are created with the priority block, labels and "blocked by" links of
 [roadmap.md](roadmap.md), and added to its table. Two things to know before approving:
