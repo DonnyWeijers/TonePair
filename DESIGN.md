@@ -112,6 +112,20 @@ With Reduce Motion all three jump to their end state.
 **Haptics.** A light tick at each step of a dial. Success when a send is verified, warning when it is not confirmed,
 error when it failed. Nothing else: no haptic on navigation or on a tap that the system already answers.
 
+**Widgets and controls.** They show what the app saved and open the app at the right place. None of them sends to a
+device or starts a send in the background: a send starts only from a button that says Send, in the app.
+
+| Piece | Families | Shows | A tap |
+|---|---|---|---|
+| A setlist | small, medium, large; extra large on iPad | name, number of songs, the first songs with their tone type; while playing, the song and the next one | opens the setlist; Start opens it ready to play |
+| The knobs of the last tone | small, medium; StandBy | the dials with their values, the song, the tone type, the pickup | opens that tone |
+| Control: "Hear which song is playing" | Control Centre, Lock Screen, Action button | its symbol and name | opens the app, listening |
+
+A widget uses the panel colour with the amber tint at the top, system text styles, Space Grotesk for the title and the
+dial for values. It follows light and dark, holds on the tinted Home Screen without amber, and is black in StandBy.
+Each has an empty state with one action. Left out: a widget for recent tones (it repeats Find), Lock Screen widgets
+other than the control, and notifications.
+
 ## Website
 
 - Dark only, as today; the tokens are in `src/style.css`. The layout and navigation follow `docs/ui-architecture.md`:

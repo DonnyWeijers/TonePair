@@ -27,6 +27,10 @@ named, not linked: this repository is public.
 - **2026-12-23, step 4, the owner:** "Approve both, create the issues". The board copy and the eleven drafts are
   approved. Created as #164 to #174; the screen parts of #153, #154 and #155 point to them. Nothing is built yet:
   step 5 needs its own go-ahead, and the rule of #148 holds.
+- **2026-12-23, widgets, the owner:** asked for Home Screen widgets ("live activities, widgets, etc?", then "yes" to
+  designing them) and chose "Setlist, knobs and the control" from four drawn ideas. Planned as #179 (a setlist), #180
+  (the knobs of the last tone, also in StandBy) and #181 (the control "Hear which song is playing"). Recent tones and
+  the other Lock Screen widgets stay on the board as ideas. See "Widgets" at the end.
 
 ## Step 0: access
 
@@ -516,3 +520,20 @@ Labels `bug`, `web`. Not blocked. Board: Web. Models: build Sonnet 5.6, review S
 **Acceptance criteria**
 - [ ] The test fails on main and passes with the fix; the wide layout is unchanged.
 - [ ] Both languages checked: the Dutch label is the longer one.
+
+## Widgets (after step 4)
+
+Added on 2026-12-23 at the owner's request, as a page "Widgets" of the same board. Drawings only; sizes are those of an
+iPhone 390 points wide and an 11-inch iPad. No widget sends to a device.
+
+| Artboard | Picture | Outcome |
+|---|---|---|
+| A · A setlist: small, medium, large, while it plays, light, empty, tinted | [png](design/review/screens/WgSetlist.png) | Chosen, #179 |
+| B · Recent tones | [png](design/review/screens/WgTones.png) | Not chosen |
+| C · The knobs of your last tone, with StandBy | [png](design/review/screens/WgKnobs.png) | Chosen, #180 |
+| D · Lock Screen and a control | [png](design/review/screens/WgLock.png) | The control is chosen, #181; the Lock Screen widgets are not |
+| On an iPhone Home Screen | [png](design/review/screens/WgHome.png) | |
+| On an iPad: the extra large setlist | [png](design/review/screens/WgPad.png) | Part of #179 |
+
+The source is `design/review/Wg*.dc.html`; `node gen-widgets.js <folder>` writes it again. The rules for widgets are in
+[DESIGN.md](../DESIGN.md), section "iPhone and iPad".
