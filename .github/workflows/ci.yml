@@ -101,9 +101,23 @@ jobs:
         run: echo "$SHA256  dist/TonePair.html" | sha256sum -c -
       # Many tests wait in real time, so three fit on the runner's four cores.
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --workers=3
+  # The native app's core: the website's logic in JavaScriptCore, driven from Swift (docs/native-app.md).
+  swift:
+    needs: plan
+    if: "!cancelled() && (github.event_name == 'pull_request' || needs.plan.result == 'success')"
+    runs-on: ubuntu-24.04 # has Swift
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci && npm run build:app
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libjavascriptcoregtk-4.1-dev
+      - run: swift test --package-path ios/Packages/TonePairCore
+        env:
+          JSC_useJIT: 0 # as on an iPhone
   # The check that main requires. It always runs: GitHub counts a skipped check as passed.
   test:
-    needs: [build, unit, e2e]
+    needs: [build, unit, e2e, swift]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -112,7 +126,7 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
-          [[ $RESULTS == "success success success" ]]
+          [[ $RESULTS == "success success success success" ]]
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [plan, test]

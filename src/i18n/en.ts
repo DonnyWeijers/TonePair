@@ -64,6 +64,8 @@ export const en: Messages = {
   'bar.connect': 'Connect',
   'bar.chooseRig': 'Choose a rig',
   'bar.sending': 'Sending…',
+  'bar.sendTo': 'Send to {target}',
+  'bar.progress': 'Sending · {n} of {total}',
   'bar.sendAgain': 'Send again',
   'bar.keep': 'Keep as it is',
   'bar.undo': 'Send the old tone back',

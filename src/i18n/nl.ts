@@ -64,6 +64,8 @@ export const nl = {
   'bar.connect': 'Verbind',
   'bar.chooseRig': 'Kies een rig',
   'bar.sending': 'Bezig met sturen…',
+  'bar.sendTo': 'Stuur naar {target}',
+  'bar.progress': 'Bezig met sturen · {n} van {total}',
   'bar.sendAgain': 'Stuur opnieuw',
   'bar.keep': 'Laat zo',
   'bar.undo': 'Stuur oude toon terug',
