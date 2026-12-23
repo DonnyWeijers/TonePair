@@ -1,0 +1,44 @@
+#!/bin/bash
+# Opens a debug simulator build of the native app on every main screen and saves a screenshot of each.
+# Usage: ios/shots.sh <path to .app> <folder> ; the device is an iPhone 17 and an iPad (A16), or the last of each in the list.
+set -euo pipefail
+app=$1
+out=$2
+bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+mkdir -p "$out"
+one() {
+  local kind=$1 devices udid
+  devices=$(xcrun simctl list devices available | grep -E "^ +$kind ") || { echo "No $kind simulator" >&2; return 1; }
+  udid=$({ grep -E "^ +$kind (17|\(A16\)) \(" <<< "$devices" || echo "$devices"; } | tail -1 |
+    grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+  xcrun simctl bootstatus "$udid" -b > /dev/null
+  xcrun simctl install "$udid" "$app"
+  shot() { # name, screen, seconds, more arguments
+    local name=$1 screen=$2 wait=$3
+    shift 3
+    xcrun simctl launch --terminate-running-process "$udid" "$bundle" -screen "$screen" "$@" > /dev/null
+    sleep "$wait"
+    xcrun simctl io "$udid" screenshot --type=jpeg "$out/$kind-$name.jpg" 2> /dev/null
+  }
+  xcrun simctl ui "$udid" appearance dark
+  shot first first "${SMOKE_WAIT:-15}"
+  for screen in find tone device connected guitar save sent checknew check more tones setlist play; do
+    case $screen in connected | sent) wait=9 ;; check) wait=25 ;; *) wait=5 ;; esac
+    shot "$screen" "$screen" "$wait"
+  done
+  xcrun simctl ui "$udid" appearance light
+  shot light-nl tone 5 -AppleLanguages '(nl)' -AppleLocale nl_NL
+  shot light-tones tones 5
+  xcrun simctl ui "$udid" content_size accessibility-extra-large
+  shot large tone 5
+  shot large-play play 5
+  shot large-check check 25
+  xcrun simctl ui "$udid" content_size large
+  running=$(xcrun simctl spawn "$udid" launchctl list)
+  xcrun simctl shutdown "$udid"
+  grep -qE "^[0-9]+.*UIKitApplication:$bundle" <<< "$running" || { echo "$kind: the app stopped" >&2; return 1; }
+}
+one iPhone & phone=$!
+one iPad & pad=$!
+wait $phone
+wait $pad

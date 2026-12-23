@@ -57,7 +57,7 @@ ID is another app, without the saved tones), the old file name in `tonepair-sw.j
 - `docs/ui-architecture.md` the agreed structure for the UI redesign: views, the sheet, device chip, action bar,
   signal chain, tokens and the cut into pull requests. Read it before changing `src/ui/`, `src/index.html` or the layout.
 - `src/native/` the native app's logic (TonePair 2.0, #148): the same tone and device code without a page, actions in and views
-  out. `ios/Packages/TonePairCore` runs it in JavaScriptCore. Read `docs/native-app.md` before any work on that app.
+  out. `ios/Packages/TonePairCore` runs it in JavaScriptCore, `ios/TonePair/` has the screens (`t("key")` from the same catalogues; keys only it uses start with `app.`). Read `docs/native-app.md` before any work on that app.
 - `docs/design/` the audit and design plan, the mock-up's source and a screenshot of every screen, flow and failure
   state (iPhone, iPad, web). `docs/roadmap.md` the MoSCoW priority, pick order and dependencies of the open issues:
   read it to choose the next issue.
@@ -81,8 +81,8 @@ fork, it runs that code on the owner's Mac.
 4. Exit 75 or 255 (busy, on battery, asleep or away): try once more after 10 minutes, then open the pull request and say
    that the app was not opened.
 
-The iOS check on a pull request compiles both apps, on the owner's Mac when it is available (then it opens the app too), else on
-GitHub's. Never start `ios-testflight.yml` or
+The iOS check on a pull request compiles every app and opens them, on the owner's Mac when it is available, else on GitHub's. For the
+native app `mac-test tonepair-native` runs the same check (`ios/mac-check.sh`): new targets and screens go in that script. Never start `ios-testflight.yml` or
 register a self-hosted runner on this public repository: both are the owner's.
 
 ## Changes

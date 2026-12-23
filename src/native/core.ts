@@ -14,6 +14,7 @@ import type { Scope } from '../tone/library.ts';
 import type { SlotName } from '../tone/params.ts';
 import type { Keep } from '../tone/tone-file.ts';
 import { createCard } from './card.ts';
+import { createCheck, type Heard } from './check.ts';
 import { createContext, type Host } from './context.ts';
 import { createDevices } from './devices.ts';
 import { createFind } from './find.ts';
@@ -49,6 +50,7 @@ export function createCore(host: Host, lang: Lang) {
   c.find = createFind(c);
   c.setlists = createSetlists(c);
   c.library = createLibrary(c);
+  c.check = createCheck(c);
   c.library.load();
   c.card.load(c.library.tones());
 
@@ -58,6 +60,7 @@ export function createCore(host: Host, lang: Lang) {
     c.play.render(); // it can turn "Send as I go" off
     const views: Record<string, () => unknown> = {
       tone: c.card.view, bar: c.send.view, device: c.devices.view, find: c.find.view, play: c.play.view, asks: c.library.asksView,
+      check: c.check.view,
       said: () => c.said,
       ...(lists ? { library: () => c.library.view(), setlists: c.setlists.view, guitars: c.card.guitarsView } : {}),
     };
@@ -137,7 +140,7 @@ export function createCore(host: Host, lang: Lang) {
 
   // ---------- actions ----------
 
-  const { card, devices, find, library, setlists, play, send } = c;
+  const { card, check, devices, find, library, setlists, play, send } = c;
   let heard: Track | null = null;
 
   /** What the player can do at any time. */
@@ -158,6 +161,15 @@ export function createCore(host: Host, lang: Lang) {
     clearSearch: () => find.clear(),
     playAnswer: (a) => play.answer(a.yes === true),
     report, shortcut,
+    checkStart: () => check.start(),
+    checkStop: () => check.stop(),
+    checkRetry: () => check.retry(),
+    checkHalt: () => check.halt(),
+    checkSkip: () => check.skip(),
+    checkAgain: () => check.again(),
+    checkMeasure: () => check.measure(),
+    checkFile: (a) => check.fromFile(str(a.name), str(a.artist), str(a.song), Array.isArray(a.frames) ? (a.frames as Heard[]) : null),
+    removeRef: (a) => check.removeRef(num(a.id)),
     error: (a) => noteError(str(a.text)),
     exportAll: () => library.exportAll(),
     exportTone: (a) => library.exportOne(str(a.id)),
@@ -219,11 +231,20 @@ export function createCore(host: Host, lang: Lang) {
     editAmp: (a) => devices.manual.edit(str(a.id), (a.to ?? {}) as Args),
     removeAmp: (a) => devices.manual.remove(str(a.id)),
 
-    save: (a) => !!library.save(a.scope as Scope | undefined, a.name as string | undefined),
+    checkTry: () => check.tryIt(),
+    checkTune: () => check.tune(),
+    checkRhythm: () => check.toRhythm(),
+
+    save: (a) => {
+      const tone = library.save(a.scope as Scope | undefined, a.name as string | undefined);
+      const more = tone ? check.saved(tone.scope === 'song') : '';
+      if (more) c.say(`${c.said?.text ?? ''} ${more}`.trim());
+      return !!tone;
+    },
     open: async (a) => ((x) => (x ? library.open(x, a.asSaved === true) : false))(library.byId(str(a.id))),
     rename: (a) => library.rename(str(a.id), str(a.name)),
     duplicate: (a) => library.duplicate(str(a.id)),
-    remove: (a) => library.remove(str(a.id)),
+    remove: (a) => { library.remove(str(a.id)); return true; },
     openLink: (a) => library.openLink(str(a.text)),
     saveLink: (a) => library.saveLink(a.both !== false),
     lookAtLink: () => library.lookAtLink(),

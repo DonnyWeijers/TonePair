@@ -1,0 +1,257 @@
+// Find: search as you type, with results, no result, offline, and the recent songs and examples when nothing is typed.
+
+import SwiftUI
+import TonePairCore
+
+struct FindView_: View {
+  var body: some View {
+    List {
+      HearButton()
+      SongLists()
+    }
+    .listStyle(.insetGrouped)
+    .themedList()
+    .navigationTitle(t("app.find"))
+    .modifier(SongSearch())
+    .deviceButton()
+  }
+}
+
+/// The search field. The search starts after a pause in typing.
+struct SongSearch: ViewModifier {
+  @Environment(AppModel.self) private var model
+  @Environment(\.horizontalSizeClass) private var width
+
+  func body(content: Content) -> some View {
+    @Bindable var model = model
+    content
+      .searchable(
+        text: $model.query, placement: width == .regular ? .sidebar : .navigationBarDrawer(displayMode: .always), prompt: t("search.field"))
+      .autocorrectionDisabled()
+      .onSubmit(of: .search) { search() }
+      .task(id: model.query) {
+        guard !model.query.trimmingCharacters(in: .whitespaces).isEmpty else {
+          model.act("clearSearch")
+          return
+        }
+        try? await Task.sleep(for: .milliseconds(600))
+        if !Task.isCancelled { search() }
+      }
+  }
+
+  private func search() { model.act("search", ["text": model.query]) }
+}
+
+struct HearButton: View {
+  @Environment(AppModel.self) private var model
+  var body: some View {
+    if model.query.isEmpty {
+      Button { model.sheet = .hear } label: {
+        Label(t("hear.btn"), systemImage: "waveform").foregroundStyle(Theme.text).frame(minHeight: 36)
+      }
+      .listRowBackground(Theme.panel)
+    }
+  }
+}
+
+struct SongLists: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if let find = model.find {
+      let typed = !model.query.trimmingCharacters(in: .whitespaces).isEmpty
+      if find.busy {
+        HStack(spacing: 12) {
+          ProgressView()
+          Text(find.status.text.isEmpty ? t("search.looking") : find.status.text).foregroundStyle(Theme.secondary)
+        }
+        .listRowBackground(Color.clear)
+        .accessibilityElement(children: .combine)
+      } else if typed && !find.status.text.isEmpty {
+        StatusLine(status: find.status).listRowBackground(Color.clear)
+      }
+      if typed, let failed = find.failed { FailedCard(failed: failed) }
+      if typed && !find.results.isEmpty {
+        Section(find.title) {
+          ForEach(Array(find.results.enumerated()), id: \.offset) { n, song in
+            SongRow(song: song) { model.open("pick", ["n": n], in: .find) }
+          }
+        }
+      }
+      if !typed || find.failed != nil && find.failed?.why != "none" {
+        if !find.recent.isEmpty {
+          Section {
+            ForEach(Array(find.recent.enumerated()), id: \.offset) { n, song in
+              SongRow(song: song) { model.open("pickRecent", ["n": n], in: .find) }
+            }
+          } header: {
+            HStack {
+              Text(t("app.recent"))
+              Spacer()
+              Button(t("app.clear")) { model.act("clearRecent") }.font(.footnote).textCase(nil)
+            }
+          }
+        } else if !typed {
+          Section(t("home.examples")) {
+            ForEach(Array(find.examples.enumerated()), id: \.offset) { n, song in
+              SongRow(song: song) { model.open("pickExample", ["n": n], in: .find) }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+struct SongRow: View {
+  let song: FindView.Song
+  let open: () -> Void
+
+  var body: some View {
+    Button(action: open) {
+      HStack(spacing: 12) {
+        CoverImage(address: song.artwork, size: 44)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(song.title).font(.body.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(2)
+          Text(song.facts).font(.subheadline).foregroundStyle(Theme.secondary).lineLimit(2)
+        }
+        Spacer(minLength: 4)
+        if song.saved { Image(systemName: "bookmark").foregroundStyle(Theme.accentText).accessibilityLabel(t("saved.mark")) }
+        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .listRowBackground(Theme.panel)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
+  }
+}
+
+private struct FailedCard: View {
+  @Environment(AppModel.self) private var model
+  let failed: FindView.Failed
+
+  var body: some View {
+    Section {
+      VStack(alignment: .leading, spacing: 12) {
+        Label {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(failed.title).font(.headline)
+            Text(failed.text).font(.subheadline).foregroundStyle(Theme.secondary)
+          }
+        } icon: {
+          Image(systemName: failed.why == "none" ? "magnifyingglass" : "wifi.slash").foregroundStyle(Theme.accentText)
+        }
+        if failed.why == "none" {
+          Button(t("fail.pick"), action: own).buttonStyle(.main)
+          DisclosureGroup(t("fail.tips")) {
+            ForEach(failed.tips, id: \.self) { tip in
+              Text(tip).font(.subheadline).foregroundStyle(Theme.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
+            }
+          }
+        } else {
+          Button(t("fail.retry")) { model.act("search", ["text": model.query]) }.buttonStyle(.main)
+          Button(t("fail.pick"), action: own).buttonStyle(.second)
+        }
+      }
+      .padding(.vertical, 4)
+      .listRowBackground(Theme.panel)
+    }
+  }
+
+  private func own() {
+    model.act("ownType")
+    model.showTone(in: .find)
+  }
+}
+
+// MARK: hearing a song
+
+struct HearSheet: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  private enum Now: Equatable {
+    case listening
+    case found(HeardSong)
+    case failed(String)
+  }
+  @State private var now = Now.listening
+  @State private var attempt = 0
+
+  var body: some View {
+    ScrollView {
+      VStack(spacing: 16) {
+        switch now {
+        case .listening:
+          Image(systemName: "waveform").font(.system(size: 56)).foregroundStyle(Theme.accentText).symbolEffect(.variableColor.iterative).padding(.top, 24)
+          Text(t("hear.listening")).font(.title(24, .title2))
+          Text(t("hear.hold")).foregroundStyle(Theme.secondary)
+          Text(t("hear.how")).font(.footnote).foregroundStyle(Theme.secondary)
+        case .found(let song):
+          Text(t("hear.found")).font(.footnote.weight(.semibold)).foregroundStyle(Theme.accentText)
+          CoverImage(address: song.artwork, size: 120)
+          Text(song.title).font(.title(24, .title2))
+          Text([song.artist, song.type].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(Theme.secondary)
+          MusicBadge(page: song.page)
+          Button(t("hear.get")) {
+            dismiss()
+            model.open("pickHeard", [:], in: .find)
+          }.buttonStyle(.main)
+          Button(t("hear.notThis"), action: again).buttonStyle(.second)
+        case .failed(let why):
+          Image(systemName: why == "blocked" ? "mic.slash" : "questionmark.circle").font(.system(size: 44)).foregroundStyle(Theme.secondary).padding(.top, 16)
+          Text(t("hear.\(why)")).font(.title(22, .title3))
+          Text(t("hear.\(why)Text")).foregroundStyle(Theme.secondary)
+          if why == "blocked" {
+            Button(t("fail.mic.settings")) {
+              if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }.buttonStyle(.main)
+          } else {
+            Button(t("hear.again"), action: again).buttonStyle(.main)
+          }
+          Button(t("hear.type")) { dismiss() }.buttonStyle(.second)
+        }
+      }
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: 480)
+      .padding(16)
+      .frame(maxWidth: .infinity)
+    }
+    .background(Theme.background)
+    .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("hear.close")) { dismiss() } } }
+    .task(id: attempt) { await listen() }
+    .onDisappear { model.stopHearing() }
+  }
+
+  private func again() {
+    now = .listening
+    attempt += 1
+  }
+
+  private func listen() async {
+    let mine = attempt
+    let answer = await model.hear()
+    guard mine == attempt, !Task.isCancelled else { return }
+    if let song = answer["song"] as? [String: Any] {
+      if let found = await model.ask(HeardSong.self, "heard", ["song": song]) { now = .found(found) } else { now = .failed("failed") }
+    } else {
+      let why = answer["why"] as? String ?? "failed"
+      if why != "cancelled" { now = .failed(why) }
+    }
+  }
+}
+
+/// Apple's badge, which goes with every cover: the song in Apple Music.
+struct MusicBadge: View {
+  let page: String
+  var body: some View {
+    if let url = URL(string: page), !page.isEmpty {
+      Link(destination: url) {
+        Image(AppModel.language == "nl" ? "AppleMusicDutch" : "AppleMusicEnglish").resizable().scaledToFit().frame(height: 32)
+      }
+      .frame(minHeight: 44)
+      .accessibilityLabel(t("app.appleMusic"))
+    }
+  }
+}

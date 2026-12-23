@@ -72,8 +72,10 @@ largest size. A send starts only from a button whose label says Send.
 |---|---|
 | `test/unit/native.test.ts`: the core against the simulated Kemper, FX100 and other MIDI gear | `npm test`, Linux |
 | `swift test --package-path ios/Packages/TonePairCore`: the bundled script in JavaScriptCore with the same simulated devices, the files and the move from 1.x | job `swift` in `ci.yml`, Linux |
-| All targets compile, and the store app has no accessory key or framework | `ios.yml`, macOS |
-| Each screen on an iPhone and an iPad simulator, in both languages; the update over a filled 1.x app | `ios.yml` with the simulators, before a screen pull request merges |
+| All targets compile, and the store app has no accessory key or framework | `ios/mac-check.sh`, run by `ios.yml`: on the owner's MacBook first, else on a Mac of GitHub |
+| Each main screen on an iPhone and an iPad simulator, dark and light, Dutch and English, with large text | `ios/shots.sh`, from the same script; someone looks at its screenshots before a screen pull request merges |
+| The update over a filled 1.x app keeps tones, setlists and settings | `ios/update-test.sh`, from the same script |
+| Every text key in the Swift code is in both catalogues | `test/unit/app-texts.test.ts` |
 | Real iPhone, iPad, Kemper and FX100 | the owner, before the switch |
 
 Swift on Linux in the cloud container: `download.swift.org` is not reachable, the official image's toolchain layer is. Fetch
@@ -85,17 +87,16 @@ build:app` first. Set `JSC_useJIT=0`: on an iPhone JavaScriptCore has no JIT out
 
 Measured on Linux without JIT on 2026-12-23: starting the script 14 ms, a suggestion for 64 songs 8 ms, a send to the simulated Kemper as fast as
 in a browser. Only the tone check is too slow (about 10 ms per frame of sound), so its measurement (`frameStats` in
-`src/tone/measure.ts`) and the sound input are Swift, with a test that both give the same numbers. The rest of the
-check, the score and the tuning loop stay in the script.
+`src/tone/measure.ts`) and the sound input are Swift (`Analyser.swift`, `AudioInput.swift`), with a test that both give the same
+numbers. The rest of the check, the score and the tuning loop stay in the script (`src/native/check.ts`).
 
-## 7. Four pull requests
+## 7. Pull requests
 
 | | What | Issues |
 |---|---|---|
-| 1 | The core, the Swift package that runs it, the data and the move from 1.x, tests in CI | #149, #150, #151, #152 |
-| 2 | The app: colours, fonts, tabs, first run, Find, the tone screen, the device sheet, Send and Adjust live | #153, #154, #164, #165, #166, #167, #168 |
-| 3 | My tones, setlists, More, the report, sharing, Shortcuts, song recognition, the iPad layout | #155, #169, #170, #171 |
-| 4 | The tone check with the match and the tuning loop, the FX100 link in the sideload app; then the switch to 2.0 | #156, #157, #158 |
+| 1 | The core, the Swift package that runs it, the data and the move from 1.x, tests in CI (#184) | #149, #150, #151, #152 |
+| 2 | All main screens for iPhone and iPad, first run, sharing, Shortcuts, song recognition, the tone check, the FX100 link in the sideload app (#185) | #153, #154, #155, #156, #157, #164, #165, #166, #167, #168, #169, #170, #171 |
+| 3 | The switch to 2.0, after the owner's tests | #158 |
 
 The code that writes to an amp and the move of the player's data get a full review; screens get a light one. The Live Activity (#172)
 and the Watch (#173) come after 2.0's core works.

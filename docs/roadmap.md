@@ -79,7 +79,7 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | 40 | #181 Native app, control: "Hear which song is playing" | #155 |
 
 #148 tracks the native app (TonePair 2.0): native screens, with the website's own logic behind them. **Building started on
-2026-12-23**, in four pull requests that each close several of these issues: the table is in
+2026-12-23**, in a few pull requests that each close several of these issues: the table is in
 [native-app.md](native-app.md), section 7, and it replaces the order of picks 18 to 35.
 
 #164 to #173 come from the design review ([design-review.md](design-review.md), [DESIGN.md](../DESIGN.md)), approved by the

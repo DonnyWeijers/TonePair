@@ -18,8 +18,9 @@ after a merge. The iOS app goes to TestFlight only when the owner starts it.
   screenshots, fix. About 3 minutes. The rules are in [AGENTS.md](../AGENTS.md), "Testing the iOS app". Contributors do not
   have this command: say in the pull request what you could not test.
 - **The iOS check of the owner's pull requests** runs on the owner's Mac too: `ios.yml` asks the workflow *TonePair on the
-  MacBook* in the owner's private `homelab` repository, which compiles both apps and opens the App Store app on both
-  simulators. When the Mac is asleep or away (4 minutes) or busy (5 minutes), a Mac of GitHub does the check by itself.
+  MacBook* in the owner's private `homelab` repository, which compiles both apps of 1.x, opens the App Store app on both
+  simulators and runs `ios/mac-check.sh` for the native app (2.0). The screenshots are in the artifact `TonePair-macbook` of the
+  check. Every new target or screen goes in `ios/mac-check.sh`, so it is built on the owner's Mac first too. When the Mac is asleep or away (4 minutes) or busy (5 minutes), a Mac of GitHub does the check by itself.
 - **GitHub's Macs** do that fallback, the check of everyone else's pull requests, and all of TestFlight: the signing key stays
   there. They are free because this repository is public. Sometimes none is free and a run fails before it starts; start it
   again. For an upload the owner can then run `testflight.sh local` from `homelab` on their Mac.
@@ -34,7 +35,8 @@ One-time setup: [ios/README.md](../ios/README.md), "TestFlight from CI". Then:
 
 1. Choose a commit on `main` whose pull request had green checks. The iOS check does not run again after the merge.
 2. Start `ios-testflight.yml`, with *fx100* off (on only with Line 6's approval, for internal testers:
-   [ios/README.md](../ios/README.md)). It checks both apps, opens the App Store app on both simulators and waits for approval.
+   [ios/README.md](../ios/README.md)). *native* on builds the app with native screens (2.0)
+   in place of 1.x. It checks both apps, opens the App Store app on both simulators and waits for approval.
 3. After approval it signs and uploads.
 4. Test on a real iPhone and iPad. A build expires after 90 days.
 
