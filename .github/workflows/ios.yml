@@ -107,7 +107,7 @@ jobs:
           [[ -n "$GH_TOKEN" ]] || fallback "No token for the MacBook"
           run=$(gh api -X POST "$API/workflows/tonepair-mac.yml/dispatches" -F return_run_details=true -f ref=main \
             -f "inputs[pr]=$PR" -f "inputs[sha]=$SHA" -f "inputs[release]=true" -f "inputs[native]=true" -f "inputs[old]=$OLD" \
-            -f "inputs[quick]=$quick" -f "inputs[patience]=5" --jq .workflow_run_id) || run=""
+            -f "inputs[quick]=$quick" -f "inputs[patience]=20" --jq .workflow_run_id) || run=""
           [[ "$run" =~ ^[0-9]+$ ]] || { run=""; fallback "The MacBook's workflow did not start"; }
           echo "Run $run in the private repository"
           idle=0

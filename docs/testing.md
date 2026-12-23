@@ -23,7 +23,7 @@ after a merge. The iOS app goes to TestFlight only when the owner starts it.
   files: only the website, nothing to do; only the shared logic in `src/`, one build and a few screens; anything else, the full check. The screenshots are in the artifact `TonePair-macbook` of the
   check. Every new target or screen goes in `ios/mac-check.sh`, so it is built on the owner's Mac first too. The Mac
   does one check at a time, with half its cores and at a low priority, because the owner works on it too; another pull request waits for its turn, up to 25 minutes. When the Mac is asleep or away (4 minutes), or busy
-  with something else (5 minutes), a Mac of GitHub does the check by itself.
+  with something else (20 minutes), a Mac of GitHub does the check by itself.
   The Watch app is built there as well, but its screenshots need a Watch simulator (`xcodebuild -downloadPlatform watchOS`, once). Without
   one the job `watch` takes them on a Mac of GitHub, in the artifact `TonePair-watch-screens`.
 - **Uploads to TestFlight** are made by the owner on their Mac (see "TestFlight" below).
