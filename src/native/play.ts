@@ -9,6 +9,7 @@ import { cardSong, toneOf, type Setlist } from '../tone/setlist.ts';
 import { actionState, autoOff, mainOf, type AutoOff } from '../ui/action.ts';
 import type { Context } from './context.ts';
 import { songTitle, typeName } from './names.ts';
+import { LAST_SET } from './widgets.ts';
 
 interface Playing {
   set: Setlist;
@@ -132,6 +133,7 @@ export function createPlay(c: Context) {
       const set = c.setlists.byId(id);
       if (!set?.songs.length || c.send.busy()) return;
       now = { set, at: 0, sent: new Set(), guitar: c.card.guitar(), device: c.dev().id, failed: '', note: '' };
+      c.store.set(LAST_SET, id);
       load(0);
     },
     /** A song from the list. It is only shown, also with "Send as I go" on: a row does not say Send. */
@@ -194,6 +196,21 @@ export function createPlay(c: Context) {
       const kind = c.send.sent.kind;
       const ok = (kind === 'verified' || kind === 'unchecked') && !now.failed;
       return { ok, text: [song, ok ? t(kind === 'unchecked' ? 'short.sentOnly' : 'short.sent', { target: c.dev().targetLabel() }) : now.failed || c.send.lost() || now.note || t('short.unconfirmed')].join(' ') };
+    },
+    /** For the widgets and the Live Activity: where the player is, and how the last send of this song ended. A result is only
+     *  there when the device gave one; anything else is no result. */
+    brief() {
+      if (!now) return null;
+      const { set, at, failed } = now;
+      const state = sends() ? actionState(c.dev().link(), c.send.sent) : 'none';
+      const result = (kind: '' | 'ok' | 'err', key?: Key) => ({ kind, text: key ? t(key) : '' });
+      return {
+        id: set.id, name: set.name, n: at + 1, total: set.songs.length, position: t('play.pos', { n: at + 1, total: set.songs.length }),
+        title: songTitle(set.songs[at]), type: typeName(c.card.category()), next: set.songs[at + 1] ? songTitle(set.songs[at + 1]) : '',
+        result: state === 'sending' ? result('', 'bar.sending') : state === 'lost' ? result('err', 'app.playPartly')
+          : failed ? result('err', 'app.playFailed') : state === 'verified' ? result('ok', 'app.playSent') : state === 'unconfirmed' ? result('err', 'app.playPartly')
+          : state === 'unchecked' ? result('', 'app.playUnchecked') : result(''),
+      };
     },
     view() {
       if (!now) return null;

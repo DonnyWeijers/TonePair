@@ -23,6 +23,7 @@ import { toneTitle } from './names.ts';
 import { createPlay, type Answer } from './play.ts';
 import { createSend } from './send.ts';
 import { createSetlists } from './setlists.ts';
+import { createWidgets } from './widgets.ts';
 
 /** Any of these means that this is not a first visit (src/ui/first-run.ts). */
 const SETTINGS = ['onboarded', 'device', 'gtr', 'guitars', 'artists', 'tones', 'setlists', 'songTypes', 'songParts', 'recentTracks', 'rigs', 'toneRefs', 'knobHintSeen'];
@@ -51,6 +52,7 @@ export function createCore(host: Host, lang: Lang) {
   c.setlists = createSetlists(c);
   c.library = createLibrary(c);
   c.check = createCheck(c);
+  const widgets = createWidgets(c);
   c.library.load();
   c.card.load(c.library.tones());
 
@@ -64,6 +66,8 @@ export function createCore(host: Host, lang: Lang) {
       said: () => c.said,
       ...(lists ? { library: () => c.library.view(), setlists: c.setlists.view, guitars: c.card.guitarsView } : {}),
     };
+    const all = lists;
+    views.widgets = () => widgets.view(all);
     lists = false;
     for (const [section, view] of Object.entries(views)) {
       const json = JSON.stringify(view()) ?? 'null';
@@ -199,6 +203,7 @@ export function createCore(host: Host, lang: Lang) {
     slot: (a) => card.slot(str(a.id), str(a.slot) as SlotName),
     type: (a) => card.chooseType(str(a.id)),
     step: (a) => card.step(num(a.by)),
+    openLast: () => card.openLast(),
     part: (a) => card.switchPart(a.part === 'lead' ? 'lead' : 'rhythm'),
     live: (a) => card.setLive(a.on === true),
     toggleSaved: () => card.toggleSaved(),

@@ -12,6 +12,8 @@
         return
       }
       firstRun = screen == "first"
+      if screen == "hear" { return openHearing() }
+      if screen.hasPrefix("widgets") { return await fillWidgets() }
       if screen == "first" || screen == "find" { return }
       if ["connected", "send", "sent"].contains(screen) {
         _ = await ask(Bool.self, "demo", ["on": true])
@@ -49,6 +51,27 @@
         sheet = .match
       default: break
       }
+    }
+
+    /// Seven songs in a setlist and a tone with a turned knob; `widgets-play` also plays, at the third song.
+    private func fillWidgets() async {
+      let screen = UserDefaults.standard.string(forKey: "screen")
+      let name = Self.language == "nl" ? "Repetitie vrijdag" : "Friday rehearsal"
+      if setlists.first?.name != name {
+        for old in setlists { act("removeSet", ["id": old.id]) }
+        act("newSet", ["name": name])
+        guard let set = setlists.first else { return }
+        for n in 0..<7 {
+          _ = await ask(Bool.self, "pickExample", ["n": n % max(1, find?.examples.count ?? 1)])
+          act("addSong", ["id": set.id, "recent": 0])
+        }
+        act("knob", ["key": "gain", "value": 1.4])
+      }
+      gallery = screen == "widgets" || screen == "widgets-more" // else only filled
+      guard screen == "widgets-play", let set = setlists.first else { return }
+      startPlaying(set.id)
+      try? await Task.sleep(for: .milliseconds(500))
+      act("playJump", ["n": min(2, set.songs.count - 1)])
     }
   }
 #endif

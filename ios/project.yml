@@ -50,6 +50,13 @@ targetTemplates:
         buildPhase: resources
     dependencies:
       - package: TonePairCore
+        products: [TonePairCore, TonePairWidgetData]
+      - target: TonePairWidgets
+    # The folder the app shares with its widgets. The simulator needs it too, so ios/mac-check.sh signs that build for itself.
+    entitlements:
+      path: Generated/TonePair.entitlements
+      properties: &group
+        com.apple.security.application-groups: ["group.${TONEPAIR_BUNDLE_ID}"]
     scheme: {}
     settings:
       base:
@@ -61,6 +68,8 @@ targetTemplates:
     info:
       properties:
         UIAppFonts: [SpaceGrotesk-Bold.ttf, JetBrainsMono-Medium.ttf]
+        TonePairGroup: "group.${TONEPAIR_BUNDLE_ID}"
+        NSSupportsLiveActivities: true
         CFBundleDisplayName: TonePair # the name in the store and under the icon (#18)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -141,6 +150,56 @@ targets:
     templates: [Native]
     info:
       path: Generated/TonePair-Info.plist
+  # The widgets, the Live Activity and the control of both apps. Only the stored texts: no core.js, no device code.
+  TonePairWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: TonePairWidgets
+      - path: TonePair/Shared
+      - path: TonePair/Resources/Fonts
+    dependencies:
+      - package: TonePairCore
+        product: TonePairWidgetData
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: Generated/TonePairWidgets.entitlements
+      properties: *group
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${TONEPAIR_BUNDLE_ID}.widgets
+        MARKETING_VERSION: "2.0.0"
+        SKIP_INSTALL: true
+        APPLICATION_EXTENSION_API_ONLY: true
+    info:
+      path: Generated/TonePairWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: TonePair
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, nl]
+        UIAppFonts: [SpaceGrotesk-Bold.ttf, JetBrainsMono-Medium.ttf]
+        TonePairGroup: "group.${TONEPAIR_BUNDLE_ID}"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  # Puts the widgets on a simulator's Home Screen and looks at them there (ios/mac-check.sh).
+  TonePairUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: UITests
+    dependencies:
+      - target: TonePair
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${TONEPAIR_BUNDLE_ID}.uitests
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: TonePair
+    scheme:
+      testTargets: [TonePairUITests]
   TonePairSideload:
     templates: [Native]
     sources:

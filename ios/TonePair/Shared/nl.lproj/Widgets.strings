@@ -1,0 +1,21 @@
+/* The widgets, the Live Activity and the control (ios/TonePair/Shared, ios/TonePairWidgets), Dutch. The keys are the English texts in the code. */
+"Setlist" = "Setlist";
+"Start" = "Start";
+"starts with" = "begint met";
+"and %lld more" = "en nog %lld";
+"No setlist yet" = "Nog geen setlist";
+"Make one" = "Maak er een";
+"Next" = "Hierna";
+"Next: %@" = "Hierna: %@";
+"Knobs" = "Knoppen";
+"No tone open yet" = "Nog geen toon geopend";
+"Find a song" = "Zoek een nummer";
+"Hear which song is playing" = "Hoor welk nummer speelt";
+"Hear the song" = "Hoor het nummer";
+"Opens TonePair and listens for the song." = "Opent TonePair en luistert naar het nummer.";
+"Screen" = "Scherm";
+"A setlist" = "Een setlist";
+"Your setlist one tap away. Without a choice it shows the one you played last." = "Je setlist met één tik. Zonder keuze zie je de setlist die je het laatst speelde.";
+"The knobs of your last tone" = "De knoppen van je laatste toon";
+"The values to turn to on your amp, also in StandBy." = "De standen voor je versterker, ook in Stand-by.";
+"Choose a setlist" = "Kies een setlist";
