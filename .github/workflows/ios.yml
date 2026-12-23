@@ -36,7 +36,7 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
       && github.event.pull_request.user.login == github.repository_owner }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     concurrency:
       group: ios-macbook-${{ github.ref }}
       cancel-in-progress: true
@@ -55,21 +55,32 @@ jobs:
           run=""
           stop() { [[ -z "$run" ]] || gh api -X POST "$API/runs/$run/cancel" --silent || true; }
           fallback() { echo "::notice::$1: a Mac of GitHub does this check"; stop; exit 0; }
+          # The build logs and screenshots are packed in the job's log, which is there once the job has ended
+          screens() {
+            local job log="$RUNNER_TEMP/mac.log"
+            job=$(jq -r '.jobs[] | select(.name == "mac") | .id' <<< "$jobs")
+            for _ in {1..12}; do
+              sleep 5
+              gh api "$API/jobs/$job/logs" > "$log" 2> /dev/null && grep -q ' screens-end' "$log" && break
+            done
+            mkdir -p mac && sed 's/^[^ ]* //' "$log" | tr -d '\r' | sed -n '/^screens-begin$/,/^screens-end$/p' | sed '1d;$d' | base64 -d | tar -xz -C mac ||
+              echo "::warning::No screenshots from the MacBook"
+          }
           trap 'stop; exit 130' INT TERM
           [[ -n "$GH_TOKEN" ]] || fallback "No token for the MacBook"
           run=$(gh api -X POST "$API/workflows/tonepair-mac.yml/dispatches" -F return_run_details=true -f ref=main \
-            -f "inputs[pr]=$PR" -f "inputs[sha]=$SHA" -f "inputs[release]=true" -f "inputs[patience]=5" --jq .workflow_run_id) || run=""
+            -f "inputs[pr]=$PR" -f "inputs[sha]=$SHA" -f "inputs[release]=true" -f "inputs[native]=true" -f "inputs[patience]=5" --jq .workflow_run_id) || run=""
           [[ "$run" =~ ^[0-9]+$ ]] || { run=""; fallback "The MacBook's workflow did not start"; }
           echo "Run $run in the private repository"
-          while ((SECONDS < 1500)); do
+          while ((SECONDS < 3000)); do
             sleep 15 & wait $!
             jobs=$(gh api "$API/runs/$run/jobs") || continue
             # The step names come from tonepair-mac.yml
             mac=$(jq -r '.jobs[] | select(.name == "mac") | .status' <<< "$jobs")
             app=$(jq -r '.jobs[] | select(.name == "mac") | .steps[]? | select(.name == "The app passed") | .conclusion // ""' <<< "$jobs")
             case "$app" in
-              success) echo "done=true" >> "$GITHUB_OUTPUT"; echo "The app passed on the MacBook"; exit 0 ;;
-              failure) echo "::error::The app failed on the MacBook. The log is in run $run of the private repository"; exit 1 ;;
+              success) echo "done=true" >> "$GITHUB_OUTPUT"; echo "The apps passed on the MacBook"; screens; exit 0 ;;
+              failure) echo "::error::An app failed on the MacBook. Its build log is in the artifact of this run"; screens; exit 1 ;;
             esac
             if jq -e '(.jobs | length > 0) and all(.jobs[]; .status == "completed")' <<< "$jobs" > /dev/null; then
               fallback "The MacBook was busy, or refused this commit"
@@ -77,6 +88,12 @@ jobs:
             if [[ "$mac" != in_progress ]] && ((SECONDS > 240)); then fallback "The MacBook is asleep or away"; fi
           done
           fallback "The MacBook took too long"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: TonePair-macbook
+          path: mac
+          if-no-files-found: ignore
   build:
     needs: macbook
     # Unsigned builds: checks that both apps compile, and gives the sideload app as an .ipa to sign yourself (SideStore).
@@ -162,9 +179,11 @@ jobs:
           path: ios/out/screens
           if-no-files-found: ignore
   native:
-    # The app with native screens (2.0, docs/native-app.md): both apps compile, and a debug build opens every main screen on an
-    # iPhone and an iPad. The MacBook does not build it yet, so this is always a Mac of GitHub.
-    if: ${{ !github.event.pull_request.draft }}
+    # The app with native screens (2.0, docs/native-app.md). The MacBook does this check too, so this is only the fallback.
+    needs: macbook
+    if: >-
+      ${{ !cancelled() && !github.event.pull_request.draft && needs.macbook.outputs.done != 'true'
+      && contains(fromJSON('["success", "skipped"]'), needs.macbook.result) }}
     runs-on: macos-15 # has Xcode 26 too, and is free more often than macos-26
     timeout-minutes: 40
     concurrency:
@@ -179,48 +198,9 @@ jobs:
           xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
           echo "$xcode"
-      - name: Generate the Xcode project with the script of this commit
-        run: |
-          brew install xcodegen & npm ci && npm run build && npm run build:app
-          wait $!
-          ios/setup.sh
-      - name: Build for the simulator
-        run: |
-          set -o pipefail
-          xcodebuild -project ios/TonePair.xcodeproj -scheme TonePair -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO SWIFT_COMPILATION_MODE=wholemodule -quiet build 2>&1 | tee "$RUNNER_TEMP/build.log"
-      - name: What the compiler says
-        if: failure()
-        run: |
-          grep -E "^/[^ ]+: (error|warning):" "$RUNNER_TEMP/build.log" | sort -u | head -80
-      - name: Build the App Store app and the sideload app, and look for the FX100 link
-        run: |
-          for scheme in TonePair TonePairSideload; do
-            xcodebuild -project ios/TonePair.xcodeproj -scheme "$scheme" -configuration Release \
-              -destination 'generic/platform=iOS' -derivedDataPath "ios/build/$scheme" CODE_SIGNING_ALLOWED=NO -quiet build
-          done
-          store=ios/build/TonePair/Build/Products/Release-iphoneos/TonePair.app
-          side=ios/build/TonePairSideload/Build/Products/Release-iphoneos/TonePair.app
-          for app in "$store" "$side"; do
-            plutil -lint "$app/PrivacyInfo.xcprivacy"
-            for file in core.js storage.html PRIVACY.md NOTICE.md LICENSE SpaceGrotesk-Bold.ttf nl.lproj/Localizable.strings; do test -f "$app/$file"; done
-          done
-          if plutil -extract UISupportedExternalAccessoryProtocols json -o - "$store/Info.plist" > /dev/null 2>&1 ||
-            otool -L "$store/TonePair" | grep -q ExternalAccessory; then
-            echo "::error::The App Store app has the FX100 link"; exit 1
-          fi
-          test "$(plutil -extract UISupportedExternalAccessoryProtocols.0 raw "$side/Info.plist")" = com.line6.bt
-          otool -L "$side/TonePair" | grep -q ExternalAccessory
-      - name: The update over 1.x keeps tones, setlists and settings
-        run: |
-          xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairWeb -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
-          products=ios/build/simulator/Build/Products/Debug-iphonesimulator
-          ios/update-test.sh "$products/TonePairWeb.app" "$products/TonePair.app" ios/out/native
-      - name: Open every main screen
-        run: ios/shots.sh ios/build/simulator/Build/Products/Debug-iphonesimulator/TonePair.app ios/out/native
+      - run: brew install xcodegen
+      - name: Build both apps, update over 1.x, open every main screen
+        run: ios/mac-check.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

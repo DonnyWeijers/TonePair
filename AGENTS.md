@@ -81,8 +81,8 @@ fork, it runs that code on the owner's Mac.
 4. Exit 75 or 255 (busy, on battery, asleep or away): try once more after 10 minutes, then open the pull request and say
    that the app was not opened.
 
-The iOS check on a pull request compiles both apps, on the owner's Mac when it is available (then it opens the app too), else on
-GitHub's. Never start `ios-testflight.yml` or
+The iOS check on a pull request compiles every app and opens them, on the owner's Mac when it is available, else on GitHub's. For the
+native app `mac-test tonepair-native` runs the same check (`ios/mac-check.sh`): new targets and screens go in that script. Never start `ios-testflight.yml` or
 register a self-hosted runner on this public repository: both are the owner's.
 
 ## Changes

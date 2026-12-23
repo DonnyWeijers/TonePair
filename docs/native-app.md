@@ -72,9 +72,9 @@ largest size. A send starts only from a button whose label says Send.
 |---|---|
 | `test/unit/native.test.ts`: the core against the simulated Kemper, FX100 and other MIDI gear | `npm test`, Linux |
 | `swift test --package-path ios/Packages/TonePairCore`: the bundled script in JavaScriptCore with the same simulated devices, the files and the move from 1.x | job `swift` in `ci.yml`, Linux |
-| All targets compile, and the store app has no accessory key or framework | `ios.yml`, macOS |
-| Each main screen on an iPhone and an iPad simulator, dark and light, Dutch and English, with large text | job `native` in `ios.yml` runs `ios/shots.sh`; someone looks at its screenshots before a screen pull request merges |
-| The update over a filled 1.x app keeps tones, setlists and settings | `ios/update-test.sh`, in the same job |
+| All targets compile, and the store app has no accessory key or framework | `ios/mac-check.sh`, run by `ios.yml`: on the owner's MacBook first, else on a Mac of GitHub |
+| Each main screen on an iPhone and an iPad simulator, dark and light, Dutch and English, with large text | `ios/shots.sh`, from the same script; someone looks at its screenshots before a screen pull request merges |
+| The update over a filled 1.x app keeps tones, setlists and settings | `ios/update-test.sh`, from the same script |
 | Every text key in the Swift code is in both catalogues | `test/unit/app-texts.test.ts` |
 | Real iPhone, iPad, Kemper and FX100 | the owner, before the switch |
 
