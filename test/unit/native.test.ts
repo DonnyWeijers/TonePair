@@ -510,7 +510,7 @@ async function withRemote(stored = {}) {
   await s.act('play', { id });
   const press = (what: string, at: number, more = {}) => {
     const { title, auto } = s.views.remote; // what the Watch shows, unless the test says otherwise
-    return s.act('remote', { what, id, at, title, auto, ...more }) as { ok: boolean; text: string };
+    return s.act('remote', { what, id, at, title, auto, ...more }) as unknown as { ok: boolean; text: string };
   };
   /** Until the press is done: the Watch gets its answer before that. */
   const settled = async () => {
@@ -549,7 +549,7 @@ test('remote: Next shows, Send sends through the checked send, and a press for a
   const sent = writes(stage).length;
   await act('playEnd');
   assert.equal(views.remote, null);
-  assert.equal((act('remote', { what: 'send', id, at: 1 }) as { ok: boolean }).ok, false);
+  assert.equal((act('remote', { what: 'send', id, at: 1 }) as unknown as { ok: boolean }).ok, false);
   await new Promise((done) => setTimeout(done, 50));
   assert.equal(writes(stage).length, sent);
 });
@@ -582,7 +582,7 @@ test('remote: a button does only what it said, for the song it showed', async ()
 });
 
 test('remote: every send that ends is counted', async () => {
-  const { views, stage, act, press, settled } = await withRemote();
+  const { views, stage, press, settled } = await withRemote();
   const { ended } = views.remote;
   assert.equal(press('send', 0).ok, true);
   await settled();
@@ -615,8 +615,8 @@ test('remote: without a device it only steps', async () => {
   for (let n = 0; n < 2; n++) await act('addSong', { id, recent: 0 });
   await act('play', { id });
   assert.deepEqual([views.remote.link, views.remote.can], ['none', false]);
-  assert.equal((act('remote', { what: 'send', id, at: 0, title: views.remote.title, auto: false }) as { ok: boolean }).ok, false);
-  assert.equal((act('remote', { what: 'next', id, at: 0, title: views.remote.title, auto: false }) as { ok: boolean }).ok, true);
+  assert.equal((act('remote', { what: 'send', id, at: 0, title: views.remote.title, auto: false }) as unknown as { ok: boolean }).ok, false);
+  assert.equal((act('remote', { what: 'next', id, at: 0, title: views.remote.title, auto: false }) as unknown as { ok: boolean }).ok, true);
   assert.equal(views.remote.at, 1);
 });
 
