@@ -221,7 +221,7 @@ struct PlayingView: View {
         CoreValues(core: play.core, size: 52)
         HStack {
           StatusLine(status: play.status)
-          if play.hasReport { Button(t("app.show")) { sheet = .report }.font(.subheadline).frame(minHeight: 44) }
+          if play.hasReport { Button(t("app.show")) { sheet = .report }.font(.subheadline).buttonStyle(.small(.trailing)) }
         }
         if play.showAuto {
           Toggle(isOn: Binding { play.auto } set: { model.act("playAuto", ["on": $0]) }) {

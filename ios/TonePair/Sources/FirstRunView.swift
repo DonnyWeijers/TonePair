@@ -15,7 +15,7 @@ struct FirstRunView: View {
         HStack(spacing: 6) {
           Capsule().fill(Theme.accent).frame(height: 4)
           Capsule().fill(step == 2 ? Theme.accent : Theme.line).frame(height: 4)
-          Button(t("first.skip")) { finish(skip: true) }.frame(minHeight: 44).padding(.leading, 8)
+          Button(t("first.skip")) { finish(skip: true) }.buttonStyle(.small(.leading)).padding(.leading, 8)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(t("first.step", ["n": step]))

@@ -172,7 +172,7 @@ private struct Header: View {
         Button(tone.toggle.isEmpty ? t("app.why") : tone.toggle) {
           if tone.toggle.isEmpty { withAnimation { why.toggle() } } else { model.act("toggleSaved") }
         }
-        .font(.subheadline).frame(minHeight: 44)
+        .font(.subheadline).buttonStyle(.small(.trailing))
       }
       if why || !tone.toggle.isEmpty || tone.mine {
         VStack(alignment: .leading, spacing: 6) {
@@ -193,7 +193,7 @@ private struct GuitarCard: View {
       HStack {
         Label(tone.guitar.name, systemImage: "guitars").font(.body.weight(.semibold)).lineLimit(2)
         Spacer()
-        Button(t("app.change")) { model.sheet = .guitar }.font(.subheadline).frame(minHeight: 44)
+        Button(t("app.change")) { model.sheet = .guitar }.font(.subheadline).buttonStyle(.small(.trailing))
           .accessibilityLabel("\(t("app.change")): \(t("ctl.guitar"))")
       }
       if !tone.guitar.note.isEmpty {
