@@ -19,6 +19,10 @@ on:
         description: The app with the FX100 link, for internal testers only (needs Line 6's approval, see ios/README.md)
         type: boolean
         default: false
+      native:
+        description: The app with native screens, 2.0 (off = the app of today, 1.x)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -39,7 +43,8 @@ jobs:
     environment: testflight
     timeout-minutes: 45
     env:
-      SCHEME: ${{ inputs.fx100 && 'TonePairWebSideload' || 'TonePairWeb' }}
+      APP: ${{ inputs.native && 'TonePair' || 'TonePairWeb' }}
+      SCHEME: ${{ inputs.native && 'TonePair' || 'TonePairWeb' }}${{ inputs.fx100 && 'Sideload' || '' }}
       FX100: ${{ inputs.fx100 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,6 +82,7 @@ jobs:
           npm ci
           if [ -n "$tag" ]; then npm pkg set version="${tag#v}"; fi
           npm run build
+          npm run build:app
       - run: brew install xcodegen
       - name: Generate the Xcode project
         env:
@@ -107,7 +113,7 @@ jobs:
             archive
       - name: The archive has the FX100 link only when asked
         run: |
-          app="$RUNNER_TEMP/TonePair.xcarchive/Products/Applications/TonePairWeb.app"
+          app="$RUNNER_TEMP/TonePair.xcarchive/Products/Applications/$APP.app"
           protocol=$(plutil -extract UISupportedExternalAccessoryProtocols.0 raw "$app/Info.plist" 2>/dev/null) || protocol=none
           if [ "$FX100" = true ]; then expected=com.line6.bt; else expected=none; fi
           if [ "$protocol" != "$expected" ]; then

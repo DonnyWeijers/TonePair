@@ -164,16 +164,21 @@ jobs:
   native:
     # The app with native screens (2.0, docs/native-app.md): both apps compile, and a debug build opens every main screen on an
     # iPhone and an iPad. The MacBook does not build it yet, so this is always a Mac of GitHub.
-    if: ${{ !github.event.pull_request.draft && github.event_name != 'workflow_call' }}
-    runs-on: macos-26
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: macos-15 # has Xcode 26 too, and is free more often than macos-26
     timeout-minutes: 40
     concurrency:
-      group: ios-native-${{ github.event_name }}-${{ github.ref }}
+      group: ios-screens-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Xcode 26, as for TestFlight
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          echo "$xcode"
       - name: Generate the Xcode project with the script of this commit
         run: |
           brew install xcodegen & npm ci && npm run build && npm run build:app
