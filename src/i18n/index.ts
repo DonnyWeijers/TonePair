@@ -46,7 +46,7 @@ let lang: Lang = detect();
 
 export const getLang = (): Lang => lang;
 
-/** For tests only: the page itself changes language with chooseLang(). */
+/** For the native app and the tests: the page itself changes language with chooseLang(). */
 export function setLang(l: Lang): void {
   lang = l;
 }
@@ -66,6 +66,9 @@ export function t(key: Key, params?: Params): string {
   if (params) hideParams(key, params);
   return fill((lang === 'en' ? en : nl)[key], params);
 }
+
+/** Every text in the chosen language, for the native app's own screens. */
+export const catalogue = (): Messages => (lang === 'en' ? en : nl);
 
 /** Texts of the tone data (tips, guitars, artist notes) in the page's language. */
 export const tone = (): ToneText => (lang === 'en' ? toneEn : toneNl);

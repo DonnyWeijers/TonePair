@@ -46,6 +46,8 @@ export interface StageHost {
   clearReport(): void;
   /** A send started; it ends in one of the two below. */
   sendStarted(): void;
+  /** How many of the settings are being read back. */
+  progress?(n: number, total: number): void;
   sendReport(done: { target: string; via: string; results: Result[] }): void;
   /** `written` counts every write that went out, confirmed or not. */
   sendStopped(written: number, total: number): void;
@@ -564,6 +566,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
         }
       };
       for (const item of plan) {
+        host.progress?.(results.length + 1, plan.length);
         host.sendStatus(t('kemper.readBack', { i: results.length + 1, n: plan.length, label: item.label }));
         const r = await verify(item, { read, retry, canRetry: nameMethod.key === 'rig43' || nameMethod.key === 'slot47' });
         if (r.actual === null) observed.delete(address(r.page, r.num));
