@@ -2,6 +2,7 @@
 
 import SwiftUI
 import TonePairCore
+import TonePairWidgetData
 
 enum Place: String, Hashable, CaseIterable { case find, tones, setlists }
 enum Route: Hashable {
@@ -41,6 +42,7 @@ final class AppModel {
   private(set) var asks: AsksView?
   private(set) var check: CheckView?
   private(set) var said: Said?
+  @ObservationIgnored private(set) var widgetData = WidgetData.empty
 
   var firstRun = false
   var playing = false
@@ -51,11 +53,20 @@ final class AppModel {
   var query = ""
   /// Values could not be stored.
   var storageFailed = false
+  /// From a widget: the song to scroll to in the setlist that opens, and the question for a new setlist's name.
+  var songToShow: Int?
+  var makingSetlist = false
+  /// What a widget asked for while the app was starting.
+  @ObservationIgnored var arrived: ((AppModel) -> Void)?
+  #if DEBUG
+    var gallery = false
+  #endif
   @ObservationIgnored let log = AppLog()
   @ObservationIgnored let covers = Covers()
   @ObservationIgnored private var engine: Engine?
   @ObservationIgnored private var bridge: Bridge?
   @ObservationIgnored private var crashes: CrashLog?
+  @ObservationIgnored private lazy var widgets = WidgetFeed(log: log)
   @ObservationIgnored private var clock: Timer?
 
   /// Everything that changes the tone waits while a send runs.
@@ -104,6 +115,8 @@ final class AppModel {
       }
       ShortcutRunner.shared.model = self
       phase = .ready
+      arrived?(self)
+      arrived = nil
       #if DEBUG
         await openShot()
       #endif
@@ -135,6 +148,9 @@ final class AppModel {
       case "said": said = try decoder.decode(Said?.self, from: json)
       case "library": library = try decoder.decode(LibraryView.self, from: json)
       case "setlists": setlists = try decoder.decode([SetlistView].self, from: json)
+      case "widgets":
+        widgetData = try decoder.decode(WidgetData.self, from: json)
+        widgets.show(widgetData)
       case "guitars": guitars = try decoder.decode(GuitarsView.self, from: json)
       default: log.add("Unknown view: \(section)")
       }

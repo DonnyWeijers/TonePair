@@ -41,6 +41,10 @@ struct SetlistsView: View {
     }
     .navigationTitle(t("set.title"))
     .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(t("set.create"), systemImage: "plus", action: make) } }
+    .onChange(of: model.makingSetlist, initial: true) {
+      if model.makingSetlist { make() }
+      model.makingSetlist = false
+    }
     .alert(t("set.create"), isPresented: $making) {
       TextField(t("set.name"), text: $name)
       Button(t("set.make")) { model.act("newSet", ["name": name]) }
@@ -60,33 +64,49 @@ struct SetlistScreen: View {
   @State private var adding = false
   @State private var renaming = false
   @State private var name = ""
+  /// The song a widget opened, for a moment.
+  @State private var marked: Int?
 
   var body: some View {
     let set = model.setlists.first { $0.id == id }
-    List {
-      if let set {
-        Section {
-          ForEach(Array(set.songs.enumerated()), id: \.offset) { n, song in
-            HStack(spacing: 12) {
-              Text("\(n + 1)").font(.value(15, .subheadline)).foregroundStyle(Theme.secondary).frame(minWidth: 24)
-              VStack(alignment: .leading, spacing: 2) {
-                Text(song.title).font(.body.weight(.semibold))
-                Text(song.hasTone ? song.facts : t("set.noTone")).font(.subheadline).foregroundStyle(Theme.secondary)
+    ScrollViewReader { list in
+      List {
+        if let set {
+          Section {
+            ForEach(Array(set.songs.enumerated()), id: \.offset) { n, song in
+              HStack(spacing: 12) {
+                Text("\(n + 1)").font(.value(15, .subheadline)).foregroundStyle(Theme.secondary).frame(minWidth: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(song.title).font(.body.weight(.semibold))
+                  Text(song.hasTone ? song.facts : t("set.noTone")).font(.subheadline).foregroundStyle(Theme.secondary)
+                }
               }
+              .accessibilityElement(children: .combine)
+              .listRowBackground(n == marked ? Theme.accent.opacity(0.18) : Theme.panel)
             }
-            .accessibilityElement(children: .combine)
+            .onMove { from, to in
+              guard let first = from.first, first != to, first + 1 != to else { return }
+              model.act("moveSong", ["id": id, "from": first, "to": to > first ? to - 1 : to])
+            }
+            .onDelete { $0.first.map { model.act("removeSong", ["id": id, "n": $0]) } }
+            Button(t("set.add"), systemImage: "plus") { adding = true }
           }
-          .onMove { from, to in
-            guard let first = from.first, first != to, first + 1 != to else { return }
-            model.act("moveSong", ["id": id, "from": first, "to": to > first ? to - 1 : to])
-          }
-          .onDelete { $0.first.map { model.act("removeSong", ["id": id, "n": $0]) } }
-          Button(t("set.add"), systemImage: "plus") { adding = true }
+          .listRowBackground(Theme.panel)
         }
-        .listRowBackground(Theme.panel)
+      }
+      .themedList()
+      .task(id: model.songToShow) {
+        guard let song = model.songToShow else { return }
+        try? await Task.sleep(for: .milliseconds(400)) // the list has to be there
+        withAnimation {
+          list.scrollTo(song, anchor: .center)
+          marked = song
+        }
+        try? await Task.sleep(for: .seconds(2))
+        withAnimation { marked = nil }
+        model.songToShow = nil
       }
     }
-    .themedList()
     .navigationTitle(set?.name ?? "")
     .toolbar(.hidden, for: .tabBar)
     .deviceButton()

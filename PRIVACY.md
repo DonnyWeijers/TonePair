@@ -14,6 +14,9 @@ What stays on your device
   file with your tones, setlists, their songs and your guitars' names; you decide where it goes. "Import" reads a file
   on the device. "Clear history" removes the recent songs; clearing
   the site data (or deleting the app) removes everything.
+- In the iPhone and iPad app, the widgets and the Live Activity show the names of your setlists and songs and the knobs of your last tone. The
+  app keeps these in a folder on the device that only TonePair and its widgets can read. What you put on the Lock Screen can be seen by
+  others who see your screen.
 - The audio input (the amplifier's USB audio or a microphone, only when you start the tone analysis yourself) is
   analysed on the device. The sound is not recorded, stored or sent anywhere. When you keep a tone measurement as a
   reference ("Save this tone" after "Measure tone"), only its numbers (the share of low, mid and high, brightness,
@@ -77,6 +80,9 @@ Wat op je apparaat blijft
   tonen, setlists, hun nummers en de namen van je gitaren; jij bepaalt waar het heen gaat. "Importeer" leest een bestand op het
   apparaat. "Geschiedenis wissen" haalt de recente nummers weg; de
   sitegegevens wissen (of de app verwijderen) haalt alles weg.
+- In de app voor iPhone en iPad tonen de widgets en de live-activiteit de namen van je setlists en nummers en de knoppen van je laatste
+  toon. De app bewaart die in een map op het apparaat die alleen TonePair en zijn widgets kunnen lezen. Wat op je toegangsscherm staat,
+  kan iedereen zien die je scherm ziet.
 - De audio-ingang (de USB-audio van de versterker of een microfoon, alleen als je zelf de toonanalyse start) wordt
   op het apparaat geanalyseerd. Het geluid wordt niet opgenomen, bewaard of verstuurd. Bewaar je een toonmeting als
   referentie ("Bewaar deze toon" na "Meet toon"), dan komen alleen de meetwaarden (het aandeel laag, mid en hoog,

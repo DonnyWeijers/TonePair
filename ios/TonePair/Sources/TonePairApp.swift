@@ -2,12 +2,18 @@
 // (docs/native-app.md). The screens show views and call actions; they decide nothing about tones or devices.
 
 import SwiftUI
+import TonePairWidgetData
 
 @main
 struct TonePairApp: App {
-  @State private var model = AppModel()
+  @State private var model: AppModel
 
-  init() { Theme.setUp() }
+  init() {
+    Theme.setUp()
+    let model = AppModel()
+    _model = State(initialValue: model)
+    HearSongIntent.open = { model.openHearing() }
+  }
 
   var body: some Scene {
     WindowGroup {
@@ -15,6 +21,7 @@ struct TonePairApp: App {
         .environment(model)
         .tint(Theme.accentText)
         .task { await model.start() }
+        .onOpenURL { if let link = WidgetLink($0) { model.open(link) } }
     }
   }
 }

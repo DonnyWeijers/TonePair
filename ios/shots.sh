@@ -22,13 +22,21 @@ one() {
   }
   xcrun simctl ui "$udid" appearance dark
   shot first first "${SMOKE_WAIT:-15}"
-  for screen in find tone device connected guitar save sent checknew check more tones setlist play; do
-    case $screen in connected | sent) wait=9 ;; check) wait=25 ;; *) wait=5 ;; esac
+  for screen in find tone device connected guitar save sent checknew check more tones setlist play widgets widgets-more; do
+    case $screen in connected | sent | widgets*) wait=9 ;; check) wait=25 ;; *) wait=5 ;; esac
     shot "$screen" "$screen" "$wait"
   done
+  # what the control of Control Centre opens: listening, and the way to Settings without the microphone
+  xcrun simctl privacy "$udid" grant microphone "$bundle"
+  shot hear hear 4
+  xcrun simctl privacy "$udid" revoke microphone "$bundle"
+  shot hear-denied hear 5
+  xcrun simctl privacy "$udid" reset microphone "$bundle"
   xcrun simctl ui "$udid" appearance light
   shot light-nl tone 5 -AppleLanguages '(nl)' -AppleLocale nl_NL
   shot light-tones tones 5
+  shot light-nl-widgets widgets 9 -AppleLanguages '(nl)' -AppleLocale nl_NL
+  shot light-nl-widgets-more widgets-more 9 -AppleLanguages '(nl)' -AppleLocale nl_NL
   xcrun simctl ui "$udid" content_size accessibility-extra-large
   shot large tone 5
   shot large-play play 5

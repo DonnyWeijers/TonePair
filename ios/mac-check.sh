@@ -28,7 +28,9 @@ build() { # scheme, configuration, destination, more settings
   fi
 }
 
-build TonePair Debug "iOS Simulator" ARCHS=arm64 SWIFT_COMPILATION_MODE=wholemodule
+# Signed for this Mac only: without a signature the simulator gives the app and its widgets no shared folder.
+here=(CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
+build TonePair Debug "iOS Simulator" ARCHS=arm64 SWIFT_COMPILATION_MODE=wholemodule "${here[@]}"
 build TonePair Release iOS
 build TonePairSideload Release iOS
 store=$derived/TonePair/Build/Products/Release-iphoneos/TonePair.app
@@ -38,6 +40,17 @@ for app in "$store" "$side"; do
   for file in core.js storage.html PRIVACY.md NOTICE.md LICENSE SpaceGrotesk-Bold.ttf nl.lproj/Localizable.strings; do
     test -f "$app/$file" || { echo "Not in the app: $file" >&2; exit 1; }
   done
+  # The widgets show stored texts: nothing in the extension can reach a device or run the script that does.
+  widgets=$app/PlugIns/TonePairWidgets.appex
+  for file in nl.lproj/Widgets.strings SpaceGrotesk-Bold.ttf JetBrainsMono-Medium.ttf; do
+    test -f "$widgets/$file" || { echo "Not in the widgets: $file" >&2; exit 1; }
+  done
+  test ! -e "$widgets/core.js"
+  if otool -L "$widgets/TonePairWidgets" | grep -E "JavaScriptCore|CoreMIDI|ExternalAccessory"; then
+    echo "The widgets link something that can reach a device" >&2
+    exit 1
+  fi
+  test "$(plutil -extract CFBundleShortVersionString raw "$widgets/Info.plist")" = "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")"
 done
 if plutil -extract UISupportedExternalAccessoryProtocols json -o - "$store/Info.plist" > /dev/null 2>&1 ||
   otool -L "$store/TonePair" | grep -q ExternalAccessory; then
@@ -51,4 +64,16 @@ build TonePairWeb Debug "iOS Simulator" ARCHS=arm64
 new=$derived/TonePair/Build/Products/Debug-iphonesimulator/TonePair.app
 ios/update-test.sh "$derived/TonePairWeb/Build/Products/Debug-iphonesimulator/TonePairWeb.app" "$new" "$out"
 ios/shots.sh "$new" "$out"
+
+# The widgets on the Home Screen and the Live Activity, on an iPhone of its own
+udid=$(xcrun simctl create "TonePair widgets" "$(xcrun simctl list devicetypes | grep -E '^iPhone 1[67] \(' | tail -1 | grep -oE 'com\.apple[^)]*')")
+trap 'xcrun simctl shutdown "$udid" || true; xcrun simctl delete "$udid"' EXIT
+xcrun simctl bootstatus "$udid" -b > /dev/null
+echo "Test the widgets"
+if ! TEST_RUNNER_OUT="$out" xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairUITests -destination "id=$udid" \
+  -derivedDataPath "$derived/TonePair" "${here[@]}" -quiet test > "$derived/uitest.log" 2>&1; then
+  grep -E "error:|Failing tests|^\s+WidgetTests" "$derived/uitest.log" | sort -u | head -30
+  cp "$derived/uitest.log" "$out/build.log"
+  exit 1
+fi
 echo "The native app passed"

@@ -37,6 +37,8 @@ ios/Packages/TonePairCore/    Swift, no UIKit or SwiftUI: builds and tests on Li
   Views.swift                 the views as Swift values
 ios/TonePair/                 the app: SwiftUI screens and what only iOS has (CoreMIDI, ExternalAccessory, ShazamKit,
                               the microphone, App Intents)
+ios/TonePair/Shared/          what the app and its widgets both show: colours, the widgets' views, the control's intent
+ios/TonePairWidgets/          the widget extension: a setlist, the knobs, the Live Activity, the control
 ios/TonePairWeb/              the 1.x app, untouched until the switch
 ```
 
@@ -66,6 +68,14 @@ ios/TonePairWeb/              the 1.x app, untouched until the switch
 My tones, Setlists; a sidebar on the iPad), a stack per tab, sheets for the device and for More. Text follows Dynamic Type up to the
 largest size. A send starts only from a button whose label says Send.
 
+**Widgets, Live Activity and control** (#172, #179, #180, #181). `src/native/widgets.ts` works out what they show; the app
+(`WidgetFeed.swift`) stores that as one file in the App Group's folder and reloads them. The extension links only
+`TonePairWidgetData`: no script, no device code, no network, so it cannot send. A tap opens the app with a `WidgetLink`; Start opens the
+setlist ready to play and sends nothing. The Live Activity shows a result only when the device gave one, ends with the setlist, and stops
+being believed after two hours, because iOS can stop the app without a word. No covers in widgets: Apple asks for its badge next to each.
+The App Group is `group.<bundle identifier>` and the extension `<bundle identifier>.widgets`. Without that group in the signature the
+widgets stay empty and the app works as always.
+
 ## 5. Tests
 
 | What | Where |
@@ -75,6 +85,7 @@ largest size. A send starts only from a button whose label says Send.
 | All targets compile, and the store app has no accessory key or framework | `ios/mac-check.sh`, run by `ios.yml`: on the owner's MacBook first, else on a Mac of GitHub |
 | Each main screen on an iPhone and an iPad simulator, dark and light, Dutch and English, with large text | `ios/shots.sh`, from the same script; someone looks at its screenshots before a screen pull request merges |
 | The update over a filled 1.x app keeps tones, setlists and settings | `ios/update-test.sh`, from the same script |
+| The widgets on a simulator's Home Screen and the Live Activity | `ios/UITests/`, from the same script |
 | Every text key in the Swift code is in both catalogues | `test/unit/app-texts.test.ts` |
 | Real iPhone, iPad, Kemper and FX100 | the owner, before the switch |
 
