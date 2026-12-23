@@ -20,19 +20,23 @@ after a merge. The iOS app goes to TestFlight only when the owner starts it.
 - **The iOS check of the owner's pull requests** runs on the owner's Mac too: `ios.yml` asks the workflow *TonePair on the
   MacBook* in the owner's private `homelab` repository, which compiles both apps of 1.x, opens the App Store app on both
   simulators and runs `ios/mac-check.sh` for the native app (2.0). The screenshots are in the artifact `TonePair-macbook` of the
-  check. Every new target or screen goes in `ios/mac-check.sh`, so it is built on the owner's Mac first too. When the Mac is asleep or away (4 minutes) or busy (5 minutes), a Mac of GitHub does the check by itself.
-- **GitHub's Macs** do that fallback, the check of everyone else's pull requests, and the signing for TestFlight: the key stays
-  there. The check before the signing runs on the owner's Mac first too. They are free because this repository is public. Sometimes none is free and a run fails before it starts; start it
-  again. For an upload the owner can then run `testflight.sh local` (1.x) or `testflight.sh local native fx100` (2.0) from
-  `homelab` on their Mac. It takes the page and `core.js` from the attested web release, so no npm runs there.
-- The owner's Mac can have a newer Xcode than GitHub's image, which makes the TestFlight build. The archive for TestFlight is
-  still made with that image's Xcode.
+  check. Every new target or screen goes in `ios/mac-check.sh`, so it is built on the owner's Mac first too. When the Mac is asleep
+  or away (4 minutes) or busy (5 minutes), a Mac of GitHub does the check by itself.
+- **Uploads to TestFlight** are made by the owner on their Mac (see "TestFlight" below).
+- **GitHub's Macs** do that fallback, the check of everyone else's pull requests, and the spare route to TestFlight. They are free
+  because this repository is public. Sometimes none is free and a run fails before it starts; start it again.
+- The owner's Mac can have a newer Xcode than GitHub's image, which makes the TestFlight build of the spare route.
 - **A real iPhone or iPad** is needed for what a simulator cannot show: USB MIDI, Bluetooth, the microphone and VoiceOver
   ([ios/README.md](../ios/README.md), and #18).
 
 ## TestFlight
 
-One-time setup: [ios/README.md](../ios/README.md), "TestFlight from CI". Then:
+The normal route needs no Mac of GitHub. The owner runs `testflight.sh local` (1.x), `local native` (2.0) or `local native fx100`
+(2.0 with the FX100 link, internal testers only) from `homelab` on their Mac. It signs and uploads the last commit on `main`
+with the Apple account in Xcode, takes the page and `core.js` from the attested web release (no npm runs there), and stops while
+an upload of GitHub is waiting or running.
+
+The spare route, one-time setup in [ios/README.md](../ios/README.md), "TestFlight from CI":
 
 1. Choose a commit on `main` whose pull request had green checks. The iOS check does not run again after the merge.
 2. Start `ios-testflight.yml`, with *fx100* off (on only with Line 6's approval, for internal testers:

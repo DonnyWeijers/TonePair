@@ -1,8 +1,8 @@
 name: iOS
 # The owner's pull requests are checked on the owner's MacBook, and on a Mac of GitHub when the MacBook gives no answer: asleep,
 # away, or busy too long. The check before TestFlight and a start by hand on main work the same way. Everyone else's pull requests
-# always use GitHub's Macs, which cost nothing for a public repository. No self-hosted runner here: a pull request from a fork could run code on it. The MacBook is
-# a runner of a private repository, which only builds the owner's commits (docs/testing.md).
+# always use GitHub's Macs, which cost nothing for a public repository. No self-hosted runner here: a pull request from a fork
+# could run code on it. The MacBook is a runner of a private repository, which only builds the owner's commits (docs/testing.md).
 # Not repeated on main: a merge needs an up-to-date branch, so the pull request already checked the same code.
 on:
   pull_request:
@@ -59,13 +59,14 @@ jobs:
           run=""
           stop() { [[ -z "$run" ]] || gh api -X POST "$API/runs/$run/cancel" --silent || true; }
           fallback() { echo "::notice::$1: a Mac of GitHub does this check"; stop; exit 0; }
-          # The build logs and screenshots are packed in the job's log, which is there once the job has ended
+          # The build logs and screenshots are packed in the job's log, which is there once the job has ended.
+          # gh refuses a log with colours in it without --allow-escape-sequences.
           screens() {
             local job log="$RUNNER_TEMP/mac.log" why="$RUNNER_TEMP/mac.err"
             job=$(jq -r '.jobs[] | select(.name == "mac") | .id' <<< "$jobs")
             for _ in {1..12}; do
               sleep 5
-              gh api "$API/jobs/$job/logs" > "$log" 2> "$why" && grep -q ' screens-end' "$log" && break
+              gh api --allow-escape-sequences "$API/jobs/$job/logs" > "$log" 2> "$why" && grep -q ' screens-end' "$log" && break
             done
             mkdir -p mac && sed 's/^[^ ]* //' "$log" | tr -d '\r' | sed -n '/^screens-begin$/,/^screens-end$/p' | sed '1d;$d' | base64 -d | tar -xz -C mac ||
               echo "::warning::No screenshots from the MacBook ($(wc -c < "$log") bytes of log; $(head -c 200 "$why"))"
