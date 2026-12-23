@@ -189,10 +189,10 @@ jobs:
           set -o pipefail
           xcodebuild -project ios/TonePair.xcodeproj -scheme TonePair -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee "$RUNNER_TEMP/build.log"
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO SWIFT_COMPILATION_MODE=wholemodule -quiet build 2>&1 | tee "$RUNNER_TEMP/build.log"
       - name: What the compiler says
         if: failure()
-        run: grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -80
+        run: grep -E "^/[^ ]+: (error|warning):" "$RUNNER_TEMP/build.log" | sort -u | head -80
       - name: Build the App Store app and the sideload app, and look for the FX100 link
         run: |
           for scheme in TonePair TonePairSideload; do

@@ -28,7 +28,8 @@ struct Dial: View {
             .onChanged { drag in
               let start = from ?? knob.value
               if from == nil { from = start }
-              let value = min(10, max(0, start + (drag.translation.width - drag.translation.height) / 16))
+              let moved = Double(drag.translation.width - drag.translation.height)
+              let value = min(10.0, max(0.0, start + moved / 16))
               let step = (value * 10).rounded() / 10
               guard step != knob.value else { return }
               Haptics.step()
