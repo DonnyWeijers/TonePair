@@ -5,8 +5,8 @@ Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-containe
 
 The product, the repository and the code are called **TonePair**. The project's first name, ToneMatch, stays only where
 changing it breaks something: `ToneMatchGuitarFlow` (a name of Line 6), the default bundle ID in `ios/setup.sh` (another
-ID is another app, without the saved tones), the old check name in `owner.yml`, and the old file name in
-`tonepair-sw.js`. Never write it in new text or code.
+ID is another app, without the saved tones), the old check name in `owner.yml`, the old file name in
+`tonepair-sw.js`, and the site's old address in `src/lib/moved.ts` and its tests. Never write it in new text or code.
 
 ## Rules
 - **UI text is Dutch and English, code and comments are English.** A user-visible text goes in both catalogues in
@@ -43,6 +43,8 @@ ID is another app, without the saved tones), the old check name in `owner.yml`, 
 - `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`), failure cards (`fail.ts`), the app's
   "Hear which song is playing" (`hear.ts`), the app's shortcuts (`shortcuts.ts`: they
   send only through `sendTone()`); `src/audio.ts` tone analysis; `src/search.ts` song search
+- `src/lib/moved.ts` + `src/ui/moved.ts` the notice on the site's old address: export the tones, go to the new address. It goes
+  when that address is off
 - `src/report.ts` the problem report (#51): text only, sent nowhere; `src/ui/report.ts` is its sheet. A new placeholder that
   holds a name or a song goes in `src/lib/private.ts`, so the report takes it out
 - `src/i18n/` the texts per language and `t()`; the language follows the browser (the app: its iOS language), with a
