@@ -39,8 +39,5 @@ jobs:
                 reason="DonnyWeijers approved this revision"
               fi
             fi
-            # The branch rule still asks for the old name; drop it here once the rule asks for tonepair-owner.
-            for context in tonepair-owner tonematch-owner; do
-              gh api "$api/statuses/$sha" -f context="$context" -f state="$state" -f description="$reason" --silent
-            done
+            gh api "$api/statuses/$sha" -f context=tonepair-owner -f state="$state" -f description="$reason" --silent
           done <<< "$prs"
