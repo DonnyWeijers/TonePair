@@ -1,6 +1,7 @@
 // Colours, type and the few shapes that are TonePair's own (DESIGN.md). Everything else is the system's.
 
 import SwiftUI
+import TonePairCore
 
 enum Theme {
   static let background = color(0x0b0c0e, 0xf6f4ef)
