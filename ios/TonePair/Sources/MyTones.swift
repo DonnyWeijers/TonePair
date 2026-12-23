@@ -124,6 +124,7 @@ struct SaveSheet: View {
   @State private var view: SaveView?
   @State private var scope = ""
   @State private var name = ""
+  @State private var refused = false
 
   var body: some View {
     List {
@@ -143,8 +144,7 @@ struct SaveSheet: View {
         if let old = view.options.first(where: { $0.scope == scope })?.replaces, !old.isEmpty {
           Section {
             Button(t("save.remove"), role: .destructive) {
-              model.act("remove", ["id": old])
-              dismiss()
+              if model.now(Bool.self, "remove", ["id": old]) == true { dismiss() } else { refused = true }
             }
           }
           .listRowBackground(Theme.panel)
@@ -158,12 +158,13 @@ struct SaveSheet: View {
       ToolbarItem(placement: .cancellationAction) { Button(t("app.cancel")) { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
         Button(t("save.go")) {
-          model.act("save", ["scope": scope, "name": name])
-          dismiss()
+          if model.now(Bool.self, "save", ["scope": scope, "name": name]) == true { dismiss() } else { refused = true }
         }
         .disabled(view == nil)
       }
     }
+    // the device is read or written at this moment
+    .alert(t("short.busy"), isPresented: $refused) { Button("OK") {} }
     .onAppear {
       view = model.now(SaveView.self, "saveView")
       scope = view?.first ?? ""
@@ -310,7 +311,7 @@ private struct LinkSheet: View {
   private func finish(_ action: String, _ arguments: [String: Any] = [:]) {
     model.query = ""
     Task {
-      if await model.ask(Bool.self, action, arguments) != false, model.tone != nil { model.showTone(in: .find) }
+      if await model.ask(Bool.self, action, arguments) == true, model.tone != nil { model.showTone(in: .find) }
     }
   }
 }

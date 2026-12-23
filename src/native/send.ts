@@ -137,7 +137,8 @@ export function createSend(c: Context) {
     onDevice(): { title: string; same: boolean } | undefined {
       return heard?.target === target() ? { title: heard.title, same: sameSound(heard.tone, cardTone()) } : undefined;
     },
-    busy: (): boolean => sent.kind === 'sending' || c.dev().busy(),
+    /** A send, a scan or a read runs, or the tuning loop: nothing else changes the tone then. */
+    busy: (): boolean => sent.kind === 'sending' || c.dev().busy() || c.check.tuning(),
 
     view() {
       const d = c.dev();

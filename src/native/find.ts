@@ -26,6 +26,8 @@ export function createFind(c: Context) {
   let busy = false;
   /** Counts searches and picks: what an earlier one still looks up is not shown any more. */
   let turn = 0;
+  /** A song that was picked waits for its tags. */
+  let picking = 0;
   const stored = c.store.get<Recent[]>('recentTracks', []);
   let recent: Recent[] = Array.isArray(stored) ? stored.filter((r) => r?.track?.trackName && r.track.artistName).slice(0, 6) : [];
 
@@ -49,6 +51,7 @@ export function createFind(c: Context) {
     const card = c.card.song();
     if (!tone && card && !card.typed && songKey(card) === songKey(asSong(hit)) && (cached !== undefined || c.card.turned())) return true;
     const mine = next();
+    picking = mine;
     busy = true;
     c.status('find', t('search.genre'));
     try {
@@ -142,10 +145,11 @@ export function createFind(c: Context) {
       if (!c.send.busy()) typed(failed?.typed || t('search.own'));
     },
     clear(): void {
-      next();
-      busy = false;
       results = [];
       title = '';
+      if (busy && picking === turn) return c.touch(); // an empty search field does not take back the choice
+      next();
+      busy = false;
       c.status('find', '');
     },
     clearRecent(): void {

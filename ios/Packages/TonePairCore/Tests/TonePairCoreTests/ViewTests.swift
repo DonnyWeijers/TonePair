@@ -66,9 +66,10 @@ struct ViewTests {
     let set = try #require(read([SetlistView].self, last["setlists"]).first)
     _ = try read(AddView.self, engine.now("addView", ["id": set.id, "find": ""]))
     await engine.act("checkStart")
+    let open = try #require(try read(CheckView?.self, last["check"]))
     let riff = Analyser(rate: 48000).add((0..<240_000).map { Float(sin(Double($0) * 0.02) * 0.2 + sin(Double($0) * 0.11) * 0.05) })
     let kept = riff.map { ["ago": $0.ago, "level": $0.level, "bands": $0.bands, "centroid": $0.centroid, "rms": $0.rms, "peak": $0.peak, "note": NSNull()] as [String: Any] }
-    #expect(engine.now("checkFile", ["name": "riff.wav", "frames": kept]) == Data("true".utf8))
+    #expect(engine.now("checkFile", ["name": "riff.wav", "artist": open.artist, "song": open.song, "frames": kept]) == Data("true".utf8))
     engine.heard(riff)
     try await Task.sleep(for: .milliseconds(100))
     let check = try #require(try read(CheckView?.self, last["check"]))

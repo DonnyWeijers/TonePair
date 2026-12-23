@@ -3,7 +3,7 @@
 // measured, compared and turned is decided in src/tone/. The app listens and gives frames (measure.ts, FrameStats), never sound.
 
 import { date, t, type Key } from '../i18n/index.ts';
-import { waitFor, sleep } from '../lib/time.ts';
+import { waitFor } from '../lib/time.ts';
 import { noteError } from '../lib/errors.ts';
 import type { DeviceId } from '../devices/device.ts';
 import {
@@ -95,6 +95,11 @@ export function createCheck(c: Context) {
   }
   /** Everything that makes the tone: a measurement is only kept while this is still what was measured. */
   const toneKey = (): string => JSON.stringify([conditions(), c.vals, c.on]);
+  /** What the tone on the card belongs to: a measurement or a loop that runs is only about this. */
+  const about = (): string => {
+    const { capture: _, ...rest } = conditions();
+    return JSON.stringify([rest, c.card.part()]);
+  };
   const knobName = (k: string): string => Object.values(c.dev().groups()).find((g) => g.p[k])?.p[k][1] ?? k;
   const knobs = (): string[] => Object.values(c.dev().groups()).flatMap((g) => Object.keys(g.p)).filter((k) => k in TUNE_KNOBS && k in c.vals);
   const follows = (): boolean => c.dev().id !== 'manual' && c.live && c.dev().targetReady();
@@ -110,6 +115,13 @@ export function createCheck(c: Context) {
   };
 
   // ---------- listening ----------
+
+  /** Waits, but not after the player stopped it. */
+  const pause = (ms: number): Promise<void> => new Promise<void>((done) => {
+    if (stopped) return done();
+    const timer = setTimeout(done, ms);
+    skip = () => { clearTimeout(timer); done(); };
+  }).then(() => { skip = null; });
 
   function reset(): void {
     frames = [];
@@ -236,6 +248,8 @@ export function createCheck(c: Context) {
   async function measure(): Promise<void> {
     if (!listening || running) return;
     const mine = visit;
+    const ctx = conditions();
+    const tone = toneKey();
     running = 'measure';
     last = null;
     turns = [];
@@ -244,7 +258,7 @@ export function createCheck(c: Context) {
     const riff = async (text: Key) => {
       say(t(text));
       const x = take((await record(RIFF_MS, TAKE_SETTLE_MS)) ?? []);
-      if (stopped || mine !== visit) return undefined;
+      if (stopped || mine !== visit || tone !== toneKey()) return undefined;
       if (!x.ok) say(t(REFUSED[x.reason]), 'err');
       return x.ok ? x.m : undefined;
     };
@@ -252,21 +266,22 @@ export function createCheck(c: Context) {
       const a = await riff('check.riff1');
       if (!a) return;
       say(t('check.ready2'));
-      await sleep(1500);
+      await pause(1500);
       const b = !stopped && (await riff('check.riff2'));
       if (!b) return;
       say(t('check.mute'));
-      await sleep(2000);
+      await pause(2000);
       if (stopped) return;
       canSkip = true;
       say(t('check.note'));
       const tail = await record(SUSTAIN_MS, 0, true);
       canSkip = false;
-      if (stopped || mine !== visit) return;
-      last = { m: measurement(a, b, tail ? sustain(tail) : null), ctx: conditions(), tone: toneKey() };
+      if (stopped || mine !== visit || tone !== toneKey()) return;
+      last = { m: measurement(a, b, tail ? sustain(tail) : null), ctx, tone };
       say(t(tail ? 'check.done' : 'check.doneNoDecay'), 'ok');
     } finally {
       canSkip = false;
+      if (!last && status.kind !== 'err') say(''); // stopped: its last instruction no longer counts
       ended(mine);
     }
   }
@@ -296,13 +311,14 @@ export function createCheck(c: Context) {
   }
 
   /** A recording of the tone the player wants, measured by the app: its frames become the reference for this song. */
-  function fromFile(name: string, batch: Heard[] | null): boolean {
+  function fromFile(name: string, artist: string, song: string, batch: Heard[] | null): boolean {
     const cur = c.card.song();
     const no = (text: string): boolean => {
       say(text, 'err');
       return false;
     };
-    if (!cur) return no(t('check.noSong'));
+    // reading the file took a moment: another song can be on the card since
+    if (!cur || cur.artist !== artist || cur.song !== song) return no(t('check.noSong'));
     if (!batch) return no(t('file.unreadable', { name }));
     const r = fromRecording(batch.map(({ ago, ...f }) => ({ ...f, t: -ago })));
     if (!r.ok) return no(t(r.reason === 'silence' ? 'file.silence' : 'file.clipping'));
@@ -318,7 +334,7 @@ export function createCheck(c: Context) {
 
   const canTune = (): boolean => c.live && c.dev().targetReady();
   /** Waits until the device has the last turn, so that the next take measures it. */
-  const landed = async (): Promise<boolean> => (await waitFor(() => !canTune() || !c.dev().livePending(), 8000)) && canTune();
+  const landed = async (): Promise<boolean> => (await waitFor(() => stopped || !canTune() || !c.dev().livePending(), 8000)) && canTune();
   function setKnobs(to: Knobs): void {
     for (const [k, v] of Object.entries(to)) if (c.vals[k] !== v) c.card.knob(k, v);
   }
@@ -332,6 +348,9 @@ export function createCheck(c: Context) {
       : c.dev().id === 'manual' || !canTune() ? t('tune.noLive') : !keys.length ? t('tune.noKnobs') : '';
     if (no || !goal) return say(no, 'err');
     const mine = visit;
+    const what = about();
+    /** Whether the knobs are still this loop's to turn: the same song, guitar, part, device and rig, on the device too. */
+    const ours = (): boolean => canTune() && about() === what;
     running = 'tune';
     stopped = false;
     turns = [];
@@ -341,13 +360,13 @@ export function createCheck(c: Context) {
     try {
       for (let n = 1; ; n++) {
         say(t('tune.round', { n, max: MAX_ROUNDS }));
-        if (!(await landed())) return gone();
-        await sleep(SETTLE_MS);
+        if (!(await landed()) || !ours()) return gone();
+        await pause(SETTLE_MS);
         if (stopped) break;
         const at: Knobs = Object.fromEntries(keys.map((k) => [k, c.vals[k]]));
         const a = take((await record(TUNE_TAKE_MS, TAKE_SETTLE_MS)) ?? []);
         const b = a.ok && !stopped ? take((await record(TUNE_TAKE_MS)) ?? []) : a;
-        if (!canTune()) return gone();
+        if (!ours()) return gone();
         if (stopped) break;
         if (!a.ok || !b.ok) {
           if (state.best) setKnobs(state.best.knobs);
@@ -367,9 +386,8 @@ export function createCheck(c: Context) {
         setKnobs(next.knobs);
       }
       // stopped: back to the best tone measured
-      if (!canTune()) return gone();
+      if (!ours()) return gone();
       if (state.best) setKnobs(state.best.knobs);
-      if (!(await landed())) return gone();
       say(t('tune.stopped'));
     } finally {
       ended(mine);
@@ -409,7 +427,8 @@ export function createCheck(c: Context) {
   }
 
   function result() {
-    if (!last) return null;
+    const cur = c.card.song();
+    if (!last || !cur || last.ctx.artist !== cur.artist || last.ctx.song !== cur.song) return null;
     const { m, ctx } = last;
     const notes = unsteady(m) ? [t('check.unsteady')] : [];
     const found = findRef(refs(), ctx);
@@ -448,12 +467,15 @@ export function createCheck(c: Context) {
   }
 
   return {
+    tuning: (): boolean => running === 'tune',
     heard, lost, saved, fromFile, tune, measure, tryIt,
     /** Another input: the reference it is compared with can be another one. */
     inputChanged(name: string): void {
       if (input === name) return;
       input = name;
-      if (!running) begin();
+      // two inputs sound different: what was heard so far can't be compared with what comes
+      if (running) this.halt();
+      else begin();
     },
     async start(): Promise<void> {
       if (!c.card.song()) return;
@@ -504,7 +526,7 @@ export function createCheck(c: Context) {
       if (!open || !cur) return null;
       const mine = refs().filter((r) => r.artist.toLowerCase() === cur.artist.toLowerCase());
       return {
-        song: cur.song, type: typeName(c.card.category()), input, listening, running: running ?? '', canSkip, status, turns, fail: failure(),
+        artist: cur.artist, song: cur.song, type: typeName(c.card.category()), input, listening, running: running ?? '', canSkip, status, turns, fail: failure(),
         solo: c.card.part() !== 'rhythm', reference: !!ref, noRef: t('match.noRef', { artist: cur.artist }),
         meter: meter(), result: result(), canTune: !!ref && follows() && !c.dev().unchecked,
         refs: mine.map((r) => ({ id: r.at, name: describe(r) })),

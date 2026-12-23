@@ -191,9 +191,24 @@ final class Bridge {
 /// The share sheet for a file.
 @MainActor
 enum Share {
-  static func top() -> UIViewController? {
+  /// How many sheets, covers and questions are open.
+  static func depth() -> Int {
+    var count = 0
+    var next = root?.presentedViewController
+    while let now = next {
+      count += 1
+      next = now.presentedViewController
+    }
+    return count
+  }
+
+  private static var root: UIViewController? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    var host = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow?.rootViewController
+    return (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow?.rootViewController
+  }
+
+  static func top() -> UIViewController? {
+    var host = root
     while let next = host?.presentedViewController { host = next }
     return host
   }

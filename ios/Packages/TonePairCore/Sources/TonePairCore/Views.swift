@@ -418,6 +418,7 @@ public struct ShortcutAnswer: Decodable, Equatable, Sendable {
 
 /// "Check my tone", while its screen is open.
 public struct CheckView: Decodable, Equatable, Sendable {
+  public let artist: String
   public struct Meter: Decodable, Equatable, Sendable {
     public struct Band: Decodable, Hashable, Sendable {
       public let name: String

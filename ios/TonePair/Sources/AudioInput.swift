@@ -12,7 +12,8 @@ final class AudioInput {
   /// The input is gone: "lost" or "busy".
   var onLost: (String) -> Void = { _ in }
 
-  private let engine = AVAudioEngine()
+  /// A new one for each input: an engine keeps the sound format of the input it started with.
+  private var engine = AVAudioEngine()
   private var own: NSRegularExpression?
   private var listeners: [NSObjectProtocol] = []
   private var running = false
@@ -39,13 +40,13 @@ final class AudioInput {
       try session.setCategory(.record, mode: .measurement)
       try session.setActive(true)
       guard session.isInputAvailable else {
-        stop()
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
         return ["why": "none"]
       }
       choose()
       try run()
     } catch {
-      stop()
+      try? session.setActive(false, options: .notifyOthersOnDeactivation)
       return ["why": "busy", "detail": error.localizedDescription]
     }
     running = true
@@ -61,10 +62,10 @@ final class AudioInput {
     #endif
     for listener in listeners { NotificationCenter.default.removeObserver(listener) }
     listeners = []
-    engine.inputNode.removeTapIfNeeded(running)
-    engine.stop()
     guard running else { return }
     running = false
+    engine.inputNode.removeTap(onBus: 0)
+    engine.stop()
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 
@@ -82,6 +83,7 @@ final class AudioInput {
   }
 
   private func run() throws {
+    engine = AVAudioEngine()
     let node = engine.inputNode
     let format = node.outputFormat(forBus: 0)
     guard format.sampleRate > 0, format.channelCount > 0 else { throw BridgeError(text: "No sound format") }
@@ -130,7 +132,7 @@ final class AudioInput {
         }
       },
       // the format of another input is another one, so the engine stopped by itself
-      center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+      center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] _ in
         MainActor.assumeIsolated { self?.restart() }
       },
     ]
@@ -203,8 +205,4 @@ final class AudioInput {
       return ["input": "iPhone Microphone"]
     }
   #endif
-}
-
-extension AVAudioInputNode {
-  fileprivate func removeTapIfNeeded(_ needed: Bool) { if needed { removeTap(onBus: 0) } }
 }

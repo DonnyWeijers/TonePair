@@ -44,7 +44,7 @@
         if screen == "play" { startPlaying(set.id) } else { paths[.setlists] = [.setlist(set.id)] }
       case "check", "checknew":
         if screen == "check", let frames = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(AudioInput.example(bright: 0.6))) {
-          act("checkFile", ["name": "Riff.wav", "frames": frames])
+          act("checkFile", ["name": "Riff.wav", "artist": tone?.artist ?? "", "song": tone?.title ?? "", "frames": frames])
         }
         sheet = .match
       default: break

@@ -20,7 +20,7 @@ final class ShortcutRunner {
   func run(_ action: String, name: String = "") async throws -> String {
     for _ in 0..<50 {
       if let model, model.phase == .ready {
-        let busy = model.sheet != nil || model.firstRun
+        let busy = Share.depth() > (model.playing ? 1 : 0) || model.firstRun
         guard let answer = await model.ask(ShortcutAnswer.self, "shortcut", ["what": action, "name": name, "sheet": busy]) else { break }
         guard answer.ok else { throw ShortcutError(text: answer.text) }
         if action == "send" { model.showTone(in: .find) }

@@ -277,6 +277,7 @@ test('native core: the Kemper still hears that it was unplugged after other gear
   assert.equal(views.device.link, 'off');
 });
 
+const riffOf = (views: Record<string, any>) => ({ name: 'riff.wav', artist: views.check.artist, song: views.check.song });
 /** Frames of a riff: the share of each band, as the app gives them. `ms` of them, 20 ms apart. */
 const riff = (bands: number[], ms = 4000, peak = 0.5) => Array.from({ length: ms / 20 }, (_, i) => (
   { ago: ms - i * 20, level: -20, bands, centroid: 900, rms: 0.1, peak, note: null }));
@@ -288,9 +289,9 @@ test('native core: the tone match shows the score against a recording, names a k
   await act('checkStart');
   assert.equal(views.check.input, 'Kemper USB');
   assert.equal(views.check.reference, false);
-  assert.equal(act('checkFile', { name: 'riff.wav', frames: null }) as unknown, false);
+  assert.equal(act('checkFile', { ...riffOf(views), frames: null }) as unknown, false);
   assert.equal(views.check.status.kind, 'err');
-  assert.equal(act('checkFile', { name: 'riff.wav', frames: riff([2, 3, 3, 1, 1], 8000) }) as unknown, true);
+  assert.equal(act('checkFile', { ...riffOf(views), frames: riff([2, 3, 3, 1, 1], 8000) }) as unknown, true);
   assert.equal(stored('toneRefs')[0].capture, 'file');
   const { heard } = core.context.check;
   heard(riff([6, 3, 3, 1, 1]));
@@ -350,7 +351,7 @@ test('native core: a measurement is kept with the tone that is saved, unless the
 test('native core: the loop turns a knob on the Kemper, keeps the best tone and stops without its live edit', { timeout: 60_000 }, async () => {
   const { core, act, views, stage } = await withStageInput();
   await act('checkStart');
-  act('checkFile', { name: 'riff.wav', frames: riff([2, 3, 3, 1, 1], 8000) });
+  act('checkFile', { ...riffOf(views), frames: riff([2, 3, 3, 1, 1], 8000) });
   await act('checkTune');
   assert.equal(views.check.status.kind, 'err'); // "Adjust live" is off
   await act('live', { on: true });
@@ -371,6 +372,28 @@ test('native core: the loop turns a knob on the Kemper, keeps the best tone and 
   assert.equal(views.check.turns.length, 1);
   assert.ok(writes(stage).length > 0);
   await act('checkStop');
+});
+
+test('native core: closing the screen ends the loop at once, and never turns the knobs of another song', async () => {
+  const { core, act, views } = await withStageInput();
+  await act('checkStart');
+  act('checkFile', { ...riffOf(views), frames: riff([2, 3, 3, 1, 1], 8000) });
+  await act('live', { on: true });
+  await act('send');
+  const tuning = act('checkTune');
+  assert.equal(act('send') as unknown, null); // nothing else changes the tone meanwhile
+  const player = setInterval(() => core.context.check.heard(riff([6, 3, 3, 1, 1], 100)), 100);
+  const bass = core.context.vals.bass;
+  assert.ok(await waitFor(() => core.context.vals.bass !== bass, 12_000));
+  clearInterval(player);
+  await act('checkStop');
+  await tuning;
+  assert.equal(core.context.vals.bass, bass); // back to the best tone that was measured
+  await act('pickExample', { n: 1 });
+  const other = { ...core.context.vals };
+  await sleep(1200);
+  assert.deepEqual({ ...core.context.vals }, other);
+  assert.equal(await act('checkFile', { name: 'late.wav', artist: 'Someone', song: 'Else', frames: riff([2, 3, 3, 1, 1], 8000) }), false);
 });
 
 async function withStageInput(stopListening = () => {}) {

@@ -199,9 +199,10 @@ final class AppModel {
 
   /// A recording of the tone the player wants, as what the tone is compared with.
   func useRecording(_ url: URL) async {
+    guard let check else { return }
     let frames = await Task.detached { await AudioInput.frames(of: url) }.value
     let list = frames.flatMap { try? JSONEncoder().encode($0) }.flatMap { try? JSONSerialization.jsonObject(with: $0) }
-    act("checkFile", ["name": url.lastPathComponent, "frames": list ?? NSNull()])
+    act("checkFile", ["name": url.lastPathComponent, "artist": check.artist, "song": check.song, "frames": list ?? NSNull()])
   }
 
   func hear() async -> [String: Any] { await bridge?.hear() ?? ["why": "failed"] }
