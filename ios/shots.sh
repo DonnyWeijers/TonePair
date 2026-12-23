@@ -1,6 +1,6 @@
 #!/bin/bash
 # Opens a debug simulator build of the native app on every main screen and saves a screenshot of each.
-# Usage: ios/shots.sh <path to .app> <folder> ; FEW=1 for a few screens only ; the device is an iPhone 17 and an iPad (A16), or the last of each in the list.
+# Usage: ios/shots.sh <path to .app> <folder> ; SCREENS="tone sent nl" for these only, `nl` is the tone in Dutch ; the device is an iPhone 17 and an iPad (A16), or the last of each in the list.
 set -euo pipefail
 app=$1
 out=$2
@@ -28,18 +28,14 @@ one() {
   }
   xcrun simctl ui "$udid" appearance dark
   shot first first "${SMOKE_WAIT:-15}"
-  if [[ -n "${FEW:-}" ]]; then
-    shot find find 5
-    shot sent sent 9
-    shot play play 5
-    shot nl tone 5 -AppleLanguages '(nl)' -AppleLocale nl_NL
+  for screen in ${SCREENS:-find tone device connected guitar save sent checknew check more tones setlist play widgets widgets-more}; do
+    case $screen in connected | sent | widgets*) wait=9 ;; check) wait=25 ;; *) wait=5 ;; esac
+    if [[ "$screen" == nl ]]; then shot nl tone 5 -AppleLanguages '(nl)' -AppleLocale nl_NL; else shot "$screen" "$screen" "$wait"; fi
+  done
+  if [[ -n "${SCREENS:-}" ]]; then
     stop "$udid" "$kind"
     return
   fi
-  for screen in find tone device connected guitar save sent checknew check more tones setlist play widgets widgets-more; do
-    case $screen in connected | sent | widgets*) wait=9 ;; check) wait=25 ;; *) wait=5 ;; esac
-    shot "$screen" "$screen" "$wait"
-  done
   # what the control of Control Centre opens: listening, and the way to Settings without the microphone
   xcrun simctl privacy "$udid" grant microphone "$bundle"
   shot hear hear 4

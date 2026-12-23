@@ -80,6 +80,8 @@ private struct Controls: View {
       content(tight: true)
       ScrollView { content(tight: false) }
     }
+    .padding(.bottom, 4)
+    .ignoresSafeArea(edges: .bottom) // the round button follows the corners; the smallest Watch needs the room
   }
 
   private func content(tight: Bool) -> some View {
@@ -149,7 +151,7 @@ private struct Song: View {
   var body: some View {
     VStack(alignment: .leading, spacing: tight ? 0 : 1) {
       if place { Text(playing.position).font(.caption2.weight(.semibold)).foregroundStyle(Theme.secondary).lineLimit(1) }
-      Text(playing.title).font(.title(tight ? 15 : 18, .headline)).foregroundStyle(Theme.text).lineLimit(2).minimumScaleFactor(0.75)
+      Text(playing.title).font(.title(tight ? 15 : 18, .headline)).foregroundStyle(Theme.text).lineLimit(tight ? 1 : 2).minimumScaleFactor(tight ? 0.6 : 0.75)
       Group {
         if let note {
           HStack(alignment: .firstTextBaseline, spacing: 3) {

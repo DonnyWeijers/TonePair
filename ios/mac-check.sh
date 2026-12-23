@@ -2,8 +2,8 @@
 # Checks the native app (2.0, docs/native-app.md) on a Mac: both apps compile, only the sideload app has the FX100 link, the update
 # over 1.x keeps the player's data, a debug build opens every main screen on an iPhone and an iPad, and the widgets and the Watch app work.
 # The owner's MacBook runs this first and a Mac of GitHub when that one gives no answer (ios.yml). A new target or screen goes in here.
-# Usage: ios/mac-check.sh ; DERIVED = build folder, OUT = folder for the screenshots, QUICK=1 for a change in src/ alone: one debug
-# build and a few screens ; GENTLE=1 on a Mac someone works on: half the cores, and no build next to a simulator
+# Usage: ios/mac-check.sh ; DERIVED = build folder, OUT = folder for the screenshots ; ONLY="screen:tone watch" for a fix: a debug build and
+# only these parts (scripts/ios-plan.mjs has the list), empty = everything, as before TestFlight ; GENTLE=1 on a Mac someone works on: half the cores, and no build next to a simulator
 set -euo pipefail
 cd "$(dirname "$0")/.."
 derived=${DERIVED:-$PWD/ios/build/native}
@@ -45,11 +45,6 @@ new=$derived/app/TonePair.app # a copy: the widgets' test builds in that folder 
 rm -rf "$derived/app" "$derived"/{TonePair,TonePairSideload,TonePairWeb} # the last three: folders of an older version of this script
 mkdir "$derived/app"
 cp -R "$derived/TonePair-Debug/Build/Products/Debug-iphonesimulator/TonePair.app" "$new"
-if [[ -n "${QUICK:-}" ]]; then
-  FEW=1 ios/shots.sh "$new" "$out"
-  say "The native app passed the short check"
-  exit
-fi
 
 release() { # both apps as they go out, and what is in them
   local store side app file widgets watch key lower=5
@@ -113,9 +108,9 @@ widgets() { # on the Home Screen and the Live Activity, on an iPhone of its own
     xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairUITests -destination "id=$udid" -derivedDataPath "$derived/TonePair-Debug" \
       "${here[@]}" -jobs "$cores" "$@" >> "$log" 2>&1
   }
-  say "Test the widgets"
+  say "Test the widgets${tests[*]+ (${tests[*]})}"
   : > "$log"
-  if ! { uitest -quiet build-for-testing && xcrun simctl bootstatus "$udid" -b > /dev/null && TEST_RUNNER_OUT="$out" uitest test-without-building; }; then
+  if ! { uitest -quiet build-for-testing && xcrun simctl bootstatus "$udid" -b > /dev/null && TEST_RUNNER_OUT="$out" uitest ${tests[@]+"${tests[@]}"} test-without-building; }; then
     grep -E "error:|Failing tests|^\s+WidgetTests" "$log" | sort -u | head -30
     cp "$log" "$out/widgets.log"
     exit 1
@@ -128,11 +123,11 @@ screens() {
   say "Every screen opened"
 }
 watch() {
-  if ! xcrun simctl list runtimes | grep -q '^watchOS'; then # ios.yml sees this file and lets a Mac of GitHub do it
+  if [[ "$(xcrun simctl list runtimes)" != *watchOS* ]]; then # ios.yml sees this file and lets a Mac of GitHub do it
     echo "No Apple Watch simulator on this Mac: xcodebuild -downloadPlatform watchOS" | tee "$out/no-watch.txt"
     return
   fi
-  ios/watch-shots.sh "$new/Watch/TonePairWatch.app" "$out"
+  FEW=${ONLY:+1} ios/watch-shots.sh "$new/Watch/TonePairWatch.app" "$out"
   say "The Watch app opened in every state"
 }
 phone() {
@@ -143,6 +138,24 @@ phone() {
 # Side by side: taking the screenshots is mostly waiting, so the Mac builds in the meantime, at a lower priority. One after the
 # other on a Mac with little memory, such as GitHub's, or one that someone works on.
 parts=(screens phone release watch)
+tests=()
+if [[ -n "${ONLY:-}" ]]; then
+  parts=()
+  SCREENS=""
+  for part in $ONLY; do
+    case $part in
+      screen:*) SCREENS+=" ${part#screen:}" ;;
+      audit) tests+=(-only-testing:TonePairUITests/AuditTests) ;;
+      widgets) tests+=(-only-testing:TonePairUITests/WidgetTests) ;;
+      update | release | watch) parts+=("$part") ;;
+      *) echo "Unknown part: $part" >&2; exit 64 ;;
+    esac
+  done
+  export SCREENS
+  [[ -z "$SCREENS" ]] || parts+=(screens)
+  [[ ${#tests[@]} -eq 0 ]] || parts+=(widgets)
+  say "Only: $ONLY"
+fi
 gigabytes=$(($(sysctl -n hw.memsize) / 1073741824))
 ids=()
 for part in "${parts[@]}"; do
@@ -163,4 +176,4 @@ if [[ -n "$failed" ]]; then
   done
   exit 1
 fi
-say "The native app passed"
+say "The native app passed${ONLY:+ the quick check}"
