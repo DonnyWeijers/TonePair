@@ -164,20 +164,27 @@ struct SetlistFace: View {
       }
       .frame(width: 170, alignment: .leading)
       ViewThatFits(in: .vertical) {
-        // a short setlist fills the left column first
-        ForEach([8, 7, 6, 5, 4, 3, 2, 1].filter { $0 == 1 || $0 <= max(4, (set.songs.count + 1) / 2) }, id: \.self) { n in
-          VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 20) {
-              rows(set, 0..<n, spread: false).frame(maxWidth: .infinity, alignment: .leading)
-              rows(set, n..<(2 * n), spread: false).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            more(set, 2 * n)
-          }
-        }
+        ForEach(columnLengths(set), id: \.self) { n in twoColumns(set, n) }
       }
       .frame(maxWidth: .infinity)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  /// A short setlist fills the left column first.
+  private func columnLengths(_ set: WidgetData.Setlist) -> [Int] {
+    let half = (set.songs.count + 1) / 2
+    return Array((1...min(8, max(4, half))).reversed())
+  }
+
+  private func twoColumns(_ set: WidgetData.Setlist, _ n: Int) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(alignment: .top, spacing: 20) {
+        rows(set, 0..<n, spread: false).frame(maxWidth: .infinity, alignment: .leading)
+        rows(set, n..<(2 * n), spread: false).frame(maxWidth: .infinity, alignment: .leading)
+      }
+      more(set, 2 * n)
+    }
   }
 
   @ViewBuilder private func more(_ set: WidgetData.Setlist, _ shown: Int) -> some View {

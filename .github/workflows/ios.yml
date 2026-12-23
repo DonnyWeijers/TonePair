@@ -81,6 +81,7 @@ jobs:
             -f "inputs[pr]=$PR" -f "inputs[sha]=$SHA" -f "inputs[release]=true" -f "inputs[native]=true" -f "inputs[patience]=5" --jq .workflow_run_id) || run=""
           [[ "$run" =~ ^[0-9]+$ ]] || { run=""; fallback "The MacBook's workflow did not start"; }
           echo "Run $run in the private repository"
+          idle=0
           while ((SECONDS < 3000)); do
             sleep 15 & wait $!
             jobs=$(gh api "$API/runs/$run/jobs") || continue
@@ -94,7 +95,17 @@ jobs:
             if jq -e '(.jobs | length > 0) and all(.jobs[]; .status == "completed")' <<< "$jobs" > /dev/null; then
               fallback "The MacBook was busy, or refused this commit"
             fi
-            if [[ "$mac" != in_progress ]] && ((SECONDS > 240)); then fallback "The MacBook is asleep or away"; fi
+            [[ "$mac" != in_progress ]] && ((SECONDS > 240)) || continue
+            # In the queue. It does one check at a time (8 minutes or more), so behind another one this waits for its turn
+            ((SECONDS < 1500)) || fallback "The MacBook had other checks to do first"
+            others=$(gh api "$API/workflows/tonepair-mac.yml/runs?status=in_progress&per_page=20" --jq ".workflow_runs[] | select(.id != $run) | .id") || continue
+            busy=""
+            for other in $others; do
+              busy+=$(gh api "$API/runs/$other/jobs" --jq '.jobs[] | select(.name == "mac" and .status == "in_progress") | .id') || true
+            done
+            # twice in a row: between two checks it is free for a moment
+            [[ -n "$busy" ]] && idle=0 || idle=$((idle + 1))
+            ((idle < 2)) || fallback "The MacBook is asleep or away"
           done
           fallback "The MacBook took too long"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
