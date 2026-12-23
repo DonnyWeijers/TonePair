@@ -8,7 +8,7 @@ import { createCore } from '../../src/native/core.ts';
 
 const g = globalThis as Record<string, any>;
 const read = (file: string): string => readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
-const SHIM = read('ios/TonePairWeb/Resources/midi-shim.js');
+const SHIM = read('src/native/shims/midi-shim.js');
 
 interface Bridge { sent: number; failAt?: number; failSelector?: number; refused: Set<string> }
 

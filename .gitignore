@@ -4,7 +4,6 @@ test-results/
 playwright-report/
 ios/TonePair.xcodeproj/
 ios/Generated/
-ios/TonePairWeb/Resources/TonePair.html
 ios/build/
 ios/out/
 ios/local.env

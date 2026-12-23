@@ -1,7 +1,7 @@
 // Requests to MusicBrainz, the way it asks for them: at most one request per second, and a short wait before trying
 // again when it answers 503, which it does when it sheds load (https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting).
 // The page sets no User-Agent header of its own: a custom header makes the browser send a preflight request first,
-// which doubles the requests. The browser's own header goes out; the iOS app adds its name to it (PageView.swift).
+// which doubles the requests. The browser's own header goes out; the iOS app sends its name (Bridge.swift).
 // No DOM here, so the pacing is unit tested.
 
 /** A little over the second MusicBrainz asks for, so a slow first request cannot bring two too close together. */

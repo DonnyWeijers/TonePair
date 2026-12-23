@@ -1,6 +1,6 @@
 # App Store listing
 
-What goes into App Store Connect for the App Store app (scheme `TonePairWeb`, no FX100), kept here so it is reviewed
+What goes into App Store Connect for the App Store app (scheme `TonePair`, no FX100), kept here so it is reviewed
 like code (#60). The app is called TonePair (chosen in #18), and so are the website and this repository.
 No trademark TonePair was found on 2026-12-22 in the EU, its member states and the Benelux (TMview, EUIPO) or the US
 (USPTO). The app is not released in the UK, so that register was not searched. Checked against the app with the Helix export (#75) and own amps (#72) on
@@ -10,8 +10,7 @@ No trademark TonePair was found on 2026-12-22 in the EU, its member states and t
 |---|---|
 | `listing.en.md`, `listing.nl.md` | name, subtitle, promotional text, description, keywords, what's new |
 | `review-notes.md` | notes for App Review: how to try the app without hardware |
-| `review-notes-2.0.md` | the same for the app with native screens, for when it takes over (#158) |
-| `screenshots/` (not in git) | made by `node scripts/ios-screenshots.mjs` after `npm run build` |
+| `screenshots/` (not in git) | made on a Mac, see below |
 
 Field limits: name and subtitle 30 characters, promotional text 170, description 4000, keywords 100 bytes with every
 keyword longer than two characters and no names of other apps or companies (Apple's App Store Connect help,
@@ -40,9 +39,8 @@ read 2026-12-22).
 
 ## Screenshots
 
-`node scripts/ios-screenshots.mjs` (`nl` for Dutch) takes three per size from the built page in WebKit, with the demo
-Stage and a made-up song without artwork: search, the suggested tone, and a tone that was sent and read back. The app's
-own bar above the page is not in them; for pictures with the bar, take them on a device or in the simulator. iPhone 6.9" (1320 x 2868) and iPad 13" (2064 x 2752). They still
-show the device name "Kemper Profiler Stage" and Apple's badge and the text link "MusicBrainz": check
-before uploading whether you want those visible (guideline 2.3.7 on third-party marks in metadata,
+`ios/shots.sh <TonePair.app> <folder>` opens a debug build on every main screen of an iPhone and an iPad simulator, in English and
+Dutch. For the store, run it on an iPhone 6.9" (1320 x 2868) and an iPad 13" (2064 x 2752), with the demo Stage. Pick search, the
+suggested tone, and a tone that was sent and read back. They show the device name "Kemper Profiler Stage", Apple's badge and the name
+"MusicBrainz": check before uploading whether you want those visible (guideline 2.3.7 on third-party marks in metadata,
 <https://developer.apple.com/app-store/review/guidelines/>).

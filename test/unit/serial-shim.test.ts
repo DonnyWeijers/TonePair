@@ -1,10 +1,10 @@
-// The sideload app's Web Serial (ios/TonePairWeb/Resources/serial-shim.js) with a stand-in for the app behind it.
+// The sideload app's Web Serial (src/native/shims/serial-shim.js) with a stand-in for the app behind it.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-const SHIM = readFileSync(new URL('../../ios/TonePairWeb/Resources/serial-shim.js', import.meta.url), 'utf8');
+const SHIM = readFileSync(new URL('../../src/native/shims/serial-shim.js', import.meta.url), 'utf8');
 
 interface Msg { op: string; data?: string }
 interface Page { __tmSerialRx(b64: string): void; __tmSerialClosed(): void }

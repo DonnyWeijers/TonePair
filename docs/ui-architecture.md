@@ -54,7 +54,7 @@ Seven views. The page shows one of them, or two side by side on a wide screen.
   keeps today's rule (`#result` hidden until there is a suggestion).
 - **History without URLs.** One module owns the history, `src/ui/nav.ts` (*new*, lands in #84 for the sheet; #90 adds
   views). An entry's state is `{ view, sheet }`, pushed with `history.pushState` and no URL change, so it works from
-  `file://` and in the app's web view. There is one `popstate` listener for the page. It applies the state it lands
+  `file://`. There is one `popstate` listener for the page. It applies the state it lands
   on: it closes the open sheet when `sheet` is empty, then shows `view` if that differs. It never opens a sheet, so
   Forward cannot reopen one. `show()` pushes an entry only when the view changes; a new song while on `tone` replaces
   the entry. A reload starts at `home`, as today. `tone` and `match` get a Back control in their header, because the
@@ -119,15 +119,11 @@ settings. Two additions: the state has `busy` (the native pickers are disabled w
 `more` (whether the page's sheet has anything for this device), and in the app the page's sheet keeps the status line of
 part 2, because Diagnose writes its result there.
 
-### One state, two renderers
+### One state
 
-`connectionState()` and `connectionAction()` in `src/ui/connection.ts` are what the native bar and sheet read and press,
-and the only source for both renderers:
-
-- **Web:** `src/ui/chip.ts` renders the chip in the page header (top right at every width: LED, device, target)
-  and opens `sheet-device`.
-- **App:** `ios/TonePairWeb/Sources/ConnectionView.swift` renders the native bar (the chip) and the native sheet from the
-  same state. `native.ts` keeps only the bridge.
+`connectionState()` in `src/ui/connection.ts` is what `src/ui/chip.ts` renders: the chip in the page header (top right at every
+width: LED, device, target) and the device sheet it opens. Until 2.0 the app's native bar read the same state; the app now has
+its own screens (`docs/native-app.md`).
 
 The header's three pills (MIDI, Audio, rig) become this one chip. The audio lamp moves to the Listen sheet.
 
@@ -156,7 +152,6 @@ anything placed inside it loses the listeners made at start-up, here the one tha
 | First run (#90) | Page view | Page view; nothing native |
 
 - The native sheet gets a "More settings" row. It closes the native sheet and asks the page to open `sheet-device`.
-  In the app that sheet shows parts 5 and 6 only; parts 1 to 4 are hidden with the existing `.in-app .web-only` rule.
   There is one place to connect and one place to choose a device.
 - `openDevice(at?)` in `chip.ts` is the only code that knows the difference: on the web it calls `openSheet('device')`,
   in the app it posts `{ op: 'openConnection' }` to `tmApp`, except for `openDevice('target')`, which opens

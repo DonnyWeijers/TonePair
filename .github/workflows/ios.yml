@@ -8,23 +8,16 @@ name: iOS
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    # The app holds the page, so a change to the page or its build is checked too.
+    # The app runs the page's logic; scripts/ios-plan.mjs decides what a change to src/ needs.
     paths:
       - 'ios/**'
       - 'src/**'
-      - 'scripts/build.mjs'
       - 'scripts/build-app.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.json'
-      - 'tonepair-sw.js'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
-    inputs:
-      simulator:
-        description: Also open the app on an iPhone and an iPad simulator (about 13 minutes)
-        type: boolean
-        default: false
 permissions:
   contents: read
 jobs:
@@ -43,7 +36,6 @@ jobs:
     outputs:
       done: ${{ steps.mac.outputs.done }}
       native: ${{ steps.plan.outputs.native }}
-      old: ${{ steps.plan.outputs.old }}
       watch: ${{ steps.mac.outputs.watch }} # 'missing': no Watch simulator on the MacBook
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,13 +52,12 @@ jobs:
           if [[ -n "$PR" ]] && gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --paginate --jq '.[] | .filename, (.previous_filename // empty)' > "$files" && [[ -s "$files" ]]; then
             node scripts/ios-plan.mjs < "$files" | tee -a "$GITHUB_OUTPUT"
           else # main, or GitHub does not say what changed
-            printf 'native=full\nold=true\n' | tee -a "$GITHUB_OUTPUT"
+            echo native=full | tee -a "$GITHUB_OUTPUT"
           fi
       - name: Ask the MacBook
         id: mac
         env:
           NATIVE: ${{ steps.plan.outputs.native }}
-          OLD: ${{ steps.plan.outputs.old }}
           GH_TOKEN: ${{ secrets.MACBOOK_TOKEN }} # may only start and read workflows of that private repository
           API: repos/${{ github.repository_owner }}/homelab/actions
           PR: ${{ github.event.pull_request.number }} # empty: main
@@ -102,7 +93,7 @@ jobs:
           only=$NATIVE; [[ "$NATIVE" != full ]] || only=""
           [[ -n "$GH_TOKEN" ]] || fallback "No token for the MacBook"
           run=$(gh api -X POST "$API/workflows/tonepair-mac.yml/dispatches" -F return_run_details=true -f ref=main \
-            -f "inputs[pr]=$PR" -f "inputs[sha]=$SHA" -f "inputs[release]=true" -f "inputs[native]=true" -f "inputs[old]=$OLD" \
+            -f "inputs[pr]=$PR" -f "inputs[sha]=$SHA" -f "inputs[release]=true" -f "inputs[native]=true" -f "inputs[old]=false" \
             -f "inputs[only]=$only" -f "inputs[patience]=20" --jq .workflow_run_id) || run=""
           [[ "$run" =~ ^[0-9]+$ ]] || { run=""; fallback "The MacBook's workflow did not start"; }
           echo "Run $run in the private repository"
@@ -139,92 +130,8 @@ jobs:
           name: TonePair-macbook
           path: mac
           if-no-files-found: ignore
-  build:
-    needs: macbook
-    # Unsigned builds: checks that both apps compile, and gives the sideload app as an .ipa to sign yourself (SideStore).
-    # With `simulator` it also opens the App Store app on an iPhone and an iPad.
-    if: >-
-      ${{ !cancelled() && !github.event.pull_request.draft && needs.macbook.outputs.done != 'true' && needs.macbook.outputs.old != 'false'
-      && contains(fromJSON('["success", "skipped"]'), needs.macbook.result) }}
-    runs-on: macos-26
-    timeout-minutes: 30
-    concurrency:
-      group: ios-check-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Swift tests (MIDI parser, connection state, FX100 write queue)
-        run: swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/TonePairWeb/Sources/MIDIParsing.swift ios/TonePairWeb/Sources/AppText.swift ios/TonePairWeb/Sources/WriteQueue.swift ios/Tests/main.swift && "$RUNNER_TEMP/miditest"
-      - name: Build the page from this commit
-        run: npm ci && npm run build
-      - run: brew install xcodegen
-      - name: Generate the Xcode project with that page
-        run: |
-          ios/setup.sh | tee "$RUNNER_TEMP/setup.log"
-          grep -q '^page: ../dist/TonePair.html$' "$RUNNER_TEMP/setup.log"
-      - name: Bundle id from setup.sh reached the project
-        run: grep -q 'PRODUCT_BUNDLE_IDENTIFIER = io.github.tonematch.app;' ios/TonePair.xcodeproj/project.pbxproj
-      # Two apps (project.yml): TonePairWeb for the App Store, TonePairWebSideload with the FX100 link.
-      - name: Build the App Store app and the sideload app
-        run: |
-          for scheme in TonePairWeb TonePairWebSideload; do
-            xcodebuild -project ios/TonePair.xcodeproj -scheme "$scheme" -configuration Release \
-              -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "ios/build/$scheme" \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-          done
-      - name: Privacy manifest, localized prompts and texts, export key and icon are in both apps
-        run: |
-          for scheme in TonePairWeb TonePairWebSideload; do
-            app="ios/build/$scheme/Build/Products/Release-iphoneos/TonePairWeb.app"
-            plutil -lint "$app/PrivacyInfo.xcprivacy"
-            test -f "$app/en.lproj/InfoPlist.strings" && test -f "$app/nl.lproj/InfoPlist.strings"
-            # The app's own screen in Dutch (the code holds the English).
-            plutil -lint "$app/nl.lproj/Localizable.strings"
-            test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$app/Info.plist")" = false
-            # The compiled icon: Assets.car exists and Info.plist names the icon set.
-            test -f "$app/Assets.car"
-            test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$app/Info.plist")" = AppIcon
-          done
-      - name: The App Store app has no FX100 link, the sideload app has it
-        run: |
-          store=ios/build/TonePairWeb/Build/Products/Release-iphoneos/TonePairWeb.app
-          side=ios/build/TonePairWebSideload/Build/Products/Release-iphoneos/TonePairWeb.app
-          if plutil -extract UISupportedExternalAccessoryProtocols json -o - "$store/Info.plist" >/dev/null 2>&1; then
-            echo "::error::The App Store app declares an accessory protocol"; exit 1
-          fi
-          if otool -L "$store/TonePairWeb" | grep -q ExternalAccessory; then
-            echo "::error::The App Store app links ExternalAccessory"; exit 1
-          fi
-          test ! -e "$store/serial-shim.js"
-          test "$(plutil -extract UISupportedExternalAccessoryProtocols.0 raw "$side/Info.plist")" = com.line6.bt
-          otool -L "$side/TonePairWeb" | grep -q ExternalAccessory
-          test -f "$side/serial-shim.js"
-      - name: Package the sideload app as an unsigned .ipa
-        run: |
-          mkdir -p ios/out/Payload
-          cp -R ios/build/TonePairWebSideload/Build/Products/Release-iphoneos/TonePairWeb.app ios/out/Payload/
-          cd ios/out && zip -qr TonePair-sideload-unsigned.ipa Payload
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: TonePair-ios-sideload-unsigned
-          path: ios/out/TonePair-sideload-unsigned.ipa
-      - name: The App Store app opens on an iPhone and an iPad simulator
-        if: ${{ inputs.simulator }}
-        run: |
-          xcodebuild -project ios/TonePair.xcodeproj -scheme TonePairWeb -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
-          ios/smoke.sh ios/build/simulator/Build/Products/Debug-iphonesimulator/TonePairWeb.app ios/out/screens
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() && inputs.simulator }}
-        with:
-          name: TonePair-ios-screens
-          path: ios/out/screens
-          if-no-files-found: ignore
   native:
-    # The app with native screens (2.0, docs/native-app.md). The MacBook does this check too, so this is only the fallback.
+    # The MacBook does this check too, so this is only the fallback.
     needs: macbook
     if: >-
       ${{ !cancelled() && !github.event.pull_request.draft && needs.macbook.outputs.done != 'true'
@@ -244,7 +151,7 @@ jobs:
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
           echo "$xcode"
       - run: brew install xcodegen
-      - name: Build both apps, update over 1.x, open every main screen
+      - name: Build both apps, open every main screen, test the widgets
         env:
           ONLY: ${{ !contains(fromJSON('["full", ""]'), needs.macbook.outputs.native || '') && needs.macbook.outputs.native || '' }}
         run: ios/mac-check.sh

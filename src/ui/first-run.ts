@@ -1,12 +1,11 @@
 // First run: which device and which guitar, once, one question at a time. Both can be skipped and are changed later in
 // the device selector and the guitar selector. A profile with settings from an earlier version counts as returning.
-// A page view in the app too (docs/ui-architecture.md, section 4).
 
 import { dev, DEVICES } from './devices/index.ts';
 import { t } from '../i18n/index.ts';
 import { $, $in, $sel, esc, store } from '../lib/dom.ts';
 import { GTR } from '../tone/data.ts';
-import { connectionAction } from './connection.ts';
+import { chooseDevice } from './connection.ts';
 import { show } from './view.ts';
 
 const DONE = 'onboarded';
@@ -37,7 +36,7 @@ export function initFirstRun(): void {
     show('home');
     $in('term').focus();
   };
-  // the app's own connection screen can choose the device meanwhile
+  // the device sheet can choose the device meanwhile
   $sel('devSel').addEventListener('change', () => {
     for (const r of document.querySelectorAll<HTMLInputElement>('#firstRun input[name=firstDevice]')) r.checked = r.value === $sel('devSel').value;
   });
@@ -50,7 +49,7 @@ export function initFirstRun(): void {
       return;
     }
     // both at the end: a reload halfway (another language) starts the questions again
-    connectionAction({ op: 'device', id: chosen('firstDevice') });
+    chooseDevice(chosen('firstDevice'));
     $sel('gtr').value = chosen('firstGuitar');
     $sel('gtr').dispatchEvent(new Event('change'));
     finish();
