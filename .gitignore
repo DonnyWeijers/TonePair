@@ -9,3 +9,5 @@ ios/build/
 ios/out/
 ios/local.env
 ios/store/screenshots/
+ios/Packages/*/.build/
+ios/TonePair/Resources/core.js

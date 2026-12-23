@@ -56,14 +56,15 @@ ID is another app, without the saved tones), the old check name in `owner.yml`, 
   stay in the page. `APP` (`src/lib/env.ts`) tells the page it runs there.
 - `docs/ui-architecture.md` the agreed structure for the UI redesign: views, the sheet, device chip, action bar,
   signal chain, tokens and the cut into pull requests. Read it before changing `src/ui/`, `src/index.html` or the layout.
-- `docs/native-app.md` the agreed structure for the native app (TonePair 2.0, #148): the Swift package, what is shared
-  with the website, vectors, data, screens and tests. Read it before any work on that app.
+- `src/native/` the native app's logic (TonePair 2.0, #148): the same tone and device code without a page, actions in and views
+  out. `ios/Packages/TonePairCore` runs it in JavaScriptCore. Read `docs/native-app.md` before any work on that app.
 - `docs/design/` the audit and design plan, the mock-up's source and a screenshot of every screen, flow and failure
   state (iPhone, iPad, web). `docs/roadmap.md` the MoSCoW priority, pick order and dependencies of the open issues:
   read it to choose the next issue.
 
 ## Commands
-`npm ci`, then `npm test` (typecheck, unit tests, build, browser tests) or `npm run build`. Without Node or browsers
+`npm ci`, then `npm test` (typecheck, unit tests, build, browser tests) or `npm run build`. For the native app also `npm run build:app` and
+`swift test --package-path ios/Packages/TonePairCore` (`docs/native-app.md`, section 5). Without Node or browsers
 locally, run them in `mcr.microsoft.com/playwright:v1.66.0-noble` (the version must match `@playwright/test`).
 
 ## Testing the iOS app

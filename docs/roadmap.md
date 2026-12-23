@@ -75,9 +75,9 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | 36 | #172 A playing setlist as a Live Activity | #155 |
 | 37 | #173 Apple Watch: the remote for a setlist (only when the owner asks) | #172, #155 |
 
-#148 tracks the native app (TonePair 2.0): the iPhone and iPad app rebuilt in Swift, after the app of today has shipped
-as 1.x. The owner agreed to the plan on 2026-12-22 and wants 1.x released first: **do not pick its steps (18 to 37)
-before #148 says building has started.** Structure: [native-app.md](native-app.md).
+#148 tracks the native app (TonePair 2.0): native screens, with the website's own logic behind them. **Building started on
+2026-12-23**, in four pull requests that each close several of these issues: the table is in
+[native-app.md](native-app.md), section 7, and it replaces the order of picks 18 to 35.
 
 #164 to #173 come from the design review ([design-review.md](design-review.md), [DESIGN.md](../DESIGN.md)), approved by the
 owner on 2026-12-23: one issue per screen, whose blockers set the order among steps 18 to 27. #173 is built only when
