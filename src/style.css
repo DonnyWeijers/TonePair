@@ -240,7 +240,8 @@ span.fx-only,span.k-only{display:inline}
  .knobs{justify-content:space-evenly}
  .bar{padding:8px;gap:8px}
  .row button{flex:1 1 100%;white-space:normal}
- .bar #sendBtn,.bar #linkBtn,.bar #checkBtn:not(.alt){flex:1 1 0;min-width:0;white-space:normal}
+ /* from their own width, so what does not fit goes to the next line; a label never wraps, a very long gear name is cut */
+ .bar #sendBtn,.bar #linkBtn,.bar #checkBtn:not(.alt){flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
 @media (max-width:389px){
  .cover{display:none}
