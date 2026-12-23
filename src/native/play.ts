@@ -26,6 +26,8 @@ interface Playing {
   asked?: string;
   /** Why it went off, or cannot go on. */
   note: string;
+  /** The song that was on the card when it went off by itself. */
+  offAt?: number;
   /** The device's own words for a send that did not get as far as a result. */
   failed: string;
 }
@@ -34,10 +36,15 @@ export interface Answer { ok: boolean; text: string }
 const OFF: Record<AutoOff, Key> = { link: 'play.off.link', target: 'play.off.target', unconfirmed: 'play.off.unconfirmed', stopped: 'play.off.stopped', end: 'play.off.end' };
 const no = (text: string): Answer => ({ ok: false, text });
 
+/** What the Watch showed when a button was pressed. */
+export interface Shown { id: string; at: number; title: string; auto: boolean }
+
 export type Play = ReturnType<typeof createPlay>;
 
 export function createPlay(c: Context) {
   let now: Playing | undefined;
+  /** How many sends from this screen have ended, also those that were refused before they started. */
+  let ended = 0;
 
   /** Whether this device can be sent to from here at all: not one that is set by hand or with a file. */
   const sends = (): boolean => c.dev().canSend() && !c.dev().preset && c.dev().link() !== 'none';
@@ -46,6 +53,7 @@ export function createPlay(c: Context) {
     if (now?.armed === undefined) return;
     now.armed = undefined;
     now.note = t(OFF[why]);
+    now.offAt = now.at;
     c.touch();
   }
 
@@ -155,6 +163,7 @@ export function createPlay(c: Context) {
     /** After every send, also one from the check sheet. */
     sent(ran: boolean): void {
       if (!now) return;
+      ended++;
       const kind = c.send.sent.kind;
       if (ran && (kind === 'verified' || kind === 'unchecked')) now.sent.add(now.at);
       now.failed = ran && (c.send.hasReport || kind === 'unchecked') ? '' : c.statuses.send.text;
@@ -165,7 +174,7 @@ export function createPlay(c: Context) {
     auto(isOn: boolean): void {
       if (!now || c.send.busy()) return;
       now.note = '';
-      now.armed = now.asked = undefined;
+      now.armed = now.asked = now.offAt = undefined;
       if (isOn && c.dev().link() === 'ready') {
         // the active rig changes with a footswitch, and the app would not know
         if (c.dev().targetFixed?.() === false) now.note = t('play.needsRig');
@@ -211,6 +220,37 @@ export function createPlay(c: Context) {
           : failed ? result('err', 'app.playFailed') : state === 'verified' ? result('ok', 'app.playSent') : state === 'unconfirmed' ? result('err', 'app.playPartly')
           : state === 'unchecked' ? result('', 'app.playUnchecked') : result(''),
       };
+    },
+    /** For the remote on the Watch. `can`: Send can run now; with "Send as I go" on, only Next and Previous send. `ended`: another
+     *  number means that a send ended, however fast. `note`: "Send as I go" went off at this song. */
+    remote() {
+      const p = this.brief();
+      if (!p || !now) return null;
+      const link = sends() ? c.dev().link() : 'none';
+      const busy = c.send.busy();
+      return {
+        id: p.id, name: p.name, at: now.at, songs: now.set.songs.map(songTitle), position: p.position, title: p.title, type: p.type, link,
+        auto: now.armed !== undefined, busy, can: link === 'ready' && !busy && now.armed === undefined, result: p.result,
+        ended, note: now.offAt === now.at ? t('app.watchAutoOff') : '',
+      };
+    },
+    /** A press on the Watch: `by` songs further, or Send with 0. It counts for what the Watch showed and otherwise not at all: a
+     *  second press on Next must not skip a song, one on a setlist that was changed must not send another song, and a button that
+     *  said Next must not send. Answers at once; the send is still running then. */
+    press(shown: Shown, by: number): Answer & { done?: Promise<void> } {
+      if (!now) return no(t('short.noSet'));
+      if (c.send.busy()) return no(t('short.busy'));
+      const { set, at } = now;
+      const auto = now.armed !== undefined;
+      if (shown.id !== set.id || shown.at !== at || shown.title !== songTitle(set.songs[at]) || shown.auto !== auto) return no(t('app.watchOld'));
+      if (by) {
+        if (!set.songs[at + by]) return no(t(by > 0 ? 'short.last' : 'short.first'));
+        const done = step(by);
+        // it went off on the way (the connection, or a song with another rig): the button said send, and nothing is sent
+        return auto && now.armed === undefined ? { ...no(t('app.watchAutoOff')), done } : { ok: true, text: '', done };
+      }
+      if (!this.remote()?.can) return no(t('short.notSent'));
+      return { ok: true, text: '', done: sendNow() };
     },
     view() {
       if (!now) return null;

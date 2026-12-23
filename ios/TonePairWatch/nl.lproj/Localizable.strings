@@ -1,0 +1,20 @@
+/* The Watch app (ios/TonePairWatch), Dutch. The keys are the English texts in the code. */
+"iPhone out of reach" = "iPhone buiten bereik";
+"Nothing is kept for later, so nothing is sent by surprise." = "Er wordt niets bewaard voor later, dus er wordt nooit onverwacht iets verstuurd.";
+"Open TonePair on your iPhone" = "Open TonePair op je iPhone";
+"It has to be on the screen to take a press." = "De app moet op het scherm staan om je tik te ontvangen.";
+"Open a setlist in TonePair on your iPhone" = "Open een setlist in TonePair op je iPhone";
+"The iPhone holds the cable to the amp." = "De iPhone zit met de kabel aan de versterker.";
+"Previous" = "Vorige";
+"Previous + send" = "Vorige + stuur";
+"Send" = "Stuur";
+"As I go" = "Onderweg";
+"Send as I go is on" = "Stuur onderweg staat aan";
+"Next" = "Volgende";
+"Next + send" = "Volgende + stuur";
+"Last song" = "Laatste nummer";
+"No answer from the iPhone" = "Geen antwoord van de iPhone";
+"%@ · see iPhone" = "%@ · zie iPhone";
+"Not connected · see iPhone" = "Niet verbonden · zie iPhone";
+"No rig chosen · see iPhone" = "Geen rig gekozen · zie iPhone";
+"%lld of %lld" = "%lld van %lld";

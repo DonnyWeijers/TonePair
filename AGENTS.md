@@ -57,7 +57,7 @@ ID is another app, without the saved tones), the old file name in `tonepair-sw.j
 - `docs/ui-architecture.md` the agreed structure for the UI redesign: views, the sheet, device chip, action bar,
   signal chain, tokens and the cut into pull requests. Read it before changing `src/ui/`, `src/index.html` or the layout.
 - `src/native/` the native app's logic (TonePair 2.0, #148): the same tone and device code without a page, actions in and views
-  out. `ios/Packages/TonePairCore` runs it in JavaScriptCore, `ios/TonePair/` has the screens, `ios/TonePairWidgets/` the widgets, which never get a way to send (`t("key")` from the same catalogues; keys only it uses start with `app.`). Read `docs/native-app.md` before any work on that app.
+  out. `ios/Packages/TonePairCore` runs it in JavaScriptCore, `ios/TonePair/` has the screens, `ios/TonePairWidgets/` the widgets, which never get a way to send, `ios/TonePairWatch/` the Watch remote, which only asks the iPhone and never keeps a press for later (`t("key")` from the same catalogues; keys only it uses start with `app.`). Read `docs/native-app.md` before any work on that app.
 - `docs/design/` the audit and design plan, the mock-up's source and a screenshot of every screen, flow and failure
   state (iPhone, iPad, web). `docs/roadmap.md` the MoSCoW priority, pick order and dependencies of the open issues:
   read it to choose the next issue.

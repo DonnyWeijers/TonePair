@@ -39,6 +39,7 @@ ios/TonePair/                 the app: SwiftUI screens and what only iOS has (Co
                               the microphone, App Intents)
 ios/TonePair/Shared/          what the app and its widgets both show: colours, the widgets' views, the control's intent
 ios/TonePairWidgets/          the widget extension: a setlist, the knobs, the Live Activity, the control
+ios/TonePairWatch/            the Watch app: the remote for a setlist
 ios/TonePairWeb/              the 1.x app, untouched until the switch
 ```
 
@@ -76,6 +77,20 @@ being believed after two hours, because iOS can stop the app without a word. No 
 The App Group is `group.<bundle identifier>` and the extension `<bundle identifier>.widgets`. Without that group in the signature the
 widgets stay empty and the app works as always.
 
+**The Watch app** (#173): Previous, Send and Next for the setlist that plays on the iPhone, watchOS 11 or newer, part of the
+iPhone app (`<bundle identifier>.watchkitapp`). It only asks; the script does every step and send (`remote` in `core.ts`).
+
+- The messages and both sides' rules are in the package (`TonePairRemote`), so they are tested on Linux. `WatchRemote.swift` (iPhone)
+  and `WatchApp.swift` only carry them.
+- **A press is done at once or never.** Only `sendMessageData`, which fails out of reach; never the kinds of message iOS keeps for later. iOS
+  can still hold such a message back for a moment, so a press carries its time and the iPhone refuses one older than 2.5 seconds. The
+  Watch waits longer than that before it says that there was no answer, and never tries again.
+- **A press counts for what the Watch showed**: the setlist, the song by its name, and whether the button also sends. Anything else
+  there by now means no. The buttons rest a moment when what they do changes, so a double tap is one press.
+- **A lost answer is not a failed press.** The Watch asks how things are first, and says "No answer" only when the press was not done.
+- The iPhone app has to be on the screen: in the background iOS can stop it in the middle of a send.
+- Send as I go is shown and can't be turned on from the Watch. The Digital Crown only shows the list.
+
 ## 5. Tests
 
 | What | Where |
@@ -85,6 +100,8 @@ widgets stay empty and the app works as always.
 | All targets compile, and the store app has no accessory key or framework | `ios/mac-check.sh`, run by `ios.yml`: on the owner's MacBook first, else on a Mac of GitHub |
 | Each main screen on an iPhone and an iPad simulator, dark and light, Dutch and English, with large text | `ios/shots.sh`, from the same script; someone looks at its screenshots before a screen pull request merges |
 | The update over a filled 1.x app keeps tones, setlists and settings | `ios/update-test.sh`, from the same script |
+| The Watch and the iPhone: late, lost, double and out-of-reach presses | `RemoteTests.swift` in the package, `remote:` in `test/unit/native.test.ts` |
+| The Watch app in every state at 40, 45 and 49 mm | `ios/watch-shots.sh`, from the same script |
 | The widgets on a simulator's Home Screen and the Live Activity | `ios/UITests/`, from the same script |
 | Xcode's accessibility audit of each main screen; a small touch target, a missing label or a wrong trait fails, the rest is in `audit.txt` | `ios/UITests/AuditTests.swift`, from the same script |
 | Every text key in the Swift code is in both catalogues | `test/unit/app-texts.test.ts` |

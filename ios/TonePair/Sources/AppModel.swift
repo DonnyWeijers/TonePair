@@ -2,6 +2,7 @@
 
 import SwiftUI
 import TonePairCore
+import TonePairRemote
 import TonePairWidgetData
 
 enum Place: String, Hashable, CaseIterable { case find, tones, setlists }
@@ -155,6 +156,7 @@ final class AppModel {
         play = try decoder.decode(PlayView?.self, from: json)
         UIApplication.shared.isIdleTimerDisabled = check != nil || play != nil
         if play == nil { playing = false }
+      case "remote": WatchRemote.shared.show(try decoder.decode(RemoteState.Playing?.self, from: json))
       case "asks": asks = try decoder.decode(AsksView.self, from: json)
       case "check":
         check = try decoder.decode(CheckView?.self, from: json)

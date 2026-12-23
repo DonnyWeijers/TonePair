@@ -8,7 +8,7 @@ final class WidgetTests: XCTestCase {
   private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
   override func setUp() async throws { continueAfterFailure = false }
-  override func tearDown() async throws { if testRun?.hasSucceeded == false { shot("failed") } }
+  override func tearDown() async throws { if testRun?.failureCount ?? 0 > 0 { shot("failed") } }
 
   private func shot(_ name: String) {
     guard let out = ProcessInfo.processInfo.environment["OUT"] else { return }

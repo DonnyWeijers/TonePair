@@ -12,6 +12,8 @@ struct TonePairApp: App {
     Theme.setUp()
     let model = AppModel()
     _model = State(initialValue: model)
+    WatchRemote.shared.model = model
+    WatchRemote.shared.start()
     HearSongIntent.open = { model.openHearing() }
   }
 

@@ -13,14 +13,14 @@ named, not linked: this repository is public.
 | 3. Review | Done, 2026-12-23. Approved by the owner, 2026-12-23 (see "Decisions") |
 | 4. Improve the design | Done, 2026-12-23. Board copy and issues approved by the owner, 2026-12-23; issues #164 to #174 created |
 | 5. Build one screen | Not started |
-| 6. Build for Apple Watch | Only when the owner asks |
+| 6. Build for Apple Watch | Built as #173 on 2026-12-23. The rehearsal with a real Watch is the owner's |
 
 ## Decisions
 
 - **2026-12-23, step 3, the owner:** "All 15, plus the web fix". All fifteen iPhone and iPad findings go into step 4,
   and web finding 1 (the wrapped "Check my tone" button) gets a small web issue.
 - **Apple Watch:** not overruled, so the outcome of step 3 stands: a small Watch app as the remote for a setlist,
-  designed in step 4 and built last.
+  designed in step 4 and built last. The owner asked for it on 2026-12-23, after the Live Activity and the widgets.
 - **2026-12-23, finding 6, the owner:** "redraw where required." Read as: redraw the approved screens in the board copy,
   with light versions too. That reading is not the owner's own words, so it is named again where step 4 asks for
   approval. Step 4 draws every redrawn iPhone screen and two iPad screens in light; the Watch stays black.

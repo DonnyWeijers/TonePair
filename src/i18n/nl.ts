@@ -1138,6 +1138,8 @@ export const nl = {
   'app.playPartly': 'Niet bevestigd',
   'app.playUnchecked': 'Verstuurd, niet gecontroleerd',
   'app.playFailed': 'Niet verstuurd',
+  'app.watchAutoOff': 'Stuur onderweg is uitgegaan.',
+  'app.watchOld': 'Net veranderd. Kijk eerst welk nummer er staat.',
   'app.privacy': 'Privacy',
   'app.privacyText': 'Alles blijft op dit apparaat',
   'app.recent': 'Laatst gekozen',

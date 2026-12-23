@@ -498,6 +498,128 @@ test('widgets: a setlist follows every change, and shows the song, the next one 
   assert.deepEqual(views.widgets.setlists, []);
 });
 
+/** A Kemper with a rig, and a setlist of three songs that plays. */
+async function withRemote(stored = {}) {
+  const s = await withStage(stored);
+  const id = (await s.act('newSet', { name: 'Gig' })) as string;
+  for (const n of [0, 1, 2]) {
+    await s.act('pickExample', { n });
+    await s.act('addSong', { id, recent: 0 });
+  }
+  assert.equal(s.views.remote, null);
+  await s.act('play', { id });
+  const press = (what: string, at: number, more = {}) => {
+    const { title, auto } = s.views.remote; // what the Watch shows, unless the test says otherwise
+    return s.act('remote', { what, id, at, title, auto, ...more }) as unknown as { ok: boolean; text: string };
+  };
+  /** Until the press is done: the Watch gets its answer before that. */
+  const settled = async () => {
+    for (let n = 0; n < 500 && (n === 0 || s.views.remote.busy); n++) await new Promise((done) => setTimeout(done, 10));
+  };
+  return { ...s, id, press, settled };
+}
+
+test('remote: Next shows, Send sends through the checked send, and a press for another song does nothing', async () => {
+  const { views, stage, act, id, press, settled } = await withRemote();
+  const first = views.remote;
+  assert.deepEqual([first.at, first.songs.length, first.position, first.auto, first.can, first.busy, first.link], [0, 3, 'Song 1 of 3', false, true, false, 'ready']);
+  assert.equal(first.title, first.songs[0]);
+
+  assert.equal(press('previous', 0).ok, false);
+  assert.equal(press('dance', 0).ok, false);
+  assert.equal(press('next', 0, { sheet: true }).ok, false); // the player is in the middle of something
+  assert.equal(views.remote.at, 0);
+  assert.equal(press('next', 0).ok, true);
+  await settled();
+  assert.deepEqual([views.remote.at, views.play.at, writes(stage).length], [1, 1, 0]);
+
+  // the same press again, late or twice: the Watch still showed the first song
+  for (const what of ['next', 'previous', 'send']) assert.equal(press(what, 0).ok, false);
+  assert.equal(press('send', 1, { id: 'other' }).ok, false);
+  await settled();
+  assert.deepEqual([views.remote.at, writes(stage).length], [1, 0]);
+
+  assert.deepEqual(press('send', 1), { ok: true, text: '' });
+  assert.deepEqual([views.remote.busy, views.remote.can, views.remote.result.kind], [true, false, '']);
+  for (const what of ['next', 'previous', 'send']) assert.equal(press(what, 1).ok, false);
+  await settled();
+  assert.deepEqual([views.remote.at, views.remote.result.kind, views.remote.can], [1, 'ok', true]);
+  assert.ok(writes(stage).length > 30 && writes(stage).every((w) => w.rig === 'Rig P1-1'));
+
+  const sent = writes(stage).length;
+  await act('playEnd');
+  assert.equal(views.remote, null);
+  assert.equal((act('remote', { what: 'send', id, at: 1 }) as unknown as { ok: boolean }).ok, false);
+  await new Promise((done) => setTimeout(done, 50));
+  assert.equal(writes(stage).length, sent);
+});
+
+test('remote: with Send as I go on Next sends too; it cannot be turned on from the Watch, and a send that is not confirmed ends it', async () => {
+  const { views, stage, act, press, settled } = await withRemote();
+  await act('playAuto', { on: true });
+  assert.equal(views.remote.auto, false); // only asked
+  await act('playAnswer', { yes: true });
+  assert.deepEqual([views.remote.auto, views.remote.can], [true, false]);
+  assert.equal(press('send', 0).ok, false);
+  assert.equal(press('next', 0).ok, true);
+  await settled();
+  assert.deepEqual([views.remote.at, views.remote.result.kind, views.remote.auto], [1, 'ok', true]);
+  (stage as unknown as { mode: string }).mode = 'wrong';
+  assert.equal(press('next', 1).ok, true);
+  await settled();
+  assert.deepEqual([views.remote.at, views.remote.result.kind, views.remote.auto, views.remote.can], [2, 'err', false, true]);
+  assert.equal(press('next', 2).ok, false);
+});
+
+test('remote: a button does only what it said, for the song it showed', async () => {
+  const { views, stage, act, press, settled } = await withRemote();
+  await act('playAuto', { on: true });
+  await act('playAnswer', { yes: true });
+  assert.equal(press('next', 0, { auto: false }).ok, false); // it said Next, not Next + send
+  assert.equal(press('next', 0, { title: 'Another song' }).ok, false); // the setlist was changed and started again
+  await settled();
+  assert.deepEqual([views.remote.at, writes(stage).length], [0, 0]);
+});
+
+test('remote: every send that ends is counted', async () => {
+  const { views, stage, press, settled } = await withRemote();
+  const { ended } = views.remote;
+  assert.equal(press('send', 0).ok, true);
+  await settled();
+  assert.equal(views.remote.ended, ended + 1);
+  (stage as unknown as { names: object }).names = { '0:1': 'Another' }; // refused before anything is written
+  const sent = writes(stage).length;
+  assert.equal(press('send', 0).ok, true);
+  await settled();
+  assert.deepEqual([views.remote.ended, writes(stage).length, views.remote.result.kind], [ended + 2, sent, 'err']);
+});
+
+test('remote: Next + send says so when the next song has another rig, and nothing is sent', async () => {
+  const rigs = [{ perf: 0, slot: 1, name: 'Clean' }, { perf: 0, slot: 2, name: 'Breakup' }];
+  const { views, stage, act, press, settled } = await withRemote({ rigs });
+  await act('kemper', { what: 'autoRig', value: 'true' });
+  await act('playAuto', { on: true });
+  await act('playAnswer', { yes: true });
+  assert.deepEqual([views.remote.auto, views.remote.note], [true, '']);
+  const answer = press('next', 0);
+  assert.equal(answer.ok, false);
+  assert.notEqual(answer.text, '');
+  await settled();
+  assert.deepEqual([views.remote.at, views.remote.auto, views.remote.note, writes(stage).length], [1, false, answer.text, 0]);
+});
+
+test('remote: without a device it only steps', async () => {
+  const { act, views } = start();
+  await act('pickExample', { n: 0 });
+  const id = (await act('newSet', { name: 'Gig' })) as string;
+  for (let n = 0; n < 2; n++) await act('addSong', { id, recent: 0 });
+  await act('play', { id });
+  assert.deepEqual([views.remote.link, views.remote.can], ['none', false]);
+  assert.equal((act('remote', { what: 'send', id, at: 0, title: views.remote.title, auto: false }) as unknown as { ok: boolean }).ok, false);
+  assert.equal((act('remote', { what: 'next', id, at: 0, title: views.remote.title, auto: false }) as unknown as { ok: boolean }).ok, true);
+  assert.equal(views.remote.at, 1);
+});
+
 test('widgets: the last tone comes back as it was: with the guitar chosen now, both parts, and the suggestion as a suggestion', async () => {
   const first = start();
   await first.act('pickExample', { n: 0 });
