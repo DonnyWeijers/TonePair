@@ -402,3 +402,145 @@ async function withStageInput(stopListening = () => {}) {
   s.core.context.host.stopListening = stopListening;
   return s;
 }
+
+test('widgets: the knobs of the tone that was open last are those of its screen, also after a restart and on an amp of your own', async () => {
+  const first = start();
+  assert.equal(first.views.widgets.tone, null);
+  assert.equal(await first.act('openLast'), false);
+  const same = (views: Record<string, any>) => {
+    assert.deepEqual(views.widgets.tone.knobs.map((k: any) => [k.label, k.value, k.text]), views.tone.core.map((k: any) => [k.label, k.value, k.text]));
+    assert.deepEqual([views.widgets.tone.title, views.widgets.tone.type], [views.tone.title, views.tone.type.name]);
+  };
+  for (const n of [0, 1, 2]) {
+    await first.act('pickExample', { n });
+    same(first.views);
+  }
+  await first.act('type', { id: 'high_gain' });
+  await first.act('part', { part: 'lead' });
+  await first.act('knob', { key: 'gain', value: 1.4 });
+  same(first.views);
+  const left = first.views.widgets.tone;
+  assert.deepEqual([left.knobs[0].text, left.knobs[0].said], ['1.4', '1.4 of 10']);
+  const saved = first.stored('lastTone');
+
+  const again = start({ lastTone: saved });
+  assert.ok(!again.views.tone); // nothing is opened by itself
+  assert.deepEqual(again.views.widgets.tone, left);
+  assert.equal(await again.act('openLast'), true);
+  assert.deepEqual(again.views.widgets.tone, left);
+  assert.equal(again.views.tone.part, 'lead');
+  same(again.views);
+
+  const amp = start({ lastTone: saved });
+  await amp.act('addAmp');
+  const { id } = amp.views.device.amps.mine[0];
+  await amp.act('editAmp', { id, to: { eq: 'two', scale: 'clock' } });
+  same(amp.views);
+  assert.ok(amp.views.widgets.tone.knobs.length < left.knobs.length);
+  assert.equal(amp.views.widgets.tone.knobs[0].said, amp.views.widgets.tone.knobs[0].text);
+
+  for (const bad of [{}, 'x', { song: 1 }, { song: { song: 'a', artist: 'b' }, vals: { gain: 99 }, part: 'x', category: 'y' }]) {
+    const odd = start({ lastTone: bad });
+    await odd.act('openLast');
+    assert.ok(!odd.views.tone || odd.views.tone.core.every((k: any) => k.value <= 10));
+  }
+});
+
+test('widgets: somebody else\'s tone from a link does not take the place of the tone that was open last', async () => {
+  const other = start();
+  await other.act('pickExample', { n: 0 });
+  await other.act('save', { scope: 'song' });
+  const { link } = (await other.act('share', { id: other.views.library.groups[0].tones[0].id })) as { link: string };
+  const s = start();
+  await s.act('pickExample', { n: 1 });
+  const mine = s.views.widgets.tone;
+  await s.act('openLink', { text: link });
+  await s.act('lookAtLink');
+  assert.notEqual(s.views.tone.title, mine.title);
+  assert.deepEqual(s.views.widgets.tone, mine);
+});
+
+test('widgets: a setlist follows every change, and shows the song, the next one and only results the device gave', async () => {
+  const { act, views, stage, stored } = await withStage();
+  assert.deepEqual([views.widgets.setlists, views.widgets.playing], [[], null]);
+  await act('save', { scope: 'song' });
+  const id = (await act('newSet', { name: 'Gig' })) as string;
+  await act('addSong', { id, tone: views.library.groups[0].tones[0].id });
+  await act('pickExample', { n: 1 });
+  await act('addSong', { id, recent: 0 });
+  await act('renameSet', { id, name: 'Friday' });
+  let [set] = views.widgets.setlists;
+  assert.deepEqual([set.id, set.name, set.count, set.songs.length], [id, 'Friday', '2 songs', 2]);
+  assert.ok(set.songs.every((s: { title: string; type: string }) => s.title && s.type));
+  await act('moveSong', { id, from: 0, to: 1 });
+  assert.equal(views.widgets.setlists[0].songs[1].title, set.songs[0].title);
+  await act('moveSong', { id, from: 0, to: 1 });
+  [set] = views.widgets.setlists;
+
+  await act('play', { id });
+  assert.deepEqual([stored('lastSet'), views.widgets.last], [id, id]);
+  const { playing } = views.widgets;
+  assert.deepEqual([playing.id, playing.n, playing.total, playing.title, playing.next, playing.result.text], [id, 1, 2, set.songs[0].title, set.songs[1].title, '']);
+  assert.equal(playing.type, set.songs[0].type);
+  const sending = act('playSend');
+  assert.deepEqual(views.widgets.playing.result, { kind: '', text: 'Sending…' });
+  await sending;
+  assert.deepEqual(views.widgets.playing.result, { kind: 'ok', text: 'Sent and verified' });
+  await act('playStep', { by: 1 }); // the result was of the song before
+  assert.deepEqual([views.widgets.playing.n, views.widgets.playing.next, views.widgets.playing.result.text], [2, '', '']);
+  (stage as unknown as { mode: string }).mode = 'wrong'; // the Stage keeps another value
+  await act('playSend');
+  assert.notEqual(views.widgets.playing.result.kind, 'ok');
+  assert.equal(views.widgets.playing.result.kind, 'err');
+  await act('playEnd');
+  assert.equal(views.widgets.playing, null);
+  await act('removeSet', { id });
+  assert.deepEqual(views.widgets.setlists, []);
+});
+
+test('widgets: the last tone comes back as it was: with the guitar chosen now, both parts, and the suggestion as a suggestion', async () => {
+  const first = start();
+  await first.act('pickExample', { n: 0 });
+  await first.act('knob', { key: 'gain', value: 9.1 });
+  await first.act('part', { part: 'lead' });
+  await first.act('knob', { key: 'gain', value: 7.7 });
+  const both = start({ lastTone: first.stored('lastTone') });
+  await both.act('openLast');
+  const gain = () => both.views.tone.core[0].value;
+  assert.deepEqual([both.views.tone.part, gain()], ['lead', 7.7]);
+  await both.act('part', { part: 'rhythm' });
+  assert.equal(gain(), 9.1);
+  await both.act('part', { part: 'lead' });
+  assert.equal(gain(), 7.7);
+
+  await first.act('part', { part: 'rhythm' });
+  await first.act('save', { scope: 'song' });
+  const [saved] = first.stored('tones') as { guitar: string }[];
+  assert.equal(first.views.tone.mine, true);
+  await first.act('toggleSaved');
+  assert.notEqual(first.views.tone.core[0].value, 9.1);
+  const again = start({ tones: [saved], lastTone: first.stored('lastTone') });
+  await again.act('openLast');
+  assert.deepEqual([again.views.tone.mine, again.views.tone.core[0].value], [false, first.views.tone.core[0].value]);
+  await again.act('toggleSaved');
+  assert.deepEqual([again.views.tone.mine, again.views.tone.core[0].value], [true, 9.1]);
+
+  const guitar = saved.guitar === 'sc' ? 'hb' : 'sc';
+  await first.act('toggleSaved');
+  const other = start({ tones: [saved], lastTone: first.stored('lastTone'), gtr: guitar });
+  await other.act('device', { id: 'helix' }); // opens it too
+  await other.act('openLast');
+  assert.deepEqual([other.views.tone.guitar.id, other.stored('gtr'), other.views.tone.mine], [guitar, guitar, false]);
+});
+
+test('widgets: a song in a setlist follows the tone type that was sent for it', async () => {
+  const { act, views } = await withStage();
+  const id = (await act('newSet', { name: 'Gig' })) as string;
+  await act('addSong', { id, recent: 0 });
+  const before = views.widgets.setlists[0].songs[0].type;
+  await act('type', { id: 'high_gain' });
+  await act('send');
+  assert.equal(views.bar.state, 'verified');
+  assert.notEqual(views.widgets.setlists[0].songs[0].type, before);
+  assert.equal(views.widgets.setlists[0].songs[0].type, views.tone.type.name);
+});

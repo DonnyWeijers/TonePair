@@ -202,6 +202,9 @@ enum Share {
     return count
   }
 
+  /// Closes everything on top of the main screen.
+  static func close() { root?.dismiss(animated: true) }
+
   private static var root: UIViewController? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     return (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow?.rootViewController

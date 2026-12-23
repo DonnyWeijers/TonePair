@@ -16,7 +16,11 @@ struct RootView: View {
       case .failed(let text):
         ContentUnavailableView("TonePair", systemImage: "exclamationmark.triangle", description: Text(text))
       case .ready:
-        if width == .regular { PadRoot() } else { PhoneRoot() }
+        #if DEBUG
+          if model.gallery { WidgetGallery() } else if width == .regular { PadRoot() } else { PhoneRoot() }
+        #else
+          if width == .regular { PadRoot() } else { PhoneRoot() }
+        #endif
       }
     }
     .foregroundStyle(Theme.text)

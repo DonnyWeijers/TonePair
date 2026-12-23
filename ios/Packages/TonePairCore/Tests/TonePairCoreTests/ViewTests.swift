@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import TonePairCore
+import TonePairWidgetData
 
 private func read<T: Decodable>(_ type: T.Type, _ json: Data?) throws -> T {
   try JSONDecoder().decode(type, from: #require(json))
@@ -30,6 +31,7 @@ struct ViewTests {
       case "library": _ = try decoder.decode(LibraryView.self, from: json)
       case "setlists": _ = try decoder.decode([SetlistView].self, from: json)
       case "guitars": _ = try decoder.decode(GuitarsView.self, from: json)
+      case "widgets": _ = try decoder.decode(WidgetData.self, from: json)
       default: Issue.record("Unknown section \(section)")
       }
     }

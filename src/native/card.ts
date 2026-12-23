@@ -23,6 +23,23 @@ interface Snap {
   fxChosen: Record<string, boolean>;
 }
 
+/** The tone that was open last, for the widget with its knobs and to open it again. `shape`: the device and the knobs it had. */
+interface Last extends Snap {
+  song: Song;
+  track: Track | null;
+  tone: string;
+  category: string;
+  part: Part;
+  /** The part that was not shown, when it had been made. */
+  other: Snap | null;
+  /** The suggestion was shown although there is a saved tone. */
+  plain: boolean;
+  guitar: string;
+  shape: string;
+  view: ReturnType<Card['brief']>;
+}
+const LAST_KEY = 'lastTone';
+
 /** Where versions before "My tones" kept one tone per artist and guitar (src/ui/saved.ts). */
 export const OLD_KEY = 'artists';
 const record = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {});
@@ -242,6 +259,49 @@ export function createCard(c: Context) {
     return scale === 'clock' ? t('amp.clock', { h: text }) : text;
   };
 
+  /** The knobs nearly every amp has, as far as the device has them. */
+  const coreKnobs = () => {
+    const groups = Object.values(c.dev().groups());
+    return CORE.flatMap((k) => ((g) => (g ? [{ key: k, label: g.p[k][1], value: vals[k], text: fmt(vals[k]) }] : []))(groups.find((g) => Object.hasOwn(g.p, k))));
+  };
+
+  // ---------- the tone that was open last ----------
+
+  const shape = (): string => [c.dev().id, ...Object.values(c.dev().groups()).flatMap((g) => Object.keys(g.p))].join();
+
+  /** Puts stored knobs, blocks and effect types in `to`, as far as they are of this version. */
+  function restore(to: Snap, from: Partial<Snap>): void {
+    for (const [k, v] of Object.entries(record(from.vals))) if (k in to.vals && typeof v === 'number' && v >= 0 && v <= 10) to.vals[k] = v;
+    for (const [g, v] of Object.entries(record(from.on))) if (g in to.on) to.on[g] = v === true;
+    for (const [g, v] of Object.entries(record(from.fxType))) if (g in FX_TYPES && typeof v === 'number') to.fxType[g] = v;
+    for (const [g, v] of Object.entries(record(from.fxChosen))) if (g in FX_TYPES) to.fxChosen[g] = v === true;
+  }
+
+  /** Puts the tone that was open last on the card again when the card is empty, with its knobs as they were left. For another
+   *  device or guitar they are worked out again. False when there is none. */
+  function openLast(): boolean {
+    if (song && !looking) return true;
+    const last = store.get<Partial<Last> | null>(LAST_KEY, null);
+    if (typeof last?.song?.song !== 'string' || typeof last.song.artist !== 'string') return false;
+    // the player's guitar stays: a saved tone for another one is not for now
+    const tone = tones().find((x) => x.id === last.tone && x.guitar === guitar);
+    api.put({ ...last.song, genre: last.song.genre ?? '' }, tone, { track: last.track ?? undefined, play: guitar });
+    if (last.plain && shown) api.toggleSaved();
+    if (last.category !== category) chooseType(last.category ?? '');
+    if (last.part === 'lead' || last.part === 'rhythm') switchPart(last.part, false, false);
+    if (last.shape === shape() && last.guitar === guitar && last.category === category) {
+      restore(c, last);
+      const hidden = part === 'lead' ? 'rhythm' : 'lead';
+      if (last.other && typeof last.other === 'object') {
+        const to = kept[hidden] ?? deriveLead(snap());
+        restore(to, last.other);
+        kept[hidden] = to;
+      }
+    }
+    c.touch();
+    return true;
+  }
+
   /** The tone on the card as it would be saved: the rhythm part, whichever part is shown. */
   function toneNow(): SavedTone {
     const r = rhythm();
@@ -250,8 +310,8 @@ export function createCard(c: Context) {
   }
   const isSaved = (): boolean => !!shown && sameSound({ ...shown, params: { ...toneNow().params, ...shown.params } }, toneNow());
 
-  return {
-    fmt, toneNow, isSaved, switchPart, chooseGuitar, chooseType, songTypes, toneFor,
+  const api = {
+    fmt, openLast, toneNow, isSaved, switchPart, chooseGuitar, chooseType, songTypes, toneFor,
     song: (): Song | null => song,
     category: (): string => category,
     part: (): Part => part,
@@ -297,6 +357,7 @@ export function createCard(c: Context) {
     },
     refill(): void {
       if (song) show(analyse());
+      else openLast();
     },
     toggleSaved(): void {
       if (!song) return;
@@ -362,7 +423,7 @@ export function createCard(c: Context) {
       if (!song || looking) return;
       rememberType(category === analyse(false).category ? null : category);
       settled();
-      c.touch();
+      c.touch(true); // the setlists show it
     },
     /** After saving: the card holds this saved tone now, with the knobs as they are. */
     saved(tone: LibraryTone): void {
@@ -388,7 +449,7 @@ export function createCard(c: Context) {
     deviceChanged(shaped: boolean): void {
       if (picked?.device && picked.device !== c.dev().id) picked = undefined;
       c.touch(true);
-      if (!song) return;
+      if (!song) return void openLast();
       const another = !plain && toneForCard()?.id !== shown?.id && !trying;
       if (shaped || another) show(analyse());
       else fresh();
@@ -449,7 +510,7 @@ export function createCard(c: Context) {
         types: keys.map((id) => ({ id, name: CATS[id as Category] })), previous: at > 0, next: at >= 0 && at < keys.length - 1,
         part, partTip: part === 'lead' ? t('part.tip', { raise: d.raiseText }) : '',
         guitar: { id: guitar, name: g.name, note: [isCategory(category) ? g.pick[category] : '', g.note].filter(Boolean).join(' ') },
-        core: CORE.flatMap((k) => ((id) => (id ? [knob(id, k)] : []))(order.find((x) => Object.hasOwn(groups[x].p, k)))),
+        core: coreKnobs().map((k) => ({ ...k, start: start[k.key] ?? k.value })),
         blocks: order.map((id) => {
           const group = groups[id];
           const types = group.slot && d.fxTypes ? FX_TYPES[id] : undefined;
@@ -468,6 +529,23 @@ export function createCard(c: Context) {
         scale: d.scale?.() ?? '', live: c.live, canLive: d.canSend() && !d.preset,
       };
     },
+    /** The knobs for the widget: of the tone on the card, else of the one that was open last. Somebody else's tone does not count. */
+    brief(): { title: string; type: string; pickup: string; knobs: { label: string; value: number; text: string; said: string }[] } | null {
+      const theirs = looking || (shown && !tones().some((x) => x.id === shown?.id)); // just put on the card: not marked as such yet
+      if (!song || theirs) return store.get<Partial<Last> | null>(LAST_KEY, null)?.view ?? null;
+      const scale = c.dev().scale?.();
+      // up to the first comma: which pickup, without the advice about the knobs of the guitar
+      const pick = isCategory(category) ? guitarOf(guitar, own).pick[category].split(/[,;.]/)[0] : '';
+      const view = {
+        title: song.song || '?', type: isCategory(category) ? CATS[category] : '', pickup: pick && t('app.pickup', { pick: pick[0].toLowerCase() + pick.slice(1) }),
+        knobs: coreKnobs().map(({ label, value, text }) => ({
+          label, value, text, said: scale === 'clock' ? text : t('app.knobOf', { value: text, max: scale === '0-12' ? 12 : 10 }),
+        })),
+      };
+      const last: Last = { song, track, tone: shown?.id ?? '', category, part, other: kept[part === 'lead' ? 'rhythm' : 'lead'] ?? null, plain: plain && !shown, guitar, shape: shape(), ...snap(), view };
+      store.set(LAST_KEY, last); // the app writes only what changed
+      return view;
+    },
     guitarsView() {
       return {
         chosen: guitar,
@@ -477,4 +555,5 @@ export function createCard(c: Context) {
       };
     },
   };
+  return api;
 }

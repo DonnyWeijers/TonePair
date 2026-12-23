@@ -11,13 +11,18 @@ var engine: [Target.Dependency] = []
 #endif
 targets += [
   .target(name: "TonePairCore", dependencies: engine),
-  .testTarget(name: "TonePairCoreTests", dependencies: ["TonePairCore"]),
+  // What the widgets show. Apart, so the widget extension has nothing of the engine: it can't send.
+  .target(name: "TonePairWidgetData"),
+  .testTarget(name: "TonePairCoreTests", dependencies: ["TonePairCore", "TonePairWidgetData"]),
 ]
 
 let package = Package(
   name: "TonePairCore",
   platforms: [.iOS(.v18), .macOS(.v15)],
-  products: [.library(name: "TonePairCore", targets: ["TonePairCore"])],
+  products: [
+    .library(name: "TonePairCore", targets: ["TonePairCore"]),
+    .library(name: "TonePairWidgetData", targets: ["TonePairWidgetData"]),
+  ],
   targets: targets,
   swiftLanguageModes: [.v5]
 )

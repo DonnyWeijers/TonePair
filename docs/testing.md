@@ -18,10 +18,12 @@ after a merge. The iOS app goes to TestFlight only when the owner starts it.
   screenshots, fix. About 3 minutes. The rules are in [AGENTS.md](../AGENTS.md), "Testing the iOS app". Contributors do not
   have this command: say in the pull request what you could not test.
 - **The iOS check of the owner's pull requests** runs on the owner's Mac too: `ios.yml` asks the workflow *TonePair on the
-  MacBook* in the owner's private `homelab` repository, which compiles both apps of 1.x, opens the App Store app on both
-  simulators and runs `ios/mac-check.sh` for the native app (2.0). The screenshots are in the artifact `TonePair-macbook` of the
-  check. Every new target or screen goes in `ios/mac-check.sh`, so it is built on the owner's Mac first too. When the Mac is asleep
-  or away (4 minutes) or busy (5 minutes), a Mac of GitHub does the check by itself.
+  MacBook* in the owner's private `homelab` repository, which runs `ios/mac-check.sh` for the native app (2.0). A change to the files of
+  1.x also compiles both of its apps and opens the App Store app on both simulators. `scripts/ios-plan.mjs` decides from the changed
+  files: only the website, nothing to do; only the shared logic in `src/`, one build and a few screens; anything else, the full check. The screenshots are in the artifact `TonePair-macbook` of the
+  check. Every new target or screen goes in `ios/mac-check.sh`, so it is built on the owner's Mac first too. The Mac
+  does one check at a time, with half its cores and at a low priority, because the owner works on it too; another pull request waits for its turn, up to 25 minutes. When the Mac is asleep or away (4 minutes), or busy
+  with something else (5 minutes), a Mac of GitHub does the check by itself.
 - **Uploads to TestFlight** are made by the owner on their Mac (see "TestFlight" below).
 - **GitHub's Macs** do that fallback, the check of everyone else's pull requests, and the spare route to TestFlight. They are free
   because this repository is public. Sometimes none is free and a run fails before it starts; start it again.
