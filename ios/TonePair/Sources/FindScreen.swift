@@ -107,7 +107,7 @@ struct SongLists: View {
             HStack {
               Text(t("app.recent"))
               Spacer()
-              Button(t("app.clear")) { model.act("clearRecent") }.font(.footnote).textCase(nil)
+              Button(t("app.clear")) { model.act("clearRecent") }.font(.footnote).frame(minWidth: 44, minHeight: 44, alignment: .trailing).textCase(nil)
             }
           }
         } else if !typed {
@@ -160,7 +160,7 @@ private struct FailedCard: View {
             Text(failed.text).font(.subheadline).foregroundStyle(Theme.secondary)
           }
         } icon: {
-          Image(systemName: failed.why == "none" ? "magnifyingglass" : "wifi.slash").foregroundStyle(Theme.accentText)
+          Image(systemName: failed.why == "none" ? "magnifyingglass" : "wifi.slash").foregroundStyle(Theme.accentText).accessibilityHidden(true)
         }
         if failed.why == "none" {
           Button(t("fail.pick"), action: own).buttonStyle(.main)
@@ -203,14 +203,14 @@ struct HearSheet: View {
       VStack(spacing: 16) {
         switch now {
         case .listening:
-          Image(systemName: "waveform").font(.system(size: 56)).foregroundStyle(Theme.accentText).symbolEffect(.variableColor.iterative).padding(.top, 24)
-          Text(t("hear.listening")).font(.title(24, .title2))
+          Image(systemName: "waveform").font(.system(size: 56)).foregroundStyle(Theme.accentText).symbolEffect(.variableColor.iterative).padding(.top, 24).accessibilityHidden(true)
+          Text(t("hear.listening")).font(.title(24, .title2)).accessibilityAddTraits(.isHeader)
           Text(t("hear.hold")).foregroundStyle(Theme.secondary)
           Text(t("hear.how")).font(.footnote).foregroundStyle(Theme.secondary)
         case .found(let song):
           Text(t("hear.found")).font(.footnote.weight(.semibold)).foregroundStyle(Theme.accentText)
           CoverImage(address: song.artwork, size: 120)
-          Text(song.title).font(.title(24, .title2))
+          Text(song.title).font(.title(24, .title2)).accessibilityAddTraits(.isHeader)
           Text([song.artist, song.type].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(Theme.secondary)
           MusicBadge(page: song.page)
           Button(t("hear.get")) {
@@ -219,8 +219,8 @@ struct HearSheet: View {
           }.buttonStyle(.main)
           Button(t("hear.notThis"), action: again).buttonStyle(.second)
         case .failed(let why):
-          Image(systemName: why == "blocked" ? "mic.slash" : "questionmark.circle").font(.system(size: 44)).foregroundStyle(Theme.secondary).padding(.top, 16)
-          Text(t("hear.\(why)")).font(.title(22, .title3))
+          Image(systemName: why == "blocked" ? "mic.slash" : "questionmark.circle").font(.system(size: 44)).foregroundStyle(Theme.secondary).padding(.top, 16).accessibilityHidden(true)
+          Text(t("hear.\(why)")).font(.title(22, .title3)).accessibilityAddTraits(.isHeader)
           Text(t("hear.\(why)Text")).foregroundStyle(Theme.secondary)
           if why == "blocked" {
             Button(t("fail.mic.settings")) {
@@ -241,6 +241,13 @@ struct HearSheet: View {
     .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("hear.close")) { dismiss() } } }
     .task(id: attempt) { await listen() }
     .onDisappear { model.stopHearing() }
+    .onChange(of: now) {
+      switch now {
+      case .listening: break
+      case .found(let song): AccessibilityNotification.Announcement([t("hear.found"), song.title, song.artist].joined(separator: " ")).post()
+      case .failed(let why): AccessibilityNotification.Announcement(t("hear.\(why)")).post()
+      }
+    }
   }
 
   private func again() {

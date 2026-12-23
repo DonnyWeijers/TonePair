@@ -112,7 +112,7 @@ struct ToneScreen: View {
     }
   }
   private func step(_ symbol: String, _ label: String, _ on: Bool, _ by: Int) -> some View {
-    Button { model.act("step", ["by": by]) } label: { Image(systemName: symbol).font(.footnote.weight(.semibold)).frame(width: 40, height: 44) }
+    Button { model.act("step", ["by": by]) } label: { Image(systemName: symbol).font(.footnote.weight(.semibold)).frame(width: 44, height: 44) }
       .disabled(!on)
       .accessibilityLabel(label)
   }
@@ -193,7 +193,7 @@ private struct GuitarCard: View {
       HStack {
         Label(tone.guitar.name, systemImage: "guitars").font(.body.weight(.semibold)).lineLimit(2)
         Spacer()
-        Button(t("app.change")) { model.sheet = .guitar }.font(.subheadline).frame(minHeight: 32)
+        Button(t("app.change")) { model.sheet = .guitar }.font(.subheadline).frame(minHeight: 44)
           .accessibilityLabel("\(t("app.change")): \(t("ctl.guitar"))")
       }
       if !tone.guitar.note.isEmpty {
@@ -327,7 +327,7 @@ struct SendBar: View {
         if let chip = bar.chip {
           Button { model.sheet = .report } label: {
             HStack(spacing: 6) {
-              Image(systemName: chip.ok ? "checkmark" : "exclamationmark.triangle").foregroundStyle(chip.ok ? Theme.verified : Theme.failed)
+              Image(systemName: chip.ok ? "checkmark" : "exclamationmark.triangle").foregroundStyle(chip.ok ? Theme.verified : Theme.failed).accessibilityHidden(true)
               Text(chip.text).foregroundStyle(Theme.text)
               Text("· " + t("app.show")).foregroundStyle(Theme.secondary)
             }
@@ -403,6 +403,7 @@ struct CheckSheet: View {
                 Spacer()
                 Image(systemName: row.state == "match" ? "checkmark" : row.state == "mismatch" ? "xmark" : row.state == "skipped" ? "minus" : "questionmark")
                   .foregroundStyle(row.state == "match" ? Theme.verified : row.state == "mismatch" ? Theme.failed : Theme.secondary)
+                  .accessibilityHidden(true)  // the line below says it in words
               }
               Text("\(t("verify.thSent")) \(row.expected) · \(t("verify.thBack")) \(row.actual) · \(row.detail)").font(.footnote).foregroundStyle(Theme.secondary)
             }
