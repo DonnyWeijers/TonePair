@@ -74,6 +74,7 @@ largest size. A send starts only from a button whose label says Send.
 | `swift test --package-path ios/Packages/TonePairCore`: the bundled script in JavaScriptCore with the same simulated devices, the files and the move from 1.x | job `swift` in `ci.yml`, Linux |
 | All targets compile, and the store app has no accessory key or framework | `ios.yml`, macOS |
 | Each main screen on an iPhone and an iPad simulator, dark and light, Dutch and English, with large text | job `native` in `ios.yml` runs `ios/shots.sh`; someone looks at its screenshots before a screen pull request merges |
+| The update over a filled 1.x app keeps tones, setlists and settings | `ios/update-test.sh`, in the same job |
 | Every text key in the Swift code is in both catalogues | `test/unit/app-texts.test.ts` |
 | Real iPhone, iPad, Kemper and FX100 | the owner, before the switch |
 
@@ -86,16 +87,16 @@ build:app` first. Set `JSC_useJIT=0`: on an iPhone JavaScriptCore has no JIT out
 
 Measured on Linux without JIT on 2026-12-23: starting the script 14 ms, a suggestion for 64 songs 8 ms, a send to the simulated Kemper as fast as
 in a browser. Only the tone check is too slow (about 10 ms per frame of sound), so its measurement (`frameStats` in
-`src/tone/measure.ts`) and the sound input are Swift, with a test that both give the same numbers. The rest of the
-check, the score and the tuning loop stay in the script.
+`src/tone/measure.ts`) and the sound input are Swift (`Analyser.swift`, `AudioInput.swift`), with a test that both give the same
+numbers. The rest of the check, the score and the tuning loop stay in the script (`src/native/check.ts`).
 
-## 7. Three pull requests
+## 7. Pull requests
 
 | | What | Issues |
 |---|---|---|
 | 1 | The core, the Swift package that runs it, the data and the move from 1.x, tests in CI (#184) | #149, #150, #151, #152 |
-| 2 | All main screens for iPhone and iPad, first run, sharing, Shortcuts, song recognition (#185) | #153, #154, #155, #164, #165, #166, #167, #168, #169, #170, #171 |
-| 3 | The tone check with the match and the tuning loop, the FX100 link in the sideload app; then the switch to 2.0 | #156, #157, #158 |
+| 2 | All main screens for iPhone and iPad, first run, sharing, Shortcuts, song recognition, the tone check, the FX100 link in the sideload app (#185) | #153, #154, #155, #156, #157, #164, #165, #166, #167, #168, #169, #170, #171 |
+| 3 | The switch to 2.0, after the owner's tests | #158 |
 
 The code that writes to an amp and the move of the player's data get a full review; screens get a light one. The Live Activity (#172)
 and the Watch (#173) come after 2.0's core works.
