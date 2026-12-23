@@ -36,7 +36,7 @@ const set = (next: Sent): void => {
 
 /** The device modules say so as soon as they notice: what the page knew about the device is not true any more. */
 export const tellChange = (what: DeviceChange): void => {
-  document.dispatchEvent(new CustomEvent('tonematch:device', { detail: what }));
+  document.dispatchEvent(new CustomEvent('tonepair:device', { detail: what }));
 };
 
 /** The send that stopped partway before the one that runs now: still true when that one writes nothing. */

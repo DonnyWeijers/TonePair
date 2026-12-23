@@ -1,7 +1,7 @@
 # The native app (TonePair 2.0)
 
 The agreed structure for rebuilding the iPhone and iPad app in Swift and SwiftUI (tracking issue #148). The app of
-today, the page in a web view (`ios/ToneMatch/`), ships as 1.x and keeps building until the last step replaces it. The
+today, the page in a web view (`ios/TonePairWeb/`), ships as 1.x and keeps building until the last step replaces it. The
 website does not change and stays the reference for tone logic and device behaviour. This note describes what to
 build, not what exists.
 
@@ -39,7 +39,7 @@ ios/
     App/ Views/ Controls/     thin views over ToneCore's models; Dial, chain strip, meter
     Platform/                 CoreMIDI transport, ExternalAccessory transport (FX100 only), AVAudioEngine input,
                               ShazamKit, App Intents, MetricKit, the one-time read of the web view's storage
-  ToneMatch/                  the 1.x app. Untouched until the switch.
+  TonePairWeb/                the 1.x app. Untouched until the switch.
 scripts/native-export.mjs     writes Generated/ and test/vectors/ from the TypeScript sources
 test/vectors/                 what the TypeScript code answers; both test suites check against it
 ```
@@ -54,7 +54,7 @@ test/vectors/                 what the TypeScript code answers; both test suites
   `MIDITransport` (ports, send, receive, port changes), `ByteTransport` (open, write, read, closed) and `Clock`
   (sleep and now, so a timeout test takes no time). Engines are actors; one send at a time.
 - **Targets** in `ios/project.yml`: `TonePair` (App Store) and `TonePairSideload` (condition `FX100`, the accessory
-  protocol key) next to `ToneMatch` and `ToneMatchSideload`. The iOS workflow builds all four until the switch.
+  protocol key) next to `TonePairWeb` and `TonePairWebSideload`. The iOS workflow builds all four until the switch.
 
 ## 3. One source for data and texts
 
@@ -149,4 +149,4 @@ let `ios.yml` compile it.
 ## 8. Steps
 
 One pull request per issue, in the order of the tracking issue. Until the last step no pull request changes
-`ios/ToneMatch/` or removes anything from the page.
+`ios/TonePairWeb/` or removes anything from the page.

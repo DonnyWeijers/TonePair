@@ -19,7 +19,7 @@ test('fonts: part of the page, loading it asks no other server', async ({ page }
     return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')).sort();
   });
   expect(loaded).toEqual(['Inter', 'JetBrains Mono', 'Space Grotesk']);
-  expect([...hosts]).toEqual(['tonematch.test']);
+  expect([...hosts]).toEqual(['tonepair.test']);
   expect(errors).toEqual([]);
 });
 
@@ -27,7 +27,7 @@ test('search, suggestion, guitars, remembered tone and version', async ({ page }
   const errors = await open(page);
   const version = await page.locator('meta[name="version"]').getAttribute('content');
   await expect(text(page, 'ver')).toHaveText('TonePair v' + version);
-  await expect(text(page, 'ver')).toHaveAttribute('href', 'https://github.com/DonnyWeijers/tonematch/releases/tag/v' + version);
+  await expect(text(page, 'ver')).toHaveAttribute('href', 'https://github.com/DonnyWeijers/TonePair/releases/tag/v' + version);
   await search(page);
   await expect(text(page, 'song')).toHaveText('Sultans of Swing – Dire Straits');
   await expect(text(page, 'desc')).toContainText('Artiest-voorstel (strak en helder)');
@@ -945,7 +945,7 @@ test('the tone type you send for a song is the suggestion the next time', async 
   await expect(page.locator('#cat option:checked')).toHaveText('Crunch');
   await expect(text(page, 'desc')).toHaveText('Het toontype dat je eerder voor dit nummer stuurde. Zekerheid: hoog.');
   await expect(text(page, 'o_gain')).toHaveText('4.9');
-  // the type ToneMatch would suggest keeps its own values
+  // the type TonePair would suggest keeps its own values
   await page.selectOption('#cat', { label: 'Clean' });
   await expect(text(page, 'o_gain')).toHaveText(suggested ?? '');
   // the other candidate is another song: it still gets the artist's suggestion

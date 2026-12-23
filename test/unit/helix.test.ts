@@ -75,7 +75,7 @@ test('values: 0-10 on the page is 0-1 on the model, all else is the default of t
   assert.deepEqual([drive.Gain, drive.Tone, drive.Level], [0.4, 0.5, 0.6]);
   assert.deepEqual([delay.Mix, delay.Feedback], [0.25, 0.4]);
   assert.deepEqual([reverb.Mix, reverb.Decay], [0.1, 0.8]);
-  // not a ToneMatch knob: the model's own value
+  // not a TonePair knob: the model's own value
   assert.equal(amp.Master, MODELS.lead.amp.defaults.Master);
   assert.equal(amp.ChVol, MODELS.lead.amp.defaults.ChVol);
   assert.equal(delay.Time, MODELS.lead.dly.defaults.Time);

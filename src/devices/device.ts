@@ -77,11 +77,11 @@ export interface Device {
   canSend(): boolean;
   /** Why it cannot (no Web MIDI / no Web Serial, iPhone/iPad advice). */
   noSendText(): string;
-  /** Note under the knobs: what ToneMatch sets and what you choose on the device. */
+  /** Note under the knobs: what TonePair sets and what you choose on the device. */
   noteText(): string;
   /** The knob groups this device has. */
   groups(): Record<string, Group>;
-  /** What to raise for a solo, worded for this device (advice only: ToneMatch sets no volume for it). */
+  /** What to raise for a solo, worded for this device (advice only: TonePair sets no volume for it). */
   readonly raiseText: string;
   /** The tip of a group, worded for this device. */
   recText(group: string, text: string): string;

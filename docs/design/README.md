@@ -22,7 +22,7 @@ safety rules win (AGENTS.md).
 | iPhone 2 · Home and search | 390×844 | [png](screens/iphone-2-home-and-search.png) | [Main](mockup/Main.dc.html) | #90 |
 | iPhone 3 · Suggested tone | 390×844 | [png](screens/iphone-3-suggested-tone.png) | [Result](mockup/Result.dc.html) | #84, #88, #91 |
 | iPhone 4 · Device sheet | 390×844 | [png](screens/iphone-4-device-sheet.png) | [Device](mockup/Device.dc.html) | #86 |
-| iPhone 5 · Tone match | 390×844 | [png](screens/iphone-5-tone-match.png) | [ToneMatch](mockup/ToneMatch.dc.html) | #95, #96 |
+| iPhone 5 · Tone match | 390×844 | [png](screens/iphone-5-tone-match.png) | [Tone match](mockup/MatchMeter.dc.html) | #95, #96 |
 | iPad 1 · First run | 1180×820 | [png](screens/ipad-1-first-run.png) | [IPadFirstRun](mockup/IPadFirstRun.dc.html) | #90 |
 | iPad 2 · Search and tone, split view | 1180×820 | [png](screens/ipad-2-search-and-tone-split-view.png) | [IPadMain](mockup/IPadMain.dc.html) | #84, #91, #96 |
 | iPad 3 · Device sheet | 1180×820 | [png](screens/ipad-3-device-sheet.png) | [IPadDevice](mockup/IPadDevice.dc.html) | #86 |

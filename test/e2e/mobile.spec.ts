@@ -144,7 +144,7 @@ test('licenses and notices are part of the page', async ({ page }) => {
   await page.getByText('Licenties en bronvermelding').click();
   await expect(notices).toBeVisible();
   for (const line of [
-    'Copyright 2026 Donny Weijers and ToneMatch contributors',
+    'Copyright 2026 Donny Weijers and TonePair contributors',
     'Copyright 2026 Amplifree contributors',
     'https://github.com/zz9pa/Amplifree',
     'Apache License',

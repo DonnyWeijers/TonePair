@@ -7,7 +7,7 @@ on:
 permissions:
   pull-requests: read
   statuses: write
-concurrency: tonematch-owner-check
+concurrency: tonepair-owner-check
 jobs:
   evaluate:
     runs-on: ubuntu-24.04
@@ -39,5 +39,8 @@ jobs:
                 reason="DonnyWeijers approved this revision"
               fi
             fi
-            gh api "$api/statuses/$sha" -f context=tonematch-owner -f state="$state" -f description="$reason" --silent
+            # The branch rule still asks for the old name; drop it here once the rule asks for tonepair-owner.
+            for context in tonepair-owner tonematch-owner; do
+              gh api "$api/statuses/$sha" -f context="$context" -f state="$state" -f description="$reason" --silent
+            done
           done <<< "$prs"

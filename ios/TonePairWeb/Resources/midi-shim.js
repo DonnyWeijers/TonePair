@@ -1,11 +1,11 @@
-// Web MIDI for the ToneMatch page inside the iOS app: navigator.requestMIDIAccess backed by the app's CoreMIDI
-// bridge (MIDIBridge.swift). Only what ToneMatch uses: port maps, statechange, onmidimessage, send. SysEx is always on.
+// Web MIDI for the TonePair page inside the iOS app: navigator.requestMIDIAccess backed by the app's CoreMIDI
+// bridge (MIDIBridge.swift). Only what TonePair uses: port maps, statechange, onmidimessage, send. SysEx is always on.
 (() => {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tmMidi;
   if (!handler || navigator.requestMIDIAccess) return;
 
-  // The page shows these errors, so they are in the app's language (window.ToneMatchApp, set before this script).
-  const EN = !!window.ToneMatchApp && window.ToneMatchApp.language === 'en';
+  // The page shows these errors, so they are in the app's language (window.TonePairApp, set before this script).
+  const EN = !!window.TonePairApp && window.TonePairApp.language === 'en';
   const GONE = EN ? 'The MIDI output is not connected' : 'MIDI-uitgang is niet verbonden';
   const LOST = EN ? 'An earlier MIDI message did not arrive: ' : 'Een eerder MIDI-bericht kwam niet aan: ';
 

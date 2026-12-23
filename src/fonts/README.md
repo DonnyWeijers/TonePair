@@ -1,6 +1,6 @@
 # Fonts
 
-The three fonts of the page, inlined into `ToneMatch.html` by `scripts/build.mjs`. Variable fonts (weight axis), Latin
+The three fonts of the page, inlined into `TonePair.html` by `scripts/build.mjs`. Variable fonts (weight axis), Latin
 subset, WOFF2, copied unchanged from the Fontsource packages:
 
 | File | Package | SHA-256 |

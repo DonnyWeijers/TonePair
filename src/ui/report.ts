@@ -55,7 +55,7 @@ function paint(): void {
   if (appSide?.lines.length) logs.push({ title: t('report.appLog'), lines: appSide.lines });
   const text = composeReport({
     version: document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content || '?',
-    app: APP ? appSide?.version || window.ToneMatchApp?.version || '?' : '',
+    app: APP ? appSide?.version || window.TonePairApp?.version || '?' : '',
     system: appSide?.system || navigator.userAgent,
     device: d.reportName ?? d.name, link: d.link(), demo: demoActive(),
     guitar: pickups(), language: LANGS[getLang()],

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Browser tests against dist/ToneMatch.html (or TONEMATCH_HTML). The network is mocked: see test/e2e/fixtures.ts.
+// Browser tests against dist/TonePair.html (or TONEPAIR_HTML). The network is mocked: see test/e2e/fixtures.ts.
 export default defineConfig({
   testDir: 'test/e2e',
   timeout: 60_000,

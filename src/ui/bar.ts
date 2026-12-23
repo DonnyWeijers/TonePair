@@ -107,12 +107,12 @@ async function send(path: () => Promise<void> | undefined): Promise<boolean> {
  *  `only`: the target the player agreed to (Device.send). The event says whether it ran. */
 export async function sendTone(only?: string): Promise<void> {
   const ran = await send(() => dev().send(only));
-  document.dispatchEvent(new CustomEvent('tonematch:sent', { detail: ran }));
+  document.dispatchEvent(new CustomEvent('tonepair:sent', { detail: ran }));
 }
 
 export function initBar(): void {
   $('sendBtn').onclick = () => void sendTone();
-  document.addEventListener('tonematch:device', () => { heard = undefined; });
+  document.addEventListener('tonepair:device', () => { heard = undefined; });
   $('undoBtn').onclick = () => void send(() => dev().sendOld?.());
   $('linkBtn').onclick = () => openDevice(dev().link() === 'target' ? 'target' : undefined);
   $('keepBtn').onclick = keepResult;

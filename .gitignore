@@ -2,9 +2,9 @@ node_modules/
 dist/
 test-results/
 playwright-report/
-ios/ToneMatch.xcodeproj/
+ios/TonePair.xcodeproj/
 ios/Generated/
-ios/ToneMatch/Resources/ToneMatch.html
+ios/TonePairWeb/Resources/TonePair.html
 ios/build/
 ios/out/
 ios/local.env

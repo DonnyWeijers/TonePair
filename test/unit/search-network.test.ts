@@ -29,7 +29,7 @@ afterEach(() => {
 
 /** The page inside the iOS app: iTunes answers come from the app as text. */
 const inApp = (answer: () => unknown) => {
-  g.window = { ToneMatchApp: {}, webkit: { messageHandlers: { tmApp: { postMessage: async () => answer() } } } };
+  g.window = { TonePairApp: {}, webkit: { messageHandlers: { tmApp: { postMessage: async () => answer() } } } };
 };
 /** The page on the web: every script tag ends up here. */
 const onWeb = () => {

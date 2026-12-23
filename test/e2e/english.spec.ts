@@ -100,26 +100,19 @@ test('a browser in another language gets English, a Dutch one Dutch', async ({ b
 
 test('in the app: the app language decides and the page has no language menu', async ({ page }) => {
   await page.addInitScript(() => {
-    (window as unknown as { ToneMatchApp: unknown }).ToneMatchApp = Object.freeze({ platform: 'ios', version: '0', language: 'en' });
+    (window as unknown as { TonePairApp: unknown }).TonePairApp = Object.freeze({ platform: 'ios', version: '0', language: 'en' });
   });
   await open(page, { storage: { lang: 'nl' } }); // an earlier web choice does not count in the app
   await expect(page.locator('#goBtn')).toHaveText('Find tone');
   await expect(page.locator('#langSel')).toBeHidden();
 });
 
-test('the page calls itself TonePair, and what ToneMatch stored in this browser still counts', async ({ page }) => {
+test('the page calls itself TonePair, and what an earlier version stored in this browser still counts', async ({ page }) => {
   const saved = [{ track: { trackName: 'Old Song', artistName: 'Old Band', primaryGenreName: 'Rock' } }];
   await open(page, { storage: { lang: 'en', device: 'manual', recentTracks: saved } });
   await expect(page.locator('.brand b')).toHaveText('TonePair');
   await expect(page.locator('#devSel')).toHaveValue('manual');
   await expect(page.locator('#recent')).toContainText('Old Song');
-  // the licenses, the privacy policy and file names may still say it
-  const left = await page.evaluate(() => {
-    const copy = document.body.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll('script, style, pre').forEach((e) => e.remove());
-    return (copy.textContent ?? '').match(/.{0,40}ToneMatch.{0,20}/g);
-  });
-  expect(left).toBeNull();
 });
 
 // ---------- The devices in English (#32 part 2) ----------

@@ -1,4 +1,4 @@
-// Builds dist/ToneMatch.html: the TypeScript bundle, the CSS and the fonts inlined into src/index.html, version from
+// Builds dist/TonePair.html: the TypeScript bundle, the CSS and the fonts inlined into src/index.html, version from
 // package.json.
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -44,5 +44,5 @@ const html = (await readFile('src/index.html', 'utf8'))
   .replace('<!-- @style -->\n', () => css)
   .replace('<!-- @script -->', () => js.trimEnd());
 await mkdir('dist', { recursive: true });
-await writeFile('dist/ToneMatch.html', html);
-console.log(`dist/ToneMatch.html: v${version}, ${Math.round(html.length / 1024)} KB`);
+await writeFile('dist/TonePair.html', html);
+console.log(`dist/TonePair.html: v${version}, ${Math.round(html.length / 1024)} KB`);

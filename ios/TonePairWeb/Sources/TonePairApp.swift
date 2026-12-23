@@ -1,4 +1,4 @@
-// ToneMatch for iPhone and iPad: the ToneMatch page in a web view, with a native connection bar and screen above it
+// TonePair for iPhone and iPad: the TonePair page in a web view, with a native connection bar and screen above it
 // (ConnectionView.swift).
 // Two builds from one source (project.yml): the App Store build is the page alone (Kemper over CoreMIDI); the
 // sideload build (compilation condition FX100) adds the FX100 link over ExternalAccessory and a diagnostics tab.
@@ -6,7 +6,7 @@
 import SwiftUI
 
 @main
-struct ToneMatchApp: App {
+struct TonePairApp: App {
   @StateObject private var log: AppLog
   private let crashes: CrashLog
   @StateObject private var connection = ConnectionModel()

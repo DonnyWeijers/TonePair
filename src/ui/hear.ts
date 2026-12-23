@@ -1,5 +1,5 @@
 // "Hear which song is playing" (#49, docs/design "Hear which song is playing"): only in the iOS app, which listens with
-// Apple's song recognition (ios/ToneMatch/Sources/SongListener.swift) and answers with the song. The sheet listens as
+// Apple's song recognition (ios/TonePairWeb/Sources/SongListener.swift) and answers with the song. The sheet listens as
 // soon as it opens, and the microphone goes off when it closes. The song then goes the way of a search result.
 
 import { closeInput } from '../audio.ts';
@@ -103,7 +103,7 @@ function stop(): void {
 }
 
 export function initHear(): void {
-  if (!window.ToneMatchApp?.hears || !app()) return;
+  if (!window.TonePairApp?.hears || !app()) return;
   $('hearBtn').hidden = false;
   $('hearBtn').onclick = () => {
     if ($btn('goBtn').disabled || sending()) return;

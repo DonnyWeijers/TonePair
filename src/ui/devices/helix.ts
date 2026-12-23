@@ -58,7 +58,7 @@ export const helix: Device = {
   noteText: () => t('helix.note'),
   get raiseText() { return t('part.raise.manual'); },
   groups,
-  // the models are chosen by ToneMatch: the tip says which, instead of what to look for on a device
+  // the models are chosen by TonePair: the tip says which, instead of what to look for on a device
   recText: (g) => {
     const m = MODELS[category()];
     return g === 'amp' ? t('helix.amp', { amp: m.amp.name, cab: m.cab.name }) : g in m ? t('helix.fx', { model: m[g as 'drive'].name }) : '';

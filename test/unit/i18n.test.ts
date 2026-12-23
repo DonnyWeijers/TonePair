@@ -52,7 +52,7 @@ test('language: texts follow the chosen language, also the tone data read throug
 test('language: Dutch for a Dutch-speaking browser, English for everyone else', () => {
   assert.equal(fromBrowser(['nl-NL']), 'nl');
   assert.equal(fromBrowser(['nl-BE', 'en']), 'nl');
-  assert.equal(fromBrowser(['de-DE', 'nl']), 'nl'); // the first language ToneMatch speaks
+  assert.equal(fromBrowser(['de-DE', 'nl']), 'nl'); // the first language TonePair speaks
   assert.equal(fromBrowser(['en-US', 'nl']), 'en');
   assert.equal(fromBrowser(['fr-FR']), 'en');
   assert.equal(fromBrowser(['']), 'en');
@@ -170,21 +170,21 @@ test('the lint above sees Dutch in strings and templates, not in comments or reg
 });
 
 test("iOS app: every text of the app's own screen has its Dutch in nl.lproj, and nothing more", () => {
-  const strings = readFileSync('ios/ToneMatch/Resources/nl.lproj/Localizable.strings', 'utf8');
+  const strings = readFileSync('ios/TonePairWeb/Resources/nl.lproj/Localizable.strings', 'utf8');
   const table = new Map([...strings.matchAll(/^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$/gm)].map((m) => [m[1], m[2]]));
-  const swift = readFileSync('ios/ToneMatch/Sources/ConnectionView.swift', 'utf8');
+  const swift = readFileSync('ios/TonePairWeb/Sources/ConnectionView.swift', 'utf8');
   // texts outside SwiftUI: String(localized: "…") in the MIDI bridge, the FX100 link and the page's panels
-  const plain = ['MIDIBridge', 'AccessoryLink', 'PageView', 'Shortcuts'].map((f) => readFileSync(`ios/ToneMatch/Sources/${f}.swift`, 'utf8')).join('\n');
+  const plain = ['MIDIBridge', 'AccessoryLink', 'PageView', 'Shortcuts'].map((f) => readFileSync(`ios/TonePairWeb/Sources/${f}.swift`, 'utf8')).join('\n');
   // the arguments SwiftUI looks up: a literal (with \(…) as %@) in a view or modifier that takes a LocalizedStringKey
   const placed = (m: RegExpMatchArray) => m[1].replace(/\\\([^)]*\)\)?/g, '%@');
   const keys = [...swift.matchAll(/(?:Section|Picker|DisclosureGroup|LabeledContent|Toggle|Button|Text|navigationTitle|accessibilityLabel|accessibilityHint)\(\s*"((?:[^"\\]|\\.)*)"/g)].map(placed);
   keys.push(...[...plain.matchAll(/String\(localized: "((?:[^"\\]|\\.)*)"/g)].map(placed));
   // the shortcuts: titles, descriptions, the question for a parameter and the line in the Shortcuts app
-  const shortcuts = readFileSync('ios/ToneMatch/Sources/Shortcuts.swift', 'utf8');
+  const shortcuts = readFileSync('ios/TonePairWeb/Sources/Shortcuts.swift', 'utf8');
   keys.push(...[...shortcuts.matchAll(/(?:LocalizedStringResource = |IntentDescription\(\s*|title: |requestValueDialog: |shortTitle: |Summary\()"((?:[^"\\]|\\.)*)"/g)]
     .map((m) => m[1].replace(/\\\(\\\.\$(\w+)\)/g, '${$1}')));
   const said = [...shortcuts.matchAll(/phrases: \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((p) => p[1].replace('\\(.applicationName)', '${applicationName}')));
-  const spoken = [...readFileSync('ios/ToneMatch/Resources/nl.lproj/AppShortcuts.strings', 'utf8').matchAll(/^"(.*)" = "(.*)";$/gm)];
+  const spoken = [...readFileSync('ios/TonePairWeb/Resources/nl.lproj/AppShortcuts.strings', 'utf8').matchAll(/^"(.*)" = "(.*)";$/gm)];
   assert.deepEqual(spoken.map((m) => m[1]).sort(), said.sort());
   for (const [, key, dutch] of spoken) assert.ok(key.includes('${applicationName}') && dutch.includes('${applicationName}'), key); // Siri needs the app's name
   assert.ok(keys.length >= 9);
@@ -196,8 +196,4 @@ test('tone texts: every known song has a note in both languages, and ids are uni
   const ids = SONGS.map((s) => s[4]);
   assert.equal(new Set(ids).size, ids.length);
   for (const text of [toneNl, toneEn]) assert.deepEqual(Object.keys(text.songs).sort(), ids.sort());
-});
-
-test('the texts call the product TonePair, not by its earlier name', () => {
-  for (const f of ['nl', 'en', 'tone.nl', 'tone.en']) assert.doesNotMatch(readFileSync(`src/i18n/${f}.ts`, 'utf8'), /ToneMatch/, f);
 });

@@ -1,4 +1,4 @@
-// Web Serial for the ToneMatch page inside the iOS app: navigator.serial backed by the app's ExternalAccessory
+// Web Serial for the TonePair page inside the iOS app: navigator.serial backed by the app's ExternalAccessory
 // session with the FX100. The app only passes bytes; the page keeps the whole protocol and its safety rules.
 (() => {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tmSerial;

@@ -49,7 +49,7 @@ export function applyDevice(): void {
   lastDevice = d.id;
   if (app.cur && !$('result').hidden) {
     // shaped values are worked out again when the device (and so the shaping) changes; others only get new knobs
-    if (adapts || shaped || another) document.dispatchEvent(new Event('tonematch:refill'));
+    if (adapts || shaped || another) document.dispatchEvent(new Event('tonepair:refill'));
     else buildKnobs();
     paintPart();
     $('fx').textContent = noteText();
@@ -84,7 +84,7 @@ export function initShell(): void {
   const v = document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content || '';
   const a = $<HTMLAnchorElement>('ver');
   a.textContent = 'TonePair ' + (v ? 'v' + v : t('foot.noVersion'));
-  a.href = 'https://github.com/DonnyWeijers/tonematch/' + (v ? 'releases/tag/v' + v : 'releases');
+  a.href = 'https://github.com/DonnyWeijers/TonePair/' + (v ? 'releases/tag/v' + v : 'releases');
   a.title = t('foot.releaseNotes');
 
   // In the app: no home-screen tips or offline download (web-only).
@@ -97,9 +97,9 @@ export function initShell(): void {
     new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', Math.ceil(bar.getBoundingClientRect().height) + 'px')).observe(bar);
 
   new MutationObserver(syncTop).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
-  document.addEventListener('tonematch:top', syncTop);
+  document.addEventListener('tonepair:top', syncTop);
   // the player's name for other gear: only the texts, the knobs keep what they had
-  document.addEventListener('tonematch:renamed', () => {
+  document.addEventListener('tonepair:renamed', () => {
     $('brandSub').textContent = t('brand.for', { name: dev().name });
     if (app.cur && !$('result').hidden) $('fx').textContent = noteText();
     syncTop();

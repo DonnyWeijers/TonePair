@@ -1,7 +1,7 @@
 // Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift), the helpers in Sources/AppText.swift (text, the page's
 // connection state) and WriteQueue (Sources/WriteQueue.swift) without a device; no CoreMIDI needed. CI runs:
-//   swiftc -swift-version 5 -o miditest ios/ToneMatch/Sources/MIDIParsing.swift ios/ToneMatch/Sources/AppText.swift \
-//     ios/ToneMatch/Sources/WriteQueue.swift ios/Tests/main.swift && ./miditest
+//   swiftc -swift-version 5 -o miditest ios/TonePairWeb/Sources/MIDIParsing.swift ios/TonePairWeb/Sources/AppText.swift \
+//     ios/TonePairWeb/Sources/WriteQueue.swift ios/Tests/main.swift && ./miditest
 
 import Foundation
 
@@ -130,7 +130,7 @@ same("connection state: not a state", PageConnection(["op": "connection"]).map {
 same(
   "connection action: JSON argument",
   connectionScript(["op": "device", "id": "fx100\"); alert(1); (\""]),
-  "window.ToneMatchNative && window.ToneMatchNative.connection({\"id\":\"fx100\\\"); alert(1); (\\\"\",\"op\":\"device\"})")
+  "window.TonePairNative && window.TonePairNative.connection({\"id\":\"fx100\\\"); alert(1); (\\\"\",\"op\":\"device\"})")
 
 // The FX100 write path with a fake stream that takes `room` bytes at a time.
 var sent: [UInt8] = []

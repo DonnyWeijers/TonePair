@@ -160,7 +160,7 @@ test('a browser that cannot send: by hand in one press, or copy the link', async
   await axe(page, '#noSend');
   await button(page, '#noSend', 'Kopieer de link voor Chrome').click();
   await expect(text(page, 'noSendSt')).toContainText('Link gekopieerd');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://tonematch.test/');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://tonepair.test/');
   await main(page, '#noSend').click();
   await expect(page.locator('#noSend')).toBeHidden();
   await expect(page.locator('#devSel')).toHaveValue('manual');

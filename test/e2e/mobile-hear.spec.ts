@@ -29,7 +29,7 @@ async function openApp(page: Page, hears = true): Promise<string[]> {
         },
       },
     };
-    w.ToneMatchApp = Object.freeze({ platform: 'ios', version: 'test', hears });
+    w.TonePairApp = Object.freeze({ platform: 'ios', version: 'test', hears });
   }, hears);
   await page.route('https://is1-ssl.mzstatic.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' }));
   return open(page);

@@ -1,10 +1,12 @@
-# TonePair (repository: tonematch): notes for agents
+# TonePair: notes for agents
 
 A static web app that suggests a guitar tone for a song and sends it to a Kemper Profiler Stage (Web MIDI) or a
 Line 6 AMPLIFi FX100 (Web Serial over Bluetooth). It builds to one self-contained HTML file; there is no backend.
 
-The product is called **TonePair** wherever a user can read it (#18). The repository, file names, code identifiers and
-comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which is a name of Line 6.
+The product, the repository and the code are called **TonePair**. The project's first name, ToneMatch, stays only where
+changing it breaks something: `ToneMatchGuitarFlow` (a name of Line 6), the default bundle ID in `ios/setup.sh` (another
+ID is another app, without the saved tones), the old image and check names in `ci.yml` and `owner.yml`, and the old file
+name in `tonepair-sw.js`.
 
 ## Rules
 - **UI text is Dutch and English, code and comments are English.** A user-visible text goes in both catalogues in
@@ -12,7 +14,7 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
   `t('key')`; page texts in `src/index.html` get a `data-i18n` attribute. `test/unit/i18n.test.ts` checks both
   languages and fails on Dutch text in the code, the device modules (`src/devices/`) included, so the status, error and
   log texts of a device go to the catalogues too. The iOS app's own screen: English in the Swift code, Dutch in
-  `ios/ToneMatch/Resources/nl.lproj/Localizable.strings`.
+  `ios/TonePairWeb/Resources/nl.lproj/Localizable.strings`.
 - Keep it simple: no UI framework, no runtime dependencies, no backend. The output stays one HTML file.
 - FX100 safety: the app only sends the commands in `COMMANDS_ALLOWED` (`src/devices/amplifi/constants.ts`): read,
   and set a parameter of the live tone. Never add saving, preset loading or firmware commands without the owner's OK.
@@ -45,7 +47,7 @@ comments keep ToneMatch; so do the storage keys and `ToneMatchGuitarFlow`, which
   holds a name or a song goes in `src/lib/private.ts`, so the report takes it out
 - `src/i18n/` the texts per language and `t()`; the language follows the browser (the app: its iOS language), with a
   menu in the footer
-- `src/index.html` + `src/style.css` page template; `scripts/build.mjs` writes `dist/ToneMatch.html`
+- `src/index.html` + `src/style.css` page template; `scripts/build.mjs` writes `dist/TonePair.html`
 - `test/unit/` pure logic (`node --test`), `test/e2e/` Playwright with simulated devices in `test/mocks/`
 - `ios/` iPhone/iPad app: the page in a web view with `navigator.serial` bridged to the FX100 (ExternalAccessory)
   and Web MIDI bridged to the Kemper (CoreMIDI), see `ios/README.md`. The app only passes bytes: protocols and safety
@@ -69,7 +71,7 @@ Only for changes to `ios/`, or to the page where it can look or behave different
 Only for your own work on an issue the owner wrote or approved: never run `mac-test` on someone else's pull request or
 fork, it runs that code on the owner's Mac.
 1. `npm test` passes first.
-2. Commit, then run `mac-test tonematch` when that command exists: it builds the app on the owner's Mac, opens it on an
+2. Commit, then run `mac-test tonepair` when that command exists: it builds the app on the owner's Mac, opens it on an
    iPhone and an iPad simulator and takes about 3 minutes. Look at both screenshots: "passed" only says that the app
    opened and kept running. Without the command, say in the pull request that the app was not opened.
 3. Exit 1: read the log, fix, repeat. After three failed runs for one issue, stop and ask the owner.
