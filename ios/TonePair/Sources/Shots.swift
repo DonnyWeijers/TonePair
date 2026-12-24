@@ -135,7 +135,7 @@
       ("Midnight at the Mill", "Copper Dormouse", "Blues", 2014),
       ("After Midnight Rain", "Marlow Tandem", "Indie Pop", 2021),
       ("Midnight Engine", "Anvil Orchard", "Metal", 2016),
-      ("Half Past Midnight", "The Quiet Lorries", "Hard Rock", 2011),
+      ("Half Past Midnight", "Anvil Orchard", "Hard Rock", 2011),
       ("Midnight Postcard", "Marlow Tandem", "Country", 2022),
     ]
 

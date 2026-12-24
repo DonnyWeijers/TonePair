@@ -15,7 +15,7 @@ open() { # screen, seconds
   sleep "$2"
 }
 language() { # en or nl, region: of the whole simulator, so the date in the iPad's status bar is in it too
-  xcrun simctl spawn "$udid" defaults write .GlobalPreferences AppleLanguages -array "$1"
+  xcrun simctl spawn "$udid" defaults write .GlobalPreferences AppleLanguages -array "$1-$2"
   xcrun simctl spawn "$udid" defaults write .GlobalPreferences AppleLocale "$1_$2"
   xcrun simctl shutdown "$udid"
   xcrun simctl bootstatus "$udid" -b > /dev/null
@@ -29,8 +29,8 @@ shots() { # name, device types (the first one this Xcode has), size
   for lang in en nl; do
     if [[ $lang == en ]]; then language en US; else language nl NL; fi
     xcrun simctl ui "$udid" appearance dark
-    xcrun simctl status_bar "$udid" override --time 2027-01-08T09:41:00.000+00:00 --dataNetwork wifi --wifiMode active --wifiBars 3 \
-      --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+    xcrun simctl status_bar "$udid" override --time "2027-01-08T09:41:00.000$(date +%z | sed 's/..$/:&/')" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+      --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
     xcrun simctl uninstall "$udid" "$bundle" # the other language saved its setlist
     xcrun simctl install "$udid" "$app"
     mkdir -p "$out/$lang"
