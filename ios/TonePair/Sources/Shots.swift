@@ -144,6 +144,12 @@
       ("Half Past Midnight", "Anvil Orchard", "Hard Rock", 2011),
     ]
 
+    /// A text or a view without the name Kemper: the owner wants no brand of others in these pictures (2026-12-24). Ids are in lower case, so
+    /// they stay.
+    static func unbranded(_ text: String) -> String {
+      [(" · Kemper", ""), ("(Kemper) ", ""), ("Kemper", "amp")].reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+    }
+
     /// In place of the network; nil outside these pictures.
     static func answer(_ url: URL) -> String? {
       guard on else { return nil }

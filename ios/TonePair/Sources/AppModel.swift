@@ -116,6 +116,9 @@ final class AppModel {
       let bridge = Bridge(engine: engine, log: log)
       let boot = try JSONDecoder().decode(Boot.self, from: engine.start(String(contentsOf: url, encoding: .utf8)))
       texts = boot.texts
+      #if DEBUG
+        if StoreShots.on { texts = texts.mapValues(StoreShots.unbranded) }
+      #endif
       devices = boot.devices
       firstRun = boot.first
       self.bridge = bridge
@@ -139,6 +142,9 @@ final class AppModel {
   }
 
   private func show(_ section: String, _ json: Data) {
+    #if DEBUG
+      let json = StoreShots.on ? Data(StoreShots.unbranded(String(decoding: json, as: UTF8.self)).utf8) : json
+    #endif
     let decoder = JSONDecoder()
     do {
       switch section {

@@ -55,9 +55,9 @@ gh workflow run tonepair-mac.yml -R DonnyWeijers/homelab -f pr=<number> -f nativ
 The pictures are in the log of that run; `tonepair-mac.yml` has the command that unpacks them. They end in `.jpeg` because that
 workflow makes `.jpg` and `.png` smaller.
 
-The name Kemper is still in "My tones" and in the small print under a tone: check before uploading whether you want that visible
-(guideline 2.3.7, see below). The amp in the pictures is the demo, so its rig is called "Demo Crunch". The date in the iPad's status bar
-stays English in the Dutch pictures: the simulator does not translate it (2026-12-24).
+The app leaves the name Kemper out of these pictures (`StoreShots.unbranded`), because of guideline 2.3.7 (see below). The amp in them is
+the demo, so its rig is called "Demo Crunch". The date in the iPad's status bar stays English in the Dutch pictures: the
+simulator does not translate it (2026-12-24).
 
 ## Screenshots of 1.x
 
