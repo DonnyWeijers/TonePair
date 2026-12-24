@@ -9,7 +9,7 @@ import { createStage, type NameMethod, type Rig, type Route, type StageHost } fr
 import { sleep, waitFor } from '../../src/lib/time.ts';
 
 interface Mock {
-  sent: number[][]; mode?: string; product?: number; rig: string; echo?: boolean; silent?: boolean; mute?: boolean; nameBy?: string; active?: string; nameDelay?: number; say(bytes: number[]): void;
+  sent: number[][]; mode?: string; product?: number; rig: string; echo?: boolean; silent?: boolean; mute?: boolean; nameBy?: string; active?: string; channel?: number; nameDelay?: number; say(bytes: number[]): void;
   unplug(): void; plug(): void; foot(slot: number, reported: boolean): void;
   trace: { k: string; rig?: string; pg?: number; num?: number; v?: number }[];
 }
@@ -26,7 +26,7 @@ async function setup(route: Partial<Route> = {}, kept: { rigs?: Rig[]; nameMetho
   const kemper = (globalThis as unknown as { __kemper: Mock }).__kemper;
   const page = {
     route: { device: 'kemper', rig: 'current', input: 'in1', output: 'out1', channel: 1, proto: 'nrpn', ...route } as Route,
-    live: false, status: '', scan: '', started: 0, told: [] as string[],
+    live: false, status: '', scan: '', started: 0, told: [] as string[], monitor: [] as string[],
     report: null as Parameters<StageHost['sendReport']>[0] | null, stopped: null as [number, number] | null,
   };
   const stage = createStage({
@@ -35,7 +35,7 @@ async function setup(route: Partial<Route> = {}, kept: { rigs?: Rig[]; nameMetho
     tellChange: (what) => { page.told.push(what) },
     live: () => page.live, stopLive: () => { page.live = false },
     sendStatus: (text) => { page.status = text }, scanStatus: (text) => { page.scan = text },
-    changed() {}, monitor() {}, clearReport() { page.report = null },
+    changed() {}, monitor: (line) => { page.monitor.push(line) }, clearReport() { page.report = null },
     sendStarted: () => { page.started++ }, sendReport: (r) => { page.report = r }, sendStopped: (...n) => { page.stopped = n },
   }, { rigs: [], nameMethod: { key: 'rig43', h: 0 }, ...kept });
   stage.access = await navigator.requestMIDIAccess!({ sysex: true });
@@ -205,38 +205,6 @@ test('Kemper engine: a scan without a name says whether anything came back, and 
   for (const { stage } of [mute, noName]) assert.deepEqual([stage.nameMethod, stage.rigs], [{ key: 'rig43', h: 0 }, []]);
 });
 
-test('Kemper engine: a Stage without rig names is edited live on a rig chosen by number, until it reports another rig', async () => {
-  const s = await setup({ rig: '0:3' }, { nameMethod: { key: 'pos' } });
-  Object.assign(s.kemper, { nameBy: 'none', echo: true });
-  s.stage.listByPosition(0, 0);
-  await s.stage.prepareTarget();
-  s.page.live = true;
-  await sleep(2600); // past CONFIRM_MS, and past the echo of the load
-  s.stage.liveWrite(10, 4, 50);
-  await waitFor(() => s.writes().length > 0, 1000);
-  assert.deepEqual(s.writes().map((w) => [w.rig, w.v]), [['Rig P1-3', 50]]);
-  s.kemper.foot(4, true);
-  await waitFor(() => !s.page.live, 1000);
-  s.stage.liveWrite(10, 4, 60);
-  await sleep(100);
-  assert.deepEqual([s.page.live, s.stage.armed, s.writes().length], [false, false, 1]);
-});
-
-test('Kemper engine: without rig names there is no live editing on "the current rig", nor when the load was not reported', async () => {
-  const s = await setup({ rig: '0:3' }, { nameMethod: { key: 'pos' } });
-  s.kemper.nameBy = 'none';
-  await assert.rejects(s.stage.prepareTarget()); // UI to MIDI off: no slot message
-  assert.equal(s.stage.armed, false);
-  s.kemper.foot(2, true);
-  await sleep(20);
-  s.page.route.rig = 'current';
-  await s.stage.prepareTarget();
-  s.page.live = true;
-  s.stage.liveWrite(10, 4, 50);
-  await sleep(100);
-  assert.deepEqual([s.page.live, s.writes()], [false, []]);
-});
-
 test('Kemper engine: without rig names, a chosen rig that is active already is loaded when the Stage reported it before', async () => {
   const s = await setup({ rig: '0:2' }, { nameMethod: { key: 'pos' } });
   Object.assign(s.kemper, { nameBy: 'none', echo: true, active: '0:2' });
@@ -260,4 +228,20 @@ test('Kemper engine: connecting twice does not handle every message twice', asyn
   const ports = new Map([...old.inputs].map(([id, p]) => [id, { ...p, onmidimessage: null }]));
   s.stage.access = { ...old, inputs: ports } as unknown as MIDIAccess;
   assert.deepEqual([...old.inputs.values()].map((p) => p.onmidimessage), [null, null]);
+});
+
+test('Kemper engine: the MIDI monitor shows what was sent and what came back', async () => {
+  const s = await setup();
+  await s.stage.send(PLAN);
+  assert.ok(s.page.monitor.includes('[→ Kemper Profiler Stage MIDI] b0 63 0a'));
+  assert.ok(s.page.monitor.includes('[Kemper Profiler Stage MIDI] f0 00 20 33 02 01 01 00 0a 04 40 00 f7'));
+});
+
+test('Kemper engine: a scan that gets no name names the MIDI channel, when the Stage reports on another one than 1', async () => {
+  const s = await setup();
+  Object.assign(s.kemper, { echo: true, channel: 2 });
+  assert.match((await s.stage.scan(0, 0, () => {}))!.message, /MIDI-kanaal 2|MIDI channel 2/);
+  const one = await setup();
+  Object.assign(one.kemper, { echo: true, silent: true });
+  assert.doesNotMatch((await one.stage.scan(0, 0, () => {}))!.message, /MIDI-kanaal|MIDI channel/);
 });

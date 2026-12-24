@@ -43,7 +43,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
     scanStatus: (text, kind) => c.status('scan', text, kind),
     changed: () => c.touch(),
     tellChange: (what) => c.send.tellChange(what),
-    monitor: (line) => { monitor = [...monitor.slice(-59), line]; },
+    monitor: (line) => { monitor = [...monitor.slice(-399), line]; },
     clearReport: () => c.send.clearReport(),
     sendStarted: () => c.send.started(),
     progress: (n, total) => c.send.progress(n, total),
@@ -60,6 +60,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
         t('kemper.sent', { rig: target, via, ok, total: results.length }),
         wrong ? t('kemper.differs', { n: wrong }) : '',
         unknown ? t('kemper.unconfirmed', { n: unknown }) : '',
+        unknown === results.length ? stage.channelHint() : '',
         retries ? t('dev.retried', { n: retries }) : '',
         t('kemper.saveOnStage'),
       ].filter(Boolean).join(' '), wrong ? 'err' : unknown ? '' : 'ok');
@@ -309,6 +310,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
         stage.nameMethod = { key: 'pos' };
         store.set('nameMethod', stage.nameMethod);
         add(true, t('diag.fallback'));
+        if (stage.channelHint()) add(false, stage.channelHint());
         c.status('midi', t('diag.fallbackStatus'), 'ok');
         return;
       }
@@ -414,7 +416,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
     },
     onLiveToggle: () => {
       if (!c.live) return stage.dropLive();
-      if (stage.liveNeedsNumber()) {
+      if (stage.needsSlotMessage()) {
         c.live = false;
         return c.status('send', t('kemper.liveNeedsName'), 'err');
       }

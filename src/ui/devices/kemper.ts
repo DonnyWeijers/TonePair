@@ -33,7 +33,7 @@ const stage = createStage({
   changed: notifyTop,
   tellChange,
   monitor: (line) => {
-    $('mon').textContent = (line + '\n' + $('mon').textContent).split('\n').slice(0, 60).join('\n');
+    $('mon').textContent = (line + '\n' + $('mon').textContent).split('\n').slice(0, 400).join('\n');
   },
   clearReport, sendStarted, sendReport: showResults, sendStopped,
 }, { rigs: store.get('rigs', []), nameMethod: store.get('nameMethod', { key: 'rig43', h: 0 }) });
@@ -93,6 +93,7 @@ function showResults({ target, via, results }: { target: string; via: string; re
     t('kemper.sent', { rig: target, via, ok, total: results.length }),
     wrong ? t('kemper.differs', { n: wrong }) : '',
     unknown ? t('kemper.unconfirmed', { n: unknown }) : '',
+    unknown === results.length ? stage.channelHint() : '',
     retries ? t('dev.retried', { n: retries }) : '',
     t('kemper.saveOnStage'),
   ].filter(Boolean).join(' '),
@@ -371,6 +372,7 @@ async function diagnose(): Promise<void> {
       stage.nameMethod = { key: 'pos' };
       store.set('nameMethod', stage.nameMethod);
       add(true, t('diag.fallback'));
+      if (stage.channelHint()) add(false, stage.channelHint());
       setStatus(st, t('diag.fallbackStatus'), 'ok');
       return;
     }
@@ -473,7 +475,7 @@ export const kemper: Device = {
       stage.dropLive();
       return;
     }
-    if (stage.liveNeedsNumber()) {
+    if (stage.needsSlotMessage()) {
       $in('live').checked = false;
       setStatus('sendStatus', t('kemper.liveNeedsName'), 'err');
       return;

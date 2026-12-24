@@ -40,7 +40,7 @@ export interface StageHost {
   changed(): void;
   /** What was known about the Stage is not true any more. */
   tellChange(what: DeviceChange): void;
-  /** A received message, for the MIDI monitor. */
+  /** A message for the MIDI monitor; one that was sent has an arrow before the port name. */
   monitor(line: string): void;
   /** Takes the last read-back off the page. */
   clearReport(): void;
@@ -162,6 +162,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
       throw new Error(t('kemper.connChanged'));
     }
     p.send(data);
+    host.monitor('[→ ' + p.name + '] ' + hex2(data));
   }
 
   const chn = (): number => Math.min(15, Math.max(0, host.route().channel - 1));
@@ -242,8 +243,14 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   const posLabel = (pf: number, sl: number): string => `Performance ${pf + 1}, slot ${sl}`;
   /** The Stage reported a rig change by itself at least once (UI to MIDI is on). */
   let sawRigMsg = false;
+  /** The channel (1 to 16) the Stage reported a performance or slot on: its MIDI Global Channel. */
+  let ownChannel = 0;
+  /** What to say when no question is answered. On another global channel than 1, a Kemper still changes rig but takes no
+   *  SysEx: https://forum.kemper-amps.com/forum/thread/54567-kemper-reagiert-nicht-mehr-auf-midi-rohdaten-hex-code/ */
+  const channelHint = (): string => (ownChannel > 1 ? t('kemper.channelHint', { channel: ownChannel }) : '');
   function trackPos(d: Uint8Array): void {
     if ((d[0] & 0xf0) !== 0xb0) return;
+    if (d[1] === 47 || (d[1] >= 50 && d[1] <= 54)) ownChannel = (d[0] & 0x0f) + 1;
     if (d[1] === 47 && d[2] === 127) preselectDone = true;
     if (d[1] === 47 && d[2] < 125) prePerf = d[2];
     if (d[1] >= 50 && d[1] <= 54 && d[2] > 0 && prePerf != null) {
@@ -360,8 +367,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   // go unnoticed. A live write waits until the active rig was confirmed less than CONFIRM_MS ago; if not, the rig name
   // is asked first, on the input the rig was confirmed on, and another name or no answer stops live editing. Writes
   // that arrive meanwhile are held, the newest value per parameter. With the position or performance-name methods the
-  // app cannot ask which slot is active. There live editing needs a rig chosen by number: the Stage reported that load
-  // itself, so UI to MIDI is on and a later rig change is reported too, which stops live editing (onMsg).
+  // app cannot ask the Stage which slot is active, so live editing is not offered there.
   // Writes also go out at most every LIVE_GAP_MS, the newest value per parameter (#29): a knob drag gives a value per
   // pixel, and a write for each would flood the Stage's MIDI input. The last value of a drag always goes out.
   const CONFIRM_MS = 2000;
@@ -371,12 +377,9 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   let lastLiveFlush = 0;
   let liveTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Live editing cannot follow the active rig: no name to ask, and no rig chosen by number. */
-  const liveNeedsNumber = (): boolean => needsSlotMessage() && !host.route().rig.includes(':');
-
   function liveWrite(page: number, num: number, x: number): void {
     if (!armed || busy || !host.live()) return;
-    if (liveNeedsNumber()) {
+    if (needsSlotMessage()) {
       host.stopLive();
       heldWrites.clear();
       host.sendStatus(t('kemper.liveNeedsName'), 'err');
@@ -443,15 +446,6 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     if (!c.input || c.input.state !== 'connected' || host.route().output !== c.output) {
       warnChanged(t('kemper.linkChanged'));
       return false;
-    }
-    if (needsSlotMessage()) {
-      // nothing to ask: what the Stage reported last must still be the chosen position
-      if (`${act.perf}:${act.slot}` !== host.route().rig || prePerf !== act.perf) {
-        warnChanged(t('kemper.rigChanged'));
-        return false;
-      }
-      c.at = Date.now();
-      return true;
     }
     pinned = c.input;
     let n: string | null;
@@ -636,6 +630,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   function forgetPosition(input: string): void {
     act = { perf: null, slot: null };
     prePerf = null;
+    ownChannel = 0;
     posFrom = input;
   }
 
@@ -679,7 +674,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
             if (await findNameMethod()) n = await getRigName();
           }
           if (n == null && !scanning) break; // stopped meanwhile
-          if (n == null) throw new Error(t(received === heard ? 'kemper.scanNothingBack' : 'kemper.scanNoReply'));
+          if (n == null) throw new Error(received === heard ? t('kemper.scanNothingBack') : [t('kemper.scanNoReply'), channelHint()].filter(Boolean).join(' '));
           const rig = { perf: pf, slot: sl, name: n };
           rigs.push(rig);
           found(rig);
@@ -750,6 +745,6 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     /** Live changes that wait for a rig check or their turn. */
     get livePending() { return confirmingLive || heldWrites.size > 0; },
     dropLive() { heldWrites.clear(); },
-    needsSlotMessage, liveNeedsNumber, liveCheckDone, liveWrite, prepareTarget, send, clearCheck, portsChanged, forgetPosition, scan, listByPosition, probeNames,
+    needsSlotMessage, channelHint, liveCheckDone, liveWrite, prepareTarget, send, clearCheck, portsChanged, forgetPosition, scan, listByPosition, probeNames,
   };
 }
