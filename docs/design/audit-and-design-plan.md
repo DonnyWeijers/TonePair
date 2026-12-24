@@ -75,7 +75,7 @@ A live “does my guitar sound right” meter is feasible against a tone you sav
 
 ## Flows and motion
 
-One main flow runs from a song to a matched tone, and motion follows the guitar signal from input to output. Both are drawn on the [Flows and motion page of the mock-up](https://claude.ai/artifact/LENaZqUrbtugBt25atAdy7).
+One main flow runs from a song to a matched tone, and motion follows the guitar signal from input to output. Both are drawn on the Flows and motion page of the mock-up.
 
 **Flow rules.** Search is always first and setup never blocks it. Nothing is sent before the rig name is confirmed (Kemper) or the live tone is read (FX100). Every send ends in a visible verified or unconfirmed state. Tone match loops on “Try first, then Recheck”, but after 3 tries without a match it stops asking and offers Keep this tone, Save as mine or Other tone type. Every action has an error exit with a retry (see Failure states and accessibility).
 
@@ -90,7 +90,7 @@ One main flow runs from a song to a matched tone, and motion follows the guitar 
 
 ## Failure states and accessibility
 
-Every action has a designed way out, drawn on the [Failure states page of the mock-up](https://claude.ai/artifact/LENaZqUrbtugBt25atAdy7). Each says what happened and what still works, gives one main button that fixes or retries, and always a second way out.
+Every action has a designed way out, drawn on the Failure states page of the mock-up. Each says what happened and what still works, gives one main button that fixes or retries, and always a second way out.
 
 | State | Main button | Other ways out |
 | --- | --- | --- |
