@@ -4,9 +4,16 @@ import SwiftUI
 import TonePairCore
 
 struct FindView_: View {
+  @Environment(AppModel.self) private var model
+
   var body: some View {
     List {
-      HearButton()
+      if model.query.isEmpty {
+        Section {
+          HearButton()
+          MusicRow()
+        }
+      }
       SongLists()
     }
     .listStyle(.insetGrouped)
@@ -64,12 +71,43 @@ struct FindKey: View {
 struct HearButton: View {
   @Environment(AppModel.self) private var model
   var body: some View {
-    if model.query.isEmpty {
-      Button { model.sheet = .hear } label: {
-        Label(t("hear.btn"), systemImage: "waveform").foregroundStyle(Theme.text).frame(minHeight: 36)
-      }
+    SourceRow(title: t("hear.btn"), text: t("hear.hold"), symbol: "waveform") { model.sheet = .hear }
       .listRowBackground(Theme.panel)
+  }
+}
+
+/// A way to a song other than the search. Without an action it only tells something.
+struct SourceRow: View {
+  let title: String
+  let text: String
+  let symbol: String
+  var action: (() -> Void)?
+
+  var body: some View {
+    if let action {
+      Button(action: action) { row }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    } else {
+      row.accessibilityElement(children: .combine)
     }
+  }
+
+  private var row: some View {
+    HStack(spacing: 12) {
+      Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accentText).frame(width: 44, height: 44)
+        .background(Theme.accent.opacity(0.18), in: .rect(cornerRadius: 8)).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(2)
+        Text(text).font(.subheadline).foregroundStyle(Theme.secondary)
+      }
+      Spacer(minLength: 4)
+      if action != nil {
+        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+      }
+    }
+    .contentShape(.rect)
   }
 }
 

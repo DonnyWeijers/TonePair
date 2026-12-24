@@ -477,11 +477,12 @@ export function createCard(c: Context) {
       c.library.set(tones().filter((x) => x.guitar !== id));
       guitarsChanged();
     },
-    /** The guitars after an import added some. */
+    /** The guitars after an import added some, or after iCloud brought changes. */
     setGuitars(next: OwnGuitar[]): void {
       if (next === own) return;
       own = next;
       store.set('guitars', own);
+      if (!guitarList(own).some(([k]) => k === guitar)) chooseGuitar(guitar); // iCloud: removed on another device
       c.touch(true);
     },
 

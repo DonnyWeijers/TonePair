@@ -29,6 +29,9 @@ struct RootView: View {
     .fullScreenCover(isPresented: $model.firstRun) { FirstRunView() }
     .fullScreenCover(isPresented: $model.playing) { PlayingView() }
     .modifier(Asks())
+    .modifier(Joining(over: nil))
+    // to iCloud before iOS stops the app, and what came in while it was away
+    .onChange(of: scene) { if model.cloud?.isOn == true { model.act("cloudChanged") } }
     .alert(t("app.notStored"), isPresented: $model.storageFailed) {
       Button("OK") {}
     } message: {
@@ -157,6 +160,17 @@ private struct PadSidebar: View {
     }
     .listStyle(.sidebar)
     .scrollContentBackground(.hidden)
+    // always in the same place, next to the tone that is open
+    .safeAreaInset(edge: .bottom) {
+      if model.query.isEmpty {
+        MusicRow()
+          .padding(12)
+          .background(Theme.raised, in: .rect(cornerRadius: Theme.radius))
+          .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Theme.line))
+          .padding(12)
+          .background(Theme.panel)
+      }
+    }
     .background(Theme.panel)
     .navigationTitle("TonePair")
     .modifier(SongSearch(wanted: $finding))

@@ -16,7 +16,7 @@
       firstRun = screen == "first"
       if screen == "hear" { return openHearing() }
       if screen.hasPrefix("widgets") { return await fillWidgets() }
-      if screen == "first" || screen == "find" { return }
+      if ["first", "find", "music"].contains(screen) { return }
       if ["connected", "send", "sent"].contains(screen) {
         _ = await ask(Bool.self, "demo", ["on": true])
         _ = await ask(Bool.self, "scan", ["from": 1, "to": 1])
@@ -34,8 +34,14 @@
         showTone(in: .find)
         sheet = .save
       case "more": sheet = .more
+      case "icloud", "icloud-join":
+        if library?.count == 0 { act("save", ["scope": "song"]) }
+        sheet = .more
+        try? await Task.sleep(for: .seconds(1))
+        act("cloud", ["on": false])  // it can still be on from the shot before
+        act("cloud", ["on": true])
       case "tones", "setlist", "play":
-        if library?.count == 0 {
+        if setlists.isEmpty {
           act("save", ["scope": "song"])
           _ = await ask(Bool.self, "pickExample", ["n": 1])
           act("save", ["scope": "song"])
