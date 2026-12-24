@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 /** Only the website has these. test/unit/ios-plan.test.ts checks that none of them is in the app's script. */
 const PAGE = /^(?!src\/ui\/action\.ts$)(src\/(ui|fonts|badges|types)\/|src\/(main|state|offline|audio|demo)\.ts$|src\/[^/]+\.(html|css)$|scripts\/build\.mjs$|tonepair-sw\.js$)/;
 /** No app has these. */
-const OUTSIDE = /^(docs|test|docker|\.github)\/|^[^/]+\.md$|^ios\/(.*\.md|store\/.*)$|^scripts\/ios-plan\.mjs$/;
+const OUTSIDE = /^(docs|test|docker|\.github)\/|^[^/]+\.md$|^ios\/(.*\.md|store\/.*)$|^scripts\/(ios-plan\.mjs|calibrate\.ts|ranges\.ts)$/;
 /** The app of 1.x: its files, and what it is built with. 2.0 uses some of these too. */
 const OLD = /^ios\/(TonePairWeb|Tests)\/|^ios\/(project\.yml|setup\.sh|smoke\.sh)$|^package(-lock)?\.json$/;
 
