@@ -524,8 +524,11 @@ export class Amplifi {
     }
     if (this.draining) throw new Error(t('fx.waitChange'));
     this.hooks.log(t('fx.log.liveAmp', { from: amp.flow ?? '', to: model }));
-    this.tone = null;
-    const r = await this.call(this.ed, AF.ED_LOAD_MODEL, concat(u32(block), u32(id)), 5000, ready);
+    const r = await this.call(this.ed, AF.ED_LOAD_MODEL, concat(u32(block), u32(id)), 5000, () => {
+      if (ready && !ready()) return false;
+      this.tone = null; // from here on the old tone is not what the FX100 plays
+      return true;
+    });
     if (!r || r.data.length < 4 || le32(r.data) !== 0) {
       throw new Error(t('fx.switchUnconfirmed'));
     }
