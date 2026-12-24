@@ -116,7 +116,8 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     for st in [s.inputStream as Stream?, s.outputStream as Stream?] {
       guard let st else { continue }
       st.delegate = self
-      st.schedule(in: .main, forMode: .default)
+      // .common, not .default: else nothing arrives while the player scrolls, and a send ends as "no answer"
+      st.schedule(in: .main, forMode: .common)
       st.open()
     }
     isOpen = true
@@ -129,7 +130,7 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     for st in [s.inputStream as Stream?, s.outputStream as Stream?] {
       guard let st else { continue }
       st.close()
-      st.remove(from: .main, forMode: .default)
+      st.remove(from: .main, forMode: .common)
       st.delegate = nil
     }
     isOpen = false

@@ -421,6 +421,30 @@ test('native core: the loop turns a knob on the Kemper, keeps the best tone and 
   await act('checkStop');
 });
 
+test('native core: a stopped loop says that its best tone is set only when the device took it', { timeout: 60_000 }, async () => {
+  const { core, act, views, stage } = await withStageInput();
+  await act('checkStart');
+  act('checkFile', { ...riffOf(views), frames: riff([2, 3, 3, 1, 1], 8000) });
+  await act('live', { on: true });
+  await act('send');
+  const player = setInterval(() => core.context.check.heard(riff([6, 3, 3, 1, 1], 100)), 100);
+  try {
+    const { bass } = core.context.vals;
+    const tuning = act('checkTune');
+    assert.ok(await waitFor(() => core.context.vals.bass !== bass, 12_000));
+    await sleep(2500); // so long after the last change, the next one asks for the name of the rig again
+    stage.foot(2, false);
+    const sent = writes(stage).length;
+    act('checkHalt');
+    await tuning;
+    assert.equal(writes(stage).length, sent, 'nothing goes to the other rig');
+    assert.equal(views.check.status.kind, 'err', views.check.status.text);
+  } finally {
+    clearInterval(player);
+    await act('checkStop');
+  }
+});
+
 test('native core: closing the screen ends the loop at once, and never turns the knobs of another song', async () => {
   const { core, act, views } = await withStageInput();
   await act('checkStart');
@@ -433,7 +457,10 @@ test('native core: closing the screen ends the loop at once, and never turns the
   const bass = core.context.vals.bass;
   assert.ok(await waitFor(() => core.context.vals.bass !== bass, 12_000));
   clearInterval(player);
+  await sleep(2500); // the last knobs now wait for the name of the rig, and a closed screen does not
   await act('checkStop');
+  await sleep(0);
+  assert.equal(core.context.check.tuning(), false);
   await tuning;
   assert.equal(core.context.vals.bass, bass); // back to the best tone that was measured
   await act('pickExample', { n: 1 });

@@ -120,9 +120,11 @@ final class AppModel {
       firstRun = boot.first
       self.bridge = bridge
       self.engine = engine
-      clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+      let clock = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
         MainActor.assumeIsolated { self?.engine?.tick() }
       }
+      RunLoop.main.add(clock, forMode: .common) // .common: a scroll of the player does not stop it
+      self.clock = clock
       ShortcutRunner.shared.model = self
       phase = .ready
       arrived?(self)
