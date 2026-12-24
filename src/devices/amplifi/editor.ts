@@ -59,7 +59,7 @@ export interface EditorHost {
 
 /** What the editor uses of the session. */
 export type EditorSession = Pick<Amplifi,
-  'ready' | 'tone' | 'changing' | 'liveCheck' | 'liveDone' | 'snapshot' | 'readLive' | 'loadAmp' | 'setParam' | 'queue' | 'cancelLive'>;
+  'ready' | 'tone' | 'changing' | 'liveCheck' | 'liveDone' | 'snapshot' | 'readLive' | 'loadAmp' | 'setParam' | 'queue' | 'cancelLive' | 'logState'>;
 
 export function createEditor(fx: EditorSession, host: EditorHost) {
   let sending = false;
@@ -266,6 +266,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         const other = !sameTarget(snapshot.tone, current);
         if (other) fx.tone = current; // the page names the tone that is live now
         interrupt(t('fx.toneChanged'), other ? 'target' : 'other');
+        logState();
         if (other) host.otherTone();
         return;
       }
@@ -274,6 +275,9 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       if (monitored === snapshot) interrupt(t('fx.recheckFailed'));
     }
   }
+
+  /** For the log only: a failure changes nothing here. */
+  const logState = (): void => { void fx.logState().catch(() => {}); };
 
   function ensureActive(): void {
     if (interrupted || !fx.ready) throw new Error(t('fx.checkInterrupted'));
@@ -428,6 +432,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       }
       mixed = false;
       host.sendReport({ target, plan, now, wrong, refused, retried, skip });
+      logState();
       monitored = { tone: now, plan };
       guard = { tone: now, at: readAt }; // from when the last read was asked, as in confirmTone
       pollTimer = setTimeout(monitor, 8000);
@@ -453,6 +458,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       await fx.readLive();
       connected();
       host.status(t('fx.reread'), 'ok');
+      logState();
     } catch (e) {
       interrupt((e as Error).message);
     } finally {

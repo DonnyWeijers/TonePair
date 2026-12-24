@@ -91,6 +91,8 @@ export class Amplifi {
   private rxBytes = 0;
   private rxHead: Uint8Array = new Uint8Array(0);
   private keep: ReturnType<typeof setInterval> | undefined;
+  private readonly ownKinds = new Map<string, number>();
+  private ownLogged = 0;
   private loggedAmp: string | null | undefined;
   private readonly hooks: SessionHooks;
 
@@ -265,6 +267,17 @@ export class Amplifi {
     for (const svc of touched) if (svc.st.needsAck()) this.enqueue(svc.st.ackSeg()); // otherwise the FX100 stops after 4 KB
   }
 
+  /** Logs a message the FX100 sent by itself, each kind at most once in 2 s and 100 per connection: to find out on a real
+   *  one whether it tells that another tone was chosen. */
+  private logOwn(svc: Service, rec: Rec, what = hex(rec.data.subarray(0, 16))): void {
+    const kind = [svc.aux, rec.type, rec.data.length, hex(rec.data.subarray(0, 8))].join(' ');
+    const now = Date.now();
+    if (this.ownLogged >= 100 || now - (this.ownKinds.get(kind) ?? 0) < 2000) return;
+    this.ownKinds.set(kind, now);
+    this.ownLogged++;
+    this.hooks.log(t('fx.log.own', { service: svc === this.ed ? 'editor' : 'librarian', type: rec.type, n: rec.data.length, what }));
+  }
+
   private route(svc: Service, rec: Rec): void {
     if (rec.type === 1) {
       if (svc.owed > 0) {
@@ -284,10 +297,13 @@ export class Amplifi {
       const block = this.names[d.getInt32(0, true)];
       const param = this.names[d.getInt32(4, true)];
       const type = d.getInt32(8, true);
-      if (!block || !param || (type !== 3 && type !== 4)) return;
+      if (!block || !param || (type !== 3 && type !== 4)) return this.logOwn(svc, rec);
       const value = type === 3 ? !!d.getInt32(12, true) : d.getFloat32(12, true);
+      this.logOwn(svc, rec, `${block}.${param} = ${typeof value === 'number' ? value.toFixed(3) : value}`);
       this.hooks.event(block, param, value);
+      return;
     }
+    this.logOwn(svc, rec);
   }
 
   private enqueue(p: Uint8Array): void {
@@ -472,10 +488,19 @@ export class Amplifi {
     const eh = await this.call(ed, AF.HANDSHAKE, crc);
     if (!eh || le32(eh.data) !== 0) throw new Error(t('fx.editorHandshake'));
     // read-only, as the official app does when it starts
-    await this.call(ed, AF.ED_DIRTY);
+    this.ownKinds.clear();
+    this.ownLogged = 0;
+    await this.logState();
     await this.call(ed, AF.ED_FBV);
     this.ready = true;
     await this.readLive();
+  }
+
+  /** Asks whether the live tone was edited since it was chosen, and logs the answer and its time. Nothing depends on it yet:
+   *  on a real FX100 this shows whether it can tell quickly that another tone was chosen. */
+  async logState(): Promise<void> {
+    const r = await this.call(this.ed, AF.ED_DIRTY);
+    this.hooks.log(t('fx.log.state', { ms: Date.now() - (this.ed?.sentAt ?? 0), what: r ? hex(r.data.subarray(0, 16)) : t('common.noAnswer') }));
   }
 
   /** Reads the live tone (preset -1). A slow read is logged with its times, `log` logs every one. */

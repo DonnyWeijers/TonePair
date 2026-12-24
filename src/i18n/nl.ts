@@ -968,6 +968,8 @@ export const nl = {
   'fx.editorHandshake': 'De editordienst van de FX100 weigerde de handshake.',
   'fx.readFailed': 'De live toon van de FX100 kon niet gelezen worden.',
   'fx.log.readTime': 'Live toon gelezen in {ms} ms (eerste bytes na {first} ms, {n} bytes)',
+  'fx.log.own': 'Van de FX100 zelf: {service}, type {type}, {n} bytes: {what}',
+  'fx.log.state': 'Gewijzigd sinds hij gekozen is: {what} (antwoord in {ms} ms)',
   'fx.log.liveTone': 'Live toon "{name}": {blocks}',
   'fx.log.ampParams': 'Amp-parameters ({flow}):',
   'fx.ampUnavailable': 'Versterkermodel niet beschikbaar op deze FX100.',

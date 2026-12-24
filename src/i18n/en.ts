@@ -968,6 +968,8 @@ export const en: Messages = {
   'fx.editorHandshake': 'The editor service of the FX100 refused the handshake.',
   'fx.readFailed': 'The live tone of the FX100 could not be read.',
   'fx.log.readTime': 'Live tone read in {ms} ms (first bytes after {first} ms, {n} bytes)',
+  'fx.log.own': 'From the FX100 itself: {service}, type {type}, {n} bytes: {what}',
+  'fx.log.state': 'Edited since it was chosen: {what} (answered in {ms} ms)',
   'fx.log.liveTone': 'Live tone "{name}": {blocks}',
   'fx.log.ampParams': 'Amp parameters ({flow}):',
   'fx.ampUnavailable': 'Amp model not available on this FX100.',

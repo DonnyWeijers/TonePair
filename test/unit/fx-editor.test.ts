@@ -63,6 +63,7 @@ function setup() {
     },
     queue: (it: SetItem) => { if (fx.liveCheck(it)) { apply(it.block, it.param, it.v); fx.liveDone(it, true, true); } },
     cancelLive: () => {},
+    logState: async () => { throw new Error('no answer'); }, // must change nothing
   };
   const editor = createEditor(fx as unknown as EditorSession, {
     values: () => page.values,
