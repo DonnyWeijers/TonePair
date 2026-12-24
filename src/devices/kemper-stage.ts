@@ -139,7 +139,8 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
       }
     }
     const cc = (d[0] & 0xf0) === 0xb0;
-    const rigCC = cc && (d[1] === 47 || (d[1] >= 50 && d[1] <= 54 && d[2] > 0));
+    // CC47 with 127: no performance is preselected (any more), which is not a rig change
+    const rigCC = cc && ((d[1] === 47 && d[2] !== 127) || (d[1] >= 50 && d[1] <= 54 && d[2] > 0));
     // the Stage reporting the rig this app just selected (same performance, same slot) is its echo, not a change
     const own = !!echo && Date.now() < echo.until && cc &&
       ((d[1] === 47 && d[2] === echo.perf) || (d[1] >= 50 && d[1] <= 54 && d[1] - 49 === echo.slot));
@@ -235,12 +236,15 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   // Position from what the Stage reports itself: CC47 = performance (may only be a preselect), CC50-54 = slot loaded
   let prePerf: number | null = null;
   let posFrom = '';
+  /** The Stage reported that a preselected performance was dealt with (CC47 with 127). */
+  let preselectDone = false;
   let act: { perf: number | null; slot: number | null } = { perf: null, slot: null };
   const posLabel = (pf: number, sl: number): string => `Performance ${pf + 1}, slot ${sl}`;
   /** The Stage reported a rig change by itself at least once (UI to MIDI is on). */
   let sawRigMsg = false;
   function trackPos(d: Uint8Array): void {
     if ((d[0] & 0xf0) !== 0xb0) return;
+    if (d[1] === 47 && d[2] === 127) preselectDone = true;
     if (d[1] === 47 && d[2] < 125) prePerf = d[2];
     if (d[1] >= 50 && d[1] <= 54 && d[2] > 0 && prePerf != null) {
       act = { perf: prePerf, slot: d[1] - 49 };
@@ -297,12 +301,21 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
       want = rigs.find((r) => r.perf === pf && r.slot === sl)?.name;
       // The position must come from the Stage itself: forget what it said before (also a performance it announced
       // without a slot), then select.
+      const before = act;
       if (needsSlotMessage()) {
         act = { perf: null, slot: null };
         prePerf = null;
+        preselectDone = false;
       }
       await selectRig(pf, sl);
       await sleep(700);
+      if (needsSlotMessage()) {
+        // A real Stage reports no slot when the chosen one is active already: only the performance, and then that the
+        // preselection is over. That counts when the slot it reported last on this input is the chosen one.
+        const stayed = (): boolean => act.slot === null && prePerf === pf && preselectDone && before.perf === pf && before.slot === sl;
+        await waitFor(() => act.slot !== null || stayed(), 1000);
+        if (stayed()) act = before;
+      }
       if (needsSlotMessage() && (act.perf !== pf || act.slot !== sl)) {
         throw new Error(
           t('kemper.noSlotMessage', { pos: posLabel(pf, sl) }),
@@ -711,7 +724,14 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
 
   return {
     get access() { return access; },
-    set access(a: MIDIAccess | null) { access = a; },
+    set access(a: MIDIAccess | null) {
+      // a second "connect" gives new port objects for the same ports: the old ones must not report everything twice
+      if (access && access !== a) {
+        access.onstatechange = null;
+        access.inputs.forEach((p) => { p.onmidimessage = null; });
+      }
+      access = a;
+    },
     get rigs() { return rigs; },
     get nameMethod() { return nameMethod; },
     set nameMethod(m: NameMethod) { nameMethod = m; },

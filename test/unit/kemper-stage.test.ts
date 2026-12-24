@@ -9,7 +9,7 @@ import { createStage, type NameMethod, type Rig, type Route, type StageHost } fr
 import { sleep, waitFor } from '../../src/lib/time.ts';
 
 interface Mock {
-  sent: number[][]; mode?: string; product?: number; rig: string; echo?: boolean; silent?: boolean; mute?: boolean; nameBy?: string; nameDelay?: number; say(bytes: number[]): void;
+  sent: number[][]; mode?: string; product?: number; rig: string; echo?: boolean; silent?: boolean; mute?: boolean; nameBy?: string; active?: string; nameDelay?: number; say(bytes: number[]): void;
   unplug(): void; plug(): void; foot(slot: number, reported: boolean): void;
   trace: { k: string; rig?: string; pg?: number; num?: number; v?: number }[];
 }
@@ -235,4 +235,29 @@ test('Kemper engine: without rig names there is no live editing on "the current 
   s.stage.liveWrite(10, 4, 50);
   await sleep(100);
   assert.deepEqual([s.page.live, s.writes()], [false, []]);
+});
+
+test('Kemper engine: without rig names, a chosen rig that is active already is loaded when the Stage reported it before', async () => {
+  const s = await setup({ rig: '0:2' }, { nameMethod: { key: 'pos' } });
+  Object.assign(s.kemper, { nameBy: 'none', echo: true, active: '0:2' });
+  await assert.rejects(s.stage.prepareTarget()); // never reported on this connection
+  s.kemper.foot(1, true);
+  await sleep(20);
+  for (let i = 0; i < 3; i++) await s.stage.prepareTarget(); // the load reports the slot, the next two do not
+  await s.stage.send(PLAN);
+  assert.equal(s.writes().length, PLAN.length);
+  assert.equal(s.stage.armed, true);
+  s.kemper.foot(4, true);
+  await sleep(20);
+  await s.stage.prepareTarget(); // back to slot 2, reported again
+  s.kemper.echo = false;
+  await assert.rejects(s.stage.prepareTarget()); // UI to MIDI off: what was reported before proves nothing now
+});
+
+test('Kemper engine: connecting twice does not handle every message twice', async () => {
+  const s = await setup();
+  const old = s.stage.access!;
+  const ports = new Map([...old.inputs].map(([id, p]) => [id, { ...p, onmidimessage: null }]));
+  s.stage.access = { ...old, inputs: ports } as unknown as MIDIAccess;
+  assert.deepEqual([...old.inputs.values()].map((p) => p.onmidimessage), [null, null]);
 });

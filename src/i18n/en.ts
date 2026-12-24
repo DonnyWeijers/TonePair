@@ -994,7 +994,7 @@ export const en: Messages = {
   'kemper.checkBusy': 'The previous rig check is still running. Try again in a moment.',
   'kemper.linkBroken': 'The MIDI connection dropped while the app was checking the rig. Nothing was sent.',
   'kemper.pickInput': 'Choose the MIDI input of the Kemper, or use "Diagnose" under Advanced.',
-  'kemper.noSlotMessage': 'The Kemper did not report that it loaded {pos}, so the rig cannot be checked. Turn on UI to MIDI on the Kemper. Nothing was sent.',
+  'kemper.noSlotMessage': 'The Kemper did not report that it loaded {pos}, so the rig cannot be checked. Turn on UI to MIDI on the Kemper. If it is on already, choose another slot on the Kemper for a moment and try again. Nothing was sent.',
   'kemper.liveNeedsName': 'The app cannot read the rig name. For live sending, choose a rig by number (not the current rig) and click "Load chosen rig". Turn on UI to MIDI on the Kemper.',
   'kemper.liveStopped': 'Live sending stopped: {error}',
   'kemper.linkChanged': 'The MIDI connection with the Kemper has changed.',

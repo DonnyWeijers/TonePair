@@ -45,6 +45,7 @@
   // A footswitch on the Stage: another rig, reported over MIDI (UI to MIDI on) or not at all.
   K.foot = (slot, reported) => {
     K.rig = `Rig P${K.perf + 1}-${slot}`;
+    K.active = `${K.perf}:${slot}`;
     log({ k: 'foot', rig: K.rig, reported });
     if (reported) { reply([0xb0, 47, K.perf], 5, () => log({ k: 'reported' })); reply([0xb0, 49 + slot, 1]) }
   };
@@ -101,12 +102,19 @@
       log({ k: 'ask', id });
       if (!K.silent) reply(answer(name), K.nameDelay || 5, () => { K.answered.push(performance.now()); log({ k: 'reply', name, asked, id }) });
     }
-    // K.ignoreSelect: the Stage does not switch. K.echo: UI to MIDI on, the Stage reports the rig it loads.
-    if ((d[0] & 0xf0) === 0xb0 && d[1] === 47 && !K.ignoreSelect) K.perf = d[2];
+    // K.ignoreSelect: the Stage does not switch. K.echo: UI to MIDI on, with the messages of a real Stage: the
+    // preselected performance, 127 when that is dealt with, and then the slot, but only when it was not active already.
+    if ((d[0] & 0xf0) === 0xb0 && d[1] === 47 && !K.ignoreSelect) { K.perf = d[2]; if (K.echo) reply([d[0], 47, d[2]]) }
     if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54) log({ k: 'select' });
     if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54 && !K.ignoreSelect) {
       K.rig = (K.names || {})[`${K.perf}:${d[1] - 49}`] || `Rig P${K.perf + 1}-${d[1] - 49}`;
-      if (K.echo) { reply([d[0], 47, K.perf]); reply([d[0], d[1], 1]) }
+      const active = `${K.perf}:${d[1] - 49}`;
+      if (K.echo) {
+        reply([0xf0, 0, 0x20, 0x33, 0, 0, 1, 0, 0, 47, 0, 127, 0xf7]);
+        reply([d[0], 47, 127]);
+        if (active !== K.active) { reply([d[0], 47, K.perf]); reply([d[0], d[1], 1]) }
+      }
+      K.active = active;
     }
     // K.echoSlotOnly: the Stage stays where it is and reports only a slot, without its performance
     if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54 && K.echoSlotOnly) reply([d[0], d[1], 1]);

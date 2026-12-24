@@ -994,7 +994,7 @@ export const nl = {
   'kemper.checkBusy': 'De vorige rigcontrole loopt nog. Probeer het zo opnieuw.',
   'kemper.linkBroken': 'De MIDI-verbinding viel weg terwijl de app de rig controleerde. Er is niets verstuurd.',
   'kemper.pickInput': 'Kies de MIDI-ingang van de Kemper, of gebruik "Diagnose" onder Geavanceerd.',
-  'kemper.noSlotMessage': 'De Kemper meldde niet dat hij {pos} laadde, dus de rig is niet te controleren. Zet op de Kemper UI to MIDI aan. Er is niets verstuurd.',
+  'kemper.noSlotMessage': 'De Kemper meldde niet dat hij {pos} laadde, dus de rig is niet te controleren. Zet op de Kemper UI to MIDI aan. Staat dat al aan, kies dan op de Kemper even een ander slot en probeer het opnieuw. Er is niets verstuurd.',
   'kemper.liveNeedsName': 'De app kan de rignaam niet uitlezen. Kies voor live sturen een rig op nummer (niet "Huidige rig") en klik op "Laad gekozen rig". Zet op de Kemper UI to MIDI aan.',
   'kemper.liveStopped': 'Live sturen gestopt: {error}',
   'kemper.linkChanged': 'De MIDI-verbinding met de Kemper is veranderd.',
