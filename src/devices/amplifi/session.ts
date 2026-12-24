@@ -54,6 +54,9 @@ export interface SetItem {
   gen?: number;
 }
 
+/** Bytes for the log, without what can be a text, such as the name the player gave a tone. */
+const noText = (b: Uint8Array): string => hex(b).replace(/\b[2-7][0-9a-f](?: [2-7][0-9a-f]){3,}/g, '(text)');
+
 /** A read of the live tone that takes this long is always logged. */
 const SLOW_READ_MS = 1000;
 
@@ -93,6 +96,9 @@ export class Amplifi {
   private keep: ReturnType<typeof setInterval> | undefined;
   private readonly ownKinds = new Map<string, number>();
   private ownLogged = 0;
+  private settingsLogged = 0;
+  /** False once the question of logState() got no answer: it is not asked again on this connection. */
+  private stateAnswers = true;
   private loggedAmp: string | null | undefined;
   private readonly hooks: SessionHooks;
 
@@ -267,14 +273,16 @@ export class Amplifi {
     for (const svc of touched) if (svc.st.needsAck()) this.enqueue(svc.st.ackSeg()); // otherwise the FX100 stops after 4 KB
   }
 
-  /** Logs a message the FX100 sent by itself, each kind at most once in 2 s and 100 per connection: to find out on a real
-   *  one whether it tells that another tone was chosen. */
-  private logOwn(svc: Service, rec: Rec, what = hex(rec.data.subarray(0, 16))): void {
+  /** Logs a message the FX100 sent by itself, each kind at most once in 2 s: to find out on a real one whether it tells that
+   *  another tone was chosen. At most 100 messages per connection, and 40 of `setting`s, which also come as the echo of a write. */
+  private logOwn(svc: Service, rec: Rec, setting = ''): void {
     const kind = [svc.aux, rec.type, rec.data.length, hex(rec.data.subarray(0, 8))].join(' ');
     const now = Date.now();
-    if (this.ownLogged >= 100 || now - (this.ownKinds.get(kind) ?? 0) < 2000) return;
+    if ((setting ? this.settingsLogged >= 40 : this.ownLogged >= 100) || now - (this.ownKinds.get(kind) ?? 0) < 2000) return;
     this.ownKinds.set(kind, now);
-    this.ownLogged++;
+    if (setting) this.settingsLogged++;
+    else this.ownLogged++;
+    const what = setting || noText(rec.data.subarray(0, 16));
     this.hooks.log(t('fx.log.own', { service: svc === this.ed ? 'editor' : 'librarian', type: rec.type, n: rec.data.length, what }));
   }
 
@@ -490,6 +498,8 @@ export class Amplifi {
     // read-only, as the official app does when it starts
     this.ownKinds.clear();
     this.ownLogged = 0;
+    this.settingsLogged = 0;
+    this.stateAnswers = true;
     await this.logState();
     await this.call(ed, AF.ED_FBV);
     this.ready = true;
@@ -499,7 +509,10 @@ export class Amplifi {
   /** Asks whether the live tone was edited since it was chosen, and logs the answer and its time. Nothing depends on it yet:
    *  on a real FX100 this shows whether it can tell quickly that another tone was chosen. */
   async logState(): Promise<void> {
+    if (!this.stateAnswers) return;
     const r = await this.call(this.ed, AF.ED_DIRTY);
+    if (!r) this.stateAnswers = false;
+    if (!this.running) return;
     this.hooks.log(t('fx.log.state', { ms: Date.now() - (this.ed?.sentAt ?? 0), what: r ? hex(r.data.subarray(0, 16)) : t('common.noAnswer') }));
   }
 

@@ -156,9 +156,11 @@ test('native script: an FX100 that takes 2 s to give its tone gets a send, and t
   assert.equal(amp.__fx.cmds.filter((it: string) => it === 'lib 11').length, 4, 'after connecting, before the send, after the slow answer and at the end');
   amp.__fx.event('Bass', 0.2);
   amp.__fx.event('Bass', 0.2);
+  amp.__fx.say(9, 'Mine');
   await sleep(300);
   const report = String(await act('report', { lines: [] }));
   assert.equal(report.match(/From the FX100 itself: editor, type 4, 16 bytes: Amp\.Bass = 0\.200/g)?.length, 1);
+  assert.match(report, /From the FX100 itself: editor, type 9, 8 bytes: 01 00 00 00 \(text\)/);
   assert.match(report, /Live tone read in 2\d{3} ms \(first bytes after 2\d{3} ms, \d{3,} bytes\)/);
   assert.equal(report.match(/Edited since it was chosen: 00 00 00 00/g)?.length, 2, 'after connecting and after the send');
   assert.match(report, /Amp\.\w+ = 0\.\d+: ok \(\d+ ms\)/);
