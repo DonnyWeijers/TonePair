@@ -927,6 +927,7 @@ export const en: Messages = {
   'fx.reread': 'Live tone read again.',
   'fx.openFailed': 'The Bluetooth connection to the FX100 did not open. This usually happens because (1) the FX100 is still connected to a phone or iPad (the FX100 accepts one controller at a time): close the AMPLIFi Remote app there or turn Bluetooth off on that device; or (2) the browser has no Bluetooth permission (Mac: System Settings > Privacy & Security > Bluetooth > Google Chrome on). Then switch the FX100 off and on and try again.',
   'fx.noAnswerChecks': 'Check: (1) did you really choose the FX100 in the list? (2) Is the FX100 still connected to a phone or iPad with the AMPLIFi Remote app? Disconnect that first. (3) Switch the FX100 off and on and try again. Preferably use Chrome or Edge.',
+  'fx.noAnswerChecksApp': 'Close the AMPLIFi Remote app completely, also on another phone or iPad: the FX100 accepts one controller at a time. Then switch the FX100 off and on and try again.',
   'fx.choosePort': 'Choose the FX100 in the browser\'s list…',
   'fx.noDevice': 'No device chosen. Is the FX100 on and paired in the computer\'s Bluetooth settings?',
   'fx.opening': 'Opening the connection…',

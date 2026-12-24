@@ -21,6 +21,8 @@ export interface SessionHooks {
   serial(): Navigator['serial'] | undefined;
   /** Explanation shown when the browser has no Web Serial. */
   noSerialText(): string;
+  /** In the iPhone and iPad app: its link says itself what went wrong, and advice about a browser or a computer is wrong there. */
+  inApp: boolean;
   /** Extra lines for the log about the browser (Firefox, ...). */
   browserNotes(): string[];
 }
@@ -93,7 +95,7 @@ export class Amplifi {
   async connect(): Promise<void> {
     const serial = this.hooks.serial();
     if (!serial) throw new Error(this.hooks.noSerialText());
-    this.hooks.status(t('fx.choosePort'));
+    this.hooks.status(t(this.hooks.inApp ? 'fx.opening' : 'fx.choosePort'));
     try {
       this.port = await serial.requestPort({
         filters: [{ bluetoothServiceClassId: AF.SPP }],
@@ -102,7 +104,7 @@ export class Amplifi {
     } catch (e) {
       const err = e as Error;
       throw new Error(
-        err.name === 'NotFoundError'
+        err.name === 'NotFoundError' && !this.hooks.inApp
           ? t('fx.noDevice')
           : err.message,
       );
@@ -127,7 +129,7 @@ export class Amplifi {
     } catch (e) {
       const err = e as Error;
       this.hooks.log(t('fx.log.openFailed', { error: err.name + ': ' + err.message }));
-      throw new Error(t('fx.openFailed'));
+      throw new Error(this.hooks.inApp ? err.message : t('fx.openFailed'));
     }
     this.writer = (this.port.writable as WritableStream<Uint8Array>).getWriter();
     this.dec = new RsmcDecoder();
@@ -162,7 +164,7 @@ export class Amplifi {
           ? t('fx.log.badFrames', { n: this.rxBytes, bad: this.dec.bad, head: hex(this.rxHead), text: txt })
           : t('fx.log.nothing'),
       );
-      throw new Error([this.rxBytes ? t('fx.notAmplifi') : t('fx.noReply'), t('fx.noAnswerChecks')].join(' '));
+      throw new Error([this.rxBytes ? t('fx.notAmplifi') : t('fx.noReply'), t(this.hooks.inApp ? 'fx.noAnswerChecksApp' : 'fx.noAnswerChecks')].join(' '));
     }
     this.keep = setInterval(() => this.keepAlive(), 1000);
     await this.session();

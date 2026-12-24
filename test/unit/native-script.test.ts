@@ -145,6 +145,22 @@ test('native script: the FX100 gets a whole tone through the app\'s streams, and
   assert.notEqual(views.bar.state, 'verified');
 });
 
+test('native script: when the FX100 does not connect, the app says what to do on an iPhone or iPad', { timeout: 60_000 }, async () => {
+  for (const [refused, message] of [['request', 'NotFoundError: No FX100 found.'], ['open', 'NetworkError: Close AMPLIFi Remote.']] as const) {
+    const { act, views } = start('serial', { device: 'fx100' }, () => ({
+      ask: async (m) => { if (m.op === refused) throw new Error(message); return true; },
+    }));
+    await act('connect');
+    assert.equal(views.device.link, 'off');
+    assert.equal(views.device.status.text, message.replace(/^\w+: /, ''));
+  }
+  // the link opens, but no byte comes back
+  const { act, views } = start('serial', { device: 'fx100' }, () => ({ ask: async () => true }));
+  await act('connect');
+  assert.match(views.device.status.text, /does not answer/);
+  assert.doesNotMatch(views.device.status.text, /Chrome|browser|computer|list/);
+});
+
 test('native script: the Kemper gets a tone through the app\'s MIDI, and a refused message ends the send', { timeout: 60_000 }, async () => {
   const amp = simulator('kemper.js');
   const access = await amp.navigator.requestMIDIAccess();
