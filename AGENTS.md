@@ -28,6 +28,7 @@ ID is another app, without the saved tones), the old file name in `tonepair-sw.j
 - `src/tone/library.ts` the saved tones and which one a song gets, `tone-file.ts` their export and import
   (`docs/tone-file.md`); `src/ui/saved.ts` keeps the list, `save-sheet.ts` and `library.ts` are the save sheet and the
   "My tones" view
+- `src/tone/sync.ts` keeps the tones, setlists and own guitars of several devices the same (iCloud, only in the native app: `src/native/cloud.ts`)
 - `src/tone/tone-link.ts` one tone as a link, `src/lib/qr.ts` its QR code; `src/ui/share.ts` shares one and opens one
 - `src/tone/setlist.ts` the setlists; `src/ui/setlists.ts` edits them, `play.ts` plays one. "Send as I go" there may only
   send through `sendTone()` (`bar.ts`), and `autoOff()` (`action.ts`) decides when it goes off

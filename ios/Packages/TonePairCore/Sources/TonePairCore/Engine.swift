@@ -20,6 +20,16 @@ public struct EngineSetup {
   }
 }
 
+/// The texts the player's devices share: iCloud's key-value store. What goes in it is decided in the script (src/native/cloud.ts).
+@MainActor
+public protocol SharedStore: AnyObject {
+  func read() -> [String: String]
+  /// Nil removes a value.
+  func write(_ changes: [String: String?])
+  /// iOS names an iCloud account. When it does not, there can still be one.
+  var signedIn: Bool { get }
+}
+
 @MainActor
 public final class Engine {
   /// The answer to a question of the script: a JSON value, or an error whose text the player may see.
@@ -33,6 +43,9 @@ public final class Engine {
   public var log: (String) -> Void = { _ in }
   /// A value was not stored, for example because the disk is full.
   public var notStored: (String, Error) -> Void = { _, _ in }
+
+  /// Nil in a build without iCloud: then the player sees nothing of it. Set it before `start`.
+  public var cloud: SharedStore?
 
   private let files: Files
   private let setup: EngineSetup
@@ -115,7 +128,7 @@ public final class Engine {
     case "config":
       return Self.json([
         "version": setup.version, "app": setup.app, "system": setup.system, "language": setup.language, "hears": setup.hears,
-        "fx100": setup.fx100,
+        "fx100": setup.fx100, "cloud": cloud != nil,
       ])
     case "read": return files.read(a)
     case "write":
@@ -123,6 +136,11 @@ public final class Engine {
         log("Not stored: \(a): \(error.localizedDescription)")
         notStored(a, error)
       }
+    case "cloudRead": return Self.json(cloud?.read() ?? [:])
+    case "cloudWrite":
+      guard let changes = (try? JSONSerialization.jsonObject(with: Data(a.utf8))) as? [String: Any] else { return nil }
+      cloud?.write(changes.mapValues { $0 as? String })
+    case "cloudUser": return cloud?.signedIn == true ? "yes" : ""
     case "show": show(a, Data((b ?? "null").utf8))
     case "log": log(a)
     case "online": return isOnline() ? "yes" : ""

@@ -1100,6 +1100,28 @@ export const nl = {
   'report.song': '[nummer]',
   'report.name': '[naam]',
 
+  // iCloud, only in the app
+  'cloud.account': 'Het Apple-account is veranderd, dus synchroniseren met iCloud staat uit. Je tonen staan nog hier.',
+  'cloud.off': 'Uit',
+  'cloud.wait': 'Wacht op iCloud',
+  'cloud.on': 'Aan',
+  'cloud.full': 'Geen ruimte in iCloud',
+  'cloud.title': 'Houd gelijk met iCloud',
+  'cloud.note': 'Je bewaarde tonen, setlists en eigen gitaren, op elke iPhone en iPad met je Apple-account. De gekozen versterker en zijn instellingen blijven per apparaat.',
+  'cloud.quiet': 'Nog geen antwoord van iCloud',
+  'cloud.quietText': 'Log in bij iCloud in Instellingen, of sta iCloud daar toe voor TonePair. Je tonen staan veilig op deze {device}.',
+  'cloud.fullTitle': 'iCloud heeft geen ruimte voor meer tonen',
+  'cloud.fullText': 'TonePair kan daar ongeveer 1 MB bewaren. Alles staat nog op deze {device}; nieuwe wijzigingen gaan weer naar iCloud als je een paar tonen verwijdert.',
+  'cloud.ask': 'Je tonen samenvoegen?',
+  'cloud.here': 'op deze {device}',
+  'cloud.there': 'in iCloud',
+  'cloud.together': 'samen',
+  'cloud.both': '{tones} op beide plekken. Waar ze verschillen, telt de laatste wijziging.',
+  'cloud.nothingLost': 'Er wordt geen toon verwijderd.',
+  'cloud.join': 'Voeg samen en houd gelijk',
+  'cloud.notNow': 'Niet nu',
+  'cloud.privacy': 'Tonen, setlists en gitaren staan ook in je iCloud',
+
   // ---- alleen in de app met eigen schermen (ios/TonePair) ----
   'app.about': 'Over',
   'app.advanced': 'Geavanceerd',

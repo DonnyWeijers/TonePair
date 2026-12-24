@@ -22,6 +22,7 @@ Reasoning, per data the app sends off the device:
 |---|---|---|
 | iTunes Search API, artwork (`itunes.apple.com`, `is*.mzstatic.com`) | search text, IP address | Sent to Apple. Apple: "You are not responsible for disclosing data collected by Apple." |
 | ShazamKit (Apple's framework, `SongListener.swift`) | a signature of a few seconds of sound, IP address | Sent to Apple, same as above. The sound cannot be made again from the signature (<https://developer.apple.com/documentation/shazamkit>). |
+| iCloud key-value store (Apple's framework, `CloudStore.swift`, only when the player turns it on) | saved tones, setlists, names of own guitars | Stored in the player's own iCloud. The developer has no access to it, so it does not reach the developer or a partner. |
 | MusicBrainz (`musicbrainz.org`) | artist name or search text, IP address | Sent to service a request in real time; nothing reaches or is kept by the developer. |
 | Spotify oEmbed (`open.spotify.com`) | the pasted track link, IP address | Same. |
 
