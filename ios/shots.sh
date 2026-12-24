@@ -28,7 +28,7 @@ one() {
   }
   xcrun simctl ui "$udid" appearance dark
   shot first first "${SMOKE_WAIT:-15}"
-  for screen in ${SCREENS:-find tone device connected guitar save sent checknew check more tones setlist play widgets widgets-more}; do
+  for screen in ${SCREENS:-find music tone device connected guitar save sent checknew check more tones setlist play widgets widgets-more}; do
     case $screen in connected | sent | widgets*) wait=9 ;; check) wait=25 ;; *) wait=5 ;; esac
     if [[ "$screen" == nl ]]; then shot nl tone 5 -AppleLanguages '(nl)' -AppleLocale nl_NL; else shot "$screen" "$screen" "$wait"; fi
   done

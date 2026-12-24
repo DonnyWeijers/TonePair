@@ -208,6 +208,7 @@ export function createCore(host: Host, lang: Lang) {
       return found;
     },
     pickHeard: () => (heard ? find.pickHeard(heard) : false),
+    pickPlaying: (a) => find.pickPlaying(str(a.title), str(a.artist)),
 
     knob: (a) => card.knob(str(a.key), num(a.value)),
     typed: (a) => card.typed(str(a.key), str(a.text)),
