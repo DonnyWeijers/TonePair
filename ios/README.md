@@ -97,7 +97,8 @@ app's own bundle identifier in place of `<app>`:
 
 For iCloud sync (optional):
 
-5. Open the App ID `<app>`: turn on iCloud, save. It needs no container: the app only uses the key-value storage. The widgets and the Watch app do not get it.
+5. Open the App ID `<app>`: turn on iCloud, save. Apple may offer to register a container: register none and leave the list empty,
+   because the app only uses the key-value storage. The widgets and the Watch app do not get iCloud.
 6. Add `TONEPAIR_ICLOUD=YES` to `ios/local.env` and run `ios/setup.sh` again. The build then has the entitlement
    `com.apple.developer.ubiquity-kvstore-identifier`, which a script that checks the permissions of an upload has to know.
 
