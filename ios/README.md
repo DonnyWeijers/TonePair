@@ -104,31 +104,19 @@ For iCloud sync (optional):
 Automatic signing makes the new profiles. It can also make the identifiers by itself, but not surely the group and its two links. A
 simulator needs none of this.
 
-## TestFlight from CI
+## TestFlight and the App Store
 
-`.github/workflows/ios-testflight.yml` builds the page from the same commit, archives the App Store app (scheme
-`TonePairWeb`, no FX100) with Xcode 26, signs it
-with automatic signing and uploads it to App Store Connect. It only runs when you start it (Actions > iOS TestFlight >
-Run workflow). One-time setup:
+Only the owner uploads, with a script outside this repository ([docs/testing.md](../docs/testing.md), "TestFlight"). There is a normal
+build, and a separate one with the FX100 link.
 
-1. In App Store Connect: register the bundle identifier, create the app record, and create an API key under
-   Users and Access > Integrations > App Store Connect API. Automatic signing in CI uses a cloud-managed distribution
-   certificate, which needs a key with the Admin role.
-2. In the repository: Settings > Environments > new environment `testflight`, with yourself as required reviewer and
-   limited to the `main` branch. Add these environment secrets:
-   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the whole text of the `.p8` file), `IOS_BUNDLE_ID`, `IOS_TEAM_ID`.
-3. Run the workflow once with *upload* off: it archives and signs without sending anything.
+**With the FX100 link** the build is marked *TestFlight Internal Only*: App Store Connect does not take it for external testers or
+the App Store. Never submit such a build for review. Apple's Developer Program License Agreement, 3.3.7 A, holds for TestFlight
+too: only do this when Line 6 has put the app on the approved list of its MFi accessory and Apple's MFi Program has approved that.
+Line 6 needs the app name, version, bundle identifier (keep it out of this repository), the protocol `com.line6.bt` and a
+description.
 
-**With the FX100 link.** Turn on *fx100* when you start the workflow. It then archives the scheme `TonePairWebSideload`,
-marks the build *TestFlight Internal Only* (App Store Connect does not take it for external testers or the App Store) and
-gives it a build number that ends in `.100`. Never submit such a build for review. Apple's Developer Program License
-Agreement, 3.3.7 A, holds for TestFlight too: only do this when Line 6 has put the app on the approved list of its MFi
-accessory and Apple's MFi Program has approved that. Line 6 needs the app name, version, bundle identifier (the secret
-`IOS_BUNDLE_ID`; keep it out of this repository), the protocol `com.line6.bt` and a description.
-
-The build number is the workflow's run number, so every upload is new. The app version is `MARKETING_VERSION` in
-`project.yml` (1.0.0 is the first App Store version; it has its own numbering, apart from the page's version in the
-footer); raise it for a new App Store version. The identifiers and the key stay in the secrets: never commit them.
+The app version is `MARKETING_VERSION` in `project.yml`. It has its own numbering, apart from the page's version in the footer;
+raise it for a new App Store version.
 
 ## FX100 (sideload app only)
 
