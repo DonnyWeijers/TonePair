@@ -84,8 +84,8 @@ fork, it runs that code on the owner's Mac.
    that the app was not opened.
 
 The iOS check on a pull request compiles every app and opens them, on the owner's Mac when it is available, else on GitHub's. For the
-native app `mac-test tonepair-native` runs the same check (`ios/mac-check.sh`): new targets and screens go in that script. Never start `ios-testflight.yml` or
-register a self-hosted runner on this public repository: both are the owner's.
+native app `mac-test tonepair-native` runs the same check (`ios/mac-check.sh`): new targets and screens go in that script. Only the owner uploads to TestFlight,
+with a script outside this repository: build no other upload route, and never register a self-hosted runner on this public repository.
 
 ## Changes
 - Sending, live changes and their checks go in a device's engine (`kemper-stage.ts`, `amplifi/editor.ts`), which knows
