@@ -1,7 +1,8 @@
 // Editing the live tone of the FX100: a full send with read-back, live knob changes behind a guard, and the watch on the
 // tone after a send. No page here: what the player set and what the player hears goes through EditorHost, so this runs
 // in the unit tests against a fake session. ui/devices/fx100.ts is the page side.
-// Safety: a setting is only written while the tone it was planned against is confirmed less than CONFIRM_MS ago.
+// Safety: a setting is only written while the tone it was planned against is confirmed less than CONFIRM_MS ago. Live
+// changes count that from when the read was asked, a full send from when its answer came (READ_MAX_MS).
 
 import { t } from '../../i18n/index.ts';
 import { sleep } from '../../lib/time.ts';
@@ -58,7 +59,7 @@ export interface EditorHost {
 
 /** What the editor uses of the session. */
 export type EditorSession = Pick<Amplifi,
-  'ready' | 'tone' | 'changing' | 'liveCheck' | 'liveDone' | 'snapshot' | 'readLive' | 'loadAmp' | 'setParam' | 'queue' | 'cancelLive'>;
+  'ready' | 'tone' | 'changing' | 'liveCheck' | 'liveDone' | 'snapshot' | 'readLive' | 'loadAmp' | 'setParam' | 'queue' | 'cancelLive' | 'logState'>;
 
 export function createEditor(fx: EditorSession, host: EditorHost) {
   let sending = false;
@@ -100,6 +101,9 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   // it too. While a full send runs, its own checks apply and the guard sends nothing.
   const CONFIRM_MS = 1500;
   const IDLE_MS = 5000;
+  /** The longest read that counts in a full send. A real FX100 on an iPad takes more than CONFIRM_MS for one, so counted
+   *  from the question no write could ever leave. The read-back at the end still finds a tone that changed meanwhile. */
+  const READ_MAX_MS = 5000;
   let guard: { tone: Tone; at: number } | null = null;
   let confirming = false;
   const heldKeys = new Set<string>();
@@ -262,6 +266,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         const other = !sameTarget(snapshot.tone, current);
         if (other) fx.tone = current; // the page names the tone that is live now
         interrupt(t('fx.toneChanged'), other ? 'target' : 'other');
+        logState();
         if (other) host.otherTone();
         return;
       }
@@ -270,6 +275,9 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       if (monitored === snapshot) interrupt(t('fx.recheckFailed'));
     }
   }
+
+  /** For the log only: a failure changes nothing here. */
+  const logState = (): void => { void fx.logState().catch(() => {}); };
 
   function ensureActive(): void {
     if (interrupted || !fx.ready) throw new Error(t('fx.checkInterrupted'));
@@ -318,10 +326,29 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     let total = 0;
     try {
       host.status(t('fx.readingLive'));
-      // When the tone was last read, as in confirmTone: each write needs a read asked less than CONFIRM_MS before it
-      // leaves. A write that waited longer (a late reply to an earlier write, a slow link) reads the tone again first.
-      let fresh = Date.now();
+      // When the last answer with the tone came: each write leaves less than CONFIRM_MS after one that took no longer
+      // than READ_MAX_MS. A write that waited longer (a late reply to an earlier write) reads the tone again first.
+      let fresh = 0;
+      const answered = (asked: number): boolean => {
+        const now = Date.now();
+        const inTime = now - asked <= READ_MAX_MS;
+        fresh = inTime ? now : 0;
+        return inTime;
+      };
+      let asked = Date.now();
       let tone = await fx.readLive();
+      answered(asked);
+      const ready = () => !interrupted && fx.ready && Date.now() - fresh <= CONFIRM_MS;
+      const refresh = async () => {
+        const asked = Date.now();
+        const now = await fx.snapshot();
+        ensureActive();
+        if (!sameTarget(tone, now)) {
+          fx.tone = now;
+          throw new Error(t('fx.send.otherTone'));
+        }
+        if (!answered(asked)) throw new Error(t('fx.live.tooSlow'));
+      };
       if (only !== undefined && toneKey(tone) !== only) throw new Error(t('fx.send.otherTone'));
       if (back && !sameTarget(back.tone, tone)) throw new Error(t('fx.send.otherTone'));
       // after a send that stopped partway the values from before it stay the old ones, but only for that same tone
@@ -330,11 +357,21 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       if (target && fxBlock(tone, 'Amp') !== target) {
         if (fxBlock(tone, 'Amp') !== original) throw new Error(t('fx.ampChanged'));
         host.status(t('fx.switchingAmp', { target }));
-        fresh = Date.now();
-        old = null;
-        written.add('amp');
         total = 1 + fxPlan(tone, values, enabled).plan.length; // the new model may have a setting more or less
-        tone = await fx.loadAmp(target);
+        if (!ready()) await refresh();
+        asked = Date.now();
+        const next = await fx.loadAmp(target, () => {
+          if (!ready()) return false;
+          old = null;
+          written.add('amp');
+          return true;
+        });
+        ensureActive();
+        // only the amp may be another one now: else the player chose another tone on the FX100 meanwhile
+        const rest = (it: Tone): Tone => ({ ...it, blocks: it.blocks.filter((b) => b.symbol !== 'Amp') });
+        if (!sameTarget(rest(tone), rest(next))) throw new Error(t('fx.send.otherTone'));
+        tone = next;
+        answered(asked);
       }
       const { plan, skip } = back
         ? { plan: [...back.items.values()].map(it => ({ ...it, v: fxValue(back.tone, it)! })), skip: [] }
@@ -347,18 +384,6 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       }
       active = plan;
       const refused = new Set<PlanItem>();
-      const ready = () => !interrupted && fx.ready && Date.now() - fresh <= CONFIRM_MS;
-      const refresh = async () => {
-        const asked = Date.now();
-        const now = await fx.snapshot();
-        ensureActive();
-        if (!sameTarget(tone, now)) {
-          fx.tone = now;
-          throw new Error(t('fx.send.otherTone'));
-        }
-        if (Date.now() - asked > CONFIRM_MS) throw new Error(t('fx.live.tooSlow'));
-        fresh = asked;
-      };
       const write = async (it: PlanItem) => {
         ensureActive();
         if (!ready()) await refresh();
@@ -392,7 +417,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         readAt = Date.now();
         const tone = await fx.readLive();
         ensureActive();
-        fresh = readAt;
+        answered(readAt);
         return tone;
       }, write);
       ensureActive();
@@ -407,6 +432,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       }
       mixed = false;
       host.sendReport({ target, plan, now, wrong, refused, retried, skip });
+      logState();
       monitored = { tone: now, plan };
       guard = { tone: now, at: readAt }; // from when the last read was asked, as in confirmTone
       pollTimer = setTimeout(monitor, 8000);
@@ -432,6 +458,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       await fx.readLive();
       connected();
       host.status(t('fx.reread'), 'ok');
+      logState();
     } catch (e) {
       interrupt((e as Error).message);
     } finally {
