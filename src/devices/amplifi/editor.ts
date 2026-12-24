@@ -1,7 +1,8 @@
 // Editing the live tone of the FX100: a full send with read-back, live knob changes behind a guard, and the watch on the
 // tone after a send. No page here: what the player set and what the player hears goes through EditorHost, so this runs
 // in the unit tests against a fake session. ui/devices/fx100.ts is the page side.
-// Safety: a setting is only written while the tone it was planned against is confirmed less than CONFIRM_MS ago.
+// Safety: a setting is only written while the tone it was planned against is confirmed less than CONFIRM_MS ago. Live
+// changes count that from when the read was asked, a full send from when its answer came (READ_MAX_MS).
 
 import { t } from '../../i18n/index.ts';
 import { sleep } from '../../lib/time.ts';
@@ -100,6 +101,9 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   // it too. While a full send runs, its own checks apply and the guard sends nothing.
   const CONFIRM_MS = 1500;
   const IDLE_MS = 5000;
+  /** The longest read that counts in a full send. A real FX100 on an iPad takes more than CONFIRM_MS for one, so counted
+   *  from the question no write could ever leave. The read-back at the end still finds a tone that changed meanwhile. */
+  const READ_MAX_MS = 5000;
   let guard: { tone: Tone; at: number } | null = null;
   let confirming = false;
   const heldKeys = new Set<string>();
@@ -318,10 +322,18 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     let total = 0;
     try {
       host.status(t('fx.readingLive'));
-      // When the tone was last read, as in confirmTone: each write needs a read asked less than CONFIRM_MS before it
-      // leaves. A write that waited longer (a late reply to an earlier write, a slow link) reads the tone again first.
-      let fresh = Date.now();
+      // When the last answer with the tone came: each write leaves less than CONFIRM_MS after one that took no longer
+      // than READ_MAX_MS. A write that waited longer (a late reply to an earlier write) reads the tone again first.
+      let fresh = 0;
+      const answered = (asked: number): boolean => {
+        const now = Date.now();
+        const inTime = now - asked <= READ_MAX_MS;
+        fresh = inTime ? now : 0;
+        return inTime;
+      };
+      let asked = Date.now();
       let tone = await fx.readLive();
+      answered(asked);
       if (only !== undefined && toneKey(tone) !== only) throw new Error(t('fx.send.otherTone'));
       if (back && !sameTarget(back.tone, tone)) throw new Error(t('fx.send.otherTone'));
       // after a send that stopped partway the values from before it stay the old ones, but only for that same tone
@@ -330,11 +342,12 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       if (target && fxBlock(tone, 'Amp') !== target) {
         if (fxBlock(tone, 'Amp') !== original) throw new Error(t('fx.ampChanged'));
         host.status(t('fx.switchingAmp', { target }));
-        fresh = Date.now();
         old = null;
         written.add('amp');
         total = 1 + fxPlan(tone, values, enabled).plan.length; // the new model may have a setting more or less
+        asked = Date.now();
         tone = await fx.loadAmp(target);
+        answered(asked);
       }
       const { plan, skip } = back
         ? { plan: [...back.items.values()].map(it => ({ ...it, v: fxValue(back.tone, it)! })), skip: [] }
@@ -356,8 +369,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
           fx.tone = now;
           throw new Error(t('fx.send.otherTone'));
         }
-        if (Date.now() - asked > CONFIRM_MS) throw new Error(t('fx.live.tooSlow'));
-        fresh = asked;
+        if (!answered(asked)) throw new Error(t('fx.live.tooSlow'));
       };
       const write = async (it: PlanItem) => {
         ensureActive();
@@ -392,7 +404,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         readAt = Date.now();
         const tone = await fx.readLive();
         ensureActive();
-        fresh = readAt;
+        answered(readAt);
         return tone;
       }, write);
       ensureActive();

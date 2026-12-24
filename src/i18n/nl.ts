@@ -967,6 +967,7 @@ export const nl = {
   'fx.fwOld': 'Firmware {version} is te oud. Werk de FX100 eerst bij met Line 6 Updater.',
   'fx.editorHandshake': 'De editordienst van de FX100 weigerde de handshake.',
   'fx.readFailed': 'De live toon van de FX100 kon niet gelezen worden.',
+  'fx.log.readTime': 'Live toon gelezen in {ms} ms (eerste bytes na {first} ms, {n} bytes)',
   'fx.log.liveTone': 'Live toon "{name}": {blocks}',
   'fx.log.ampParams': 'Amp-parameters ({flow}):',
   'fx.ampUnavailable': 'Versterkermodel niet beschikbaar op deze FX100.',

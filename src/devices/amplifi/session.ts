@@ -51,6 +51,9 @@ export interface SetItem {
   gen?: number;
 }
 
+/** A read of the live tone that takes this long is always logged. */
+const SLOW_READ_MS = 1000;
+
 /** How long a command waits for the late replies of commands that timed out before it gives up on the link. */
 const LATE_MS = 10000;
 
@@ -85,6 +88,8 @@ export class Amplifi {
   private rxBytes = 0;
   private rxHead: Uint8Array = new Uint8Array(0);
   private keep: ReturnType<typeof setInterval> | undefined;
+  /** When the first bytes of the librarian's answer came, for the log. */
+  private libFirst = 0;
   private loggedAmp: string | null | undefined;
   private readonly hooks: SessionHooks;
 
@@ -252,6 +257,7 @@ export class Amplifi {
       if (svc.st.broken) svc.closed = true;
       if (!r.bytes || !r.bytes.length) continue;
       touched.add(svc);
+      if (svc === this.lib) this.libFirst ||= Date.now();
       for (const rec of svc.rec.feed(r.bytes)) this.route(svc, rec);
       if (svc.rec.broken) svc.closed = true;
     }
@@ -467,16 +473,22 @@ export class Amplifi {
     await this.readLive();
   }
 
-  /** Reads the live tone (preset -1). */
-  async snapshot(): Promise<Tone> {
+  /** Reads the live tone (preset -1). A slow read is logged with its times, `log` logs every one. */
+  async snapshot(log = false): Promise<Tone> {
     if (!this.ready) throw new Error(t('fx.notConnected'));
+    const asked = Date.now();
+    this.libFirst = 0;
     const r = await this.call(this.lib, AF.LIB_GET_PRESET, u32(-1), 10000);
+    const ms = Date.now() - asked;
+    if (log || ms >= SLOW_READ_MS) {
+      this.hooks.log(t('fx.log.readTime', { ms, first: this.libFirst ? this.libFirst - asked : '-', n: r?.data.length ?? 0 }));
+    }
     if (!r || le32(r.data) !== 0 || r.data.length <= 4) throw new Error(t('fx.readFailed'));
     return decodePreset(r.data.slice(4), this.names);
   }
 
   async readLive(): Promise<Tone> {
-    const tone = await this.snapshot();
+    const tone = await this.snapshot(true);
     this.tone = tone;
     this.hooks.log(
       t('fx.log.liveTone', { name: tone.name, blocks: tone.blocks.map((b) => b.symbol + (b.flow ? ' ' + b.flow : '')).join(', ') }),
@@ -541,6 +553,7 @@ export class Amplifi {
       d.setFloat32(12, v as number, true);
     }
     let r: Rec | null;
+    const asked = Date.now();
     try {
       r = await this.call(this.ed, AF.ED_SET_PARAM, a, 2500, ready);
     } catch (e) {
@@ -549,7 +562,7 @@ export class Amplifi {
     }
     const ok = !!r && le32(r.data) === 0;
     this.hooks.log(
-      `${block}.${param} = ${kind === 'b' ? (v ? t('common.on') : t('common.off')) : (v as number).toFixed(3)}: ${ok ? 'ok' : r ? t('fx.log.refused', { code: le32(r.data) }) : t('common.noAnswer')}`,
+      `${block}.${param} = ${kind === 'b' ? (v ? t('common.on') : t('common.off')) : (v as number).toFixed(3)}: ${ok ? 'ok' : r ? t('fx.log.refused', { code: le32(r.data) }) : t('common.noAnswer')} (${Date.now() - asked} ms)`,
     );
     return ok;
   }

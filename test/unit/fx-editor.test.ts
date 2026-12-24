@@ -121,6 +121,43 @@ test('send: another tone chosen halfway stops it, and that tone never gets the o
   assert.equal(s.writes.length, 3, 'nothing written to the other tone');
 });
 
+test('send: an FX100 that needs more than 1.5 s for a read gets the tone, and is read again when a write waited', async () => {
+  const s = setup();
+  let reads = 0;
+  s.bend.read = async () => { reads++; await sleep(1700); };
+  s.bend.write = async (n) => { if (n === 3) await sleep(1600); return true; };
+  await s.editor.send();
+  s.editor.stopMonitor();
+  assert.deepEqual([s.writes.length, s.reports.length, s.reports[0]?.wrong], [ITEMS, 1, []], s.log.join('\n'));
+  assert.equal(reads, 3, 'before the send, after the slow write and at the end');
+});
+
+test('send: another tone chosen during a slow read of the check stops it', async () => {
+  const s = setup();
+  let reads = 0;
+  s.bend.read = async () => { await sleep(1700); if (++reads === 2) s.amp.tone.name = 'Other'; };
+  s.bend.write = async (n) => { if (n === 3) await sleep(1600); return true; };
+  await s.editor.send();
+  assert.equal(s.writes.length, 3);
+  assert.equal(s.reports.length, 0);
+});
+
+test('send: a tone that changes behind a slow read is found by the read-back, never reported as sent', async () => {
+  const s = setup();
+  s.bend.write = async (n) => { if (n === 1) s.amp.tone.name = 'Other'; return true; };
+  await s.editor.send();
+  assert.equal(s.reports.length, 0);
+  assert.ok(s.log.includes(`stopped ${ITEMS}/${ITEMS}`), s.log.join('\n'));
+});
+
+test('send: a read of more than 5 s confirms nothing, so nothing is written', async () => {
+  const s = setup();
+  s.bend.read = () => sleep(5200);
+  await s.editor.send();
+  assert.equal(s.writes.length, 0);
+  assert.ok(s.log.includes(`stopped 0/${ITEMS}`), s.log.join('\n'));
+});
+
 test('send: with the tone the player agreed to, another live tone stops it before the first write', async () => {
   const s = setup();
   const agreed = s.editor.targetKey();

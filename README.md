@@ -105,6 +105,8 @@ Download `TonePair.html` from the [latest release](https://github.com/DonnyWeije
 4. Press **Stuur naar FX100** and open **Controle per instelling**. The report lists sent and returned values,
    skipped controls, and commands without confirmation. A stable mismatch gets one retry on the same live tone.
    Model loads, rejected commands and missing values are never retried. Save on the FX100 to keep the result.
+   Each write leaves at most 1.5 s after an answer with the live tone, and that read may take 5 s at most. The Bluetooth
+   log says how long every read and write took.
 5. While the report is current, TonePair checks FX100 parameter events and rereads the live tone every eight
    seconds. A change to a checked control, tone or model invalidates the report and pauses live edits.
    Use **Lees toon** to refresh before resuming. Local edits and disconnects end the check.

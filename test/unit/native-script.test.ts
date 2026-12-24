@@ -145,6 +145,20 @@ test('native script: the FX100 gets a whole tone through the app\'s streams, and
   assert.notEqual(views.bar.state, 'verified');
 });
 
+test('native script: an FX100 that takes 2 s to give its tone gets a send, and the log says how long each read took', { timeout: 60_000 }, async () => {
+  // the owner's FX100 on an iPad, 2026-12-24: every send ended in "answered too slowly" before the first write
+  const amp = simulator('fx100.js', { real: true, slowRead: 2000, stall: { par: 'Bass', ms: 1700 } });
+  const { act, views } = start('serial', { device: 'fx100' }, fx100(amp).connect);
+  await act('pickExample', { n: 0 });
+  await act('connect');
+  await act('send');
+  assert.equal(views.bar.state, 'verified', views.bar.status.text);
+  assert.equal(amp.__fx.cmds.filter((it: string) => it === 'lib 11').length, 4, 'after connecting, before the send, after the slow answer and at the end');
+  const report = String(await act('report', { lines: [] }));
+  assert.match(report, /Live tone read in 2\d{3} ms \(first bytes after 2\d{3} ms, \d{3,} bytes\)/);
+  assert.match(report, /Amp\.\w+ = 0\.\d+: ok \(\d+ ms\)/);
+});
+
 test('native script: when the FX100 does not connect, the app says what to do on an iPhone or iPad', { timeout: 60_000 }, async () => {
   for (const [refused, message] of [['request', 'NotFoundError: No FX100 found.'], ['open', 'NetworkError: Close AMPLIFi Remote.']] as const) {
     const { act, views } = start('serial', { device: 'fx100' }, () => ({

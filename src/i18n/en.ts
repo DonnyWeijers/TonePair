@@ -967,6 +967,7 @@ export const en: Messages = {
   'fx.fwOld': 'Firmware {version} is too old. Update the FX100 first with Line 6 Updater.',
   'fx.editorHandshake': 'The editor service of the FX100 refused the handshake.',
   'fx.readFailed': 'The live tone of the FX100 could not be read.',
+  'fx.log.readTime': 'Live tone read in {ms} ms (first bytes after {first} ms, {n} bytes)',
   'fx.log.liveTone': 'Live tone "{name}": {blocks}',
   'fx.log.ampParams': 'Amp parameters ({flow}):',
   'fx.ampUnavailable': 'Amp model not available on this FX100.',
