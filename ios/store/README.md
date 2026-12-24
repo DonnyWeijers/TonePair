@@ -56,7 +56,8 @@ The pictures are in the log of that run; `tonepair-mac.yml` has the command that
 workflow makes `.jpg` and `.png` smaller.
 
 The name Kemper is still in "My tones" and in the small print under a tone: check before uploading whether you want that visible
-(guideline 2.3.7, see below). The amp in the pictures is the demo, so its rig is called "Demo Crunch".
+(guideline 2.3.7, see below). The amp in the pictures is the demo, so its rig is called "Demo Crunch". The date in the iPad's status bar
+stays English in the Dutch pictures: the simulator does not translate it (2026-12-24).
 
 ## Screenshots of 1.x
 
