@@ -98,6 +98,7 @@ Left out of 2.0: the live spectrum graph with A/B snapshots (2026-12-23, an agen
 | What | Where |
 |---|---|
 | `test/unit/native.test.ts`: the core against the simulated Kemper, FX100 and other MIDI gear | `npm test`, Linux |
+| `test/unit/native-script.test.ts`: the built script with its own timers and streams and the shims, up to the bytes for a simulated Kemper and FX100 | `npm test`, Linux |
 | `swift test --package-path ios/Packages/TonePairCore`: the bundled script in JavaScriptCore with the same simulated devices, the files and the move from 1.x | job `swift` in `ci.yml`, Linux |
 | All targets compile, and the store app has no accessory key or framework | `ios/mac-check.sh`, run by `ios.yml`: on the owner's MacBook first, else on a Mac of GitHub |
 | Each main screen on an iPhone and an iPad simulator, dark and light, Dutch and English, with large text | `ios/shots.sh`, from the same script; someone looks at its screenshots before a screen pull request merges |

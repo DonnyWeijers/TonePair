@@ -333,8 +333,9 @@ export function createCheck(c: Context) {
   // ---------- the loop ----------
 
   const canTune = (): boolean => c.live && c.dev().targetReady();
-  /** Waits until the device has the last turn, so that the next take measures it. */
-  const landed = async (): Promise<boolean> => (await waitFor(() => stopped || !canTune() || !c.dev().livePending(), 8000)) && canTune();
+  /** Waits until the device has the last turn, so that the next take measures it, or until `over`. */
+  const landed = async (over: () => boolean): Promise<boolean> => (
+    (await waitFor(() => over() || !canTune() || !c.dev().livePending(), 8000)) && canTune());
   function setKnobs(to: Knobs): void {
     for (const [k, v] of Object.entries(to)) if (c.vals[k] !== v) c.card.knob(k, v);
   }
@@ -349,6 +350,8 @@ export function createCheck(c: Context) {
     if (no || !goal) return say(no, 'err');
     const mine = visit;
     const what = about();
+    /** The screen was closed: nobody reads a result any more, and the app must not stay locked for it. */
+    const closed = (): boolean => mine !== visit;
     /** Whether the knobs are still this loop's to turn: the same song, guitar, part, device and rig, on the device too. */
     const ours = (): boolean => canTune() && about() === what;
     running = 'tune';
@@ -360,7 +363,7 @@ export function createCheck(c: Context) {
     try {
       for (let n = 1; ; n++) {
         say(t('tune.round', { n, max: MAX_ROUNDS }));
-        if (!(await landed()) || !ours()) return gone();
+        if (!(await landed(() => stopped)) || !ours()) return gone();
         await pause(SETTLE_MS);
         if (stopped) break;
         const at: Knobs = Object.fromEntries(keys.map((k) => [k, c.vals[k]]));
@@ -370,7 +373,7 @@ export function createCheck(c: Context) {
         if (stopped) break;
         if (!a.ok || !b.ok) {
           if (state.best) setKnobs(state.best.knobs);
-          if (!(await landed())) return gone();
+          if (!(await landed(closed))) return gone();
           return say(t(REFUSED[(!a.ok ? a : (b as { reason: 'silence' | 'clipping' })).reason]), 'err');
         }
         const out = tuneStep(state, at, compare(measurement(a.m, b.m), goal.m));
@@ -379,7 +382,7 @@ export function createCheck(c: Context) {
         const { next } = out;
         if (next.kind === 'done') {
           setKnobs(next.knobs);
-          if (!(await landed())) return gone();
+          if (!(await landed(closed))) return gone();
           return say(t(`tune.${next.why}`, { score: next.percent, max: MAX_ROUNDS }), next.why === 'rounds' ? '' : 'ok');
         }
         turns = [...turns, t('tune.turn', { n, score: next.percent, knob: knobName(next.knob), from: next.from.toFixed(1), to: next.to.toFixed(1) })];
@@ -388,7 +391,9 @@ export function createCheck(c: Context) {
       // stopped: back to the best tone measured
       if (!ours()) return gone();
       if (state.best) setKnobs(state.best.knobs);
-      say(t('tune.stopped'));
+      const set = await landed(closed);
+      if (closed()) return;
+      say(t(set ? 'tune.stopped' : 'tune.lostLive'), set ? '' : 'err');
     } finally {
       ended(mine);
     }
