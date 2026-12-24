@@ -18,7 +18,7 @@ enum LinkError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .notFound:
-      return "NotFoundError: " + String(localized: "No FX100 found. Pair the FX100 in Settings > Bluetooth, close the AMPLIFi Remote app completely and try again.")
+      return "NotFoundError: " + String(localized: "No FX100 found. Switch the FX100 on and check in Settings > Bluetooth that it says Connected; if it does not, tap it or pair it again. Close the AMPLIFi Remote app completely and try again.")
     case .cancelled:
       return "NotFoundError: " + String(localized: "No FX100 chosen.")
     case .openFailed(let p):
