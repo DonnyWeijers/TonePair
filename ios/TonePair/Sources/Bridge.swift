@@ -94,6 +94,9 @@ final class Bridge {
 
   private func fetch(_ url: URL, _ done: @escaping (Result<(Int, String), Error>) -> Void) {
     Task {
+      #if DEBUG
+        if let text = StoreShots.answer(url) { return done(.success((200, text))) }
+      #endif
       do {
         let (data, response) = try await session.data(from: url)
         guard data.count <= 2_000_000 else { throw BridgeError(text: "The answer is too large") }

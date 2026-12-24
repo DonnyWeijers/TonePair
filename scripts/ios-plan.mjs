@@ -20,6 +20,7 @@ const PARTS = [
   [/^ios\/(TonePairWatch\/|watch-shots\.sh$|Packages\/TonePairCore\/Sources\/TonePairRemote\/)/, 'watch'],
   [/^ios\/(TonePairWidgets\/|UITests\/WidgetTests\.swift$|TonePair\/Shared\/(PlayingActivity|SharedFolder)\.swift$)/, 'widgets screen:widgets screen:widgets-more'],
   [/^ios\/(TonePair\/Shared\/|TonePair\/Sources\/Widget|Packages\/TonePairCore\/Sources\/TonePairWidgetData\/)/, 'screen:widgets screen:widgets-more screen:play'],
+  [/^ios\/store-shots\.sh$/, 'store'],
   [/^ios\/UITests\/AuditTests\.swift$/, 'audit'],
   [/^ios\/(update-test\.sh|TonePair\/Sources\/WebStorageReader\.swift|Packages\/TonePairCore\/Sources\/TonePairCore\/WebImport\.swift)$/, 'update'],
   // these have code that only the app with the FX100 link compiles

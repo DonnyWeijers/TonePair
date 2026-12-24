@@ -120,6 +120,7 @@ Left out of 2.0: the live spectrum graph with A/B snapshots (2026-12-23, an agen
 | Each main screen on an iPhone and an iPad simulator, dark and light, Dutch and English, with large text | `ios/shots.sh`, from the same script; someone looks at its screenshots before a screen pull request merges |
 | The update over a filled 1.x app keeps tones, setlists and settings | `ios/update-test.sh`, from the same script |
 | The Watch and the iPhone: late, lost, double and out-of-reach presses | `RemoteTests.swift` in the package, `remote:` in `test/unit/native.test.ts` |
+| The App Store pictures, only when asked for (`ONLY=store`) | `ios/store-shots.sh`, from the same script (`ios/store/README.md`) |
 | The Watch app in every state at 40, 45 and 49 mm | `ios/watch-shots.sh`, from the same script |
 | The widgets on a simulator's Home Screen and the Live Activity | `ios/UITests/`, from the same script |
 | Xcode's accessibility audit of each main screen; a small touch target, a missing label or a wrong trait fails, the rest is in `audit.txt` | `ios/UITests/AuditTests.swift`, from the same script |

@@ -11,7 +11,7 @@ No trademark TonePair was found on 2026-12-22 in the EU, its member states and t
 | `listing.en.md`, `listing.nl.md` | name, subtitle, promotional text, description, keywords, what's new |
 | `review-notes.md` | notes for App Review: how to try the app without hardware |
 | `review-notes-2.0.md` | the same for the app with native screens, for when it takes over (#158) |
-| `screenshots/` (not in git) | made by `node scripts/ios-screenshots.mjs` after `npm run build` |
+| `screenshots/` (not in git) | 1.x: made by `node scripts/ios-screenshots.mjs` after `npm run build`. 2.0: made on a Mac by `ios/store-shots.sh` |
 
 Field limits: name and subtitle 30 characters, promotional text 170, description 4000, keywords 100 bytes with every
 keyword longer than two characters and no names of other apps or companies (Apple's App Store Connect help,
@@ -38,7 +38,28 @@ read 2026-12-22).
 - The listing names the Helix / HX preset file. Import one in HX Edit first (checklist in `docs/helix-export.md`), and try
   "Download preset" on an iPhone. If either fails, take Helix out of the app and out of the listing.
 
-## Screenshots
+## Screenshots of 2.0
+
+`ios/store-shots.sh <TonePair.app> <folder>` takes six pictures per size and language from a debug build on simulators of its own: the
+suggested tone, a tone that was sent and read back, search, "Check my tone", a setlist that plays, and "My tones". iPhone 6.9"
+(1320 x 2868) and iPad 13" (2064 x 2752), dark, English and Dutch. App Store Connect scales these down for smaller devices. The app runs
+with `-store YES`: the demo Stage, and songs and artists that do not exist in place of the search (`StoreShots` in
+`ios/TonePair/Sources/Shots.swift`), so there is no artwork, no Apple badge and no real artist in the pictures.
+
+On the owner's MacBook, for an open pull request (without `pr`: main):
+
+```sh
+gh workflow run tonepair-mac.yml -R DonnyWeijers/homelab -f pr=<number> -f native=true -f old=false -f only=store -f patience=50
+```
+
+The pictures are in the log of that run; `tonepair-mac.yml` has the command that unpacks them. They end in `.jpeg` because that
+workflow makes `.jpg` and `.png` smaller.
+
+The app leaves the name Kemper out of these pictures (`StoreShots.unbranded`), because of guideline 2.3.7 (see below). The amp in them is
+the demo, so its rig is called "Demo Crunch". The date in the iPad's status bar stays English in the Dutch pictures: the
+simulator does not translate it (2026-12-24).
+
+## Screenshots of 1.x
 
 `node scripts/ios-screenshots.mjs` (`nl` for Dutch) takes three per size from the built page in WebKit, with the demo
 Stage and a made-up song without artwork: search, the suggested tone, and a tone that was sent and read back. The app's

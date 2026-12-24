@@ -25,7 +25,7 @@ test('iOS check: a change does what it needs and no more', () => {
 
 test('iOS check: every part and screen that the plan names exists', () => {
   const known = `${read('ios/mac-check.sh')}\n${read('ios/shots.sh')}`;
-  const words = new Set([...read('scripts/ios-plan.mjs').matchAll(/screen:([a-z-]+)|, '(watch|audit|update)'/g)].map((m) => m[1] ?? m[2]));
+  const words = new Set([...read('scripts/ios-plan.mjs').matchAll(/screen:([a-z-]+)|, '(watch|audit|update|store)'/g)].map((m) => m[1] ?? m[2]));
   assert.ok(words.size > 12);
   for (const word of words) assert.match(known, new RegExp(`\\b${word}\\b`), word);
   // a Swift file that has no line would mean the full check for a fix
