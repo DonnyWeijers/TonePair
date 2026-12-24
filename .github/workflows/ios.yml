@@ -1,6 +1,6 @@
 name: iOS
 # The owner's pull requests are checked on the owner's MacBook, and on a Mac of GitHub when the MacBook gives no answer: asleep,
-# away, or busy too long. The check before TestFlight and a start by hand on main work the same way. Everyone else's pull requests
+# away, or busy too long. A start by hand on main works the same way. Everyone else's pull requests
 # always use GitHub's Macs, which cost nothing for a public repository. No self-hosted runner here: a pull request from a fork
 # could run code on it. The MacBook is a runner of a private repository, which only builds the owner's commits (docs/testing.md).
 # A pull request gets a quick check of what it changes (scripts/ios-plan.mjs). Started by hand on main it checks everything: do that once
@@ -20,16 +20,11 @@ on:
       - 'tonepair-sw.js'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
-    inputs: &inputs
+    inputs:
       simulator:
         description: Also open the app on an iPhone and an iPad simulator (about 13 minutes)
         type: boolean
         default: false
-  workflow_call: # ios-testflight.yml runs this check, with the simulators, before it signs
-    inputs: *inputs
-    secrets:
-      MACBOOK_TOKEN:
-        required: false
 permissions:
   contents: read
 jobs:
@@ -147,11 +142,11 @@ jobs:
   build:
     needs: macbook
     # Unsigned builds: checks that both apps compile, and gives the sideload app as an .ipa to sign yourself (SideStore).
-    # Before TestFlight it also opens the App Store app on an iPhone and an iPad.
+    # With `simulator` it also opens the App Store app on an iPhone and an iPad.
     if: >-
       ${{ !cancelled() && !github.event.pull_request.draft && needs.macbook.outputs.done != 'true' && needs.macbook.outputs.old != 'false'
       && contains(fromJSON('["success", "skipped"]'), needs.macbook.result) }}
-    runs-on: macos-26 # the same image as ios-testflight.yml
+    runs-on: macos-26
     timeout-minutes: 30
     concurrency:
       group: ios-check-${{ github.event_name }}-${{ github.ref }}
