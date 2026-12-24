@@ -95,6 +95,12 @@ app's own bundle identifier in place of `<app>`:
 3. Identifiers, **+**, App IDs, App: register `<app>.widgets`, and give it App Groups with the same group.
 4. The same for `<app>.watchkitapp`, without App Groups.
 
+For iCloud sync (optional):
+
+5. Open the App ID `<app>`: turn on iCloud, save. It needs no container: the app only uses the key-value storage. The widgets and the Watch app do not get it.
+6. Add `TONEPAIR_ICLOUD=YES` to `ios/local.env` and run `ios/setup.sh` again. The build then has the entitlement
+   `com.apple.developer.ubiquity-kvstore-identifier`, which a script that checks the permissions of an upload has to know.
+
 Automatic signing makes the new profiles. It can also make the identifiers by itself, but not surely the group and its two links. A
 simulator needs none of this.
 

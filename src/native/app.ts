@@ -18,6 +18,13 @@ const core = createCore({
   online: () => native('online') !== '',
   listen: (own) => ask('app', { op: 'listen', own }) as ReturnType<NonNullable<Host['listen']>>,
   stopListening: () => void ask('app', { op: 'stopListening' }).catch(() => {}),
+  ...(config.cloud ? {
+    cloud: {
+      read: () => JSON.parse(native('cloudRead') ?? '{}') as Record<string, string>,
+      write: (changes: Record<string, string | null>) => void native('cloudWrite', JSON.stringify(changes)),
+      signedIn: () => native('cloudUser') === 'yes',
+    },
+  } : {}),
   file: async (name, text) => void (await ask('app', { op: 'file', name, text })),
   version: config.version, app: config.app, system: config.system,
 }, config.language);

@@ -63,11 +63,27 @@ ios/TonePairWeb/              the 1.x app, untouched until the switch
   The web view's storage is never changed or cleared.
 - The page's `lang` is ignored: the language follows iOS.
 
+**iCloud** ("Keep in sync with iCloud" in More, off until the player turns it on). Saved tones, setlists and own guitars, in iCloud's key-value
+store (`NSUbiquitousKeyValueStore`, 1 MB and 1024 keys). The rules are in `src/tone/sync.ts`, when they run in `src/native/cloud.ts`, and
+`CloudStore.swift` only passes texts. The chosen amp, its settings, measurements and recent songs stay on each device.
+
+- One entry per tone, setlist and guitar with the time of its last change; the later change is used. A removal leaves a mark (`gone`). **An
+  entry that is only missing never removes anything**: the store is also empty while it loads or after somebody signs out.
+- Ids on a device never change. `ids` in the notes (the stored value `cloud`) says which shared entry each one is, because "g1" is another guitar on each device.
+- Turning it on with tones on both sides asks first and shows the counts. The same tone (song, guitar, device and name) becomes one.
+- Changes from iCloud wait while a send, a setlist or an import runs, and never send to an amp. Another Apple account turns the sync off.
+- iOS does not say whether an upload arrived, so the app says "On", never "Up to date". It says "Waiting" until iOS names an account or iCloud has sent something.
+- It is only in builds with `TONEPAIR_ICLOUD=YES` (`ios/icloud.yml`), because a free Apple ID cannot sign the entitlement. In other builds the switch is not there.
+
 ## 4. Screens
 
 `DESIGN.md` and the approved boards in `docs/design/review/` are the design. Colours, radii and type are constants in one file. Three tabs (Find,
 My tones, Setlists; a sidebar on the iPad), a stack per tab, sheets for the device and for More. Text follows Dynamic Type up to the
 largest size. A send starts only from a button whose label says Send.
+
+**The song from Apple Music** (`MusicRow.swift`): the title and artist of what plays in the Music app, through `systemMusicPlayer`. iOS asks
+for access after a tap on the row, never before (`NSAppleMusicUsageDescription`). A tap on the song opens its tone (`pickPlaying`) and sends
+nothing. A song from Home Sharing has no name for other apps, so the row says that nothing plays. No cover: Apple asks for its badge next to each.
 
 **Widgets, Live Activity and control** (#172, #179, #180, #181). `src/native/widgets.ts` works out what they show; the app
 (`WidgetFeed.swift`) stores that as one file in the App Group's folder and reloads them. The extension links only

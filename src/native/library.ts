@@ -222,6 +222,8 @@ export function createLibrary(c: Context) {
       if (plan) plan = { ...plan, keep: how };
       c.touch();
     },
+    /** A link or a file waits for an answer, worked out for the lists as they are. */
+    asking: (): boolean => !!plan || !!arrived,
     cancelImport(): void {
       plan = null;
       c.touch();

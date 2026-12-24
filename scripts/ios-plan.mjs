@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 /** Only the website has these. test/unit/ios-plan.test.ts checks that none of them is in the app's script. */
 const PAGE = /^(?!src\/ui\/action\.ts$)(src\/(ui|fonts|badges|types)\/|src\/(main|state|offline|audio|demo)\.ts$|src\/[^/]+\.(html|css)$|scripts\/build\.mjs$|tonepair-sw\.js$)/;
 /** No app has these. */
-const OUTSIDE = /^(docs|test|docker|\.github)\/|^[^/]+\.md$|^ios\/(.*\.md|store\/.*)$|^scripts\/ios-plan\.mjs$/;
+const OUTSIDE = /^(docs|test|docker|\.github)\/|^[^/]+\.md$|^ios\/(.*\.md|store\/.*)$|^scripts\/(ios-plan\.mjs|calibrate\.ts|ranges\.ts)$/;
 /** The app of 1.x: its files, and what it is built with. 2.0 uses some of these too. */
 const OLD = /^ios\/(TonePairWeb|Tests)\/|^ios\/(project\.yml|setup\.sh|smoke\.sh)$|^package(-lock)?\.json$/;
 
@@ -16,7 +16,7 @@ const FEW = 'screen:find screen:sent screen:play screen:nl';
 /** The first line that fits a path says what it needs. A path without a line gets the full check. */
 const PARTS = [
   [/^src\/|^scripts\/build-app\.mjs$|^\.github\/workflows\/ios\.yml$|^ios\/(mac-check|shots)\.sh$|^PRIVACY\.md$/, FEW],
-  [/^ios\/(project\.yml|setup\.sh)$|^package(-lock)?\.json$|^tsconfig\.json$/, `release update ${FEW}`],
+  [/^ios\/(project\.yml|icloud\.yml|setup\.sh)$|^package(-lock)?\.json$|^tsconfig\.json$/, `release update ${FEW}`],
   [/^ios\/(TonePairWatch\/|watch-shots\.sh$|Packages\/TonePairCore\/Sources\/TonePairRemote\/)/, 'watch'],
   [/^ios\/(TonePairWidgets\/|UITests\/WidgetTests\.swift$|TonePair\/Shared\/(PlayingActivity|SharedFolder)\.swift$)/, 'widgets screen:widgets screen:widgets-more'],
   [/^ios\/(TonePair\/Shared\/|TonePair\/Sources\/Widget|Packages\/TonePairCore\/Sources\/TonePairWidgetData\/)/, 'screen:widgets screen:widgets-more screen:play'],
@@ -25,11 +25,13 @@ const PARTS = [
   // these have code that only the app with the FX100 link compiles
   [/^ios\/TonePairWeb\/Sources\/(AccessoryLink|WriteQueue)\.swift$|^ios\/TonePair\/Sources\/(Bridge|AppModel)\.swift$/, `release screen:connected ${FEW}`],
   [/^ios\/TonePair\/Sources\/DeviceSheet\.swift$/, 'screen:device screen:connected'],
-  [/^ios\/TonePair\/Sources\/(FindScreen|Cover)\.swift$/, 'screen:find screen:tone'],
+  [/^ios\/TonePair\/Sources\/(FindScreen|Cover)\.swift$/, 'screen:find screen:music screen:tone'],
+  [/^ios\/TonePair\/Sources\/MusicRow\.swift$/, 'screen:find screen:music'],
   [/^ios\/TonePair\/Sources\/(ToneScreen|Dial)\.swift$/, 'screen:tone screen:sent screen:save screen:nl'],
   [/^ios\/TonePair\/Sources\/GuitarSheet\.swift$/, 'screen:guitar'],
   [/^ios\/TonePair\/Sources\/(MatchScreen|AudioInput)\.swift$/, 'screen:checknew screen:check'],
-  [/^ios\/TonePair\/Sources\/MoreSheet\.swift$/, 'screen:more screen:problem'],
+  [/^ios\/TonePair\/Sources\/MoreSheet\.swift$/, 'screen:more screen:problem screen:icloud'],
+  [/^ios\/TonePair\/Sources\/CloudStore\.swift$/, 'screen:icloud screen:icloud-join'],
   [/^ios\/TonePair\/Sources\/MyTones\.swift$/, 'screen:tones screen:save'],
   [/^ios\/TonePair\/Sources\/Setlists\.swift$/, 'screen:setlist screen:play'],
   [/^ios\/(TonePair|TonePairWeb)\/|^ios\/Packages\/TonePairCore\/|^ios\/(Tests\/|smoke\.sh$)/, FEW],

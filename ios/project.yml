@@ -8,6 +8,10 @@
 #                         (README.md, "TestFlight from CI"): adds the FX100 link over ExternalAccessory and the
 #                         diagnostics tab (compilation condition FX100).
 name: TonePair
+include:
+  # iCloud sync, only with TONEPAIR_ICLOUD=YES in ios/local.env: a free Apple ID cannot sign it, and the App ID needs iCloud first (README.md)
+  - path: icloud.yml
+    enable: ${TONEPAIR_ICLOUD}
 options:
   deploymentTarget:
     iOS: "16.0"
@@ -86,6 +90,7 @@ targetTemplates:
           - UIInterfaceOrientationLandscapeRight
         # English here; nl.lproj/InfoPlist.strings has the Dutch text.
         NSMicrophoneUsageDescription: "TonePair listens to your guitar for the tone analysis, and to the music when you ask which song is playing. The sound is not stored or sent; to find a song, only a digital fingerprint of it goes to Apple."
+        NSAppleMusicUsageDescription: "TonePair reads which song plays in the Apple Music app, to open its tone. It changes nothing in your music."
         CFBundleLocalizations: [en, nl]
         # Only HTTPS through the system (URLSession, WKWebView): no encryption of its own, so no export documents.
         ITSAppUsesNonExemptEncryption: false

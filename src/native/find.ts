@@ -74,6 +74,13 @@ export function createFind(c: Context) {
     }
   }
 
+  /** The song as the search has it, for a song named elsewhere: undefined when there is none, or no answer within three seconds. */
+  async function lookUp(song: Track): Promise<Track | undefined> {
+    const late = new Promise<Track[]>((r) => { setTimeout(() => r([]), 3000); });
+    const found = await Promise.race([findTracks(song.trackName + ' ' + song.artistName).catch(() => []), late]);
+    return found.find((x) => songKey(asSong(x)) === songKey(asSong(song)));
+  }
+
   /** What was typed, or an artist's tone: a card without a song from the search. */
   function typed(name: string, tone?: LibraryTone): void {
     next();
@@ -170,15 +177,30 @@ export function createFind(c: Context) {
     async heard(raw: Record<string, unknown>) {
       const track = asTrack({ trackName: raw.title, artistName: raw.artist, primaryGenreName: raw.genre, artworkUrl100: raw.artwork, trackViewUrl: raw.page });
       if (!track) return null;
-      const same = (x: Track): boolean => x.trackName.toLowerCase() === track.trackName.toLowerCase() && x.artistName.toLowerCase() === track.artistName.toLowerCase();
-      const late = new Promise<Track[]>((r) => { setTimeout(() => r([]), 3000); });
-      const hit = (await Promise.race([findTracks(track.trackName + ' ' + track.artistName).catch(() => []), late])).find(same);
+      const hit = await lookUp(track);
       const full: Track = hit ? { ...track, primaryGenreName: hit.primaryGenreName || track.primaryGenreName, year: hit.year } : track;
       return { track: full, title: full.trackName, artist: full.artistName, artwork: full.artworkUrl100 ?? '', page: full.trackViewUrl ?? '', type: knownType(asSong(full)) };
     },
     pickHeard(track: Track): Promise<boolean> {
       const known = recent.find((r) => songKey(asSong(r.track)) === songKey(asSong(track)));
       return known ? pick(known.track, known.tags) : pick(track);
+    },
+    /** The song that plays in the Apple Music app: only its name is known. Opens its tone, and sends nothing. */
+    async pickPlaying(title: string, artist: string): Promise<boolean> {
+      const track = asTrack({ trackName: title, artistName: artist });
+      if (!track || c.play.on) return false;
+      const known = recent.find((r) => songKey(asSong(r.track)) === songKey(asSong(track)));
+      if (known) return pick(known.track, known.tags);
+      const mine = next();
+      picking = mine;
+      busy = true;
+      c.status('find', t('search.looking'));
+      const hit = c.host.online() ? await lookUp(track) : undefined;
+      // something else was picked or searched since: that one is what the player wants now
+      if (mine !== turn) return false;
+      busy = false;
+      c.status('find', '');
+      return pick(hit ?? track);
     },
 
     view: () => ({
