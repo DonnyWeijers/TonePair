@@ -145,6 +145,43 @@ test('native script: the FX100 gets a whole tone through the app\'s streams, and
   assert.notEqual(views.bar.state, 'verified');
 });
 
+test('native script: an FX100 that takes 2 s to give its tone gets a send, and the log says how long each read took', { timeout: 60_000 }, async () => {
+  // the owner's FX100 on an iPad, 2026-12-24: every send ended in "answered too slowly" before the first write
+  const amp = simulator('fx100.js', { real: true, slowRead: 2000, stall: { par: 'Bass', ms: 1700 } });
+  const { act, views } = start('serial', { device: 'fx100' }, fx100(amp).connect);
+  await act('pickExample', { n: 0 });
+  await act('connect');
+  await act('send');
+  assert.equal(views.bar.state, 'verified', views.bar.status.text);
+  assert.equal(amp.__fx.cmds.filter((it: string) => it === 'lib 11').length, 4, 'after connecting, before the send, after the slow answer and at the end');
+  amp.__fx.event('Bass', 0.2);
+  amp.__fx.event('Bass', 0.2);
+  amp.__fx.say(9, 'Mine');
+  await sleep(300);
+  const report = String(await act('report', { lines: [] }));
+  assert.equal(report.match(/From the FX100 itself: editor, type 4, 16 bytes: Amp\.Bass = 0\.200/g)?.length, 1);
+  assert.match(report, /From the FX100 itself: editor, type 9, 8 bytes: 01 00 00 00 \(text\)/);
+  assert.match(report, /Live tone read in 2\d{3} ms \(first bytes after 2\d{3} ms, \d{3,} bytes\)/);
+  assert.equal(report.match(/Edited since it was chosen: 00 00 00 00/g)?.length, 2, 'after connecting and after the send');
+  assert.match(report, /Amp\.\w+ = 0\.\d+: ok \(\d+ ms\)/);
+});
+
+test('native script: when the FX100 does not connect, the app says what to do on an iPhone or iPad', { timeout: 60_000 }, async () => {
+  for (const [refused, message] of [['request', 'NotFoundError: No FX100 found.'], ['open', 'NetworkError: Close AMPLIFi Remote.']] as const) {
+    const { act, views } = start('serial', { device: 'fx100' }, () => ({
+      ask: async (m) => { if (m.op === refused) throw new Error(message); return true; },
+    }));
+    await act('connect');
+    assert.equal(views.device.link, 'off');
+    assert.equal(views.device.status.text, message.replace(/^\w+: /, ''));
+  }
+  // the link opens, but no byte comes back
+  const { act, views } = start('serial', { device: 'fx100' }, () => ({ ask: async () => true }));
+  await act('connect');
+  assert.match(views.device.status.text, /does not answer/);
+  assert.doesNotMatch(views.device.status.text, /Chrome|browser|computer|list/);
+});
+
 test('native script: the Kemper gets a tone through the app\'s MIDI, and a refused message ends the send', { timeout: 60_000 }, async () => {
   const amp = simulator('kemper.js');
   const access = await amp.navigator.requestMIDIAccess();

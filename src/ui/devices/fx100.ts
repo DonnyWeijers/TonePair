@@ -42,6 +42,7 @@ export const FX = new Amplifi({
   event: (block, param, value) => editor.event(block, param, value),
   serial: () => navigator.serial,
   noSerialText: noSendText,
+  inApp: APP,
   browserNotes: () =>
     FIREFOX
       ? [
