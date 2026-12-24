@@ -38,6 +38,8 @@ Reasoning, per data the app sends off the device:
   recognition sends Apple a signature of it, see the table); a tone
   measurement the player keeps as a reference is stored as numbers only, in the same `localStorage`. Data that never
   leaves the device is not "collected" in Apple's sense, so the answer stays "Data Not Collected".
+- The song that plays in Apple Music (`MusicRow.swift`, 2.0) is read on the device after iOS asked for access to the media library. A tap
+  looks it up like a search (first and third row of the table). The answer stays "Data Not Collected".
 - "Report a problem" (#51) transmits nothing either. It shows a text with names replaced; the user reads it and then
   shares it with the iOS share sheet, copies it, or pastes it into a GitHub issue in Safari. MetricKit gives the app the
   crashes of earlier runs on the device; one line per crash (versions, exception and signal) goes in that text. Apple's

@@ -1,2 +1,3 @@
 /* Permission prompts, Dutch. */
 "NSMicrophoneUsageDescription" = "TonePair luistert naar je gitaar voor de toonanalyse, en naar de muziek als je vraagt welk nummer er speelt. Het geluid wordt niet bewaard of verstuurd; om een nummer te vinden gaat alleen een digitale vingerafdruk ervan naar Apple.";
+"NSAppleMusicUsageDescription" = "TonePair leest welk nummer er in de Apple Music-app speelt, om de toon ervan te openen. Aan je muziek verandert niets.";

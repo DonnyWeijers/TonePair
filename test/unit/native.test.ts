@@ -67,6 +67,53 @@ test('native core: a first visit, then a song by hand; the knobs, the lead part 
   assert.deepEqual(views.tone.core, core);
 });
 
+/** The search answers with these songs, after a moment when `ms` is given. */
+function searchFinds(results: unknown[], ms = 0) {
+  const asked: string[] = [];
+  (g.window as any).webkit.messageHandlers.tmApp.postMessage = async (m: { term?: string }) => {
+    asked.push(m.term ?? '');
+    if (ms) await sleep(ms);
+    return JSON.stringify({ results });
+  };
+  return asked;
+}
+
+test('native core: the song that plays in Apple Music opens with the genre and cover of the search, and nothing is sent', async () => {
+  const { act, views, stored } = start();
+  const cover = 'https://is1-ssl.mzstatic.com/a.jpg';
+  const asked = searchFinds([
+    { trackName: 'Sultans of Swing (Live)', artistName: 'Dire Straits', primaryGenreName: 'Pop' },
+    { trackName: 'Sultans of Swing', artistName: 'Dire Straits', primaryGenreName: 'Rock', artworkUrl100: cover, releaseDate: '1978-10-07' },
+  ]);
+  assert.equal(await act('pickPlaying', { title: 'Sultans Of Swing', artist: 'Dire Straits' }), true);
+  assert.equal(views.tone.title, 'Sultans of Swing');
+  assert.equal(stored('recentTracks')[0].track.artworkUrl100, cover);
+  assert.equal(stored('recentTracks')[0].track.year, 1978);
+  assert.equal(views.find.busy, false);
+  await act('pickPlaying', { title: 'Sultans of Swing', artist: 'Dire Straits' }); // known by now
+  assert.equal(asked.length, 1);
+  // not in the search: its own name still gives a tone
+  assert.equal(await act('pickPlaying', { title: 'Our demo', artist: 'Us' }), true);
+  assert.equal(views.tone.title, 'Our demo');
+  assert.equal(await act('pickPlaying', { title: 'No artist', artist: '' }), false);
+  assert.equal(views.tone.title, 'Our demo');
+});
+
+test('native core: a song picked while the one from Apple Music is looked up wins; an empty search field does not stop it', async () => {
+  const { act, views } = start();
+  searchFinds([], 20);
+  const late = act('pickPlaying', { title: 'Our demo', artist: 'Us' });
+  await act('pickExample', { n: 0 });
+  const { title } = views.tone;
+  assert.equal(await late, false);
+  assert.equal(views.tone.title, title);
+  assert.equal(views.find.busy, false);
+  const again = act('pickPlaying', { title: 'Our demo', artist: 'Us' });
+  act('clearSearch');
+  assert.equal(await again, true);
+  assert.equal(views.tone.title, 'Our demo');
+});
+
 test('native core: a send to the Kemper checks the rig by name, reads everything back and locks the tone meanwhile', async () => {
   const { act, views, stage } = await withStage();
   assert.equal(views.bar.op, 'send');

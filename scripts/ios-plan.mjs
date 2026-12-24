@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 /** Only the website has these. test/unit/ios-plan.test.ts checks that none of them is in the app's script. */
 const PAGE = /^(?!src\/ui\/action\.ts$)(src\/(ui|fonts|badges|types)\/|src\/(main|state|offline|audio|demo)\.ts$|src\/[^/]+\.(html|css)$|scripts\/build\.mjs$|tonepair-sw\.js$)/;
 /** No app has these. */
-const OUTSIDE = /^(docs|test|docker|\.github)\/|^[^/]+\.md$|^ios\/(.*\.md|store\/.*)$|^scripts\/ios-plan\.mjs$/;
+const OUTSIDE = /^(docs|test|docker|\.github)\/|^[^/]+\.md$|^ios\/(.*\.md|store\/.*)$|^scripts\/(ios-plan\.mjs|calibrate\.ts|ranges\.ts)$/;
 /** The app of 1.x: its files, and what it is built with. 2.0 uses some of these too. */
 const OLD = /^ios\/(TonePairWeb|Tests)\/|^ios\/(project\.yml|setup\.sh|smoke\.sh)$|^package(-lock)?\.json$/;
 
@@ -25,7 +25,8 @@ const PARTS = [
   // these have code that only the app with the FX100 link compiles
   [/^ios\/TonePairWeb\/Sources\/(AccessoryLink|WriteQueue)\.swift$|^ios\/TonePair\/Sources\/(Bridge|AppModel)\.swift$/, `release screen:connected ${FEW}`],
   [/^ios\/TonePair\/Sources\/DeviceSheet\.swift$/, 'screen:device screen:connected'],
-  [/^ios\/TonePair\/Sources\/(FindScreen|Cover)\.swift$/, 'screen:find screen:tone'],
+  [/^ios\/TonePair\/Sources\/(FindScreen|Cover)\.swift$/, 'screen:find screen:music screen:tone'],
+  [/^ios\/TonePair\/Sources\/MusicRow\.swift$/, 'screen:find screen:music'],
   [/^ios\/TonePair\/Sources\/(ToneScreen|Dial)\.swift$/, 'screen:tone screen:sent screen:save screen:nl'],
   [/^ios\/TonePair\/Sources\/GuitarSheet\.swift$/, 'screen:guitar'],
   [/^ios\/TonePair\/Sources\/(MatchScreen|AudioInput)\.swift$/, 'screen:checknew screen:check'],

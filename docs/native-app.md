@@ -81,6 +81,10 @@ store (`NSUbiquitousKeyValueStore`, 1 MB and 1024 keys). The rules are in `src/t
 My tones, Setlists; a sidebar on the iPad), a stack per tab, sheets for the device and for More. Text follows Dynamic Type up to the
 largest size. A send starts only from a button whose label says Send.
 
+**The song from Apple Music** (`MusicRow.swift`): the title and artist of what plays in the Music app, through `systemMusicPlayer`. iOS asks
+for access after a tap on the row, never before (`NSAppleMusicUsageDescription`). A tap on the song opens its tone (`pickPlaying`) and sends
+nothing. A song from Home Sharing has no name for other apps, so the row says that nothing plays. No cover: Apple asks for its badge next to each.
+
 **Widgets, Live Activity and control** (#172, #179, #180, #181). `src/native/widgets.ts` works out what they show; the app
 (`WidgetFeed.swift`) stores that as one file in the App Group's folder and reloads them. The extension links only
 `TonePairWidgetData`: no script, no device code, no network, so it cannot send. A tap opens the app with a `WidgetLink`; Start opens the

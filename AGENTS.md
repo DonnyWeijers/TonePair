@@ -34,6 +34,7 @@ ID is another app, without the saved tones), the old file name in `tonepair-sw.j
   send through `sendTone()` (`bar.ts`), and `autoOff()` (`action.ts`) decides when it goes off
 - `src/tone/` tone data (`data.ts`: presets, genre rules, artists, songs with their sources, tips, guitars), knob map (`params.ts`), `suggest.ts`,
   the tone check (`measure.ts`, `score.ts`) and its closed loop that turns the tone knobs (`tune.ts`)
+- `scripts/calibrate.ts` + `ranges.ts` make the ranges per tone type from labelled recordings (#14, `docs/calibration.md`); not in the app
 - `src/devices/` the `Device` interface (`device.ts`), the Kemper (`kemper-stage.ts`: send, live and scan),
   `amplifi/` (FX100 protocol: bytes, frames, stream, records, session; `plan.ts` maps knobs to FX100
   parameters; `editor.ts`: send and live), `helix/` (preset

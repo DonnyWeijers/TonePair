@@ -29,6 +29,8 @@ What stays on your device
 - In the iPhone and iPad app, "Hear which song is playing" listens through the microphone for at most 20 seconds after
   you tap it. Apple's ShazamKit makes a signature (a digital fingerprint) of the sound on the device and sends that to
   Apple to find the song. The sound itself is not stored or sent, and cannot be made again from the signature.
+- In the iPhone and iPad app, "Song from Apple Music" reads the title and artist of the song that plays in the Apple Music app, after iOS asked
+  for your permission. It reads nothing else of your music library and changes nothing in it. The name goes to other services only when you tap the song, as with a search.
 - The connection to your amplifier (Kemper or other gear over MIDI, Line 6 AMPLIFi FX100 over Bluetooth) is local between your
   device and the amplifier.
 - A preset file for Line 6 Helix / HX is made on your device. It goes only where you save or share it.
@@ -48,7 +50,7 @@ cookie of its own.
 
 | Service | When | What TonePair sends |
 |---|---|---|
-| Apple iTunes Search API (`itunes.apple.com`) | every song search, and when the app heard a song | your search text, or the title and artist of that song |
+| Apple iTunes Search API (`itunes.apple.com`) | every song search, when the app heard a song, and when you tap the song from Apple Music | your search text, or the title and artist of that song |
 | Apple artwork servers (`is1.mzstatic.com` and similar) | when a song you pick has a cover | nothing beyond the request for that image |
 | Apple ShazamKit (iPhone and iPad app only) | when you tap "Hear which song is playing" | a signature of the sound, not the sound itself |
 | MusicBrainz (`musicbrainz.org`) | when you pick a song, and when iTunes finds nothing or cannot be reached | the artist name, or your search text |
@@ -100,6 +102,8 @@ Wat op je apparaat blijft
 - In de app voor iPhone en iPad luistert "Hoor welk nummer speelt" hoogstens 20 seconden via de microfoon nadat je erop
   tikt. ShazamKit van Apple maakt op het apparaat een signatuur (een digitale vingerafdruk) van het geluid en stuurt die
   naar Apple om het nummer te vinden. Het geluid zelf wordt niet bewaard of verstuurd, en is niet uit de signatuur terug te halen.
+- In de app voor iPhone en iPad leest "Nummer uit Apple Music" de titel en artiest van het nummer dat in de Apple Music-app speelt, nadat iOS je
+  om toestemming vroeg. Het leest verder niets uit je muziekbibliotheek en verandert er niets in. De naam gaat alleen naar andere diensten als je op het nummer tikt, net als bij zoeken.
 - De verbinding met je versterker (Kemper of andere apparatuur via MIDI, Line 6 AMPLIFi FX100 via Bluetooth) loopt alleen tussen je
   apparaat en de versterker.
 - Een presetbestand voor Line 6 Helix / HX wordt op je apparaat gemaakt. Het gaat alleen naar waar je het bewaart of deelt.
@@ -120,7 +124,7 @@ apparaat-ID of eigen cookie mee.
 
 | Dienst | Wanneer | Wat TonePair stuurt |
 |---|---|---|
-| Apple iTunes Search API (`itunes.apple.com`) | bij elke zoekopdracht, en als de app een nummer heeft gehoord | je zoektekst, of de titel en artiest van dat nummer |
+| Apple iTunes Search API (`itunes.apple.com`) | bij elke zoekopdracht, als de app een nummer heeft gehoord, en als je op het nummer uit Apple Music tikt | je zoektekst, of de titel en artiest van dat nummer |
 | Apple-servers voor hoesjes (`is1.mzstatic.com` en vergelijkbaar) | als een nummer dat je kiest een hoesje heeft | niets behalve het verzoek om die afbeelding |
 | Apple ShazamKit (alleen de app voor iPhone en iPad) | als je op "Hoor welk nummer speelt" tikt | een signatuur van het geluid, niet het geluid zelf |
 | MusicBrainz (`musicbrainz.org`) | als je een nummer kiest, en als iTunes niets vindt of niet bereikbaar is | de naam van de artiest, of je zoektekst |
