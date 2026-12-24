@@ -334,6 +334,17 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       let asked = Date.now();
       let tone = await fx.readLive();
       answered(asked);
+      const ready = () => !interrupted && fx.ready && Date.now() - fresh <= CONFIRM_MS;
+      const refresh = async () => {
+        const asked = Date.now();
+        const now = await fx.snapshot();
+        ensureActive();
+        if (!sameTarget(tone, now)) {
+          fx.tone = now;
+          throw new Error(t('fx.send.otherTone'));
+        }
+        if (!answered(asked)) throw new Error(t('fx.live.tooSlow'));
+      };
       if (only !== undefined && toneKey(tone) !== only) throw new Error(t('fx.send.otherTone'));
       if (back && !sameTarget(back.tone, tone)) throw new Error(t('fx.send.otherTone'));
       // after a send that stopped partway the values from before it stay the old ones, but only for that same tone
@@ -342,11 +353,20 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       if (target && fxBlock(tone, 'Amp') !== target) {
         if (fxBlock(tone, 'Amp') !== original) throw new Error(t('fx.ampChanged'));
         host.status(t('fx.switchingAmp', { target }));
-        old = null;
-        written.add('amp');
         total = 1 + fxPlan(tone, values, enabled).plan.length; // the new model may have a setting more or less
+        if (!ready()) await refresh();
         asked = Date.now();
-        tone = await fx.loadAmp(target);
+        const next = await fx.loadAmp(target, () => {
+          if (!ready()) return false;
+          old = null;
+          written.add('amp');
+          return true;
+        });
+        ensureActive();
+        // only the amp may be another one now: else the player chose another tone on the FX100 meanwhile
+        const rest = (it: Tone): Tone => ({ ...it, blocks: it.blocks.filter((b) => b.symbol !== 'Amp') });
+        if (!sameTarget(rest(tone), rest(next))) throw new Error(t('fx.send.otherTone'));
+        tone = next;
         answered(asked);
       }
       const { plan, skip } = back
@@ -360,17 +380,6 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       }
       active = plan;
       const refused = new Set<PlanItem>();
-      const ready = () => !interrupted && fx.ready && Date.now() - fresh <= CONFIRM_MS;
-      const refresh = async () => {
-        const asked = Date.now();
-        const now = await fx.snapshot();
-        ensureActive();
-        if (!sameTarget(tone, now)) {
-          fx.tone = now;
-          throw new Error(t('fx.send.otherTone'));
-        }
-        if (!answered(asked)) throw new Error(t('fx.live.tooSlow'));
-      };
       const write = async (it: PlanItem) => {
         ensureActive();
         if (!ready()) await refresh();

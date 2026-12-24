@@ -36,6 +36,9 @@ interface Service {
   /** Replies still due for commands that timed out. Replies come in order and carry no request id, so the next
    *  `owed` replies belong to those commands and are dropped; a new command waits until they have arrived. */
   owed: number;
+  /** When the last command left and when the first bytes after it came (0: none yet), for the log. */
+  sentAt: number;
+  firstAt: number;
   /** When the oldest of those replies became overdue: the link is given up LATE_MS later even when no new
    *  command comes along to notice. */
   owedSince: number;
@@ -88,8 +91,6 @@ export class Amplifi {
   private rxBytes = 0;
   private rxHead: Uint8Array = new Uint8Array(0);
   private keep: ReturnType<typeof setInterval> | undefined;
-  /** When the first bytes of the librarian's answer came, for the log. */
-  private libFirst = 0;
   private loggedAmp: string | null | undefined;
   private readonly hooks: SessionHooks;
 
@@ -257,7 +258,7 @@ export class Amplifi {
       if (svc.st.broken) svc.closed = true;
       if (!r.bytes || !r.bytes.length) continue;
       touched.add(svc);
-      if (svc === this.lib) this.libFirst ||= Date.now();
+      svc.firstAt ||= Date.now();
       for (const rec of svc.rec.feed(r.bytes)) this.route(svc, rec);
       if (svc.rec.broken) svc.closed = true;
     }
@@ -390,6 +391,8 @@ export class Amplifi {
         w = resolve;
       });
       svc.waiter = w;
+      svc.sentAt = Date.now();
+      svc.firstAt = 0;
       if (!(await this.streamWrite(svc, msg))) {
         svc.waiter = null;
         return null;
@@ -413,6 +416,8 @@ export class Amplifi {
       lock: Promise.resolve(),
       waiter: null,
       owed: 0,
+      sentAt: 0,
+      firstAt: 0,
       owedSince: 0,
       closed: false,
     });
@@ -476,12 +481,11 @@ export class Amplifi {
   /** Reads the live tone (preset -1). A slow read is logged with its times, `log` logs every one. */
   async snapshot(log = false): Promise<Tone> {
     if (!this.ready) throw new Error(t('fx.notConnected'));
-    const asked = Date.now();
-    this.libFirst = 0;
     const r = await this.call(this.lib, AF.LIB_GET_PRESET, u32(-1), 10000);
-    const ms = Date.now() - asked;
+    const { sentAt = 0, firstAt = 0 } = this.lib ?? {};
+    const ms = Date.now() - sentAt;
     if (log || ms >= SLOW_READ_MS) {
-      this.hooks.log(t('fx.log.readTime', { ms, first: this.libFirst ? this.libFirst - asked : '-', n: r?.data.length ?? 0 }));
+      this.hooks.log(t('fx.log.readTime', { ms, first: firstAt ? firstAt - sentAt : '-', n: r?.data.length ?? 0 }));
     }
     if (!r || le32(r.data) !== 0 || r.data.length <= 4) throw new Error(t('fx.readFailed'));
     return decodePreset(r.data.slice(4), this.names);
@@ -510,8 +514,8 @@ export class Amplifi {
     return tone;
   }
 
-  /** Change only the live Amp. Never write parameters using the old model's layout. */
-  async loadAmp(model: string): Promise<Tone> {
+  /** Change only the live Amp. Never write parameters using the old model's layout. `ready`: as in call(). */
+  async loadAmp(model: string, ready?: () => boolean): Promise<Tone> {
     const block = this.ids.get('Amp');
     const id = this.ids.get(model);
     const amp = this.tone?.blocks.find((b) => b.symbol === 'Amp');
@@ -521,7 +525,7 @@ export class Amplifi {
     if (this.draining) throw new Error(t('fx.waitChange'));
     this.hooks.log(t('fx.log.liveAmp', { from: amp.flow ?? '', to: model }));
     this.tone = null;
-    const r = await this.call(this.ed, AF.ED_LOAD_MODEL, concat(u32(block), u32(id)), 5000);
+    const r = await this.call(this.ed, AF.ED_LOAD_MODEL, concat(u32(block), u32(id)), 5000, ready);
     if (!r || r.data.length < 4 || le32(r.data) !== 0) {
       throw new Error(t('fx.switchUnconfirmed'));
     }
@@ -553,7 +557,6 @@ export class Amplifi {
       d.setFloat32(12, v as number, true);
     }
     let r: Rec | null;
-    const asked = Date.now();
     try {
       r = await this.call(this.ed, AF.ED_SET_PARAM, a, 2500, ready);
     } catch (e) {
@@ -562,7 +565,7 @@ export class Amplifi {
     }
     const ok = !!r && le32(r.data) === 0;
     this.hooks.log(
-      `${block}.${param} = ${kind === 'b' ? (v ? t('common.on') : t('common.off')) : (v as number).toFixed(3)}: ${ok ? 'ok' : r ? t('fx.log.refused', { code: le32(r.data) }) : t('common.noAnswer')} (${Date.now() - asked} ms)`,
+      `${block}.${param} = ${kind === 'b' ? (v ? t('common.on') : t('common.off')) : (v as number).toFixed(3)}: ${ok ? 'ok' : r ? t('fx.log.refused', { code: le32(r.data) }) : t('common.noAnswer')} (${Date.now() - (this.ed?.sentAt ?? 0)} ms)`,
     );
     return ok;
   }

@@ -29,7 +29,8 @@ function setup() {
     target: undefined as string | undefined,
   };
   /** To bend one step: before a write leaves, and the answer to it. */
-  const bend = { write: async (_n: number): Promise<boolean> => true, read: async (): Promise<void> => {} };
+  const loads: string[] = [];
+  const bend = { load: async (): Promise<void> => {}, write: async (_n: number): Promise<boolean> => true, read: async (): Promise<void> => {} };
   const apply = (block: string, param: string, v: number | boolean) => {
     writes.push(`${block}.${param}=${v}`);
     const params = amp.tone.blocks.find((b) => b.symbol === block)!.params;
@@ -47,7 +48,10 @@ function setup() {
     liveDone: (_it: SetItem, _sent: boolean, _ok: boolean): void => {},
     snapshot,
     readLive: async () => (fx.tone = await snapshot()),
-    loadAmp: async (model: string) => {
+    loadAmp: async (model: string, ready?: () => boolean) => {
+      await bend.load();
+      if (ready && !ready()) throw new Error('not sent');
+      loads.push(model);
       amp.tone.blocks[0].flow = model;
       return (fx.tone = await snapshot());
     },
@@ -77,7 +81,7 @@ function setup() {
     sendStopped: (written, total) => log.push(`stopped ${written}/${total}`),
     sendReset: () => log.push('reset'),
   });
-  return { amp, writes, log, reports, page, bend, fx, editor };
+  return { amp, writes, loads, log, reports, page, bend, fx, editor };
 }
 
 test('send: every setting goes out, is read back and reported', async () => {
@@ -198,6 +202,40 @@ test('send: a new amp model is loaded first, and then there is no old tone to go
   assert.equal(s.amp.tone.blocks[0].flow, 'Line6SuperClean');
   assert.ok(s.log.includes(`stopped 3/${ITEMS + 1}`), s.log.join('\n'));
   assert.equal(s.editor.canSendOld(), false);
+});
+
+test('send: another tone chosen around the switch of the amp model gets none of the settings', async () => {
+  const s = setup();
+  s.page.target = 'Line6SuperClean';
+  s.bend.load = async () => { s.amp.tone.name = 'Other'; };
+  await s.editor.send();
+  assert.deepEqual([s.writes, s.reports.length], [[], 0]);
+  assert.ok(s.log.includes(`stopped 1/${ITEMS + 1}`), s.log.join('\n'));
+});
+
+test('send: the amp model is only switched right after a read, also behind a slow one', async () => {
+  const s = setup();
+  s.page.target = 'Line6SuperClean';
+  let reads = 0;
+  s.bend.read = async () => { if (++reads === 1) await sleep(5200); else s.amp.tone.name = 'Other'; };
+  await s.editor.send(); // the first read took too long to count, and the next finds another tone
+  assert.deepEqual([s.loads, s.writes, reads], [[], [], 2]);
+  const late = setup();
+  late.page.target = 'Line6SuperClean';
+  late.bend.load = () => sleep(1600); // it waited in the session
+  await late.editor.send();
+  assert.deepEqual([late.loads, late.writes], [[], []]);
+  assert.ok(late.log.includes(`stopped 0/${ITEMS + 1}`), late.log.join('\n'));
+});
+
+test('send: the old tone goes back on an FX100 with slow reads too', async () => {
+  const s = setup();
+  s.bend.read = () => sleep(1700);
+  s.bend.write = async (n) => { if (n === 3) s.editor.stopSend(); return true; };
+  await s.editor.send();
+  s.bend.write = async () => true;
+  await s.editor.sendOld();
+  assert.deepEqual(s.amp.tone, lead());
 });
 
 test('live: a knob goes out only after the tone was read again', async () => {
