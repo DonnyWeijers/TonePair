@@ -1,4 +1,5 @@
-// For the screenshots of the checks: a debug build opens one screen with the argument `-screen <name>` (ios/shots.sh).
+// For the screenshots of the checks: a debug build opens one screen with the argument `-screen <name>` (ios/shots.sh). With
+// `-store YES` it does that for the App Store (ios/store-shots.sh): the demo Stage, and made-up songs in place of the search.
 
 #if DEBUG
   import SwiftUI
@@ -7,6 +8,7 @@
   extension AppModel {
     func openShot() async {
       guard let screen = UserDefaults.standard.string(forKey: "screen") else { return }
+      if StoreShots.on { return await openStoreShot(screen) }
       if screen == "kept" {  // after an update over 1.x: only looks
         tab = .tones
         return
@@ -73,6 +75,76 @@
       startPlaying(set.id)
       try? await Task.sleep(for: .milliseconds(500))
       act("playJump", ["n": min(2, set.songs.count - 1)])
+    }
+
+    /// The first song on the card and sent to the demo Stage, or all of them saved and in a setlist.
+    private func openStoreShot(_ screen: String) async {
+      firstRun = false
+      _ = await ask(Bool.self, "demo", ["on": true])
+      _ = await ask(Bool.self, "scan", ["from": 1, "to": 1])
+      if let rig = device?.targets.first(where: { $0.id == "0:3" }) { act("target", ["id": rig.id]) }
+      if screen == "find" {
+        query = StoreShots.term
+        return
+      }
+      if screen == "tones" || screen == "play" {
+        if library?.count == 0 { await fillStore() }
+        guard screen == "play", let set = setlists.first else { return tab = .tones }
+        tab = .setlists
+        startPlaying(set.id)
+        try? await Task.sleep(for: .milliseconds(500))
+        _ = await ask(Bool.self, "playSend")
+        act("playStep", ["by": 1])
+        _ = await ask(Bool.self, "playSend")
+        return
+      }
+      await pickStoreSong(0)
+      showTone(in: .find)
+      if screen == "sent" { act("send") }
+      if screen == "check" {
+        if let frames = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(AudioInput.example(bright: 0.8))) {
+          act("checkFile", ["name": "Riff.wav", "artist": tone?.artist ?? "", "song": tone?.title ?? "", "frames": frames])
+        }
+        sheet = .match
+      }
+    }
+
+    private func pickStoreSong(_ n: Int) async {
+      _ = await ask(Bool.self, "search", ["text": StoreShots.term])
+      _ = await ask(Bool.self, "pick", ["n": n])
+    }
+
+    private func fillStore() async {
+      act("newSet", ["name": Self.language == "nl" ? "Repetitie vrijdag" : "Friday rehearsal"])
+      guard let set = setlists.first else { return }
+      for n in StoreShots.songs.indices {
+        await pickStoreSong(n)
+        act("save", ["scope": "song"])
+        act("addSong", ["id": set.id, "recent": 0])
+      }
+    }
+  }
+
+  /// What the song search answers in the pictures for the App Store: songs and artists that do not exist, so no names or covers of
+  /// others are in them (guideline 2.3.7). iTunes Search had none of these artists on 2026-12-24.
+  enum StoreShots {
+    static let on = UserDefaults.standard.bool(forKey: "store")
+    static let term = "Midnight"
+    static let songs = [
+      ("Midnight Ferry", "The Tuesday Kettles", "Blues Rock", 2019),
+      ("Midnight at the Mill", "Copper Dormouse", "Blues", 2014),
+      ("After Midnight Rain", "Marlow Tandem", "Indie Pop", 2021),
+      ("Midnight Engine", "Anvil Orchard", "Metal", 2016),
+      ("Half Past Midnight", "The Quiet Lorries", "Hard Rock", 2011),
+      ("Midnight Postcard", "Marlow Tandem", "Country", 2022),
+    ]
+
+    /// In place of the network; nil outside these pictures.
+    static func answer(_ url: URL) -> String? {
+      guard on else { return nil }
+      guard url.host() == "itunes.apple.com" else { return #"{"artists":[{"tags":[]}]}"# }
+      let results = songs.map { ["trackName": $0.0, "artistName": $0.1, "primaryGenreName": $0.2, "releaseDate": "\($0.3)-01-01"] }
+      return (try? JSONSerialization.data(withJSONObject: ["results": results])).map { String(decoding: $0, as: UTF8.self) }
     }
   }
 #endif
