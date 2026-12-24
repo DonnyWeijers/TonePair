@@ -16,7 +16,7 @@ const FEW = 'screen:find screen:sent screen:play screen:nl';
 /** The first line that fits a path says what it needs. A path without a line gets the full check. */
 const PARTS = [
   [/^src\/|^scripts\/build-app\.mjs$|^\.github\/workflows\/ios\.yml$|^ios\/(mac-check|shots)\.sh$|^PRIVACY\.md$/, FEW],
-  [/^ios\/(project\.yml|setup\.sh)$|^package(-lock)?\.json$|^tsconfig\.json$/, `release update ${FEW}`],
+  [/^ios\/(project\.yml|icloud\.yml|setup\.sh)$|^package(-lock)?\.json$|^tsconfig\.json$/, `release update ${FEW}`],
   [/^ios\/(TonePairWatch\/|watch-shots\.sh$|Packages\/TonePairCore\/Sources\/TonePairRemote\/)/, 'watch'],
   [/^ios\/(TonePairWidgets\/|UITests\/WidgetTests\.swift$|TonePair\/Shared\/(PlayingActivity|SharedFolder)\.swift$)/, 'widgets screen:widgets screen:widgets-more'],
   [/^ios\/(TonePair\/Shared\/|TonePair\/Sources\/Widget|Packages\/TonePairCore\/Sources\/TonePairWidgetData\/)/, 'screen:widgets screen:widgets-more screen:play'],
@@ -29,7 +29,8 @@ const PARTS = [
   [/^ios\/TonePair\/Sources\/(ToneScreen|Dial)\.swift$/, 'screen:tone screen:sent screen:save screen:nl'],
   [/^ios\/TonePair\/Sources\/GuitarSheet\.swift$/, 'screen:guitar'],
   [/^ios\/TonePair\/Sources\/(MatchScreen|AudioInput)\.swift$/, 'screen:checknew screen:check'],
-  [/^ios\/TonePair\/Sources\/MoreSheet\.swift$/, 'screen:more screen:problem'],
+  [/^ios\/TonePair\/Sources\/MoreSheet\.swift$/, 'screen:more screen:problem screen:icloud'],
+  [/^ios\/TonePair\/Sources\/CloudStore\.swift$/, 'screen:icloud screen:icloud-join'],
   [/^ios\/TonePair\/Sources\/MyTones\.swift$/, 'screen:tones screen:save'],
   [/^ios\/TonePair\/Sources\/Setlists\.swift$/, 'screen:setlist screen:play'],
   [/^ios\/(TonePair|TonePairWeb)\/|^ios\/Packages\/TonePairCore\/|^ios\/(Tests\/|smoke\.sh$)/, FEW],

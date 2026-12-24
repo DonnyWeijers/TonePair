@@ -8,6 +8,10 @@
 #                         (README.md, "TestFlight from CI"): adds the FX100 link over ExternalAccessory and the
 #                         diagnostics tab (compilation condition FX100).
 name: TonePair
+include:
+  # iCloud sync, only with TONEPAIR_ICLOUD=YES in ios/local.env: a free Apple ID cannot sign it, and the App ID needs iCloud first (README.md)
+  - path: icloud.yml
+    enable: ${TONEPAIR_ICLOUD}
 options:
   deploymentTarget:
     iOS: "16.0"

@@ -1100,6 +1100,28 @@ export const en: Messages = {
   'report.song': '[song]',
   'report.name': '[name]',
 
+  // iCloud, only in the app
+  'cloud.account': 'The Apple account changed, so iCloud sync is off. Your tones are still here.',
+  'cloud.off': 'Off',
+  'cloud.wait': 'Waiting for iCloud',
+  'cloud.on': 'On',
+  'cloud.full': 'No room in iCloud',
+  'cloud.title': 'Keep in sync with iCloud',
+  'cloud.note': 'Your saved tones, setlists and own guitars, on every iPhone and iPad with your Apple account. The chosen amp and its settings stay on each device.',
+  'cloud.quiet': 'No answer from iCloud yet',
+  'cloud.quietText': 'Sign in to iCloud in Settings, or allow iCloud for TonePair there. Your tones are safe on this {device}.',
+  'cloud.fullTitle': 'iCloud has no room for more tones',
+  'cloud.fullText': 'TonePair can keep about 1 MB there. Everything is still on this {device}; new changes go to iCloud again after you delete some tones.',
+  'cloud.ask': 'Join your tones?',
+  'cloud.here': 'on this {device}',
+  'cloud.there': 'in iCloud',
+  'cloud.together': 'together',
+  'cloud.both': '{tones} in both. Where they differ, the one you changed last is used.',
+  'cloud.nothingLost': 'No tone is removed.',
+  'cloud.join': 'Join and keep in sync',
+  'cloud.notNow': 'Not now',
+  'cloud.privacy': 'Tones, setlists and guitars are also in your iCloud',
+
   // ---- only in the app with native screens (ios/TonePair) ----
   'app.about': 'About',
   'app.advanced': 'Advanced',

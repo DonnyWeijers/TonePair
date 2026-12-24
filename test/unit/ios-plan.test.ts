@@ -13,7 +13,7 @@ test('iOS check: a change does what it needs and no more', () => {
   const few = 'screen:find screen:sent screen:play screen:nl';
   assert.deepEqual(plan(['src/tone/data.ts', 'src/i18n/nl.ts', 'src/style.css', '']), { native: few, old: false });
   assert.deepEqual(plan(['ios/TonePairWatch/Sources/RemoteScreen.swift', 'docs/testing.md']), { native: 'watch', old: false });
-  assert.deepEqual(plan(['ios/TonePair/Sources/GuitarSheet.swift', 'ios/TonePair/Sources/MoreSheet.swift']), { native: 'screen:guitar screen:more screen:problem', old: false });
+  assert.deepEqual(plan(['ios/TonePair/Sources/GuitarSheet.swift', 'ios/TonePair/Sources/MoreSheet.swift']), { native: 'screen:guitar screen:more screen:problem screen:icloud', old: false });
   assert.deepEqual(plan(['ios/TonePairWeb/Sources/MIDIBridge.swift']), { native: few, old: true });
   assert.deepEqual(plan(['ios/TonePairWeb/Resources/midi-shim.js']), { native: few, old: true });
   for (const path of ['ios/project.yml', 'ios/setup.sh', 'package-lock.json']) {

@@ -1,6 +1,6 @@
 # Privacy policy / Privacyverklaring
 
-TonePair (the web page and the iPhone/iPad app). Last changed: 2026-12-23.
+TonePair (the web page and the iPhone/iPad app). Last changed: 2026-12-24.
 Nederlands: zie hieronder.
 
 ## English
@@ -10,10 +10,13 @@ TonePair is sent to the makers of TonePair, unless you send them a problem repor
 
 What stays on your device
 - Your settings, saved tones, setlists, your guitars and amps, and recently picked songs are stored in the browser's or
-  the app's local storage (`localStorage`). They never leave the device by themselves. "Export" in "My tones" makes a
+  the app's local storage (`localStorage`). They never leave the device by themselves, unless you turn on iCloud (see below). "Export" in "My tones" makes a
   file with your tones, setlists, their songs and your guitars' names; you decide where it goes. "Import" reads a file
   on the device. "Clear history" removes the recent songs; clearing
   the site data (or deleting the app) removes everything.
+- "Keep in sync with iCloud" in the iPhone and iPad app is off until you turn it on. Then your saved tones, setlists with their songs, and your
+  guitars' names are also in the iCloud storage of your own Apple account, and Apple passes them to your other devices with TonePair. The makers
+  of TonePair cannot see them. What you delete while it is on is deleted there too. Turning it off leaves the tones on the device and in iCloud.
 - With an Apple Watch, the iPhone app sends the names in the setlist that plays to TonePair on your Watch, directly. The Watch stores nothing.
 - In the iPhone and iPad app, the widgets and the Live Activity show the names of your setlists and songs and the knobs of your last tone. The
   app keeps these in a folder on the device that only TonePair and its widgets can read. What you put on the Lock Screen can be seen by
@@ -77,10 +80,14 @@ TonePair doet gaat naar de makers van TonePair, tenzij je ze zelf een verslag va
 
 Wat op je apparaat blijft
 - Je instellingen, bewaarde tonen, setlists, je gitaren en versterkers en recent gekozen nummers staan in de lokale
-  opslag van de browser of de app (`localStorage`). Ze verlaten het apparaat niet vanzelf. "Exporteer" bij "Mijn tonen" maakt een bestand met je
+  opslag van de browser of de app (`localStorage`). Ze verlaten het apparaat niet vanzelf, tenzij je iCloud aanzet (zie hieronder). "Exporteer" bij "Mijn tonen" maakt een bestand met je
   tonen, setlists, hun nummers en de namen van je gitaren; jij bepaalt waar het heen gaat. "Importeer" leest een bestand op het
   apparaat. "Geschiedenis wissen" haalt de recente nummers weg; de
   sitegegevens wissen (of de app verwijderen) haalt alles weg.
+- "Houd gelijk met iCloud" in de app voor iPhone en iPad staat uit tot je het aanzet. Dan staan je bewaarde tonen, setlists met hun nummers en
+  de namen van je gitaren ook in de iCloud-opslag van je eigen Apple-account, en geeft Apple ze door aan je andere apparaten met TonePair. De
+  makers van TonePair kunnen ze niet zien. Wat je verwijdert terwijl het aanstaat, verdwijnt daar ook. Zet je het uit, dan blijven de tonen op
+  het apparaat en in iCloud staan.
 - Met een Apple Watch stuurt de iPhone-app de namen in de setlist die speelt naar TonePair op je Watch, rechtstreeks. De Watch bewaart niets.
 - In de app voor iPhone en iPad tonen de widgets en de live-activiteit de namen van je setlists en nummers en de knoppen van je laatste
   toon. De app bewaart die in een map op het apparaat die alleen TonePair en zijn widgets kunnen lezen. Wat op je toegangsscherm staat,

@@ -29,6 +29,9 @@ struct RootView: View {
     .fullScreenCover(isPresented: $model.firstRun) { FirstRunView() }
     .fullScreenCover(isPresented: $model.playing) { PlayingView() }
     .modifier(Asks())
+    .modifier(Joining(over: nil))
+    // to iCloud before iOS stops the app, and what came in while it was away
+    .onChange(of: scene) { if model.cloud?.isOn == true { model.act("cloudChanged") } }
     .alert(t("app.notStored"), isPresented: $model.storageFailed) {
       Button("OK") {}
     } message: {

@@ -354,6 +354,31 @@ public struct AsksView: Decodable, Equatable, Sendable {
   public let file: File?
 }
 
+/// "Keep in sync with iCloud".
+public struct CloudView: Decodable, Equatable, Sendable {
+  public struct Problem: Decodable, Hashable, Sendable {
+    public let title: String
+    public let text: String
+    /// Settings can solve it.
+    public let settings: Bool
+  }
+  public struct Join: Decodable, Hashable, Sendable {
+    public struct Count: Decodable, Hashable, Sendable {
+      public let n: Int
+      public let label: String
+    }
+    public let counts: [Count]
+    public let text: String
+  }
+  /// none (not in this build), off, wait, on or full.
+  public let state: String
+  public let text: String
+  public let problem: Problem?
+  /// Both sides have tones: the player says first whether they are joined.
+  public let join: Join?
+  public var isOn: Bool { state != "none" && state != "off" }
+}
+
 public struct SetlistView: Decodable, Hashable, Identifiable, Sendable {
   public struct Song: Decodable, Hashable, Sendable {
     public let title: String

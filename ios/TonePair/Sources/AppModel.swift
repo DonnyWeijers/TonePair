@@ -46,6 +46,7 @@ final class AppModel {
   private(set) var guitars: GuitarsView?
   private(set) var asks: AsksView?
   private(set) var check: CheckView?
+  private(set) var cloud: CloudView?
   private(set) var said: Said?
   @ObservationIgnored private(set) var widgetData = WidgetData.empty
 
@@ -111,6 +112,7 @@ final class AppModel {
       engine.show = { [weak self] section, json in self?.show(section, json) }
       engine.log = { [weak self] in self?.log.add($0) }
       engine.notStored = { [weak self] _, _ in self?.storageFailed = true }
+      engine.cloud = CloudStore.open { [weak self] why in self?.act("cloudChanged", ["why": why]) }
       let bridge = Bridge(engine: engine, log: log)
       let boot = try JSONDecoder().decode(Boot.self, from: engine.start(String(contentsOf: url, encoding: .utf8)))
       texts = boot.texts
@@ -161,6 +163,7 @@ final class AppModel {
       case "check":
         check = try decoder.decode(CheckView?.self, from: json)
         UIApplication.shared.isIdleTimerDisabled = check != nil || play != nil
+      case "cloud": cloud = try decoder.decode(CloudView.self, from: json)
       case "said": said = try decoder.decode(Said?.self, from: json)
       case "library": library = try decoder.decode(LibraryView.self, from: json)
       case "setlists": setlists = try decoder.decode([SetlistView].self, from: json)

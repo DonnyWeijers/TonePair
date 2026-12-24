@@ -32,8 +32,14 @@
         showTone(in: .find)
         sheet = .save
       case "more": sheet = .more
+      case "icloud", "icloud-join":
+        if library?.count == 0 { act("save", ["scope": "song"]) }
+        sheet = .more
+        try? await Task.sleep(for: .seconds(1))
+        act("cloud", ["on": false])  // it can still be on from the shot before
+        act("cloud", ["on": true])
       case "tones", "setlist", "play":
-        if library?.count == 0 {
+        if setlists.isEmpty {
           act("save", ["scope": "song"])
           _ = await ask(Bool.self, "pickExample", ["n": 1])
           act("save", ["scope": "song"])

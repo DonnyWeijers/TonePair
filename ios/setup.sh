@@ -4,6 +4,7 @@
 # Your signing values live in ios/local.env (not in git), so running this again keeps them:
 #   TONEPAIR_BUNDLE_ID=nl.yourname.tonepair   unique per Apple account
 #   TONEPAIR_TEAM=ABCDE12345                   your team ID (Xcode fills it in after you pick a team, see README)
+#   TONEPAIR_ICLOUD=YES                        iCloud sync, when the App ID has iCloud (README; not with a free Apple ID)
 set -eu
 cd "$(dirname "$0")"
 
@@ -14,6 +15,7 @@ fi
 # A local.env from before the rename still counts, for the same reason.
 export TONEPAIR_BUNDLE_ID="${TONEPAIR_BUNDLE_ID:-${TONEMATCH_BUNDLE_ID:-io.github.tonematch.app}}"
 export TONEPAIR_TEAM="${TONEPAIR_TEAM:-${TONEMATCH_TEAM:-}}"
+export TONEPAIR_ICLOUD="${TONEPAIR_ICLOUD:-NO}"
 
 page=TonePairWeb/Resources/TonePair.html
 if [ -f ../dist/TonePair.html ]; then
@@ -34,4 +36,5 @@ if ! command -v xcodegen >/dev/null 2>&1; then
 fi
 xcodegen generate
 echo "bundle id: $TONEPAIR_BUNDLE_ID, team: ${TONEPAIR_TEAM:-none (pick one in Xcode)}"
+echo "iCloud sync: $TONEPAIR_ICLOUD"
 echo "Open ios/TonePair.xcodeproj in Xcode: scheme TonePairWebSideload for the FX100, TonePairWeb for the App Store. TonePair and TonePairSideload are 2.0."

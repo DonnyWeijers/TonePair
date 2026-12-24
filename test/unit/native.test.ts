@@ -33,12 +33,12 @@ afterEach(() => { mock.restoreAll(); });
 
 interface Stage { rig: string; echo?: boolean; trace: { k: string; rig?: string }[]; unplug(): void; foot(slot: number, reported: boolean): void }
 /** A core connected to the simulated Stage, with a rig chosen and a song on the card. */
-async function withStage(stored: Record<string, unknown> = {}, rig = '0:1') {
+async function withStage(stored: Record<string, unknown> = {}, rig = '0:1', host: Partial<Host> = {}) {
   g.window = g;
   runInThisContext(read('kemper.js'));
   const stage = g.__kemper as Stage & { names?: Record<string, string> };
   const midi = navigator.requestMIDIAccess!.bind(navigator);
-  const s = start({ device: 'kemper', rigs: [{ perf: 0, slot: 1, name: 'Rig P1-1' }, { perf: 0, slot: 2, name: 'Rig P1-2' }], ...stored }, { midi });
+  const s = start({ device: 'kemper', rigs: [{ perf: 0, slot: 1, name: 'Rig P1-1' }, { perf: 0, slot: 2, name: 'Rig P1-2' }], ...stored }, { midi, ...host });
   await s.act('connect');
   if (rig) await s.act('target', { id: rig });
   await s.act('pickExample', { n: 0 });
@@ -665,4 +665,155 @@ test('widgets: a song in a setlist follows the tone type that was sent for it', 
   assert.equal(views.bar.state, 'verified');
   assert.notEqual(views.widgets.setlists[0].songs[0].type, before);
   assert.equal(views.widgets.setlists[0].songs[0].type, views.tone.type.name);
+});
+
+// ---------- iCloud ----------
+
+/** iCloud's store on one device; `other` is what another device writes there. */
+function cloudStore(first: Record<string, string> = {}) {
+  let data = { ...first };
+  const cloud = {
+    read: () => ({ ...data }),
+    write: (to: Record<string, string | null>) => { for (const [k, v] of Object.entries(to)) if (v === null) delete data[k]; else data[k] = v; },
+    signedIn: () => false,
+  };
+  return { cloud, get data() { return data; }, set data(to) { data = to; } };
+}
+const savedTone = (id: string, song: string, more = {}) =>
+  ({ id, name: '', scope: 'song', artist: 'Band', song, guitar: 'hb', device: 'manual', category: 'crunch', params: { gain: 5 }, at: 1000, ...more });
+const entry = (v: Record<string, unknown>, at: number) => JSON.stringify({ at, v });
+
+test('native core: iCloud is off until the player turns it on, and a build without it has no switch', async () => {
+  assert.equal(start().views.cloud.state, 'none');
+  const icloud = cloudStore();
+  const { act, core, views } = start({ tones: [savedTone('t1', 'A')] }, { cloud: icloud.cloud });
+  assert.equal(views.cloud.state, 'off');
+  act('rename', { id: 't1', name: 'Mine' });
+  act('cloudChanged', { why: 'server' });
+  core.tick();
+  assert.deepEqual(icloud.data, {});
+  // an empty store can still be loading: nothing goes out before that is clear
+  mock.timers.enable({ apis: ['Date'], now: 1e12 });
+  act('cloud', { on: true });
+  core.tick();
+  assert.equal(views.cloud.state, 'wait');
+  assert.deepEqual(icloud.data, {});
+  mock.timers.tick(10_001);
+  core.tick();
+  act('said'); // the views
+  assert.match(icloud.data['tone.t1'], /"name":"Mine"/);
+  assert.equal(views.cloud.state, 'wait'); // written, but iCloud has not said a word
+  assert.equal(views.cloud.problem.settings, true);
+  act('cloudChanged', { why: 'server' });
+  assert.equal(views.cloud.state, 'on');
+  assert.equal(views.cloud.problem, null);
+  act('rename', { id: 't1', name: 'Other' });
+  core.tick();
+  assert.match(icloud.data['tone.t1'], /"name":"Other"/);
+  act('remove', { id: 't1' });
+  core.tick();
+  assert.equal(icloud.data['tone.t1'], undefined);
+  act('undo');
+  core.tick();
+  assert.match(icloud.data['tone.t1'], /"name":"Other"/);
+  act('cloud', { on: false });
+  act('remove', { id: 't1' });
+  core.tick();
+  assert.ok(icloud.data['tone.t1']);
+});
+
+test('native core: tones on both sides are joined only after a yes, which says what there will be', () => {
+  const there: Record<string, string> = {
+    'tone.c1': entry(savedTone('', 'A', { params: { gain: 9 }, at: 2000 }), 2000),
+    'tone.c2': entry(savedTone('', 'C'), 1000),
+    'set.s1': entry({ name: 'Gig', songs: [{ artist: 'Band', song: 'A', tone: 'c1' }] }, 1),
+  };
+  const icloud = cloudStore(there);
+  const { act, views, stored } = start({ tones: [savedTone('t1', 'A'), savedTone('t2', 'B')] }, { cloud: icloud.cloud });
+  act('cloud', { on: true });
+  assert.deepEqual(views.cloud.join.counts.map((x: { n: number }) => x.n), [2, 2, 3]);
+  assert.match(views.cloud.join.text, /1 tone in both/);
+  act('cloudJoin', { yes: false });
+  assert.equal(views.cloud.state, 'off');
+  assert.equal(views.cloud.join, null);
+  assert.equal(stored('tones').length, 2);
+  assert.deepEqual(icloud.data, there);
+  act('cloud', { on: true });
+  act('cloudJoin', { yes: true });
+  assert.equal(views.cloud.state, 'on');
+  assert.deepEqual(stored('tones').map((x: { id: string; song: string }) => [x.id, x.song]), [['t1', 'A'], ['t2', 'B'], ['c2', 'C']]);
+  assert.equal(stored('tones')[0].params.gain, 9);
+  assert.equal(stored('setlists')[0].songs[0].tone, 't1');
+  assert.ok(icloud.data['tone.t2']);
+});
+
+test('native core: changes from iCloud wait while a setlist plays or a file is open, and never reach the amp', async () => {
+  const icloud = cloudStore({ 'tone.c1': entry(savedTone('', 'A', { device: 'kemper' }), 1000) });
+  const s = await withStage({ cloud: { mode: 'on', met: true, known: {} } }, '0:1', { cloud: icloud.cloud });
+  const { act, core, views, stage, stored } = s;
+  core.tick();
+  assert.equal(stored('tones').length, 1);
+  await act('open', { id: 'c1' });
+  await act('live', { on: true });
+  act('newSet', { name: 'Gig', tone: 'c1' });
+  const before = stage.trace.filter((x) => x.k === 'write').length;
+  const gain = () => stored('tones')[0].params.gain;
+  await act('play', { id: views.setlists[0].id });
+  icloud.data = { ...icloud.data, 'tone.c1': entry(savedTone('', 'A', { device: 'kemper', params: { gain: 8 } }), 9e12) };
+  act('cloudChanged', { why: 'server' });
+  assert.equal(gain(), 5);
+  act('playEnd');
+  act('readFile', { name: 'x', text: JSON.stringify({ format: 'guitar-tones', version: 1, tones: [] }) });
+  core.tick();
+  assert.equal(gain(), 5);
+  act('cancelImport');
+  core.tick();
+  assert.equal(gain(), 8);
+  await sleep(300);
+  assert.equal(stage.trace.filter((x) => x.k === 'write').length, before);
+});
+
+test('native core: a tone on the card follows iCloud, unless the player turned a knob; a guitar removed elsewhere is not chosen any more', async () => {
+  const icloud = cloudStore({
+    'guitar.g9': entry({ name: 'Les Paul', base: 'hb', trim: 0 }, 1),
+    'tone.c1': entry(savedTone('', 'A', { guitar: 'g9' }), 1000),
+  });
+  const { act, core, views, stored } = start({ cloud: { mode: 'on', met: true, known: {} } }, { cloud: icloud.cloud });
+  core.tick();
+  await act('open', { id: 'c1' });
+  const gain = () => views.tone.core.find((x: { key: string }) => x.key === 'gain').value;
+  const change = (to: number, at: number) => {
+    icloud.data = { ...icloud.data, 'tone.c1': entry(savedTone('', 'A', { guitar: 'g9', params: { gain: to } }), at) };
+    act('cloudChanged', { why: 'server' });
+  };
+  assert.equal(stored('gtr'), 'g9');
+  change(7, 2000);
+  assert.equal(gain(), 7);
+  act('knob', { key: 'gain', value: 3 });
+  change(6, 3000);
+  assert.equal(gain(), 3);
+  assert.equal(stored('tones')[0].params.gain, 6);
+  icloud.data = { gone: JSON.stringify({ 'guitar.g9': 4000, 'tone.c1': 4000 }) };
+  act('cloudChanged', { why: 'server' });
+  assert.deepEqual([stored('tones'), stored('guitars')], [[], []]);
+  assert.notEqual(stored('gtr'), 'g9');
+});
+
+test('native core: another Apple account turns the sync off; an empty store and a restart keep every tone', () => {
+  const icloud = cloudStore();
+  const tones = [savedTone('t1', 'A'), savedTone('t2', 'B')];
+  const first = start({ tones, cloud: { mode: 'on', met: true, known: {} } }, { cloud: icloud.cloud });
+  first.act('cloudChanged', { why: 'server' });
+  assert.equal(Object.keys(icloud.data).length, 2);
+  // a list that could not be stored is behind the notes at the next start: the tone comes back
+  const again = start({ tones: tones.slice(1), cloud: first.stored('cloud') }, { cloud: icloud.cloud });
+  again.core.tick();
+  assert.equal(again.stored('tones').length, 2);
+  icloud.data = { 'tone.x': entry(savedTone('', 'Somebody else'), 1) };
+  again.act('cloudChanged', { why: 'account' });
+  again.core.tick();
+  assert.equal(again.views.cloud.state, 'off');
+  assert.match(again.views.said.text, /account/);
+  assert.equal(again.stored('tones').length, 2);
+  assert.equal(Object.keys(icloud.data).length, 1);
 });
