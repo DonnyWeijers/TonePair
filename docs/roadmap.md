@@ -3,8 +3,9 @@
 What to build first, for people and agents. The issues hold the detail; this page holds the order. Set on
 2026-12-20 with MoSCoW, scoped to **the first App Store release (v1, #16)**.
 
-**Open on 2026-12-22:** #18 (the owner's checks and the submission) and #14 (tone-type
-targets, waits for the owner's recordings).
+**Open on 2026-12-24:** #18 (the owner's checks and the submission), #158 (the switch to 2.0, waits for the owner's tests on
+real devices) and #14 (tone-type targets, waits for the owner's recordings: [calibration.md](calibration.md)). #16, #47 and #148 are
+lists, with nothing to build in the issue itself.
 
 ## Picking the next issue
 
