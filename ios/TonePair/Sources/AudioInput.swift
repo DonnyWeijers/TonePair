@@ -196,7 +196,7 @@ final class AudioInput {
       let analyser = Analyser(rate: 48000)
       let sound = Self.riff(2, bright: 1)
       var at = 0
-      var left = StoreShots.on ? 150 : .max  // for the App Store the meter stands still in the picture, not halfway to another number
+      var left = StoreShots.on ? 80 : .max  // for the App Store the meter stands still in the picture, not halfway to another number
       riff = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
         MainActor.assumeIsolated {
           guard left > 0 else { return }

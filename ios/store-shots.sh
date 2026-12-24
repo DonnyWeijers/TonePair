@@ -40,7 +40,7 @@ shots() { # name, device types (the first one this Xcode has), size
       wait=9
       case $screen in
         tone) [[ $n -gt 1 ]] || open tone 15 ;; # the first start of an app takes longer
-        check) wait=25 ;;
+        check) wait=40 ;; # the simulator first works out the sound, then the meter comes to rest
         play) open tones 30 ;; # saves the songs and makes the setlist; the picture comes after a new start, without its message
       esac
       open "$screen" "$wait"

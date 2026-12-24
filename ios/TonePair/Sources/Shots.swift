@@ -102,7 +102,7 @@
       showTone(in: .find)
       if screen == "sent" { act("send") }
       if screen == "check" {
-        if let frames = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(AudioInput.example(bright: 0.8))) {
+        if let frames = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(AudioInput.example(bright: 0.86))) {
           act("checkFile", ["name": "Riff.wav", "artist": tone?.artist ?? "", "song": tone?.title ?? "", "frames": frames])
         }
         sheet = .match
@@ -136,7 +136,6 @@
       ("After Midnight Rain", "Marlow Tandem", "Indie Pop", 2021),
       ("Midnight Engine", "Anvil Orchard", "Metal", 2016),
       ("Half Past Midnight", "Anvil Orchard", "Hard Rock", 2011),
-      ("Midnight Postcard", "Marlow Tandem", "Country", 2022),
     ]
 
     /// In place of the network; nil outside these pictures.
