@@ -101,6 +101,8 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
 
   /** Messages per input during a diagnosis. */
   let seen: Record<string, number> = {};
+  /** Messages on all inputs since the start. */
+  let received = 0;
   let sysHook: ((d: Uint8Array, port: MIDIInput) => void) | null = null;
   let rawLog: string[] | null = null;
   let lastSendErr = '';
@@ -118,6 +120,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     if (!d) return;
     if (d[0] === 0xfe || d[0] === 0xf8) return; // ignore active sensing and MIDI clock
     seen[p.id] = (seen[p.id] || 0) + 1;
+    received++;
     const sel = p.id === host.route().input;
     if (sel) trackPos(d);
     if (rawLog && d[0] === 0xf0) rawLog.push(hex2(d));
@@ -344,7 +347,8 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   // go unnoticed. A live write waits until the active rig was confirmed less than CONFIRM_MS ago; if not, the rig name
   // is asked first, on the input the rig was confirmed on, and another name or no answer stops live editing. Writes
   // that arrive meanwhile are held, the newest value per parameter. With the position or performance-name methods the
-  // app cannot ask the Stage which slot is active, so live editing is not offered there.
+  // app cannot ask which slot is active. There live editing needs a rig chosen by number: the Stage reported that load
+  // itself, so UI to MIDI is on and a later rig change is reported too, which stops live editing (onMsg).
   // Writes also go out at most every LIVE_GAP_MS, the newest value per parameter (#29): a knob drag gives a value per
   // pixel, and a write for each would flood the Stage's MIDI input. The last value of a drag always goes out.
   const CONFIRM_MS = 2000;
@@ -354,9 +358,12 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   let lastLiveFlush = 0;
   let liveTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** Live editing cannot follow the active rig: no name to ask, and no rig chosen by number. */
+  const liveNeedsNumber = (): boolean => needsSlotMessage() && !host.route().rig.includes(':');
+
   function liveWrite(page: number, num: number, x: number): void {
     if (!armed || busy || !host.live()) return;
-    if (needsSlotMessage()) {
+    if (liveNeedsNumber()) {
       host.stopLive();
       heldWrites.clear();
       host.sendStatus(t('kemper.liveNeedsName'), 'err');
@@ -423,6 +430,15 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     if (!c.input || c.input.state !== 'connected' || host.route().output !== c.output) {
       warnChanged(t('kemper.linkChanged'));
       return false;
+    }
+    if (needsSlotMessage()) {
+      // nothing to ask: what the Stage reported last must still be the chosen position
+      if (`${act.perf}:${act.slot}` !== host.route().rig || prePerf !== act.perf) {
+        warnChanged(t('kemper.rigChanged'));
+        return false;
+      }
+      c.at = Date.now();
+      return true;
     }
     pinned = c.input;
     let n: string | null;
@@ -610,11 +626,29 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     posFrom = input;
   }
 
-  /** Selects every rig of these performances (0-based) and asks its name. Returns the error that ended it, or null. */
+  /** No answer to the first name question of a scan: tries the other product types and the slot name, and keeps the one
+   *  that is answered. Not the performance name: that is the same for all five slots. */
+  async function findNameMethod(): Promise<boolean> {
+    for (const key of ['rig43', 'slot47']) {
+      for (const h of HEADERS.keys()) {
+        if (!scanning) return false;
+        if (key === nameMethod.key && h === (nameMethod.h ?? 0)) continue; // asked twice already
+        if (await askString(buildReq(key, h), 1000)) {
+          nameMethod = { key, h };
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** Selects every rig of these performances (0-based) and asks its name. Returns the error that ended it, or null.
+   *  It may change `nameMethod`, when the Kemper only answers another question. */
   async function scan(from: number, to: number, found: (rig: Rig) => void): Promise<Error | null> {
     armed = false;
     scanning = true;
     rigs = [];
+    const heard = received;
     try {
       for (let pf = from; pf <= to && scanning; pf++) {
         for (let sl = 1; sl <= 5 && scanning; sl++) {
@@ -625,7 +659,14 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
             await sleep(400);
             n = await getRigName();
           }
-          if (n == null) throw new Error(t('kemper.scanNoReply'));
+          // one answer can get lost or come late: ask once more, and on the first rig also in the other ways
+          if (n == null && scanning) n = await getRigName();
+          if (n == null && scanning && !rigs.length) {
+            host.scanStatus(t('kemper.scanOtherWays'));
+            if (await findNameMethod()) n = await getRigName();
+          }
+          if (n == null && !scanning) break; // stopped meanwhile
+          if (n == null) throw new Error(t(received === heard ? 'kemper.scanNothingBack' : 'kemper.scanNoReply'));
           const rig = { perf: pf, slot: sl, name: n };
           rigs.push(rig);
           found(rig);
@@ -689,6 +730,6 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     /** Live changes that wait for a rig check or their turn. */
     get livePending() { return confirmingLive || heldWrites.size > 0; },
     dropLive() { heldWrites.clear(); },
-    needsSlotMessage, liveCheckDone, liveWrite, prepareTarget, send, clearCheck, portsChanged, forgetPosition, scan, listByPosition, probeNames,
+    needsSlotMessage, liveNeedsNumber, liveCheckDone, liveWrite, prepareTarget, send, clearCheck, portsChanged, forgetPosition, scan, listByPosition, probeNames,
   };
 }

@@ -9,7 +9,7 @@ import { createStage, type NameMethod, type Rig, type Route, type StageHost } fr
 import { sleep, waitFor } from '../../src/lib/time.ts';
 
 interface Mock {
-  sent: number[][]; mode?: string; product?: number; rig: string; echo?: boolean; silent?: boolean;
+  sent: number[][]; mode?: string; product?: number; rig: string; echo?: boolean; silent?: boolean; mute?: boolean; nameBy?: string; nameDelay?: number; say(bytes: number[]): void;
   unplug(): void; plug(): void; foot(slot: number, reported: boolean): void;
   trace: { k: string; rig?: string; pg?: number; num?: number; v?: number }[];
 }
@@ -172,4 +172,67 @@ test('Kemper engine: a scan reads the names in order, can be stopped, and gives 
   assert.deepEqual(s.stage.rigs.map((r) => r.slot), [1, 2]);
   s.kemper.silent = true;
   assert.ok((await s.stage.scan(0, 0, () => {})) instanceof Error);
+});
+
+test('Kemper engine: a scan finds the way another model answers, and goes on with it', async () => {
+  const s = await setup();
+  s.kemper.product = 0;
+  assert.equal(await s.stage.scan(0, 0, () => {}), null);
+  assert.deepEqual(s.stage.rigs.map((r) => r.name), [1, 2, 3, 4, 5].map((n) => 'Rig P1-' + n));
+  assert.deepEqual(s.stage.nameMethod, { key: 'rig43', h: 1 });
+});
+
+test('Kemper engine: one missed answer does not end a scan', async () => {
+  const s = await setup();
+  const done = s.stage.scan(0, 0, (r) => {
+    if (r.slot !== 2) return;
+    s.kemper.silent = true;
+    setTimeout(() => { s.kemper.silent = false }, 1700); // the question about slot 3 gets no answer, the next one does
+  });
+  assert.equal(await done, null);
+  assert.deepEqual(s.stage.rigs.map((r) => r.name), [1, 2, 3, 4, 5].map((n) => 'Rig P1-' + n));
+});
+
+test('Kemper engine: a scan without a name says whether anything came back, and keeps the way to ask', async () => {
+  const mute = await setup();
+  mute.kemper.mute = true;
+  assert.match((await mute.stage.scan(0, 0, () => {}))!.message, /Er komt niets terug van de Kemper|Nothing comes back/);
+  const noName = await setup();
+  noName.kemper.silent = true;
+  const done = noName.stage.scan(0, 0, () => {});
+  noName.kemper.say([0xb0, 47, 0]);
+  assert.match((await done)!.message, /Er komt wel MIDI binnen|MIDI does come in/);
+  for (const { stage } of [mute, noName]) assert.deepEqual([stage.nameMethod, stage.rigs], [{ key: 'rig43', h: 0 }, []]);
+});
+
+test('Kemper engine: a Stage without rig names is edited live on a rig chosen by number, until it reports another rig', async () => {
+  const s = await setup({ rig: '0:3' }, { nameMethod: { key: 'pos' } });
+  Object.assign(s.kemper, { nameBy: 'none', echo: true });
+  s.stage.listByPosition(0, 0);
+  await s.stage.prepareTarget();
+  s.page.live = true;
+  await sleep(2600); // past CONFIRM_MS, and past the echo of the load
+  s.stage.liveWrite(10, 4, 50);
+  await waitFor(() => s.writes().length > 0, 1000);
+  assert.deepEqual(s.writes().map((w) => [w.rig, w.v]), [['Rig P1-3', 50]]);
+  s.kemper.foot(4, true);
+  await waitFor(() => !s.page.live, 1000);
+  s.stage.liveWrite(10, 4, 60);
+  await sleep(100);
+  assert.deepEqual([s.page.live, s.stage.armed, s.writes().length], [false, false, 1]);
+});
+
+test('Kemper engine: without rig names there is no live editing on "the current rig", nor when the load was not reported', async () => {
+  const s = await setup({ rig: '0:3' }, { nameMethod: { key: 'pos' } });
+  s.kemper.nameBy = 'none';
+  await assert.rejects(s.stage.prepareTarget()); // UI to MIDI off: no slot message
+  assert.equal(s.stage.armed, false);
+  s.kemper.foot(2, true);
+  await sleep(20);
+  s.page.route.rig = 'current';
+  await s.stage.prepareTarget();
+  s.page.live = true;
+  s.stage.liveWrite(10, 4, 50);
+  await sleep(100);
+  assert.deepEqual([s.page.live, s.writes()], [false, []]);
 });

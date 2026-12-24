@@ -472,7 +472,7 @@ test('Kemper: a late answer to a diagnosis probe does not confirm the next rig c
   await expect(text(page, 'scanSt')).toContainText('Geen antwoord van de Kemper', { timeout: 10_000 });
 });
 
-test('Kemper position mode: no live editing, because the app cannot ask the Stage which slot is active', async ({ page }) => {
+test('Kemper position mode: live editing on a rig chosen by number, until the Stage reports another rig', async ({ page }) => {
   await open(page, { kemper: true, storage: { nameMethod: { key: 'pos' } } });
   await page.click('#midiBtn');
   await page.evaluate(() => ((window as any).__kemper.echo = true));
@@ -483,9 +483,17 @@ test('Kemper position mode: no live editing, because the app cannot ask the Stag
   await page.click('#rigList [data-p="0:3"]');
   await page.click('#selBtn');
   await expect(text(page, 'scanSt')).toContainText('Rig geladen en gecontroleerd: "Performance 1, slot 3"');
+  await page.check('#live');
+  await page.waitForTimeout(2600); // past the confirmation interval and the echo of the load
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await sent(page)).filter(nrpnSent).length).toBe(4);
+  await page.evaluate(() => (window as any).__kemper.foot(4, true));
+  await expect(page.locator('#live')).not.toBeChecked();
+  await page.selectOption('#rigSel', 'current');
   await page.click('#live'); // the page switches it straight off again
   await expect(page.locator('#live')).not.toBeChecked();
-  await expect(text(page, 'sendStatus')).toContainText('Live sturen kan alleen als de app de rignaam kan uitlezen');
+  await expect(text(page, 'sendStatus')).toContainText('Kies voor live sturen een rig op nummer');
 });
 
 test('Kemper position mode: an old performance message and a slot message alone do not confirm the rig', async ({ page }) => {
@@ -531,7 +539,7 @@ for (const [echo, expected] of [
   });
 }
 
-test('Kemper performance-name mode: the name alone cannot tell the slot, so the Stage must report it, and live stays off', async ({ page }) => {
+test('Kemper performance-name mode: the name alone cannot tell the slot, so the Stage must report it, and live needs a rig by number', async ({ page }) => {
   const rigs = [1, 2, 3, 4, 5].map((slot) => ({ perf: 0, slot, name: 'My Performance' }));
   await open(page, { kemper: true, storage: { nameMethod: { key: 'perf47', h: 0 }, rigs } });
   await page.click('#midiBtn');
@@ -547,9 +555,12 @@ test('Kemper performance-name mode: the name alone cannot tell the slot, so the 
   await K({ echo: true }); // UI to MIDI on
   await page.click('#selBtn');
   await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "My Performance" (via performancenaam en slotbericht van de Kemper). Er is nog niets overschreven.');
+  await page.check('#live');
+  await page.selectOption('#rigSel', 'current');
+  await page.uncheck('#live');
   await page.click('#live');
   await expect(page.locator('#live')).not.toBeChecked();
-  await expect(text(page, 'sendStatus')).toContainText('Live sturen kan alleen als de app de rignaam kan uitlezen');
+  await expect(text(page, 'sendStatus')).toContainText('Kies voor live sturen een rig op nummer');
 });
 
 test('Kemper: another slot reported right after a load is a rig change, not the echo of the load', async ({ page }) => {

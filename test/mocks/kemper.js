@@ -3,6 +3,7 @@
 // A rig change on the Stage itself without any message: set window.__kemper.rig.
 // Rig-name replies: K.nameDelay (ms), K.silent (no reply), K.otherName (the second input answers with this name).
 // K.nameBy: 'slot' or 'perf', a Stage that answers the slot or performance name question ($47) instead of the rig name.
+// K.nameBy = 'none': as seen on a real Stage: every $43 question is answered with address 0 and a digit, never a name.
 // K.product: the only product type this model answers and takes in SysEx (0: an older Profiler). Without it: every type.
 // K.mute: the Stage sends nothing back at all.
 // K.say(bytes): a message from the Stage. K.failSend: the output refuses every message. K.asked/K.answered: times.
@@ -88,8 +89,9 @@
       if (value !== undefined) reply(frame(pg, num, value));
     }
 
+    if (K.nameBy === 'none' && d[0] === 0xf0 && d[6] === 0x43) reply([0xf0, 0, 0x20, 0x33, 0, 0, 3, 0, 0, 0, 0x30, 0, 0xf7]);
     const nameAsked = { slot: [0x47, 0, 0, 0, 0, 0, 1], perf: [0x47, 0, 0, 0, 1, 0, 0] }[K.nameBy] || [0x43, 0, 0, 1];
-    if (d[0] === 0xf0 && nameAsked.every((b, i) => d[6 + i] === b)) {
+    if (d[0] === 0xf0 && K.nameBy !== 'none' && nameAsked.every((b, i) => d[6 + i] === b)) {
       const answer = (name) => [0xf0, 0, 0x20, 0x33, d[4], d[5], d[6] & 0x0f, ...d.slice(7, -1), ...[...name].map((c) => c.charCodeAt(0)), 0, 0xf7];
       K.asked.push(performance.now());
       const otherName = K.otherName;

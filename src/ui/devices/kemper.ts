@@ -257,6 +257,7 @@ async function scan(): Promise<void> {
   if (failed) setStatus(st, failed.message, 'err');
   else $(st).className = 'status ok';
   $('scanBtn').textContent = t('rig.scan');
+  store.set('nameMethod', stage.nameMethod); // the scan may have found another way to ask
   store.set('rigs', stage.rigs);
   renderRigs();
   if (failed) pending = false; // keep the error on the page
@@ -472,7 +473,7 @@ export const kemper: Device = {
       stage.dropLive();
       return;
     }
-    if (stage.needsSlotMessage()) {
+    if (stage.liveNeedsNumber()) {
       $in('live').checked = false;
       setStatus('sendStatus', t('kemper.liveNeedsName'), 'err');
       return;

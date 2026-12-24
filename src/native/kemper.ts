@@ -247,6 +247,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
     if (mine !== stage) return; // the demo went on or off
     if (failed) c.status('scan', failed.message, 'err');
     else c.status('scan', c.statuses.scan.text, 'ok');
+    store.set('nameMethod', stage.nameMethod); // the scan may have found another way to ask
     store.set('rigs', stage.rigs);
     toneChanged();
     if (failed) pending = false; // keep the error on the screen
@@ -413,7 +414,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
     },
     onLiveToggle: () => {
       if (!c.live) return stage.dropLive();
-      if (stage.needsSlotMessage()) {
+      if (stage.liveNeedsNumber()) {
         c.live = false;
         return c.status('send', t('kemper.liveNeedsName'), 'err');
       }
