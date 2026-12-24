@@ -14,7 +14,7 @@
       firstRun = screen == "first"
       if screen == "hear" { return openHearing() }
       if screen.hasPrefix("widgets") { return await fillWidgets() }
-      if screen == "first" || screen == "find" { return }
+      if ["first", "find", "music"].contains(screen) { return }
       if ["connected", "send", "sent"].contains(screen) {
         _ = await ask(Bool.self, "demo", ["on": true])
         _ = await ask(Bool.self, "scan", ["from": 1, "to": 1])

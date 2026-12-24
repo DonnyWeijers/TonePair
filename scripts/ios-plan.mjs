@@ -25,7 +25,8 @@ const PARTS = [
   // these have code that only the app with the FX100 link compiles
   [/^ios\/TonePairWeb\/Sources\/(AccessoryLink|WriteQueue)\.swift$|^ios\/TonePair\/Sources\/(Bridge|AppModel)\.swift$/, `release screen:connected ${FEW}`],
   [/^ios\/TonePair\/Sources\/DeviceSheet\.swift$/, 'screen:device screen:connected'],
-  [/^ios\/TonePair\/Sources\/(FindScreen|Cover)\.swift$/, 'screen:find screen:tone'],
+  [/^ios\/TonePair\/Sources\/(FindScreen|Cover)\.swift$/, 'screen:find screen:music screen:tone'],
+  [/^ios\/TonePair\/Sources\/MusicRow\.swift$/, 'screen:find screen:music'],
   [/^ios\/TonePair\/Sources\/(ToneScreen|Dial)\.swift$/, 'screen:tone screen:sent screen:save screen:nl'],
   [/^ios\/TonePair\/Sources\/GuitarSheet\.swift$/, 'screen:guitar'],
   [/^ios\/TonePair\/Sources\/(MatchScreen|AudioInput)\.swift$/, 'screen:checknew screen:check'],
