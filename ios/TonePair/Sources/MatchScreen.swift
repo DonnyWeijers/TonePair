@@ -218,7 +218,7 @@ private struct Meter: View {
           Text(meter.percent.map { "\($0)%" } ?? "–").font(.value(44, .largeTitle)).minimumScaleFactor(0.5).lineLimit(1)
           Text(t("match.goal")).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.5)
         }
-        .frame(width: 140)
+        .frame(width: 124)
       }
       .frame(width: 204, height: 204)
       .animation(still ? nil : .easeOut(duration: 0.15), value: meter.percent)
@@ -227,7 +227,7 @@ private struct Meter: View {
       Text(meter.detail).multilineTextAlignment(.center).foregroundStyle(Theme.secondary).frame(minHeight: 44, alignment: .top)
       if textSize.isAccessibilitySize { bandRows } else { bandBars }
       VStack(alignment: .leading, spacing: 4) {
-        Text(meter.legend)
+        if !textSize.isAccessibilitySize { Text(meter.legend) } // the rows have no line and no bar
         Text(meter.vs)
       }
       .font(.footnote).foregroundStyle(Theme.secondary).frame(maxWidth: .infinity, alignment: .leading)
