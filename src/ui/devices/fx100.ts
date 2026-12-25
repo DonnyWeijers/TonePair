@@ -40,6 +40,7 @@ export const FX = new Amplifi({
   statusIsError: () => /err/.test($('fxStatus').className),
   ui: fxUi,
   event: (block, param, value) => editor.event(block, param, value),
+  touched: () => editor.touched(),
   serial: () => navigator.serial,
   noSerialText: noSendText,
   inApp: APP,

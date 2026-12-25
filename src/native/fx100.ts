@@ -56,6 +56,7 @@ export function createFx100(c: Context) {
     statusIsError: () => c.statuses.fx.kind === 'err',
     ui: () => refresh(),
     event: (block, param, value) => editor.event(block, param, value),
+    touched: () => editor.touched(),
     serial: () => c.host.serial,
     noSerialText: noSendText,
     inApp: true,

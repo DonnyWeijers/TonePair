@@ -1008,6 +1008,7 @@ export const nl = {
   'diag.checklistApp': 'CHECKLIST:\n  1. Profiler OS 10.2 of nieuwer op de Kemper (System > OS-versie). Daaronder kan de USB-poort geen MIDI.\n  2. Kabel in de USB-B-poort (vierkante, "computer"-poort), niet in de platte USB-A-poort.\n  3. Andere MIDI-apps op de iPhone of iPad helemaal sluiten (ook Rig Manager). Sluit daarna TonePair helemaal af en open de app opnieuw.\n  4. Op de Kemper bij System > MIDI Settings: Device ID op Omni of 1.\n  5. Werkt het via een MIDI-interface (DIN)? Dan moeten zowel MIDI IN als MIDI OUT van de Kemper aangesloten zijn.',
   'fx.live.otherTone': 'Andere toon, ander model of andere effectvolgorde op de FX100.',
   'fx.live.sendFirst': 'Deze FX100 antwoordt langzaam, dus live bijsturen staat uit. Stuur eerst de toon, en opnieuw nadat je op de FX100 een toon kiest of opslaat.',
+  'fx.live.unsure': 'Deze FX100 antwoordt langzaam en meldt niet of zijn toon veranderde, dus live bijsturen staat uit. Kies een andere toon op de FX100 en stuur opnieuw. Blijft dit zo, dan werkt hier alleen sturen.',
   'fx.live.tooSlow': 'De FX100 antwoordde te traag om de toon te controleren.',
   'fx.live.rereadFailed': 'De FX100 kon niet opnieuw worden gelezen.',
   'fx.send.otherTone': 'Andere toon, ander model of andere effectvolgorde op de FX100. Sturen gestopt.',

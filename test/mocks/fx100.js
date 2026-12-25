@@ -96,6 +96,15 @@
     pump(ed);
     if (!replyT) replyT = setTimeout(reply, 8);
   };
+  // a knob on the amp that TonePair does not set
+  M.touch = () => {
+    M.edited = true;
+    trace({ k: 'touch' });
+    const ed = S[0x03ED];
+    ed.out = cat(ed.out, u32(4), u32(16), u32(id('Amp')), u32(id('Volume')), u32(4), f32(0.3));
+    pump(ed);
+    if (!replyT) replyT = setTimeout(reply, 8);
+  };
   // a message of a type the page does not know, with a text in it
   M.say = (type, text) => {
     const ed = S[0x03ED];

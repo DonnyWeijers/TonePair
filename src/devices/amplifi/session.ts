@@ -18,6 +18,8 @@ export interface SessionHooks {
   statusIsError(): boolean;
   ui(): void;
   event(block: string, param: string, value: number | boolean): void;
+  /** The FX100 sent something by itself that is no setting. */
+  touched(): void;
   /** The browser's Web Serial, if it has it. */
   serial(): Navigator['serial'] | undefined;
   /** Explanation shown when the browser has no Web Serial. */
@@ -309,12 +311,16 @@ export class Amplifi {
       const block = this.names[d.getInt32(0, true)];
       const param = this.names[d.getInt32(4, true)];
       const type = d.getInt32(8, true);
-      if (!block || !param || (type !== 3 && type !== 4)) return this.logOwn(svc, rec);
+      if (!block || !param || (type !== 3 && type !== 4)) {
+        this.hooks.touched();
+        return this.logOwn(svc, rec);
+      }
       const value = type === 3 ? !!d.getInt32(12, true) : d.getFloat32(12, true);
       this.logOwn(svc, rec, `${block}.${param} = ${typeof value === 'number' ? value.toFixed(3) : value}`);
       this.hooks.event(block, param, value);
       return;
     }
+    this.hooks.touched();
     this.logOwn(svc, rec);
   }
 
@@ -515,7 +521,9 @@ export class Amplifi {
    *  answer than before, or with `log`. */
   async askState(log = false): Promise<string | null> {
     if (!this.stateAnswers) return null;
-    const r = await this.call(this.ed, AF.ED_DIRTY);
+    const ed = this.ed;
+    const r = await this.call(ed, AF.ED_DIRTY);
+    if (ed !== this.ed) return null; // connected anew meanwhile
     if (!r) this.stateAnswers = false;
     if (!this.running) return null;
     const answer = r && hex(r.data);

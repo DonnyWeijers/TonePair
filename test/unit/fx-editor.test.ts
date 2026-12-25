@@ -353,7 +353,7 @@ test('live with slow reads: off when the answer says nothing certain', async () 
     ['always the same answer', (s) => { s.bend.state = async () => 'no'; }],
     ['no answer', (s) => { s.bend.state = async () => null; }],
     ['another answer each time', (s) => { let n = 0; s.bend.state = async () => String(n++); }],
-    ['no answer different from edited yet', (s) => { s.fx.edited.reset(); }],
+    ['no answer different from edited yet', (s) => { s.fx.edited.reset(); s.amp.edited = true; }],
     ['nothing changed by the send', (s) => { for (const [k, p] of Object.entries({ Drive: 0.5, Bass: 0.5, Mid: 0.5, Treble: 0.5, Presence: 0.5 })) s.amp.tone.blocks[0].params[k] = f(p); Object.assign(s.amp.tone.blocks[2].params, { FX4Enable: { type: 1, i: 1 }, FX4Mix: f(0.2) }); }],
   ];
   await Promise.all(cases.map(async ([what, before]) => {
@@ -404,4 +404,81 @@ test('live with slow reads: every change asks the FX100 first, a setting behind 
   assert.equal(new Set(s.writes).size, s.writes.length, s.writes.join());
   assert.equal(s.writes.length, 2);
   assert.ok(asked >= 4);
+});
+
+test('live with slow reads: a tone chosen and edited on the FX100 is seen, whenever its message comes', async () => {
+  const other = (s: ReturnType<typeof setup>, event: () => void) => { s.amp.tone.name = 'Other'; s.amp.edited = true; event(); };
+  const cases: [string, (s: ReturnType<typeof setup>) => Promise<void> | void][] = [
+    ['during the read', async (s) => {
+      s.editor.touched();
+      s.bend.read = async () => { await sleep(1600); };
+      const read = s.fx.snapshot;
+      let first = true;
+      s.fx.snapshot = async () => { // the answer holds the tone from when it was asked
+        const was = structuredClone(s.amp.tone);
+        await read();
+        if (!first) return structuredClone(s.amp.tone);
+        first = false;
+        return was;
+      };
+      turn(s, 7);
+      await sleep(800);
+      other(s, () => s.editor.event('Amp', 'Volume', 0.3));
+    }],
+    ['while live editing was off', (s) => {
+      s.page.live = false;
+      other(s, () => s.editor.event('Amp', 'Volume', 0.3));
+      s.page.live = true;
+      turn(s, 7);
+    }],
+    ['during the word', (s) => {
+      s.bend.state = async () => { await sleep(100); return 'yes'; };
+      turn(s, 7);
+      setTimeout(() => other(s, () => s.editor.event('Amp', 'Volume', 0.3)), 50);
+    }],
+    ['with a value TonePair expects', async (s) => {
+      await sleep(3100); // no echo of the send any more
+      const v = s.amp.tone.blocks[0].params.Mid.f as number;
+      other(s, () => s.editor.event('Amp', 'Mid', v));
+      turn(s, 7);
+    }],
+    ['as a message TonePair does not know', (s) => { other(s, () => s.editor.touched()); turn(s, 7); }],
+  ];
+  await Promise.all(cases.map(async ([what, act]) => {
+    const s = await slowLive();
+    await act(s);
+    assert.ok(await waitFor(() => !s.page.live, 9000), what);
+    assert.deepEqual(s.writes, [], what);
+  }));
+});
+
+test('live with reads of 1.3 s: each check reads the tone, as before', async () => {
+  const s = setup();
+  s.bend.read = () => sleep(1300);
+  await s.fx.askState();
+  await s.editor.send();
+  s.editor.stopMonitor();
+  s.page.live = true;
+  s.writes.length = 0;
+  s.amp.tone.name = 'Other';
+  await sleep(1600);
+  turn(s, 7);
+  assert.ok(await waitFor(() => !s.page.live, 3000));
+  assert.deepEqual(s.writes, []);
+});
+
+test('live with slow reads: a tone already edited at connecting works after another one was chosen and sent to', async () => {
+  const s = await slowLive((s) => { s.fx.edited.reset(); s.amp.edited = true; });
+  turn(s, 7);
+  assert.ok(await waitFor(() => !s.page.live, 4000));
+  assert.match(s.log.join('\n'), /Kies een andere toon|Choose another tone/);
+  s.amp.edited = false;
+  s.amp.tone.name = 'Other';
+  s.amp.tone.blocks[0].params.Bass = f(0.1);
+  await s.editor.send();
+  s.editor.stopMonitor();
+  s.page.live = true;
+  s.writes.length = 0;
+  turn(s, 8);
+  assert.ok(await waitFor(() => s.writes.length === 1, 500));
 });

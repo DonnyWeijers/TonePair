@@ -117,6 +117,7 @@ Download `TonePair.html` from the [latest release](https://github.com/DonnyWeije
    When a read takes longer than 1.5 s, TonePair also asks the FX100, less than 0.5 s before each write, whether the tone
    is still the edited one, and reads the tone again after at most 8 s. It learns that answer during a send, so there live edits need a send first, and again after
    you choose or save a tone on the FX100. Without a clear answer they stay off.
+   A tone chosen and edited on the FX100 without a message from it is only found by that next read.
 
 If the FX100 doesn't connect or a setting isn't confirmed, open an issue with the text from **Bluetooth-log**.
 
