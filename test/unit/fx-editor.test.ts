@@ -482,3 +482,18 @@ test('live with slow reads: a tone already edited at connecting works after anot
   turn(s, 8);
   assert.ok(await waitFor(() => s.writes.length === 1, 500));
 });
+
+test('live with slow reads: a pedal that keeps moving on the FX100 does not switch it off while no knob is turned', async () => {
+  const s = await slowLive();
+  const pedal = setInterval(() => s.editor.event('Amp', 'Volume', Math.random()), 200);
+  s.fx.edited.saw('no');
+  await sleep(5200);
+  s.editor.guardTick();
+  await sleep(5200);
+  s.editor.guardTick();
+  await sleep(1800);
+  assert.equal(s.page.live, true, s.log.join('\n'));
+  clearInterval(pedal);
+  turn(s, 7);
+  assert.ok(await waitFor(() => s.writes.length === 1, 3000));
+});

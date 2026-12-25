@@ -7,7 +7,7 @@ export class EditedSign {
   private readonly answers = new Set<string>();
   private sign: string | null = null;
   private doubt = false;
-  /** A send tried to learn it. */
+  /** A send had the chance to learn it. */
   tried = false;
 
   /** A new connection. */
@@ -25,7 +25,6 @@ export class EditedSign {
 
   /** `first` came right after a write that changed the tone, `second` after a read that still found that tone. */
   learn(first: string | null, second: string | null): void {
-    this.tried = true;
     if (first === null || second === null) return;
     if (first !== second || (this.sign !== null && this.sign !== first)) this.doubt = true;
     this.sign = first;

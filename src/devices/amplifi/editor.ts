@@ -124,6 +124,8 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
    *  read: when it went up, the FX100 was touched since, and its word that the tone is edited says nothing. */
   let touches = 0;
   let confirming = false;
+  /** A live check had to wait longer than CONFIRM_MS once: every send learns the word from then on. */
+  let slowLive = false;
   let reading: { gen: number; live: boolean; result: Promise<{ tone: Tone; asked: number; mark: number }> } | null = null;
   const heldKeys = new Set<string>();
   /** Values sent live in the last ECHO_MS per "block.param", newest last: an event echoing one of them is
@@ -231,13 +233,15 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   }
 
   /** Reads the live tone and compares it with the one the knobs were planned against. The confirmation counts from
-   *  when the read was asked: the amp may have taken the tone long before its answer arrived. */
-  async function confirmTone(): Promise<boolean> {
+   *  when the read was asked: the amp may have taken the tone long before its answer arrived. `idle`: no change waits for
+   *  it, so a FX100 that is being played with needs no answer now. */
+  async function confirmTone(idle = false): Promise<boolean> {
     const base = guard?.tone ?? fx.tone;
     if (!base) return false;
     confirming = true;
     const gen = liveGen;
     try {
+      let touched = false;
       for (let tries = 0; tries < 3; tries++) {
         const { tone: now, asked, mark } = await readTone();
         if (!liveOn() || gen !== liveGen) return false;
@@ -248,12 +252,14 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
           return false;
         }
         const took = Date.now() - asked;
+        touched = false;
         if (took > READ_MAX_MS) break;
         if (took <= CONFIRM_MS) {
           guard = { tone: now, at: asked, readAt: asked, slow: false, mark };
           return true;
         }
         // the tone can have changed since the FX100 took it: it has to say that it did not
+        slowLive = true;
         guard = { tone: now, at: 0, readAt: Date.now(), slow: true, mark };
         const word = await stillEdited();
         if (word === 'yes') return true;
@@ -263,8 +269,10 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
           interrupt(t(fx.edited.tried && !fx.edited.known ? 'fx.live.unsure' : 'fx.live.sendFirst'), 'other', true);
           return false;
         }
+        touched = true; // read again, unless nothing waits for it
+        if (idle && !heldKeys.size) return false;
       }
-      interrupt(t('fx.live.tooSlow'));
+      interrupt(t(touched ? 'fx.live.touched' : 'fx.live.tooSlow'));
       return false;
     } catch {
       if (liveOn()) interrupt(t('fx.live.rereadFailed'));
@@ -336,7 +344,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   function guardTick(): void {
     if (!liveOn() || monitored || confirming || fx.changing) return;
     if (guard && Date.now() - guard.readAt < IDLE_MS) return;
-    void confirmTone().then((ok) => {
+    void confirmTone(true).then((ok) => {
       // knob changes made while this check ran were held for it
       if (!heldKeys.size) return;
       if (ok) void flushLive();
@@ -419,7 +427,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       // When the last answer with the tone came: each write leaves less than CONFIRM_MS after one that took no longer
       // than READ_MAX_MS. A write that waited longer (a late reply to an earlier write) reads the tone again first.
       let fresh = 0;
-      let slow = false;
+      let slow = slowLive;
       const answered = (asked: number): boolean => {
         const now = Date.now();
         const inTime = now - asked <= READ_MAX_MS;
@@ -525,6 +533,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       if (slow) {
         const second = await fx.askState().catch(() => null);
         const changed = written.has('amp') || plan.some((it) => !fxEqual(fxValue(tone, it), fxValue(now, it)));
+        fx.edited.tried = true;
         if (changed) fx.edited.learn(first, second);
       }
       ensureActive();

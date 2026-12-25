@@ -1009,6 +1009,7 @@ export const en: Messages = {
   'fx.live.otherTone': 'Another tone, model or effect order on the FX100.',
   'fx.live.sendFirst': 'This FX100 answers slowly, so adjusting live is off. Send the tone first, and again after you choose or save a tone on the FX100.',
   'fx.live.unsure': 'This FX100 answers slowly and does not tell if its tone changed, so adjusting live is off. Choose another tone on the FX100 and send again. If this stays, only sending works here.',
+  'fx.live.touched': 'The FX100 is being changed itself, so the tone could not be checked.',
   'fx.live.tooSlow': 'The FX100 answered too slowly to check the tone.',
   'fx.live.rereadFailed': 'The FX100 could not be read again.',
   'fx.send.otherTone': 'Another tone, model or effect order on the FX100. Sending stopped.',

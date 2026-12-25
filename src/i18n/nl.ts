@@ -1009,6 +1009,7 @@ export const nl = {
   'fx.live.otherTone': 'Andere toon, ander model of andere effectvolgorde op de FX100.',
   'fx.live.sendFirst': 'Deze FX100 antwoordt langzaam, dus live bijsturen staat uit. Stuur eerst de toon, en opnieuw nadat je op de FX100 een toon kiest of opslaat.',
   'fx.live.unsure': 'Deze FX100 antwoordt langzaam en meldt niet of zijn toon veranderde, dus live bijsturen staat uit. Kies een andere toon op de FX100 en stuur opnieuw. Blijft dit zo, dan werkt hier alleen sturen.',
+  'fx.live.touched': 'De FX100 wordt zelf veranderd, dus de toon kon niet worden gecontroleerd.',
   'fx.live.tooSlow': 'De FX100 antwoordde te traag om de toon te controleren.',
   'fx.live.rereadFailed': 'De FX100 kon niet opnieuw worden gelezen.',
   'fx.send.otherTone': 'Andere toon, ander model of andere effectvolgorde op de FX100. Sturen gestopt.',
