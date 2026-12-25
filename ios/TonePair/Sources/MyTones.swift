@@ -319,7 +319,29 @@ private struct LinkSheet: View {
 struct CoreValues: View {
   let core: [AsksView.Knob]
   var size: CGFloat = 48
+  @Environment(\.dynamicTypeSize) private var textSize
+
   var body: some View {
+    if textSize.isAccessibilitySize { rows } else { dials }
+  }
+
+  /// Large text: side by side the values run into each other.
+  private var rows: some View {
+    VStack(spacing: 8) {
+      ForEach(core, id: \.label) { knob in
+        HStack(spacing: 12) {
+          DialFace(value: knob.value).frame(width: size, height: size)
+          Text(knob.label).foregroundStyle(Theme.secondary)
+          Spacer(minLength: 8)
+          Text(knob.text).font(.value(16, .callout)).foregroundStyle(Theme.accentText)
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .accessibilityElement(children: .combine)
+      }
+    }.card()
+  }
+
+  private var dials: some View {
     HStack(alignment: .top, spacing: 4) {
       ForEach(core, id: \.label) { knob in
         VStack(spacing: 4) {

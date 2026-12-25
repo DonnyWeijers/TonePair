@@ -1,12 +1,15 @@
-// Makes the ranges per tone type (#14) from the owner's labelled recordings: node scripts/calibrate.ts <folder> [--out ranges.json]
+// Makes the ranges per tone type (#14) from the owner's labelled recordings: node scripts/calibrate.ts <folder>
+// [--out src/tone/type-ranges.json --pickup hb]
 // Says what is still missing, what was refused and how well the ranges do on rigs they were not made from. Writes the file only
 // when they are good enough. Changes nothing in the folder and sends nothing. How to record: docs/calibration.md.
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { frameStats, liveMeasurement, sustain, take, type FrameStats } from '../src/tone/measure.ts';
-import { DEVICES, fit, TYPES, validate, type Device, type Input, type Ranges, type Sample } from './ranges.ts';
+import { DEVICES, fit, TYPES, validate, type Device, type Input, type Sample } from './ranges.ts';
+import { GTR, type Guitar } from '../src/tone/data.ts';
+import type { TypeRanges } from '../src/tone/type-ranges.ts';
 
 export interface Label extends Omit<Sample, 'v'> {
   take: string;
@@ -146,17 +149,19 @@ export function readFolder(folder: string): { samples: Sample[]; refused: string
 const percent = (x: number): string => `${Math.round(x * 100)} %`;
 
 function main(args: string[]): number {
-  const at = args.indexOf('--out');
-  const out = at < 0 ? null : args[at + 1];
-  const folder = args.find((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1));
-  if (!folder || (at >= 0 && !out)) {
-    console.error('Usage: node scripts/calibrate.ts <folder with recordings> [--out ranges.json]\nHow to record and name them: docs/calibration.md');
+  const folder = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
+  const option = (name: string): string | undefined => (args.includes(name) ? args[args.indexOf(name) + 1] ?? '' : undefined);
+  const out = option('--out');
+  const pickup = Object.values(GTR).map((g) => g.pickup).find((p): p is Guitar['pickup'] => p === option('--pickup'));
+  if (!folder || out === '' || (out && !pickup)) {
+    console.error('Usage: node scripts/calibrate.ts <folder with recordings> [--out src/tone/type-ranges.json --pickup sc|hb|p90|active]\nHow to record and name them: docs/calibration.md');
     return 2;
   }
   const { samples, refused } = readFolder(folder);
   console.log(`${samples.length} riffs read.`);
   if (refused.length) console.log(`Not used:\n  ${refused.join('\n  ')}`);
-  const ready: Partial<Record<Input, Ranges>> = {};
+  const ready: TypeRanges = {};
+  let good = false;
   for (const input of ['usb', 'mic'] as const) {
     const mine = samples.filter((s) => s.input === input);
     if (!mine.length) continue;
@@ -169,11 +174,14 @@ function main(args: string[]): number {
     if (v.missing.length) console.log(`  Still to record: ${v.missing.map((m) => `${m.device} ${m.type.replace('_', '-')} (${m.rigs} more)`).join(', ')}`);
     if (v.weak.length) console.log(`  Too often wrong: ${v.weak.join(', ')}`);
     console.log(v.ready ? '  Good enough to use.' : '  Not good enough to use yet.');
-    if (v.ready) ready[input] = fit(mine);
+    if (v.ready && pickup) ready[input] = { pickup, types: fit(mine) };
+    good ||= v.ready;
   }
-  if (!Object.keys(ready).length) return 1;
+  if (!good) return 1;
   if (out) {
-    writeFileSync(out, JSON.stringify(ready, (_, x) => (typeof x === 'number' ? Number(x.toFixed(3)) : x), 1) + '\n');
+    // the other input keeps what it had
+    const had = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as TypeRanges) : {};
+    writeFileSync(out, JSON.stringify({ ...had, ...ready }, (_, x) => (typeof x === 'number' ? Number(x.toFixed(3)) : x), 1) + '\n');
     console.log(`\nWritten: ${out}`);
   }
   return 0;

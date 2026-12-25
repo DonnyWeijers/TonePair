@@ -150,6 +150,7 @@ private struct Tint: View {
 }
 
 private struct Header: View {
+  @Environment(\.accessibilityReduceMotion) private var still
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var size
   let tone: ToneView
@@ -170,7 +171,7 @@ private struct Header: View {
         MusicBadge(page: tone.page)
         Spacer()
         Button(tone.toggle.isEmpty ? t("app.why") : tone.toggle) {
-          if tone.toggle.isEmpty { withAnimation { why.toggle() } } else { model.act("toggleSaved") }
+          if tone.toggle.isEmpty { withAnimation(still ? nil : .default) { why.toggle() } } else { model.act("toggleSaved") }
         }
         .font(.subheadline).buttonStyle(.small(.trailing))
       }
@@ -187,12 +188,15 @@ private struct Header: View {
 
 private struct GuitarCard: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var textSize
   let tone: ToneView
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      HStack {
+      // large text: the button goes under the name, which then has the whole width
+      let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+      row {
         Label(tone.guitar.name, systemImage: "guitars").font(.body.weight(.semibold)).lineLimit(2)
-        Spacer()
+        if !textSize.isAccessibilitySize { Spacer() }
         Button(t("app.change")) { model.sheet = .guitar }.font(.subheadline).buttonStyle(.small(.trailing))
           .accessibilityLabel("\(t("app.change")): \(t("ctl.guitar"))")
       }

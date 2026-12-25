@@ -12,6 +12,7 @@ import {
 } from '../tone/measure.ts';
 import { score, type Score } from '../tone/score.ts';
 import { firstTurn, MAX_ROUNDS, startTune, tuneStep, TUNE_KNOBS, type Knobs, type Turn } from '../tone/tune.ts';
+import { typeRef } from '../tone/type-ranges.ts';
 import type { Context, Kind } from './context.ts';
 import { typeName } from './names.ts';
 
@@ -61,6 +62,8 @@ export function createCheck(c: Context) {
 
   // the meter
   let ref: ToneRef | null = null;
+  /** The reference is the tone type: there is no saved tone that fits. */
+  let byType = false;
   let played = 0;
   let loudest = -Infinity;
   let lastFrame = 0;
@@ -136,7 +139,9 @@ export function createCheck(c: Context) {
     tries = 0;
     loudest = -Infinity;
     reset();
-    ref = listening ? findRef(refs(), conditions()).ref ?? null : null;
+    const saved = listening ? findRef(refs(), conditions()).ref : undefined;
+    ref = saved ?? (listening ? typeRef(conditions(), c.card.pickup()) : null);
+    byType = !!ref && !saved;
     c.touch();
   }
 
@@ -413,8 +418,9 @@ export function createCheck(c: Context) {
     const delta = turn ? Math.round((turn.to - turn.from) * 10) / 10 : 0;
     return {
       state: s?.level ?? 'wait', percent: s?.percent ?? null, word: t(`match.state.${s?.level ?? 'wait'}` as Key),
-      detail: clipping ? t(REFUSED.clipping) : !now ? t('match.play') : s?.level === 'matched' ? t('match.detail.matched') : worst(now.rows),
-      vs: ref ? t('match.vs', { artist: c.card.song()?.artist ?? '', ref: describe(ref) }) : '',
+      detail: clipping ? t(REFUSED.clipping) : !now ? t('match.play') : s?.level === 'matched' ? t(byType ? 'match.detail.type' : 'match.detail.matched') : worst(now.rows),
+      legend: t(byType ? 'match.legendType' : 'match.legend'),
+      vs: ref && byType ? t('match.vsType', { type: typeName(ref.category) }) : ref ? t('match.vs', { artist: c.card.song()?.artist ?? '', ref: describe(ref) }) : '',
       bands: BANDS.map(([id]) => {
         const r = now?.rows.find((x) => x.metric === id);
         return {
@@ -532,8 +538,8 @@ export function createCheck(c: Context) {
       const mine = refs().filter((r) => r.artist.toLowerCase() === cur.artist.toLowerCase());
       return {
         artist: cur.artist, song: cur.song, type: typeName(c.card.category()), input, listening, running: running ?? '', canSkip, status, turns, fail: failure(),
-        solo: c.card.part() !== 'rhythm', reference: !!ref, noRef: t('match.noRef', { artist: cur.artist }),
-        meter: meter(), result: result(), canTune: !!ref && follows() && !c.dev().unchecked,
+        solo: c.card.part() !== 'rhythm', reference: !!ref, byType, noRef: t('match.noRef', { artist: cur.artist }),
+        meter: meter(), result: result(), canTune: !!ref && !byType && follows() && !c.dev().unchecked,
         refs: mine.map((r) => ({ id: r.at, name: describe(r) })),
       };
     },

@@ -12,11 +12,13 @@ import { dev } from './devices/index.ts';
 import { app, vals } from '../state.ts';
 import { BANDS, compare, findRef, liveMeasurement, SILENT_DB, take, type FrameStats, type Row, type ToneRef } from '../tone/measure.ts';
 import { CATS, isCategory } from '../tone/data.ts';
+import { typeRef } from '../tone/type-ranges.ts';
 import { score, type Score } from '../tone/score.ts';
 import { firstTurn, TUNE_KNOBS, type Turn } from '../tone/tune.ts';
 import { type AudioFail, conditions, describe, inputOpen, knobName, listen, REFUSED, refs, watchFrames } from '../audio.ts';
 import { audioFailure, failMain, showFailure } from './fail.ts';
 import { setKnob } from './knobs.ts';
+import { pickupNow } from './result.ts';
 import { activePart, switchPart } from './part.ts';
 import { saveMatched } from './save-sheet.ts';
 import { openSheet } from './sheet.ts';
@@ -43,6 +45,8 @@ type Level = Score['level'];
 const ICON: Record<Level, string> = { far: 'M6 6l12 12M18 6L6 18', close: 'M4 14c2.5-4 5.5-4 8 0s5.5 4 8 0', matched: 'M5 12.5l4.5 4.5L19 7' };
 
 let ref: ToneRef | null = null;
+/** The reference is the tone type: there is no saved tone that fits. */
+let byType = false;
 /** Time spent playing: it stands still in silence, so the score stays when the player stops to use the screen. */
 let played = 0;
 let loudest = -Infinity;
@@ -162,7 +166,7 @@ function render(): void {
   set('mvWord', t(`match.state.${state}` as Key));
   $('mvIcon').parentElement!.toggleAttribute('hidden', !s);
   $('mvIcon').setAttribute('d', s ? ICON[s.level] : '');
-  set('mvDetail', clipping ? t(REFUSED.clipping) : !now ? t('match.play') : s?.level === 'matched' ? t('match.detail.matched') : worst(now.rows));
+  set('mvDetail', clipping ? t(REFUSED.clipping) : !now ? t('match.play') : s?.level === 'matched' ? t(byType ? 'match.detail.type' : 'match.detail.matched') : worst(now.rows));
   BANDS.forEach(([id], j) => {
     const r = now?.rows.find((x) => x.metric === id);
     const px = r ? Math.max(3, Math.min(METER_PX, Math.round((Math.abs(r.diff) / METER_DB) * METER_PX))) : 0;
@@ -264,13 +268,15 @@ async function begin(): Promise<void> {
   const fail = await listen();
   if (!dialog().open) return;
   if (fail) return blocked(fail);
-  const found = findRef(refs(), conditions());
-  if (!found.ref) {
+  const saved = findRef(refs(), conditions()).ref;
+  ref = saved ?? typeRef(conditions(), pickupNow());
+  byType = !saved;
+  if (!ref) {
     return message(t('match.noRef', { artist: app.cur?.artist ?? '' }), t('match.measure'), () => leave(() => openSheet('listen', 'measure')));
   }
-  ref = found.ref;
   $('mvLive').hidden = false;
-  set('mvVs', t('match.vs', { artist: app.cur?.artist ?? '', ref: describe(found.ref) }));
+  set('mvVs', saved ? t('match.vs', { artist: app.cur?.artist ?? '', ref: describe(saved) }) : t('match.vsType', { type: $('mvType').textContent ?? '' }));
+  set('mvLegend', t(byType ? 'match.legendType' : 'match.legend'));
   watchFrames(onFrame);
 }
 

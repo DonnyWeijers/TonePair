@@ -33,6 +33,14 @@ read 2026-12-22).
 | Export compliance | answered by `ITSAppUsesNonExemptEncryption = NO` in Info.plist | |
 | EU trader status (DSA) | Non-trader (the owner's decision, 2026-12-22) | a non-trader (not acting in a trade or business) declares that in App Store Connect; a trader's address, phone and email would be shown on the product page. Look at it again if the app ever earns money. <https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/> |
 
+## Song covers and Apple's badge
+
+Checked on 2026-12-25 against the terms of the [Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/index.html)
+and the [Apple Music guidelines](https://marketing.services.apple/apple-music-identity-guidelines). A cover may only be shown to
+promote that song, close to a badge approved by Apple that links to it. So a cover stands only on the tone and on the song that was heard,
+each with the unchanged "Listen on Apple Music" badge (`src/badges/README.md`). Lists, widgets and the Watch show none. The terms name
+the older "Download on iTunes" badge; Apple's guidelines now give the Apple Music badge for songs.
+
 ## Before submitting
 
 - The listing names the Helix / HX preset file. Import one in HX Edit first (checklist in `docs/helix-export.md`), and try
