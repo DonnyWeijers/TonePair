@@ -1007,6 +1007,7 @@ export const en: Messages = {
   'diag.directionTestApp': 'DIRECTION TEST: put the Kemper in Performance mode and turn a knob or switch rig on the Kemper itself, with the MIDI monitor open. If nothing appears, nothing comes from the Kemper to the app over USB. Then scan rigs from performance 0 to 0: if the Kemper switches rig, the direction from the app to the Kemper does work.',
   'diag.checklistApp': 'CHECKLIST:\n  1. Profiler OS 10.2 or newer on the Kemper (System > OS version). Below that the USB port cannot do MIDI.\n  2. Cable in the USB-B port (the square "computer" port), not in the flat USB-A port.\n  3. Close other MIDI apps on the iPhone or iPad completely (Rig Manager too). Then quit TonePair completely and open it again.\n  4. On the Kemper under System > MIDI Settings: Device ID on Omni or 1.\n  5. Does it work through a MIDI interface (DIN)? Then both MIDI IN and MIDI OUT of the Kemper must be connected.',
   'fx.live.otherTone': 'Another tone, model or effect order on the FX100.',
+  'fx.live.sendFirst': 'This FX100 answers slowly, so adjusting live is off. Send the tone first, and again after you choose or save a tone on the FX100.',
   'fx.live.tooSlow': 'The FX100 answered too slowly to check the tone.',
   'fx.live.rereadFailed': 'The FX100 could not be read again.',
   'fx.send.otherTone': 'Another tone, model or effect order on the FX100. Sending stopped.',

@@ -76,11 +76,11 @@ export function createFx100(c: Context) {
     live: () => c.live,
     stopLive: () => { c.live = false; },
     status: (text, kind) => c.status('send', text, kind),
-    interrupted: (message) => {
+    interrupted: (message, whole) => {
       c.live = false;
       changeAmp = false;
       log(message);
-      c.status('send', t('fx.liveOff', { message }), 'err');
+      c.status('send', whole ? message : t('fx.liveOff', { message }), 'err');
     },
     changed: () => c.touch(),
     tellChange: (what) => c.send.tellChange(what),

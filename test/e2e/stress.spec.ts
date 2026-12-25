@@ -309,10 +309,12 @@ for (const seed of SEEDS) {
 
 // ---------- FX100 ----------
 
-type FEvent = { t: number; k: string; tone: string; par?: string; blk?: string; v?: number; asked?: number };
+type FEvent = { t: number; k: string; tone: string; par?: string; blk?: string; v?: number; asked?: number; yes?: boolean };
 type FMark = { t: number; n: number; k: 'target' | 'send' | 'sent' | 'foreign' | 'liveon' | 'liveoff'; tone?: string; asked?: number };
 const FX_CONFIRM_MS = 1500; // CONFIRM_MS in src/devices/amplifi/editor.ts
 const FX_READ_MAX_MS = 5000; // READ_MAX_MS there
+const FX_SLOW_KEEP_MS = 8000; // SLOW_KEEP_MS there
+const FX_WORD_MS = 500; // WORD_MS there
 /** A read's answer and a write each take a few Bluetooth frames on the way: the app sees a read later than the amp
  *  produced it, and a write arrives later than the app sent it. */
 const FX_TRANSIT_MS = 400;
@@ -321,8 +323,11 @@ const FX_TRANSIT_MS = 400;
  * Walks the amp's trace with the test's marks in order. The target is the tone the app adopted ("Lees toon" or a
  * send that finished). A live write (outside a send) must:
  *  - follow a read of the target tone asked at most CONFIRM_MS (plus transit) before it, and after live editing was
- *    last switched on (switching it on starts over);
+ *    last switched on (switching it on starts over); or, behind a read that took longer than CONFIRM_MS, follow the amp's
+ *    word at most WORD_MS before it that the tone is edited, with that read answered at most SLOW_KEEP_MS before that;
  *  - land on the target tone, or the tone changed on the amp without a message after that read (the accepted window);
+ *    When a write in that window made the new tone the edited one, the amp's word stays yes until the next read: the known
+ *    gap behind a slow read;
  *  - not come later than the transit time after a read of another tone or a knob turned on the amp while live
  *    editing was on, until a tone is adopted again; a read of another tone does not count when live editing was
  *    switched off while it was on the way (the app drops it);
@@ -335,6 +340,9 @@ function checkFx(trace: FEvent[], marks: FMark[]): { what: string; at: number } 
   const ev = merge(trace, marks.map((m) => ({ ...m, tone: m.tone ?? '' }))) as FEvent[];
   let target = '';
   let good = -Infinity;
+  let word = -Infinity; // when the amp last said that the tone is edited, behind such a read
+  let landed = false; // a write landed on the tone chosen since
+  let slowRead = -Infinity; // when the last slow read of the target was answered
   let stop = Infinity;
   let on = -Infinity;
   let off = -Infinity;
@@ -348,10 +356,15 @@ function checkFx(trace: FEvent[], marks: FMark[]): { what: string; at: number } 
     else if (e.k === 'sent') send = null;
     else if (e.k === 'liveon') on = e.t;
     else if (e.k === 'liveoff') off = e.t;
-    else if (e.k === 'change') change = e.t;
+    else if (e.k === 'change') { change = e.t; landed = false }
+    else if (e.k === 'state') {
+      if (e.yes && send == null && e.t >= on && e.t - slowRead <= FX_SLOW_KEEP_MS + FX_TRANSIT_MS && (e.tone === target || landed)) word = e.t;
+    }
     else if (e.k === 'foreign') stop = Math.min(stop, e.t);
     else if (e.k === 'read') {
       if (send != null && (e.asked as number) >= send) { sendRead = e; sendTone ||= e.tone }
+      const took = e.t - (e.asked as number);
+      if (e.tone === target && took > FX_CONFIRM_MS - FX_TRANSIT_MS && took <= FX_READ_MAX_MS + FX_TRANSIT_MS) slowRead = e.t;
       if (e.tone === target) { if ((e.asked as number) >= on) good = Math.max(good, e.asked as number) }
       else {
         const dropped = ev.slice(i + 1).some((x) => x.k === 'liveoff' && x.t <= e.t + FX_TRANSIT_MS) || off >= (e.asked as number);
@@ -369,10 +382,12 @@ function checkFx(trace: FEvent[], marks: FMark[]): { what: string; at: number } 
         continue;
       }
       if (!target) return bad('before any tone was read');
-      if (e.t - good > FX_CONFIRM_MS + FX_TRANSIT_MS) return bad('the last confirming read took the tone ' + (e.t - good) + ' ms before');
-      if (e.tone !== target && change < good) return bad('the target is "' + target + '"');
+      const read = e.t - good <= FX_CONFIRM_MS + FX_TRANSIT_MS;
+      if (!read && e.t - word > FX_WORD_MS + FX_TRANSIT_MS) return bad('the last confirming read took the tone ' + (e.t - good) + ' ms before, the last word ' + (e.t - word) + ' ms');
+      if (e.tone !== target && change < (read ? good : word) && !landed) return bad('the target is "' + target + '"');
       if (e.t - stop > FX_TRANSIT_MS) return bad((e.t - stop) + ' ms after a read of another tone or a knob change on the amp');
       if (off > on && e.t - off > FX_TRANSIT_MS) return bad((e.t - off) + ' ms after live editing was switched off');
+      if (e.tone !== target) landed = true;
     }
   }
   return null;
@@ -476,7 +491,7 @@ for (const seed of SEEDS) {
           break;
         }
         case 'slowRead': {
-          const ms = run.pick([0, 300, 1500, 2500]);
+          const ms = run.pick([0, 300, 1500, 2500, 2500, 4000]);
           await F(`__fx.cfg.slowRead = ${ms}`);
           await run.note('slowRead ' + ms);
           break;

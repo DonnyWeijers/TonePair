@@ -2,7 +2,10 @@
 // tone after a send. No page here: what the player set and what the player hears goes through EditorHost, so this runs
 // in the unit tests against a fake session. ui/devices/fx100.ts is the page side.
 // Safety: a setting is only written while the tone it was planned against is confirmed less than CONFIRM_MS ago. Live
-// changes count that from when the read was asked, a full send from when its answer came (READ_MAX_MS).
+// changes count that from when the read was asked, a full send from when its answer came (READ_MAX_MS). Where a read takes
+// longer than CONFIRM_MS, each live change also needs the FX100's word, asked less than WORD_MS ago, that the tone is still
+// the edited one (edited.ts). One gap is left: when another tone is chosen between that answer and the write, the write makes
+// that tone the edited one, and the next word is worth nothing. A new read finds it within SLOW_KEEP_MS plus its own time.
 
 import { t } from '../../i18n/index.ts';
 import { sleep } from '../../lib/time.ts';
@@ -38,8 +41,8 @@ export interface EditorHost {
   live(): boolean;
   stopLive(): void;
   status(text: string, kind?: '' | 'ok' | 'err'): void;
-  /** Live editing or the watch stopped, because of `message`. */
-  interrupted(message: string): void;
+  /** Live editing or the watch stopped, because of `message`. `whole`: it already says so and what to do next. */
+  interrupted(message: string, whole?: boolean): void;
   /** The busy state changed. */
   changed(): void;
   /** What was known about the FX100 is not true any more. */
@@ -59,7 +62,7 @@ export interface EditorHost {
 
 /** What the editor uses of the session. */
 export type EditorSession = Pick<Amplifi,
-  'ready' | 'tone' | 'changing' | 'liveCheck' | 'liveDone' | 'snapshot' | 'readLive' | 'loadAmp' | 'setParam' | 'queue' | 'cancelLive' | 'logState'>;
+  'ready' | 'tone' | 'changing' | 'liveCheck' | 'liveDone' | 'snapshot' | 'readLive' | 'loadAmp' | 'setParam' | 'queue' | 'cancelLive' | 'askState' | 'edited'>;
 
 export function createEditor(fx: EditorSession, host: EditorHost) {
   let sending = false;
@@ -73,12 +76,12 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     monitored = null;
   }
 
-  function interrupt(message: string, what: DeviceChange = 'other'): void {
+  function interrupt(message: string, what: DeviceChange = 'other', whole = false): void {
     interrupted = true;
     liveGen++;
     fx.cancelLive();
     host.clearReport();
-    host.interrupted(message);
+    host.interrupted(message, whole);
     host.tellChange(what);
   }
 
@@ -104,7 +107,15 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   /** The longest read that counts in a full send. A real FX100 on an iPad takes more than CONFIRM_MS for one, so counted
    *  from the question no write could ever leave. The read-back at the end still finds a tone that changed meanwhile. */
   const READ_MAX_MS = 5000;
-  let guard: { tone: Tone; at: number } | null = null;
+  /** From this on a send also learns how the FX100 says that its tone was edited. */
+  const SLOW_MS = 1000;
+  /** The longest a slow read counts for live changes; the tone's edited state is asked again for each of them. */
+  const SLOW_KEEP_MS = 8000;
+  /** How long that word counts. Short: a write that lands on another tone makes that one the edited tone. */
+  const WORD_MS = 500;
+  /** `at`: when the last confirmation was asked. `readAt`: when the tone was read; behind a `slow` read that is when its
+   *  answer came. */
+  let guard: { tone: Tone; at: number; readAt: number; slow: boolean } | null = null;
   let confirming = false;
   const heldKeys = new Set<string>();
   /** Values sent live in the last ECHO_MS per "block.param", newest last: an event echoing one of them is
@@ -115,6 +126,8 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
   const lastLive = new Map<string, number | boolean>();
   /** The knob a queued live change came from, to hold it again when it is no longer confirmed when its turn comes. */
   const liveKnobOf = new Map<string, string>();
+  /** Knobs held again for one of their settings: the others that just went out are not sent once more. */
+  const requeued = new Set<string>();
 
   /** A manual "Lees toon" is running: the live guard waits for the tone it reads. */
   let rereading = false;
@@ -131,6 +144,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     sentLive.clear();
     lastLive.clear();
     liveKnobOf.clear();
+    requeued.clear();
     fx.cancelLive();
   }
 
@@ -165,13 +179,14 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
    *  If the confirmation is older (a slow answer held the queue), the change is held and confirmed again first. */
   function stillConfirmed(it: SetItem): boolean {
     if (it.gen !== liveGen || !liveOn() || !guard) return false;
-    if (Date.now() - guard.at <= CONFIRM_MS) {
+    if (Date.now() - guard.at <= (guard.slow ? WORD_MS : CONFIRM_MS)) {
       remember(it);
       return true;
     }
     const knob = liveKnobOf.get(it.block + '.' + it.param);
     if (knob) {
       heldKeys.add(knob);
+      requeued.add(knob);
       setTimeout(() => void flushLive(), 0);
     }
     return false;
@@ -181,7 +196,11 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     const base = guard?.tone ?? fx.tone;
     if (!liveOn() || !base) return;
     const item = fxPlan(base, host.values(), host.enabled()).plan.find((it) => it.block === block && it.param === param);
-    if (!item) return;
+    if (!item) {
+      // edited on the FX100, perhaps after another tone was chosen: its word that the tone is edited says nothing now
+      if (guard?.slow) guard = { ...guard, at: 0, readAt: 0 };
+      return;
+    }
     const key = block + '.' + param;
     const now = Date.now();
     // own changes: what was sent in the last few seconds (events can lag), and the value the FX100 should hold now
@@ -207,12 +226,21 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         host.otherTone();
         return false;
       }
-      if (Date.now() - asked > CONFIRM_MS) {
+      const took = Date.now() - asked;
+      if (took > READ_MAX_MS) {
         interrupt(t('fx.live.tooSlow'));
         return false;
       }
-      guard = { tone: now, at: asked };
-      return true;
+      if (took <= CONFIRM_MS) {
+        guard = { tone: now, at: asked, readAt: asked, slow: false };
+        return true;
+      }
+      // the tone can have changed since the FX100 took it: it has to say that it did not
+      guard = { tone: now, at: 0, readAt: Date.now(), slow: true };
+      const word = await stillEdited();
+      if (word === 'no') interrupt(t('fx.live.sendFirst'), 'other', true);
+      if (word === 'late') interrupt(t('fx.live.tooSlow'));
+      return word === 'yes';
     } catch {
       if (liveOn()) interrupt(t('fx.live.rereadFailed'));
       return false;
@@ -221,10 +249,40 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     }
   }
 
+  /** Asks the FX100 if the live tone is still the edited one, and counts that as a confirmation of the guard's tone.
+   *  'stop': live editing ended or started anew meanwhile. */
+  async function stillEdited(): Promise<'yes' | 'no' | 'late' | 'stop'> {
+    const gen = liveGen;
+    if (!fx.edited.known) return 'no';
+    const asked = Date.now();
+    const answer = await fx.askState();
+    if (!liveOn() || gen !== liveGen || !guard) return 'stop';
+    if (!fx.edited.is(answer)) return 'no';
+    if (Date.now() - asked > WORD_MS) return 'late';
+    guard.at = asked;
+    return 'yes';
+  }
+
+  /** Confirms the tone for a live change: with the quick question when a slow read is recent enough, else by reading. */
+  async function confirm(): Promise<boolean> {
+    if (guard?.slow && Date.now() - guard.readAt <= SLOW_KEEP_MS) {
+      confirming = true;
+      try {
+        const word = await stillEdited();
+        if (word === 'yes' || word === 'stop') return word === 'yes';
+      } catch {
+        // the read below finds out why
+      } finally {
+        confirming = false;
+      }
+    }
+    return confirmTone();
+  }
+
   async function flushLive(): Promise<void> {
     if (confirming) return; // the running confirmation sends the held keys
-    if (!guard || Date.now() - guard.at > CONFIRM_MS) {
-      if (!(await confirmTone())) {
+    if (!guard || guard.slow || Date.now() - guard.at > CONFIRM_MS) {
+      if (!(await confirm())) {
         heldKeys.clear();
         return;
       }
@@ -235,18 +293,22 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     }
     for (const key of heldKeys) {
       for (const it of fxPlan(guard.tone, host.values(), host.enabled(), key).plan) {
-        liveKnobOf.set(it.block + '.' + it.param, key);
+        const name = it.block + '.' + it.param;
+        const last = sentLive.get(name)?.at(-1);
+        if (requeued.has(key) && last && last.v === it.v && lastLive.get(name) === it.v && Date.now() - last.at < ECHO_MS) continue;
+        liveKnobOf.set(name, key);
         fx.queue({ ...it, gen: liveGen });
       }
     }
     heldKeys.clear();
+    requeued.clear();
   }
 
   /** Idle check while live editing is on; nothing while a send, a confirmation or a live write is busy, or while the
    *  full-send monitor runs (it reads the tone itself). */
   function guardTick(): void {
     if (!liveOn() || monitored || confirming || fx.changing) return;
-    if (guard && Date.now() - guard.at < IDLE_MS) return;
+    if (guard && Date.now() - guard.readAt < IDLE_MS) return;
     void confirmTone().then((ok) => {
       // knob changes made while this check ran were held for it
       if (!heldKeys.size) return;
@@ -276,8 +338,8 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
     }
   }
 
-  /** For the log only: a failure changes nothing here. */
-  const logState = (): void => { void fx.logState().catch(() => {}); };
+  /** For the log, and to see the FX100's other answer: a failure changes nothing here. */
+  const logState = (): void => { void fx.askState(true).catch(() => {}); };
 
   function ensureActive(): void {
     if (interrupted || !fx.ready) throw new Error(t('fx.checkInterrupted'));
@@ -329,10 +391,12 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       // When the last answer with the tone came: each write leaves less than CONFIRM_MS after one that took no longer
       // than READ_MAX_MS. A write that waited longer (a late reply to an earlier write) reads the tone again first.
       let fresh = 0;
+      let slow = false;
       const answered = (asked: number): boolean => {
         const now = Date.now();
         const inTime = now - asked <= READ_MAX_MS;
         fresh = inTime ? now : 0;
+        slow ||= now - asked > SLOW_MS;
         return inTime;
       };
       let asked = Date.now();
@@ -410,6 +474,9 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         if (!(await write(it))) refused.add(it);
       }
       host.status(t('fx.readingBack'));
+      // Live changes need this where a read is slow. Asked right after the writes, when the tone surely is edited.
+      const first = slow ? await fx.askState(true).catch(() => null) : null;
+      ensureActive();
       let readAt = 0;
       const { back: now, retried } = await verifyTone(tone, plan, refused, async () => {
         await sleep(300);
@@ -420,6 +487,11 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         answered(readAt);
         return tone;
       }, write);
+      if (slow) {
+        const second = await fx.askState().catch(() => null);
+        const changed = written.has('amp') || plan.some((it) => !fxEqual(fxValue(tone, it), fxValue(now, it)));
+        if (changed) fx.edited.learn(first, second);
+      }
       ensureActive();
       const wrong = plan.filter(it => !fxSame(now, it)).map(it => it.label);
       if (back) {
@@ -432,9 +504,10 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       }
       mixed = false;
       host.sendReport({ target, plan, now, wrong, refused, retried, skip });
-      logState();
       monitored = { tone: now, plan };
-      guard = { tone: now, at: readAt }; // from when the last read was asked, as in confirmTone
+      // from when the last read was asked, as in confirmTone
+      guard = { tone: now, at: readAt, readAt: slow ? fresh : readAt, slow };
+      if (!slow) logState();
       pollTimer = setTimeout(monitor, 8000);
     } catch (e) {
       interrupted = true;

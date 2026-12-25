@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEditor, type EditorSession, type Sent } from '../../src/devices/amplifi/editor.ts';
+import { EditedSign } from '../../src/devices/amplifi/edited.ts';
 import type { Param, Tone } from '../../src/devices/amplifi/records.ts';
 import type { SetItem } from '../../src/devices/amplifi/session.ts';
 import { sleep, waitFor } from '../../src/lib/time.ts';
@@ -19,7 +20,7 @@ const ITEMS = 7;
 
 /** An editor with a fake FX100 that holds `amp`, and what it wrote and told the page. */
 function setup() {
-  const amp = { tone: lead() };
+  const amp = { tone: lead(), edited: false };
   const writes: string[] = [];
   const log: string[] = [];
   const reports: Sent[] = [];
@@ -30,9 +31,10 @@ function setup() {
   };
   /** To bend one step: before a write leaves, and the answer to it. */
   const loads: string[] = [];
-  const bend = { load: async (): Promise<void> => {}, write: async (_n: number): Promise<boolean> => true, read: async (): Promise<void> => {} };
+  const bend = { load: async (): Promise<void> => {}, state: async (): Promise<string | null> => (amp.edited ? 'yes' : 'no'), write: async (_n: number): Promise<boolean> => true, read: async (): Promise<void> => {} };
   const apply = (block: string, param: string, v: number | boolean) => {
     writes.push(`${block}.${param}=${v}`);
+    amp.edited = true;
     const params = amp.tone.blocks.find((b) => b.symbol === block)!.params;
     params[param] = typeof v === 'boolean' ? { type: 1, i: Number(v) } : f(v);
   };
@@ -63,7 +65,12 @@ function setup() {
     },
     queue: (it: SetItem) => { if (fx.liveCheck(it)) { apply(it.block, it.param, it.v); fx.liveDone(it, true, true); } },
     cancelLive: () => {},
-    logState: async () => { throw new Error('no answer'); }, // must change nothing
+    edited: new EditedSign(),
+    askState: async () => {
+      const answer = await bend.state();
+      if (answer !== null) fx.edited.saw(answer);
+      return answer;
+    },
   };
   const editor = createEditor(fx as unknown as EditorSession, {
     values: () => page.values,
@@ -72,7 +79,7 @@ function setup() {
     live: () => page.live,
     stopLive: () => { page.live = false; },
     status: (text, kind) => { if (kind) log.push(`${kind}: ${text}`); },
-    interrupted: (message) => { page.live = false; log.push('interrupted: ' + message); },
+    interrupted: (message, whole) => { page.live = false; log.push((whole ? 'whole: ' : 'interrupted: ') + message); },
     changed: () => {},
     tellChange: (what) => log.push('changed: ' + what),
     otherTone: () => log.push('live tone: ' + fx.tone?.name),
@@ -291,4 +298,110 @@ test('live: a failed read, and an idle check that finds another tone, stop it', 
   s.editor.guardTick();
   assert.ok(await waitFor(() => !s.page.live, 500));
   assert.equal(s.writes.length, 0);
+});
+
+/** A send on an FX100 with reads of 1.6 s that was chosen fresh, with live editing on after it. */
+async function slowLive(before: (s: ReturnType<typeof setup>) => void = () => {}) {
+  const s = setup();
+  s.bend.read = () => sleep(1600);
+  await s.fx.askState(); // at connecting
+  before(s);
+  await s.editor.send();
+  s.editor.stopMonitor();
+  assert.equal(s.reports.length, 1, s.log.join('\n'));
+  s.page.live = true;
+  s.writes.length = 0;
+  return s;
+}
+const turn = (s: ReturnType<typeof setup>, v: number) => { s.page.values.bass = v; s.editor.knob('bass'); };
+
+test('live with slow reads: goes on after a send, without a read for each change', async () => {
+  const s = await slowLive();
+  let reads = 0;
+  s.bend.read = async () => { reads++; await sleep(1600); };
+  turn(s, 7);
+  assert.ok(await waitFor(() => s.writes.length === 1, 500));
+  await sleep(1700);
+  turn(s, 8);
+  assert.ok(await waitFor(() => s.writes.length === 2, 500));
+  assert.deepEqual([s.writes, reads, s.page.live], [['Amp.Bass=0.7', 'Amp.Bass=0.8'], 0, true]);
+});
+
+test('live with slow reads: another tone, or a tone saved on the FX100, gets nothing', async () => {
+  for (const name of ['Other', 'Lead']) {
+    const s = await slowLive();
+    s.amp.edited = false;
+    s.amp.tone.name = name;
+    turn(s, 7);
+    assert.ok(await waitFor(() => !s.page.live, 4000));
+    assert.deepEqual(s.writes, []);
+  }
+});
+
+test('live with slow reads: a tone chosen while the FX100 answers is seen, also when it was edited there', async () => {
+  const s = await slowLive();
+  s.editor.event('Amp', 'Volume', 0.3); // not a setting of TonePair: the tone has to be read again
+  s.bend.read = async () => { await sleep(1600); };
+  s.amp.tone.name = 'Other';
+  turn(s, 7);
+  assert.ok(await waitFor(() => !s.page.live, 4000));
+  assert.deepEqual(s.writes, []);
+});
+
+test('live with slow reads: off when the answer says nothing certain', async () => {
+  const cases: [string, (s: ReturnType<typeof setup>) => void][] = [
+    ['always the same answer', (s) => { s.bend.state = async () => 'no'; }],
+    ['no answer', (s) => { s.bend.state = async () => null; }],
+    ['another answer each time', (s) => { let n = 0; s.bend.state = async () => String(n++); }],
+    ['no answer different from edited yet', (s) => { s.fx.edited.reset(); }],
+    ['nothing changed by the send', (s) => { for (const [k, p] of Object.entries({ Drive: 0.5, Bass: 0.5, Mid: 0.5, Treble: 0.5, Presence: 0.5 })) s.amp.tone.blocks[0].params[k] = f(p); Object.assign(s.amp.tone.blocks[2].params, { FX4Enable: { type: 1, i: 1 }, FX4Mix: f(0.2) }); }],
+  ];
+  await Promise.all(cases.map(async ([what, before]) => {
+    const s = await slowLive(before);
+    turn(s, 7);
+    assert.ok(await waitFor(() => !s.page.live, 4000), what);
+    assert.deepEqual(s.writes, [], what);
+    assert.match(s.log.join('\n'), /whole: /, what);
+  }));
+});
+
+test('live with slow reads: a late word, or a read of more than 5 s, confirms nothing', async () => {
+  const s = await slowLive();
+  s.bend.state = async () => { await sleep(1600); return 'yes'; };
+  turn(s, 7);
+  assert.ok(await waitFor(() => !s.page.live, 6000));
+  assert.deepEqual(s.writes, []);
+  const long = await slowLive();
+  long.editor.event('Amp', 'Volume', 0.3);
+  long.bend.read = () => sleep(5200);
+  turn(long, 7);
+  assert.ok(await waitFor(() => !long.page.live, 7000));
+  assert.deepEqual(long.writes, []);
+});
+
+test('live with slow reads: every change asks the FX100 first, a setting behind a slow reply too, and nothing goes out twice', async () => {
+  const s = await slowLive();
+  let asked = 0;
+  s.bend.state = async () => { asked++; return s.amp.edited ? 'yes' : 'no'; };
+  turn(s, 7);
+  assert.ok(await waitFor(() => s.writes.length === 1, 500));
+  turn(s, 8);
+  assert.ok(await waitFor(() => s.writes.length === 2, 500));
+  assert.equal(asked, 2);
+  s.writes.length = 0;
+  let line = Promise.resolve();
+  s.fx.queue = (it) => { // one at a time, with a slow reply to each
+    line = line.then(async () => {
+      if (!s.fx.liveCheck(it)) return;
+      s.writes.push(`${it.block}.${it.param}=${it.v}`);
+      await sleep(700);
+      s.fx.liveDone(it, true, true);
+    });
+  };
+  s.page.values.rev_mix = 7;
+  s.editor.knob('rev_mix'); // two settings
+  await sleep(2500);
+  assert.equal(new Set(s.writes).size, s.writes.length, s.writes.join());
+  assert.equal(s.writes.length, 2);
+  assert.ok(asked >= 4);
 });

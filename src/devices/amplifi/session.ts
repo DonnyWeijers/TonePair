@@ -4,6 +4,7 @@
 import { t } from '../../i18n/index.ts';
 import { sleep, waitFor } from '../../lib/time.ts';
 import { ascii, concat, crc32, fmtVer, hex, le32, pad4, u32, view } from './bytes.ts';
+import { EditedSign } from './edited.ts';
 import { isAmpModel } from './models.ts';
 import { AF, COMMANDS_ALLOWED, setParamAllowed } from './constants.ts';
 import { bspParse, RsmcDecoder, rsmc, splitBsp, type RsmcFrame } from './frames.ts';
@@ -97,7 +98,10 @@ export class Amplifi {
   private readonly ownKinds = new Map<string, number>();
   private ownLogged = 0;
   private settingsLogged = 0;
-  /** False once the question of logState() got no answer: it is not asked again on this connection. */
+  private lastState: string | null = null;
+  /** What the answers of askState() mean on this connection. */
+  readonly edited = new EditedSign();
+  /** False once the question of askState() got no answer: it is not asked again on this connection. */
   private stateAnswers = true;
   private loggedAmp: string | null | undefined;
   private readonly hooks: SessionHooks;
@@ -500,20 +504,27 @@ export class Amplifi {
     this.ownLogged = 0;
     this.settingsLogged = 0;
     this.stateAnswers = true;
-    await this.logState();
+    this.edited.reset();
+    await this.askState(true);
     await this.call(ed, AF.ED_FBV);
     this.ready = true;
     await this.readLive();
   }
 
-  /** Asks whether the live tone was edited since it was chosen, and logs the answer and its time. Nothing depends on it yet:
-   *  on a real FX100 this shows whether it can tell quickly that another tone was chosen. */
-  async logState(): Promise<void> {
-    if (!this.stateAnswers) return;
+  /** Asks whether the live tone was edited since it was chosen. The answer as hex, null without one. Logged when it is another
+   *  answer than before, or with `log`. */
+  async askState(log = false): Promise<string | null> {
+    if (!this.stateAnswers) return null;
     const r = await this.call(this.ed, AF.ED_DIRTY);
     if (!r) this.stateAnswers = false;
-    if (!this.running) return;
-    this.hooks.log(t('fx.log.state', { ms: Date.now() - (this.ed?.sentAt ?? 0), what: r ? hex(r.data.subarray(0, 16)) : t('common.noAnswer') }));
+    if (!this.running) return null;
+    const answer = r && hex(r.data);
+    if (log || answer !== this.lastState) {
+      this.hooks.log(t('fx.log.state', { ms: Date.now() - (this.ed?.sentAt ?? 0), what: r ? hex(r.data.subarray(0, 16)) : t('common.noAnswer') }));
+    }
+    this.lastState = answer;
+    if (answer !== null) this.edited.saw(answer);
+    return answer;
   }
 
   /** Reads the live tone (preset -1). A slow read is logged with its times, `log` logs every one. */
