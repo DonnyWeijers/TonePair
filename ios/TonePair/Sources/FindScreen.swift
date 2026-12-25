@@ -160,6 +160,7 @@ struct SongLists: View {
   }
 }
 
+/// No cover: Apple asks for its badge next to each, and a list has no room for that.
 struct SongRow: View {
   let song: FindView.Song
   let open: () -> Void
@@ -167,7 +168,6 @@ struct SongRow: View {
   var body: some View {
     Button(action: open) {
       HStack(spacing: 12) {
-        CoverImage(address: song.artwork, size: 44)
         VStack(alignment: .leading, spacing: 2) {
           Text(song.title).font(.body.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(2)
           Text(song.facts).font(.subheadline).foregroundStyle(Theme.secondary).lineLimit(2)
@@ -233,6 +233,7 @@ struct HearSheet: View {
     case found(HeardSong)
     case failed(String)
   }
+  @Environment(\.accessibilityReduceMotion) private var still
   @State private var now = Now.listening
   @State private var attempt = 0
 
@@ -241,7 +242,7 @@ struct HearSheet: View {
       VStack(spacing: 16) {
         switch now {
         case .listening:
-          Image(systemName: "waveform").font(.system(size: 56)).foregroundStyle(Theme.accentText).symbolEffect(.variableColor.iterative).padding(.top, 24).accessibilityHidden(true)
+          Image(systemName: "waveform").font(.system(size: 56)).foregroundStyle(Theme.accentText).symbolEffect(.variableColor.iterative, isActive: !still).padding(.top, 24).accessibilityHidden(true)
           Text(t("hear.listening")).font(.title(24, .title2)).accessibilityAddTraits(.isHeader)
           Text(t("hear.hold")).foregroundStyle(Theme.secondary)
           Text(t("hear.how")).font(.footnote).foregroundStyle(Theme.secondary)
