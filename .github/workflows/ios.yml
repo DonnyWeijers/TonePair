@@ -137,7 +137,7 @@ jobs:
       ${{ !cancelled() && !github.event.pull_request.draft && needs.macbook.outputs.done != 'true'
       && contains(fromJSON('["success", "skipped"]'), needs.macbook.result) }}
     runs-on: macos-15 # has Xcode 26 too, and is free more often than macos-26
-    timeout-minutes: 40
+    timeout-minutes: 90 # the full check does not fit in 40 on its 3 cores
     concurrency:
       group: ios-screens-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
