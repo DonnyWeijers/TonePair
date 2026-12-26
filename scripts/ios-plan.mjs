@@ -18,19 +18,20 @@ const PARTS = [
   [/^ios\/(TonePairWatch\/|watch-shots\.sh$|Packages\/TonePairCore\/Sources\/TonePairRemote\/)/, 'watch'],
   [/^ios\/(TonePairWidgets\/|UITests\/WidgetTests\.swift$|TonePair\/Shared\/(PlayingActivity|SharedFolder)\.swift$)/, 'widgets screen:widgets screen:widgets-more'],
   [/^ios\/(TonePair\/Shared\/|TonePair\/Sources\/Widget|Packages\/TonePairCore\/Sources\/TonePairWidgetData\/)/, 'screen:widgets screen:widgets-more screen:play'],
+  [/^ios\/store-shots\.sh$/, 'store'],
   [/^ios\/UITests\/AuditTests\.swift$/, 'audit'],
   // these have code that only the app with the FX100 link compiles
   [/^ios\/TonePair\/FX100\/|^ios\/TonePair\/Sources\/(Bridge|AppModel)\.swift$/, `release screen:connected ${FEW}`],
   [/^ios\/TonePair\/Sources\/DeviceSheet\.swift$/, 'screen:device screen:connected'],
   [/^ios\/TonePair\/Sources\/(FindScreen|Cover)\.swift$/, 'screen:find screen:music screen:tone'],
   [/^ios\/TonePair\/Sources\/MusicRow\.swift$/, 'screen:find screen:music'],
-  [/^ios\/TonePair\/Sources\/(ToneScreen|Dial)\.swift$/, 'screen:tone screen:sent screen:save screen:nl'],
+  [/^ios\/TonePair\/Sources\/(ToneScreen|Dial)\.swift$/, 'screen:tone screen:sent screen:save screen:nl screen:large-tone'],
   [/^ios\/TonePair\/Sources\/GuitarSheet\.swift$/, 'screen:guitar'],
-  [/^ios\/TonePair\/Sources\/(MatchScreen|AudioInput)\.swift$/, 'screen:checknew screen:check'],
+  [/^ios\/TonePair\/Sources\/(MatchScreen|AudioInput)\.swift$/, 'screen:checknew screen:check screen:large-check'],
   [/^ios\/TonePair\/Sources\/MoreSheet\.swift$/, 'screen:more screen:problem screen:icloud'],
   [/^ios\/TonePair\/Sources\/CloudStore\.swift$/, 'screen:icloud screen:icloud-join'],
   [/^ios\/TonePair\/Sources\/MyTones\.swift$/, 'screen:tones screen:save'],
-  [/^ios\/TonePair\/Sources\/Setlists\.swift$/, 'screen:setlist screen:play'],
+  [/^ios\/TonePair\/Sources\/Setlists\.swift$/, 'screen:setlist screen:play screen:large-play'],
   [/^ios\/TonePair\/|^ios\/Packages\/TonePairCore\/|^ios\/Tests\//, FEW],
 ];
 

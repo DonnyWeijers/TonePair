@@ -231,7 +231,6 @@ public struct FindView: Decodable, Equatable, Sendable {
   public struct Song: Decodable, Hashable, Sendable {
     public let title: String
     public let facts: String
-    public let artwork: String
     public let saved: Bool
   }
   public struct Failed: Decodable, Hashable, Sendable {
@@ -467,6 +466,7 @@ public struct CheckView: Decodable, Equatable, Sendable {
     public let word: String
     public let detail: String
     public let vs: String
+    public let legend: String
     public let bands: [Band]
     /// The state once it holds still, and that as a sentence.
     public let settled: String
@@ -516,6 +516,8 @@ public struct CheckView: Decodable, Equatable, Sendable {
   /// The lead part is on: only the rhythm part is compared.
   public let solo: Bool
   public let reference: Bool
+  /// The reference is the tone type, not a saved tone.
+  public let byType: Bool
   public let noRef: String
   public let meter: Meter
   public let result: Result?

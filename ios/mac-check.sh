@@ -3,7 +3,7 @@
 # a debug build opens every main screen on an iPhone and an iPad, and the widgets and the Watch app work.
 # The owner's MacBook runs this first and a Mac of GitHub when that one gives no answer (ios.yml). A new target or screen goes in here.
 # Usage: ios/mac-check.sh ; DERIVED = build folder, OUT = folder for the screenshots ; ONLY="screen:tone watch" for a fix: a debug build and
-# only these parts (scripts/ios-plan.mjs has the list), empty = everything, as before TestFlight ; GENTLE=1 on a Mac someone works on: half the cores, and no build next to a simulator
+# only these parts (scripts/ios-plan.mjs has the list; "store" = the App Store pictures), empty = everything but those, as before TestFlight ; GENTLE=1 on a Mac someone works on: half the cores, and no build next to a simulator
 set -euo pipefail
 cd "$(dirname "$0")/.."
 derived=${DERIVED:-$PWD/ios/build/native}
@@ -113,6 +113,10 @@ screens() {
   ios/shots.sh "$new" "$out"
   say "Every screen opened"
 }
+store() { # only when asked for
+  ios/store-shots.sh "$new" "$out"
+  say "The App Store pictures are made"
+}
 watch() {
   if [[ "$(xcrun simctl list runtimes)" != *watchOS* ]]; then # ios.yml sees this file and lets a Mac of GitHub do it
     echo "No Apple Watch simulator on this Mac: xcodebuild -downloadPlatform watchOS" | tee "$out/no-watch.txt"
@@ -134,7 +138,7 @@ if [[ -n "${ONLY:-}" ]]; then
       screen:*) SCREENS+=" ${part#screen:}" ;;
       audit) tests+=(-only-testing:TonePairUITests/AuditTests) ;;
       widgets) tests+=(-only-testing:TonePairUITests/WidgetTests) ;;
-      release | watch) parts+=("$part") ;;
+      release | watch | store) parts+=("$part") ;;
       *) echo "Unknown part: $part" >&2; exit 64 ;;
     esac
   done
