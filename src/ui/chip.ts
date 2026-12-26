@@ -2,20 +2,13 @@
 // numbered steps and the help. It renders connectionState(); the controls in the sheet belong to the device modules.
 
 import { $, $in } from '../lib/dom.ts';
-import { APP } from '../lib/env.ts';
 import { t, type Key } from '../i18n/index.ts';
 import { dev } from './devices/index.ts';
 import { connectionState } from './connection.ts';
 import { openSheet } from './sheet.ts';
 
-/** Opens the place to connect a device; `at` is the part to show ('target': choose a rig). In the iOS app connecting is
- *  in the app's own sheet; the rig and its tools are in the page's sheet too. */
+/** Opens the place to connect a device; `at` is the part to show ('target': choose a rig). */
 export function openDevice(at?: 'target'): void {
-  const native = window.webkit?.messageHandlers?.tmApp;
-  if (APP && native && !at) {
-    native.postMessage({ op: 'openConnection' }).catch(() => {});
-    return;
-  }
   openSheet('device', at);
 }
 
@@ -51,7 +44,7 @@ export function renderChip(): void {
   // connected: the steps are done, Connect steps back and the demo is no longer the way in
   const linked = s.link === 'target' || s.link === 'ready';
   for (const id of ['midiBtn', 'fxBtn', 'ccBtn']) $(id).classList.toggle('alt', linked);
-  put($('demoPart'), 'hidden', linked && !s.demo.on);
+  put($('demoPart'), 'hidden', linked && !s.demo);
 
   // the steps: done up to the one that is asked for now; no steps where nothing can be connected
   const steps = s.link === 'none' ? [] : s.steps;

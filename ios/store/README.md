@@ -1,6 +1,6 @@
 # App Store listing
 
-What goes into App Store Connect for the App Store app (scheme `TonePairWeb`, no FX100), kept here so it is reviewed
+What goes into App Store Connect for the App Store app (scheme `TonePair`, no FX100), kept here so it is reviewed
 like code (#60). The app is called TonePair (chosen in #18), and so are the website and this repository.
 No trademark TonePair was found on 2026-12-22 in the EU, its member states and the Benelux (TMview, EUIPO) or the US
 (USPTO). The app is not released in the UK, so that register was not searched. Checked against the app with the Helix export (#75) and own amps (#72) on
@@ -10,8 +10,7 @@ No trademark TonePair was found on 2026-12-22 in the EU, its member states and t
 |---|---|
 | `listing.en.md`, `listing.nl.md` | name, subtitle, promotional text, description, keywords, what's new |
 | `review-notes.md` | notes for App Review: how to try the app without hardware |
-| `review-notes-2.0.md` | the same for the app with native screens, for when it takes over (#158) |
-| `screenshots/` (not in git) | 1.x: made by `node scripts/ios-screenshots.mjs` after `npm run build`. 2.0: made on a Mac by `ios/store-shots.sh` |
+| `screenshots/` (not in git) | made on a Mac by `ios/store-shots.sh`, see below |
 
 Field limits: name and subtitle 30 characters, promotional text 170, description 4000, keywords 100 bytes with every
 keyword longer than two characters and no names of other apps or companies (Apple's App Store Connect help,
@@ -46,7 +45,7 @@ the older "Download on iTunes" badge; Apple's guidelines now give the Apple Musi
 - The listing names the Helix / HX preset file. Import one in HX Edit first (checklist in `docs/helix-export.md`), and try
   "Download preset" on an iPhone. If either fails, take Helix out of the app and out of the listing.
 
-## Screenshots of 2.0
+## Screenshots
 
 `ios/store-shots.sh <TonePair.app> <folder>` takes six pictures per size and language from a debug build on simulators of its own: the
 suggested tone, a tone that was sent and read back, search, "Check my tone", a setlist that plays, and "My tones". iPhone 6.9"
@@ -57,21 +56,13 @@ with `-store YES`: the demo Stage, and songs and artists that do not exist in pl
 On the owner's MacBook, for an open pull request (without `pr`: main):
 
 ```sh
-gh workflow run tonepair-mac.yml -R DonnyWeijers/homelab -f pr=<number> -f native=true -f old=false -f only=store -f patience=50
+gh workflow run tonepair-mac.yml -R DonnyWeijers/homelab -f pr=<number> -f native=true -f only=store -f patience=50
 ```
 
 The pictures are in the log of that run; `tonepair-mac.yml` has the command that unpacks them. They end in `.jpeg` because that
 workflow makes `.jpg` and `.png` smaller.
 
-The app leaves the name Kemper out of these pictures (`StoreShots.unbranded`), because of guideline 2.3.7 (see below). The amp in them is
+The app leaves the name Kemper out of these pictures (`StoreShots.unbranded`), because of guideline 2.3.7 on third-party marks in
+metadata (<https://developer.apple.com/app-store/review/guidelines/>). The amp in them is
 the demo, so its rig is called "Demo Crunch". The date in the iPad's status bar stays English in the Dutch pictures: the
 simulator does not translate it (2026-12-24).
-
-## Screenshots of 1.x
-
-`node scripts/ios-screenshots.mjs` (`nl` for Dutch) takes three per size from the built page in WebKit, with the demo
-Stage and a made-up song without artwork: search, the suggested tone, and a tone that was sent and read back. The app's
-own bar above the page is not in them; for pictures with the bar, take them on a device or in the simulator. iPhone 6.9" (1320 x 2868) and iPad 13" (2064 x 2752). They still
-show the device name "Kemper Profiler Stage" and Apple's badge and the text link "MusicBrainz": check
-before uploading whether you want those visible (guideline 2.3.7 on third-party marks in metadata,
-<https://developer.apple.com/app-store/review/guidelines/>).

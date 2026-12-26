@@ -1,6 +1,6 @@
 #!/bin/sh
-# Prepares the Xcode project: puts TonePair.html and core.js in the apps and generates TonePair.xcodeproj with XcodeGen.
-# The page comes from ../dist (after `npm run build`), else from the latest GitHub release.
+# Prepares the Xcode project: puts core.js in the app and generates TonePair.xcodeproj with XcodeGen.
+# It comes from ../dist (after `npm run build:app`).
 # Your signing values live in ios/local.env (not in git), so running this again keeps them:
 #   TONEPAIR_BUNDLE_ID=nl.yourname.tonepair   unique per Apple account
 #   TONEPAIR_TEAM=ABCDE12345                   your team ID (Xcode fills it in after you pick a team, see README)
@@ -17,17 +17,8 @@ export TONEPAIR_BUNDLE_ID="${TONEPAIR_BUNDLE_ID:-${TONEMATCH_BUNDLE_ID:-io.githu
 export TONEPAIR_TEAM="${TONEPAIR_TEAM:-${TONEMATCH_TEAM:-}}"
 export TONEPAIR_ICLOUD="${TONEPAIR_ICLOUD:-NO}"
 
-page=TonePairWeb/Resources/TonePair.html
-if [ -f ../dist/TonePair.html ]; then
-  cp ../dist/TonePair.html "$page"
-  echo "page: ../dist/TonePair.html"
-else
-  curl -fsSL -o "$page" https://github.com/DonnyWeijers/TonePair/releases/latest/download/TonePair.html
-  echo "page: latest release"
-fi
-
 core=TonePair/Resources/core.js
-[ -f ../dist/core.js ] || (cd .. && npm run build:app) # `npm run build:app`: the logic of the native app
+[ -f ../dist/core.js ] || (cd .. && npm run build:app)
 cp ../dist/core.js "$core"
 
 if ! command -v xcodegen >/dev/null 2>&1; then
@@ -37,4 +28,4 @@ fi
 xcodegen generate
 echo "bundle id: $TONEPAIR_BUNDLE_ID, team: ${TONEPAIR_TEAM:-none (pick one in Xcode)}"
 echo "iCloud sync: $TONEPAIR_ICLOUD"
-echo "Open ios/TonePair.xcodeproj in Xcode: scheme TonePairWebSideload for the FX100, TonePairWeb for the App Store. TonePair and TonePairSideload are 2.0."
+echo "Open ios/TonePair.xcodeproj in Xcode: scheme TonePairSideload for the FX100, TonePair for the App Store."

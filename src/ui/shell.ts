@@ -1,7 +1,6 @@
 // Device choice, the top bar lamps and the version in the footer.
 
 import { $, $btn, $in, $sel } from '../lib/dom.ts';
-import { APP } from '../lib/env.ts';
 import { t } from '../i18n/index.ts';
 import { chooseDevice, dev, DEVICES, noteText, readyText } from './devices/index.ts';
 import { app } from '../state.ts';
@@ -86,10 +85,6 @@ export function initShell(): void {
   a.textContent = 'TonePair ' + (v ? 'v' + v : t('foot.noVersion'));
   a.href = 'https://github.com/DonnyWeijers/TonePair/' + (v ? 'releases/tag/v' + v : 'releases');
   a.title = t('foot.releaseNotes');
-
-  // In the app: no home-screen tips or offline download (web-only).
-  document.documentElement.classList.toggle('in-app', APP);
-  if (APP) $('emptySteps').innerHTML = t('empty.stepsApp'); // the device is chosen in the app's own bar
 
   // The send bar grows with a long result on a phone: what it covers is kept clear when the page scrolls to a focused control.
   const bar = document.querySelector('#result .bar');

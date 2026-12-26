@@ -14,7 +14,7 @@ ID is another app, without the saved tones), the old file name in `tonepair-sw.j
   `t('key')`; page texts in `src/index.html` get a `data-i18n` attribute. `test/unit/i18n.test.ts` checks both
   languages and fails on Dutch text in the code, the device modules (`src/devices/`) included, so the status, error and
   log texts of a device go to the catalogues too. The iOS app's own screen: English in the Swift code, Dutch in
-  `ios/TonePairWeb/Resources/nl.lproj/Localizable.strings`.
+  `ios/TonePair/Resources/nl.lproj/Localizable.strings`.
 - Keep it simple: no UI framework, no runtime dependencies, no backend. The output stays one HTML file.
 - FX100 safety: the app only sends the commands in `COMMANDS_ALLOWED` (`src/devices/amplifi/constants.ts`): read,
   and set a parameter of the live tone. Never add saving, preset loading or firmware commands without the owner's OK.
@@ -42,9 +42,7 @@ ID is another app, without the saved tones), the old file name in `tonepair-sw.j
   numbers the player fills in; one way, so a send ends as `unchecked`). Nothing here knows the page
 - `src/ui/devices/` the page side of each device (`kemper.ts`, `fx100.ts`, `helix.ts`, `midi.ts`, `manual.ts`): its card, buttons and
   texts; `index.ts` lists them and holds the chosen one
-- `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`), failure cards (`fail.ts`), the app's
-  "Hear which song is playing" (`hear.ts`), the app's shortcuts (`shortcuts.ts`: they
-  send only through `sendTone()`); `src/audio.ts` tone analysis; `src/search.ts` song search
+- `src/ui/` result card, knobs, top bar, the tone match meter (`match.ts`), failure cards (`fail.ts`); `src/audio.ts` tone analysis; `src/search.ts` song search
 - `src/lib/moved.ts` + `src/ui/moved.ts` the notice on the site's old address: export the tones, go to the new address. It goes
   when that address is off
 - `src/report.ts` the problem report (#51): text only, sent nowhere; `src/ui/report.ts` is its sheet. A new placeholder that
@@ -53,39 +51,40 @@ ID is another app, without the saved tones), the old file name in `tonepair-sw.j
   menu in the footer
 - `src/index.html` + `src/style.css` page template; `scripts/build.mjs` writes `dist/TonePair.html`
 - `test/unit/` pure logic (`node --test`), `test/e2e/` Playwright with simulated devices in `test/mocks/`
-- `ios/` iPhone/iPad app: the page in a web view with `navigator.serial` bridged to the FX100 (ExternalAccessory)
-  and Web MIDI bridged to the Kemper (CoreMIDI), see `ios/README.md`. The app only passes bytes: protocols and safety
-  stay in the page. `APP` (`src/lib/env.ts`) tells the page it runs there.
+- `ios/` the iPhone/iPad app: SwiftUI screens around `src/native/`, see `ios/README.md`. Swift only passes bytes to the devices:
+  protocols and safety stay in `src/`.
 - `docs/ui-architecture.md` the agreed structure for the UI redesign: views, the sheet, device chip, action bar,
   signal chain, tokens and the cut into pull requests. Read it before changing `src/ui/`, `src/index.html` or the layout.
-- `src/native/` the native app's logic (TonePair 2.0, #148): the same tone and device code without a page, actions in and views
-  out. `ios/Packages/TonePairCore` runs it in JavaScriptCore, `ios/TonePair/` has the screens, `ios/TonePairWidgets/` the widgets, which never get a way to send, `ios/TonePairWatch/` the Watch remote, which only asks the iPhone and never keeps a press for later (`t("key")` from the same catalogues; keys only it uses start with `app.`). Read `docs/native-app.md` before any work on that app.
+- `src/native/` the app's logic: the same tone and device code without a page, actions in and views out. `ios/Packages/TonePairCore`
+  runs it in JavaScriptCore, `ios/TonePair/` has the screens, `ios/TonePairWidgets/` the widgets, which never get a way to send,
+  `ios/TonePairWatch/` the Watch remote, which only asks the iPhone and never keeps a press for later (`t("key")` from the same
+  catalogues; keys only the app uses start with `app.`). Read `docs/native-app.md` before any work on the app.
 - `docs/design/` the audit and design plan, the mock-up's source and a screenshot of every screen, flow and failure
   state (iPhone, iPad, web). `docs/roadmap.md` the MoSCoW priority, pick order and dependencies of the open issues:
   read it to choose the next issue.
 
 ## Commands
-`npm ci`, then `npm test` (typecheck, unit tests, build, browser tests) or `npm run build`. For the native app also `npm run build:app` and
+`npm ci`, then `npm test` (typecheck, unit tests, build, browser tests) or `npm run build`. For the app also `npm run build:app` and
 `swift test --package-path ios/Packages/TonePairCore` (`docs/native-app.md`, section 5). Without Node or browsers
 locally, run them in `mcr.microsoft.com/playwright:v1.66.0-noble` (the version must match `@playwright/test`).
 
 ## Testing the iOS app
 The whole route from change to App Store: `docs/testing.md`.
 
-Only for changes to `ios/`, or to the page where it can look or behave differently in the app.
+Only for changes to `ios/`, or to the shared logic in `src/` where the app can behave differently.
 Only for your own work on an issue the owner wrote or approved: never run `mac-test` on someone else's pull request or
 fork, it runs that code on the owner's Mac.
 1. `npm test` passes first.
-2. Commit, then run `mac-test tonepair` when that command exists: it builds the app on the owner's Mac, opens it on an
-   iPhone and an iPad simulator and takes about 3 minutes. Look at both screenshots: "passed" only says that the app
+2. Commit, then run `mac-test tonepair-native` when that command exists: it runs `ios/mac-check.sh` on the owner's Mac: both
+   apps, every main screen on an iPhone and an iPad simulator, the widgets. Look at the screenshots: "passed" only says that the app
    opened and kept running. Without the command, say in the pull request that the app was not opened.
 3. Exit 1: read the log, fix, repeat. After three failed runs for one issue, stop and ask the owner.
 4. Exit 75 or 255 (busy, on battery, asleep or away): try once more after 10 minutes, then open the pull request and say
    that the app was not opened.
 
-The iOS check on a pull request compiles every app and opens them, on the owner's Mac when it is available, else on GitHub's. For the
-native app `mac-test tonepair-native` runs the same check (`ios/mac-check.sh`): new targets and screens go in that script. Only the owner uploads to TestFlight,
-with a script outside this repository: build no other upload route, and never register a self-hosted runner on this public repository.
+The iOS check on a pull request runs the same script, on the owner's Mac when it is available, else on GitHub's: new targets and
+screens go in there. Only the owner uploads to TestFlight, with a script outside this repository: build no other upload route,
+and never register a self-hosted runner on this public repository.
 
 ## Changes
 - Sending, live changes and their checks go in a device's engine (`kemper-stage.ts`, `amplifi/editor.ts`), which knows

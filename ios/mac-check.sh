@@ -1,6 +1,6 @@
 #!/bin/bash
-# Checks the native app (2.0, docs/native-app.md) on a Mac: both apps compile, only the sideload app has the FX100 link, the update
-# over 1.x keeps the player's data, a debug build opens every main screen on an iPhone and an iPad, and the widgets and the Watch app work.
+# Checks the native app (2.0, docs/native-app.md) on a Mac: both apps compile, only the sideload app has the FX100 link,
+# a debug build opens every main screen on an iPhone and an iPad, and the widgets and the Watch app work.
 # The owner's MacBook runs this first and a Mac of GitHub when that one gives no answer (ios.yml). A new target or screen goes in here.
 # Usage: ios/mac-check.sh ; DERIVED = build folder, OUT = folder for the screenshots ; ONLY="screen:tone watch" for a fix: a debug build and
 # only these parts (scripts/ios-plan.mjs has the list; "store" = the App Store pictures), empty = everything but those, as before TestFlight ; GENTLE=1 on a Mac someone works on: half the cores, and no build next to a simulator
@@ -13,10 +13,7 @@ say() { echo "$(date +%T) (${SECONDS} s) $*"; }
 
 say "$(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores, $(($(sysctl -n hw.memsize) / 1073741824)) GB"
 npm ci
-npm run build &
-page=$!
 npm run build:app
-wait $page
 ios/setup.sh
 
 lower=0
@@ -42,7 +39,7 @@ build() { # scheme, configuration, destination, more settings
 here=(ARCHS=arm64 SWIFT_COMPILATION_MODE=wholemodule CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
 build TonePair Debug "iOS Simulator" "${here[@]}"
 new=$derived/app/TonePair.app # a copy: the widgets' test builds in that folder while the others install the app
-rm -rf "$derived/app" "$derived"/{TonePair,TonePairSideload,TonePairWeb} # the last three: folders of an older version of this script
+rm -rf "$derived/app" "$derived"/{TonePair,TonePairSideload,TonePairWeb,TonePairWeb-Debug} # all but the first: folders of an older version of this script
 mkdir "$derived/app"
 cp -R "$derived/TonePair-Debug/Build/Products/Debug-iphonesimulator/TonePair.app" "$new"
 
@@ -93,12 +90,6 @@ release() { # both apps as they go out, and what is in them
   say "Both apps are complete"
 }
 
-update() { # over an app of 1.x with data in it
-  build TonePairWeb Debug "iOS Simulator" ARCHS=arm64
-  ios/update-test.sh "$derived/TonePairWeb-Debug/Build/Products/Debug-iphonesimulator/TonePairWeb.app" "$new" "$out"
-  say "The update keeps the data"
-}
-
 widgets() { # on the Home Screen and the Live Activity, on an iPhone of its own
   local udid log=$derived/uitest.log
   udid=$(xcrun simctl create "TonePair widgets" "$(xcrun simctl list devicetypes | grep -E '^iPhone 1[67] \(' | tail -1 | grep -oE 'com\.apple[^)]*')")
@@ -134,14 +125,10 @@ watch() {
   FEW=${ONLY:+1} ios/watch-shots.sh "$new/Watch/TonePairWatch.app" "$out"
   say "The Watch app opened in every state"
 }
-phone() {
-  update
-  widgets
-}
 
 # Side by side: taking the screenshots is mostly waiting, so the Mac builds in the meantime, at a lower priority. One after the
 # other on a Mac with little memory, such as GitHub's, or one that someone works on.
-parts=(screens phone release watch)
+parts=(screens widgets release watch)
 tests=()
 if [[ -n "${ONLY:-}" ]]; then
   parts=()
@@ -151,7 +138,7 @@ if [[ -n "${ONLY:-}" ]]; then
       screen:*) SCREENS+=" ${part#screen:}" ;;
       audit) tests+=(-only-testing:TonePairUITests/AuditTests) ;;
       widgets) tests+=(-only-testing:TonePairUITests/WidgetTests) ;;
-      update | release | watch | store) parts+=("$part") ;;
+      release | watch | store) parts+=("$part") ;;
       *) echo "Unknown part: $part" >&2; exit 64 ;;
     esac
   done

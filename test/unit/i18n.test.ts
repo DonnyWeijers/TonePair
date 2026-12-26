@@ -169,22 +169,19 @@ test('the lint above sees Dutch in strings and templates, not in comments or reg
   assert.deepEqual(literals(code).filter((s) => DUTCH.test(s)), ['Kies een getal', ' van y']);
 });
 
-test("iOS app: every text of the app's own screen has its Dutch in nl.lproj, and nothing more", () => {
-  const strings = readFileSync('ios/TonePairWeb/Resources/nl.lproj/Localizable.strings', 'utf8');
+test("iOS app: every text of the Swift code has its Dutch in nl.lproj, and nothing more", () => {
+  const strings = readFileSync('ios/TonePair/Resources/nl.lproj/Localizable.strings', 'utf8');
   const table = new Map([...strings.matchAll(/^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$/gm)].map((m) => [m[1], m[2]]));
-  const swift = readFileSync('ios/TonePairWeb/Sources/ConnectionView.swift', 'utf8');
-  // texts outside SwiftUI: String(localized: "…") in the MIDI bridge, the FX100 link and the page's panels
-  const plain = ['MIDIBridge', 'AccessoryLink', 'PageView', 'Shortcuts'].map((f) => readFileSync(`ios/TonePairWeb/Sources/${f}.swift`, 'utf8')).join('\n');
-  // the arguments SwiftUI looks up: a literal (with \(…) as %@) in a view or modifier that takes a LocalizedStringKey
+  // texts for the script (String(localized: …)) with \(…) as %@
   const placed = (m: RegExpMatchArray) => m[1].replace(/\\\([^)]*\)\)?/g, '%@');
-  const keys = [...swift.matchAll(/(?:Section|Picker|DisclosureGroup|LabeledContent|Toggle|Button|Text|navigationTitle|accessibilityLabel|accessibilityHint)\(\s*"((?:[^"\\]|\\.)*)"/g)].map(placed);
-  keys.push(...[...plain.matchAll(/String\(localized: "((?:[^"\\]|\\.)*)"/g)].map(placed));
+  const files = ['Sources', 'FX100'].flatMap((d) => readdirSync(`ios/TonePair/${d}`).map((f) => readFileSync(`ios/TonePair/${d}/${f}`, 'utf8'))).join('\n');
+  const keys = [...files.matchAll(/String\(localized: "((?:[^"\\]|\\.)*)"/g)].map(placed);
   // the shortcuts: titles, descriptions, the question for a parameter and the line in the Shortcuts app
-  const shortcuts = readFileSync('ios/TonePairWeb/Sources/Shortcuts.swift', 'utf8');
+  const shortcuts = readFileSync('ios/TonePair/Sources/Shortcuts.swift', 'utf8');
   keys.push(...[...shortcuts.matchAll(/(?:LocalizedStringResource = |IntentDescription\(\s*|title: |requestValueDialog: |shortTitle: |Summary\()"((?:[^"\\]|\\.)*)"/g)]
     .map((m) => m[1].replace(/\\\(\\\.\$(\w+)\)/g, '${$1}')));
   const said = [...shortcuts.matchAll(/phrases: \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((p) => p[1].replace('\\(.applicationName)', '${applicationName}')));
-  const spoken = [...readFileSync('ios/TonePairWeb/Resources/nl.lproj/AppShortcuts.strings', 'utf8').matchAll(/^"(.*)" = "(.*)";$/gm)];
+  const spoken = [...readFileSync('ios/TonePair/Resources/nl.lproj/AppShortcuts.strings', 'utf8').matchAll(/^"(.*)" = "(.*)";$/gm)];
   assert.deepEqual(spoken.map((m) => m[1]).sort(), said.sort());
   for (const [, key, dutch] of spoken) assert.ok(key.includes('${applicationName}') && dutch.includes('${applicationName}'), key); // Siri needs the app's name
   assert.ok(keys.length >= 9);
