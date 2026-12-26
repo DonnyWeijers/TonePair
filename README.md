@@ -86,7 +86,9 @@ Download `TonePair.html` from the [latest release](https://github.com/DonnyWeije
    message from the selected Kemper can disable live sending. Save on the Kemper to keep the tone.
 6. **Live bijsturen** asks the rig name again before a write when the last check is more than 2 s old, and only
    the input the rig was confirmed on may answer; another rig, no answer or a refused MIDI message stops live
-   sending. Turn on **UI to MIDI** on the Kemper so it also reports a footswitch rig change right away. When the
+   sending. Set **MIDI Global Channel** on the Kemper to Omni or 1: on another channel it changes rig, but ignores
+   the questions and values of the app. Turn on **UI to MIDI** on the Kemper so it also reports a footswitch rig
+   change right away. When the
    Kemper gives no rig names (position or performance-name check), loading a rig needs the Kemper's own performance
    and slot messages, so UI to MIDI must be on, and live sending is not offered: the app cannot ask which slot is
    active. The status after **Laad gekozen rig** says how the rig

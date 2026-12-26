@@ -40,7 +40,7 @@ export interface StageHost {
   changed(): void;
   /** What was known about the Stage is not true any more. */
   tellChange(what: DeviceChange): void;
-  /** A received message, for the MIDI monitor. */
+  /** A message for the MIDI monitor; one that was sent has an arrow before the port name. */
   monitor(line: string): void;
   /** Takes the last read-back off the page. */
   clearReport(): void;
@@ -101,6 +101,8 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
 
   /** Messages per input during a diagnosis. */
   let seen: Record<string, number> = {};
+  /** Messages on all inputs since the start. */
+  let received = 0;
   let sysHook: ((d: Uint8Array, port: MIDIInput) => void) | null = null;
   let rawLog: string[] | null = null;
   let lastSendErr = '';
@@ -118,6 +120,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     if (!d) return;
     if (d[0] === 0xfe || d[0] === 0xf8) return; // ignore active sensing and MIDI clock
     seen[p.id] = (seen[p.id] || 0) + 1;
+    received++;
     const sel = p.id === host.route().input;
     if (sel) trackPos(d);
     if (rawLog && d[0] === 0xf0) rawLog.push(hex2(d));
@@ -136,7 +139,8 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
       }
     }
     const cc = (d[0] & 0xf0) === 0xb0;
-    const rigCC = cc && (d[1] === 47 || (d[1] >= 50 && d[1] <= 54 && d[2] > 0));
+    // CC47 with 127: no performance is preselected (any more), which is not a rig change
+    const rigCC = cc && ((d[1] === 47 && d[2] !== 127) || (d[1] >= 50 && d[1] <= 54 && d[2] > 0));
     // the Stage reporting the rig this app just selected (same performance, same slot) is its echo, not a change
     const own = !!echo && Date.now() < echo.until && cc &&
       ((d[1] === 47 && d[2] === echo.perf) || (d[1] >= 50 && d[1] <= 54 && d[1] - 49 === echo.slot));
@@ -158,6 +162,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
       throw new Error(t('kemper.connChanged'));
     }
     p.send(data);
+    host.monitor('[→ ' + p.name + '] ' + hex2(data));
   }
 
   const chn = (): number => Math.min(15, Math.max(0, host.route().channel - 1));
@@ -232,12 +237,21 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   // Position from what the Stage reports itself: CC47 = performance (may only be a preselect), CC50-54 = slot loaded
   let prePerf: number | null = null;
   let posFrom = '';
+  /** The Stage reported that a preselected performance was dealt with (CC47 with 127). */
+  let preselectDone = false;
   let act: { perf: number | null; slot: number | null } = { perf: null, slot: null };
   const posLabel = (pf: number, sl: number): string => `Performance ${pf + 1}, slot ${sl}`;
   /** The Stage reported a rig change by itself at least once (UI to MIDI is on). */
   let sawRigMsg = false;
+  /** The channel (1 to 16) the Stage reported a performance or slot on: its MIDI Global Channel. */
+  let ownChannel = 0;
+  /** What to say when no question is answered. On another global channel than 1, a Kemper still changes rig but takes no
+   *  SysEx: https://forum.kemper-amps.com/forum/thread/54567-kemper-reagiert-nicht-mehr-auf-midi-rohdaten-hex-code/ */
+  const channelHint = (): string => (ownChannel > 1 ? t('kemper.channelHint', { channel: ownChannel }) : '');
   function trackPos(d: Uint8Array): void {
     if ((d[0] & 0xf0) !== 0xb0) return;
+    if (d[1] === 47 || (d[1] >= 50 && d[1] <= 54)) ownChannel = (d[0] & 0x0f) + 1;
+    if (d[1] === 47 && d[2] === 127) preselectDone = true;
     if (d[1] === 47 && d[2] < 125) prePerf = d[2];
     if (d[1] >= 50 && d[1] <= 54 && d[2] > 0 && prePerf != null) {
       act = { perf: prePerf, slot: d[1] - 49 };
@@ -294,12 +308,21 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
       want = rigs.find((r) => r.perf === pf && r.slot === sl)?.name;
       // The position must come from the Stage itself: forget what it said before (also a performance it announced
       // without a slot), then select.
+      const before = act;
       if (needsSlotMessage()) {
         act = { perf: null, slot: null };
         prePerf = null;
+        preselectDone = false;
       }
       await selectRig(pf, sl);
       await sleep(700);
+      if (needsSlotMessage()) {
+        // A real Stage reports no slot when the chosen one is active already: only the performance, and then that the
+        // preselection is over. That counts when the slot it reported last on this input is the chosen one.
+        const stayed = (): boolean => act.slot === null && prePerf === pf && preselectDone && before.perf === pf && before.slot === sl;
+        await waitFor(() => act.slot !== null || stayed(), 1000);
+        if (stayed()) act = before;
+      }
       if (needsSlotMessage() && (act.perf !== pf || act.slot !== sl)) {
         throw new Error(
           t('kemper.noSlotMessage', { pos: posLabel(pf, sl) }),
@@ -607,14 +630,33 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   function forgetPosition(input: string): void {
     act = { perf: null, slot: null };
     prePerf = null;
+    ownChannel = 0;
     posFrom = input;
   }
 
-  /** Selects every rig of these performances (0-based) and asks its name. Returns the error that ended it, or null. */
+  /** No answer to the first name question of a scan: tries the other product types and the slot name, and keeps the one
+   *  that is answered. Not the performance name: that is the same for all five slots. */
+  async function findNameMethod(): Promise<boolean> {
+    for (const key of ['rig43', 'slot47']) {
+      for (const h of HEADERS.keys()) {
+        if (!scanning) return false;
+        if (key === nameMethod.key && h === (nameMethod.h ?? 0)) continue; // asked twice already
+        if (await askString(buildReq(key, h), 1000)) {
+          nameMethod = { key, h };
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** Selects every rig of these performances (0-based) and asks its name. Returns the error that ended it, or null.
+   *  It may change `nameMethod`, when the Kemper only answers another question. */
   async function scan(from: number, to: number, found: (rig: Rig) => void): Promise<Error | null> {
     armed = false;
     scanning = true;
     rigs = [];
+    const heard = received;
     try {
       for (let pf = from; pf <= to && scanning; pf++) {
         for (let sl = 1; sl <= 5 && scanning; sl++) {
@@ -625,7 +667,14 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
             await sleep(400);
             n = await getRigName();
           }
-          if (n == null) throw new Error(t('kemper.scanNoReply'));
+          // one answer can get lost or come late: ask once more, and on the first rig also in the other ways
+          if (n == null && scanning) n = await getRigName();
+          if (n == null && scanning && !rigs.length) {
+            host.scanStatus(t('kemper.scanOtherWays'));
+            if (await findNameMethod()) n = await getRigName();
+          }
+          if (n == null && !scanning) break; // stopped meanwhile
+          if (n == null) throw new Error(received === heard ? t('kemper.scanNothingBack') : [t('kemper.scanNoReply'), channelHint()].filter(Boolean).join(' '));
           const rig = { perf: pf, slot: sl, name: n };
           rigs.push(rig);
           found(rig);
@@ -670,7 +719,14 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
 
   return {
     get access() { return access; },
-    set access(a: MIDIAccess | null) { access = a; },
+    set access(a: MIDIAccess | null) {
+      // a second "connect" gives new port objects for the same ports: the old ones must not report everything twice
+      if (access && access !== a) {
+        access.onstatechange = null;
+        access.inputs.forEach((p) => { p.onmidimessage = null; });
+      }
+      access = a;
+    },
     get rigs() { return rigs; },
     get nameMethod() { return nameMethod; },
     set nameMethod(m: NameMethod) { nameMethod = m; },
@@ -689,6 +745,6 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
     /** Live changes that wait for a rig check or their turn. */
     get livePending() { return confirmingLive || heldWrites.size > 0; },
     dropLive() { heldWrites.clear(); },
-    needsSlotMessage, liveCheckDone, liveWrite, prepareTarget, send, clearCheck, portsChanged, forgetPosition, scan, listByPosition, probeNames,
+    needsSlotMessage, channelHint, liveCheckDone, liveWrite, prepareTarget, send, clearCheck, portsChanged, forgetPosition, scan, listByPosition, probeNames,
   };
 }
