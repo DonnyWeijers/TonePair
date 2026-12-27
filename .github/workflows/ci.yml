@@ -38,6 +38,32 @@ jobs:
             version=$declared
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+  # Which tests a pull request needs (scripts/ci-plan.mjs). A push to main gets all of them before the release. This job is never
+  # skipped: GitHub would then skip `publish` too.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.plan.outputs.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Someone else's pull request does not decide what is tested: the plan comes from main
+          ref: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner)) && github.sha || github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files="$RUNNER_TEMP/files"
+          if [[ -n "$PR" ]] && gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --paginate --jq '.[] | .filename, (.previous_filename // empty)' > "$files" &&
+            tests=$(node scripts/ci-plan.mjs < "$files"); then
+            echo "$tests" | tee -a "$GITHUB_OUTPUT"
+          else # main, GitHub does not say what changed, or main has no plan yet
+            echo tests=all | tee -a "$GITHUB_OUTPUT"
+          fi
   # Together the jobs build, unit and e2e run what `npm test` runs, side by side.
   build:
     needs: plan
@@ -68,8 +94,8 @@ jobs:
             dist/TonePair.html
             dist/core.js
   unit:
-    needs: plan
-    if: "!cancelled() && (github.event_name == 'pull_request' || needs.plan.result == 'success')"
+    needs: [plan, changes]
+    if: "!cancelled() && (github.event_name == 'pull_request' || needs.plan.result == 'success') && needs.changes.outputs.tests != 'none'"
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,8 +104,8 @@ jobs:
       - run: npm ci
       - run: npm run test:unit
   e2e:
-    needs: [plan, build]
-    if: "!cancelled() && needs.build.result == 'success'"
+    needs: [plan, changes, build]
+    if: "!cancelled() && needs.build.result == 'success' && !contains(fromJSON('[\"none\", \"no-browser\"]'), needs.changes.outputs.tests)"
     runs-on: ubuntu-24.04
     # Node and the browsers of @playwright/test 1.66.0
     container: mcr.microsoft.com/playwright:v1.66.0-noble
@@ -106,8 +132,8 @@ jobs:
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --workers=3
   # The native app's core: the website's logic in JavaScriptCore, driven from Swift (docs/native-app.md).
   swift:
-    needs: plan
-    if: "!cancelled() && (github.event_name == 'pull_request' || needs.plan.result == 'success')"
+    needs: [plan, changes]
+    if: "!cancelled() && (github.event_name == 'pull_request' || needs.plan.result == 'success') && needs.changes.outputs.tests != 'none'"
     runs-on: ubuntu-24.04 # has Swift
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -124,16 +150,23 @@ jobs:
           JSC_useJIT: 0 # as on an iPhone
   # The check that main requires. It always runs: GitHub counts a skipped check as passed.
   test:
-    needs: [build, unit, e2e, swift]
+    needs: [changes, build, unit, swift, e2e]
     if: always()
     runs-on: ubuntu-24.04
     steps:
-      - name: Every part passed
+      - name: Every part passed that this change needs
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          TESTS: ${{ needs.changes.outputs.tests }}
+          RESULTS: ${{ needs.changes.result }} ${{ needs.build.result }} ${{ needs.unit.result }} ${{ needs.swift.result }} ${{ needs.e2e.result }}
         run: |
-          echo "$RESULTS"
-          [[ $RESULTS == "success success success success" ]]
+          echo "Tests: $TESTS. changes build unit swift e2e: $RESULTS"
+          case "$TESTS" in
+            all) want="success success success success success" ;;
+            no-browser) want="success success success success skipped" ;;
+            none) want="success success skipped skipped skipped" ;;
+            *) echo "No plan"; exit 1 ;;
+          esac
+          [[ $RESULTS == "$want" ]]
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [plan, test]

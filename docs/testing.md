@@ -13,6 +13,10 @@ after a merge. The iOS app goes to TestFlight only when the owner starts it.
 | 5. TestFlight | The owner starts it, at most once a week and only when there is something to test | The owner's own script, outside this repository |
 | 6. App Store | The TestFlight build that was tested, without a new build | App Store Connect |
 
+`scripts/ci-plan.mjs` decides which tests of `ci.yml` a pull request gets: all of them, no browser tests when the page is the same
+(only `ios/`, unit tests or the app's scripts changed), or only the build when nothing but texts changed. A push to `main` always gets
+all of them before the release. The plan for someone else's pull request comes from `main`.
+
 ## Which Mac for what
 
 - **The owner's Mac** is for the loop while building: build, open on an iPhone and an iPad simulator, look at the
@@ -29,7 +33,7 @@ after a merge. The iOS app goes to TestFlight only when the owner starts it.
   The Watch app is built there as well, but its screenshots need a Watch simulator (`xcodebuild -downloadPlatform watchOS`, once). Without
   one the job `watch` takes them on a Mac of GitHub, in the artifact `TonePair-watch-screens`.
 - **Uploads to TestFlight** are made by the owner on their Mac (see "TestFlight" below).
-- **GitHub's Macs** do that fallback and the check of everyone else's pull requests. They are free
+- **GitHub's Macs** do that fallback and the check of everyone else's pull requests, also only of what changed. They are free
   because this repository is public. Sometimes none is free and a run fails before it starts; start it again.
 - **A real iPhone or iPad** is needed for what a simulator cannot show: USB MIDI, Bluetooth, the microphone and VoiceOver
   ([ios/README.md](../ios/README.md), and #18).
