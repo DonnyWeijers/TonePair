@@ -248,6 +248,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         if (!sameTarget(base, now)) {
           fx.tone = now;
           interrupt(t('fx.live.otherTone'), 'target');
+          logState();
           host.otherTone();
           return false;
         }
@@ -534,7 +535,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         const second = await fx.askState().catch(() => null);
         const changed = written.has('amp') || plan.some((it) => !fxEqual(fxValue(tone, it), fxValue(now, it)));
         fx.edited.tried = true;
-        if (changed) fx.edited.learn(first, second);
+        if (changed) fx.edited.learn(first, second, now.name);
       }
       ensureActive();
       const wrong = plan.filter(it => !fxSame(now, it)).map(it => it.label);

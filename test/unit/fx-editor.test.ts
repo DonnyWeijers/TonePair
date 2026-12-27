@@ -68,7 +68,7 @@ function setup() {
     edited: new EditedSign(),
     askState: async () => {
       const answer = await bend.state();
-      if (answer !== null) fx.edited.saw(answer);
+      if (answer !== null) fx.edited.saw(answer, fx.tone?.name ?? '');
       return answer;
     },
   };
@@ -300,8 +300,9 @@ test('live: a failed read, and an idle check that finds another tone, stop it', 
   assert.equal(s.writes.length, 0);
 });
 
-/** A send on an FX100 with reads of 1.6 s that was chosen fresh, with live editing on after it. */
-async function slowLive(before: (s: ReturnType<typeof setup>) => void = () => {}) {
+/** A send on an FX100 with reads of 1.6 s that was chosen fresh, with live editing on after it. By default a tone before
+ *  it was sent to as well, so the FX100 has shown what choosing another one does. */
+async function slowLive(before: (s: ReturnType<typeof setup>) => void = (s) => { s.fx.edited.learn('yes', 'yes', 'Tone before'); }) {
   const s = setup();
   s.bend.read = () => sleep(1600);
   await s.fx.askState(); // at connecting
@@ -486,7 +487,7 @@ test('live with slow reads: a tone already edited at connecting works after anot
 test('live with slow reads: a pedal that keeps moving on the FX100 does not switch it off while no knob is turned', async () => {
   const s = await slowLive();
   const pedal = setInterval(() => s.editor.event('Amp', 'Volume', Math.random()), 200);
-  s.fx.edited.saw('no');
+  s.fx.edited.saw('no', 'Lead');
   await sleep(5200);
   s.editor.guardTick();
   await sleep(5200);
@@ -496,4 +497,12 @@ test('live with slow reads: a pedal that keeps moving on the FX100 does not swit
   clearInterval(pedal);
   turn(s, 7);
   assert.ok(await waitFor(() => s.writes.length === 1, 3000));
+});
+
+test('live with slow reads: off until this FX100 showed that another tone changes its answer', async () => {
+  const s = await slowLive(() => {}); // two answers seen, but none for another tone
+  turn(s, 7);
+  assert.ok(await waitFor(() => !s.page.live, 4000));
+  assert.deepEqual(s.writes, []);
+  assert.equal(s.fx.edited.known, false);
 });

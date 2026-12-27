@@ -302,12 +302,29 @@ test('FX100 live editing: a check whose answer comes too late does not confirm a
 test('FX100 live editing: stays on with slow reads after a send, until another tone is chosen on the amp', async ({ page }) => {
   test.setTimeout(90_000);
   await open(page, { fx100: { real: true, slowRead: 2200 } });
-  await liveAfterSend(page);
+  await connect(page);
+  await expect(text(page, 'fxStatus')).toHaveText(/^Verbonden/, { timeout: 30_000 });
+  await search(page);
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).toContainText('9 van 9', { timeout: 20_000 });
+  // one other tone shows how this FX100 answers
+  await page.evaluate(() => {
+    const amp = (window as any).__fx;
+    amp.rename('Second Tone');
+    amp.preset.Amp.p.BassState[1] = 0.9;
+  });
+  await page.click('#sendBtn');
+  await expect(text(page, 'sendStatus')).not.toContainText('9 van 9');
+  await expect(text(page, 'sendStatus')).toContainText('9 van 9', { timeout: 20_000 });
+  await page.check('#live');
+  await page.focus('#k_gain');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await fx(page)).sets.length).toBe(19);
   await page.waitForTimeout(9000); // an idle check with a slow read, and the check after the send
   await expect(page.locator('#live')).toBeChecked();
   await page.focus('#k_bass');
   await page.keyboard.press('ArrowUp');
-  await expect.poll(async () => (await fx(page)).sets.length, { timeout: 8000 }).toBe(11);
+  await expect.poll(async () => (await fx(page)).sets.length, { timeout: 8000 }).toBe(20);
   await page.evaluate(() => (window as any).__fx.rename('Other Tone'));
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('#live')).not.toBeChecked({ timeout: 10_000 });

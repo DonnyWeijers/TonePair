@@ -117,8 +117,9 @@ Download `TonePair.html` from the [latest release](https://github.com/DonnyWeije
    or effect model, or a delay in another FX slot pauses live edits before anything is written; so does a parameter
    event with a value other than the one TonePair sent last (or in the last 3 s).
    When a read takes longer than 1.5 s, TonePair also asks the FX100, less than 0.5 s before each write, whether the tone
-   is still the edited one, and reads the tone again after at most 8 s. It learns that answer during a send, so there live edits need a send first, and again after
-   you choose or save a tone on the FX100. Without a clear answer they stay off.
+   is still the edited one, and reads the tone again after at most 8 s. It learns that answer during a send, and uses it only after the FX100
+   answered differently for another tone: send, choose another tone on the FX100 and send again, once per connection. After
+   that, live edits need a new send each time you choose or save a tone on the FX100. Without a clear answer they stay off.
    A tone chosen and edited on the FX100 without a message from it is only found by that next read.
 
 If the FX100 doesn't connect or a setting isn't confirmed, open an issue with the text from **Bluetooth-log**.

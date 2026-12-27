@@ -1011,7 +1011,7 @@ export const en: Messages = {
   'diag.checklistApp': 'CHECKLIST:\n  1. Profiler OS 10.2 or newer on the Kemper (System > OS version). Below that the USB port cannot do MIDI.\n  2. Cable in the USB-B port (the square "computer" port), not in the flat USB-A port.\n  3. Close other MIDI apps on the iPhone or iPad completely (Rig Manager too). Then quit TonePair completely and open it again.\n  4. On the Kemper under System > MIDI Settings: Device ID on Omni or 1.\n  5. Does it work through a MIDI interface (DIN)? Then both MIDI IN and MIDI OUT of the Kemper must be connected.',
   'fx.live.otherTone': 'Another tone, model or effect order on the FX100.',
   'fx.live.sendFirst': 'This FX100 answers slowly, so adjusting live is off. Send the tone first, and again after you choose or save a tone on the FX100.',
-  'fx.live.unsure': 'This FX100 answers slowly and does not tell if its tone changed, so adjusting live is off. Choose another tone on the FX100 and send again. If this stays, only sending works here.',
+  'fx.live.unsure': 'TonePair does not know yet how this slow FX100 tells that its tone changed, so adjusting live is off. Choose another tone on the FX100 and send again. If this stays, only sending works here.',
   'fx.live.touched': 'The FX100 is being changed itself, so the tone could not be checked.',
   'fx.live.tooSlow': 'The FX100 answered too slowly to check the tone.',
   'fx.live.rereadFailed': 'The FX100 could not be read again.',
