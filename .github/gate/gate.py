@@ -21,7 +21,8 @@ import urllib.request
 from collections import Counter
 
 LABEL = "merge-ok"
-GATE_FILES = ["**/.github/gate/**", ".github/gate/**", ".github/workflows/gate.yml"]
+GATE_FILES = [".github/gate/**", ".github/workflows/gate.yml", ".github/workflows/gate-signal.yml"]
+SIGNAL = "gate-signal.yml"   # only starts the gate, says nothing about the code
 WORKFLOWS = [".github/workflows/*.yml", ".github/workflows/*.yaml"]
 TESTS = re.compile(r"(^|/)[^/]*Tests?/|(^|/)tests?/|Tests?\.swift$|\.(test|spec)\.[jt]sx?$|(^|/)test_[^/]*\.py$|_test\.(py|go)$")
 TEST_CASE = re.compile(r"\bfunc\s+test\w*\s*\(|@Test\b|^\s*(?:test|it)(?:\.each\b[^\n]*)?\s*\(|^\s*(?:async\s+)?def\s+test_|^func\s+Test\w+\(", re.M)
@@ -49,6 +50,7 @@ def latest_runs(runs):
     newest = {}
     for run in sorted((r for r in runs if r["event"] == "pull_request"), key=lambda r: (r["created_at"], r["id"])):
         newest[run["path"].split("@")[0].rsplit("/", 1)[-1]] = run
+    newest.pop(SIGNAL, None)
     return newest
 
 
@@ -62,12 +64,12 @@ def check_tests(runs, needs):
         elif run["conclusion"] not in FINE:
             wrong.append(f"{name} {run['conclusion']}")
     for need in sorted(needs):
-        workflow, job = need.split("/", 1)
+        workflow, job = need.split("/", 1)   # "ios.yml/macbook|native": one of the two is enough, unless the other failed
         run = newest.get(workflow)
         if run is None:
             waiting.append(need)
         elif run["status"] == "completed" and run["conclusion"] in FINE:
-            found = [j["conclusion"] for j in run["jobs"] if matches(j["name"], [job])]
+            found = [j["conclusion"] for j in run["jobs"] if matches(j["name"], job.split("|"))]
             if "success" not in found:   # skipped is not passed
                 wrong.append(f"{need} did not run")
             elif set(found) - FINE:
@@ -129,21 +131,21 @@ def look_at_risk(files, texts, config):
     old_app, new_app = "", ""
     for file in files:
         path = file["filename"]
+        old = file.get("previous_filename") or path
         base, head = texts.get(path, ("", ""))
-        if matches(path, WORKFLOWS) or matches(file.get("previous_filename", ""), WORKFLOWS):
-            if file["status"] == "removed":
-                ask.append(f"workflow removed: {path.rsplit('/', 1)[-1]}")
+        if matches(path, WORKFLOWS) or matches(old, WORKFLOWS):
+            if file["status"] == "removed" or not matches(path, WORKFLOWS):
+                ask.append(f"workflow removed: {old.rsplit('/', 1)[-1]}")
             else:
                 found = look_at_ci(path, base, head)
                 fix += found[0]
                 ask += found[1]
         elif path.startswith(".github/") and more(r"\|\|\s*(?:true|:|exit 0)(?:\s|$)|\bset \+e\b|^\s*exit 0\b", base, head):
             fix.append(f"{path}: a step may fail now")
-        if TESTS.search(path) or TESTS.search(file.get("previous_filename", "")):
-            before["cases"] += len(TEST_CASE.findall(base))
-            after["cases"] += len(TEST_CASE.findall(head))
-            before["skipped"] += len(SKIPPED.findall(base))
-            after["skipped"] += len(SKIPPED.findall(head))
+        for where, text, total in ((old, base, before), (path, head, after)):   # a test that moves out of the tests is gone
+            if TESTS.search(where):
+                total["cases"] += len(TEST_CASE.findall(text))
+                total["skipped"] += len(SKIPPED.findall(text))
         if APP_FILE.search(path):
             old_app += base + "\n"
             new_app += head + "\n"
@@ -210,8 +212,8 @@ def decide(data):
         return "pending", "Paused for all pull requests"
     if pr["draft"]:
         return "pending", "Draft"
-    if not data["files"]:
-        return "pending", "Needs the owner: no changed files known"
+    if not data["files"] or len(data["files"]) < pr.get("changed_files", 0):   # GitHub lists at most 3000
+        return "pending", "Needs the owner: not all changed files are known"
     needs, unknown = needed(data["files"], config)
     state, text = check_tests(data["runs"], needs)
     if state != "success":
@@ -302,7 +304,8 @@ def main():
     with open(os.environ.get("GATE_CONFIG", ".github/gate/config.json"), encoding="utf-8") as file:
         config = json.load(file)
     only = [int(a) for a in sys.argv[1:] if a.isdigit()]   # by hand: these pull requests, also closed ones
-    numbers = only or [p["number"] for p in pages(f"repos/{repo}/pulls?state=open&base=main")]
+    about = os.environ.get("GATE_SHA")   # the version that a workflow finished for; empty: every open pull request
+    numbers = only or [p["number"] for p in pages(f"repos/{repo}/pulls?state=open") if about in (None, "", p["head"]["sha"])]
     wrong = 0
     for number in numbers:
         sha = None

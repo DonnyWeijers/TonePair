@@ -1,0 +1,15 @@
+name: Gate signal
+# Does nothing itself: when it is done, gate.yml looks at the pull request again. For what no other workflow notices: a label, a
+# review, a draft that is ready, a pull request that starts no check. The same file in every app repo, like gate.yml.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled, edited]
+  pull_request_review:
+    types: [submitted, dismissed]
+permissions: {}
+jobs:
+  signal:
+    runs-on: ${{ fromJSON(vars.GATE_RUNNER || '"ubuntu-24.04"') }}
+    timeout-minutes: 5
+    steps:
+      - run: echo "The gate looks again"

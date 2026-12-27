@@ -3,7 +3,7 @@
     { "paths": ["**"], "needs": ["ci.yml/test"] },
     {
       "paths": ["ios/**", "src/**", "scripts/build-app.mjs", "package.json", "package-lock.json", "tsconfig.json", ".github/workflows/ios.yml"],
-      "needs": ["ios.yml/macbook"]
+      "needs": ["ios.yml/macbook|native"]
     }
   ],
   "ask": [
