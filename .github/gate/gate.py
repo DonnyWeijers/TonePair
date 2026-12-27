@@ -113,7 +113,7 @@ def look_at_ci(path, base, head):
     conditions = Counter(re.findall(r"^\s*-?\s*if:\s*(.+)$", head, re.M)) - Counter(re.findall(r"^\s*-?\s*if:\s*(.+)$", base, re.M))
     if base and [c for c in conditions if not re.fullmatch(r"[\s${}!'\"]*(?:cancelled|always|failure)\(\)[\s}'\"]*", c)]:
         fix.append(f"{name}: a condition can skip a step or job now")
-    loose = [u for u in new(r"uses:\s*([^\s#]+)", base, head) if not u.startswith("./") and not re.search(r"@(?:[0-9a-f]{40}|sha256:[0-9a-f]{64})$", u)]
+    loose = [u for u in new(r"\buses:\s*([^\s#]+)", base, head) if not u.startswith("./") and not re.search(r"@(?:[0-9a-f]{40}|sha256:[0-9a-f]{64})$", u)]
     if loose:
         fix.append(f"{name}: not pinned to a commit: {', '.join(loose)}")
     return fix, ask
