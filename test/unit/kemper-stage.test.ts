@@ -182,6 +182,13 @@ test('Kemper engine: a scan finds the way another model answers, and goes on wit
   assert.deepEqual(s.stage.nameMethod, { key: 'rig43', h: 1 });
 });
 
+test('Kemper engine: a late answer to an earlier question does not change the way a scan asks', async () => {
+  const s = await setup();
+  Object.assign(s.kemper, { product: 2, nameDelay: 1100 });
+  assert.ok((await s.stage.scan(0, 0, () => {})) instanceof Error);
+  assert.deepEqual(s.stage.nameMethod, { key: 'rig43', h: 0 });
+});
+
 test('Kemper engine: one missed answer does not end a scan', async () => {
   const s = await setup();
   const done = s.stage.scan(0, 0, (r) => {
@@ -244,4 +251,12 @@ test('Kemper engine: a scan that gets no name names the MIDI channel, when the S
   const one = await setup();
   Object.assign(one.kemper, { echo: true, silent: true });
   assert.doesNotMatch((await one.stage.scan(0, 0, () => {}))!.message, /MIDI-kanaal|MIDI channel/);
+});
+
+test('Kemper engine: a rig that cannot be checked by name names the MIDI channel too, and nothing is written', async () => {
+  const s = await setup({ rig: '0:2' }, { rigs: [{ perf: 0, slot: 2, name: 'Rig P1-2' }] });
+  Object.assign(s.kemper, { echo: true, channel: 2 });
+  await assert.rejects(s.stage.prepareTarget(), /MIDI-kanaal 2|MIDI channel 2/);
+  await s.stage.send(PLAN);
+  assert.equal(s.writes().length, 0);
 });

@@ -344,9 +344,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
       );
     }
     if (n == null) {
-      throw new Error(
-        t('kemper.noReplyRig'),
-      );
+      throw new Error([t('kemper.noReplyRig'), channelHint()].filter(Boolean).join(' '));
     }
     if (want != null && n !== want) throw new Error(t('kemper.wrongRig', { active: n, wanted: want }));
     if (choice() !== chosen) {
@@ -635,19 +633,22 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
   }
 
   /** No answer to the first name question of a scan: tries the other product types and the slot name, and keeps the one
-   *  that is answered. Not the performance name: that is the same for all five slots. */
-  async function findNameMethod(): Promise<boolean> {
+   *  that is answered, with the name. Not the performance name: that is the same for all five slots. */
+  async function findNameMethod(): Promise<string | null> {
+    const before = nameMethod;
     for (const key of ['rig43', 'slot47']) {
       for (const h of HEADERS.keys()) {
-        if (!scanning) return false;
-        if (key === nameMethod.key && h === (nameMethod.h ?? 0)) continue; // asked twice already
-        if (await askString(buildReq(key, h), 1000)) {
-          nameMethod = { key, h };
-          return true;
-        }
+        if (!scanning) return null;
+        if (key === before.key && h === (before.h ?? 0)) continue; // asked twice already
+        if (!(await askString(buildReq(key, h), 1000))) continue;
+        // it can be the late answer to an earlier question, which looks the same: ask again when it is quiet
+        nameMethod = { key, h };
+        const name = await getRigName();
+        if (name != null) return name;
+        nameMethod = before;
       }
     }
-    return false;
+    return null;
   }
 
   /** Selects every rig of these performances (0-based) and asks its name. Returns the error that ended it, or null.
@@ -671,7 +672,7 @@ export function createStage(host: StageHost, kept: { rigs: Rig[]; nameMethod: Na
           if (n == null && scanning) n = await getRigName();
           if (n == null && scanning && !rigs.length) {
             host.scanStatus(t('kemper.scanOtherWays'));
-            if (await findNameMethod()) n = await getRigName();
+            n = await findNameMethod();
           }
           if (n == null && !scanning) break; // stopped meanwhile
           if (n == null) throw new Error(received === heard ? t('kemper.scanNothingBack') : [t('kemper.scanNoReply'), channelHint()].filter(Boolean).join(' '));

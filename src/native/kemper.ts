@@ -9,6 +9,7 @@ import { createStage, hex2, NAMEQ, type NameMethod, type Rig } from '../devices/
 import { CATS, isCategory, type Category } from '../tone/data.ts';
 import { G, SLOT, TYPE_PARAM, type SlotName } from '../tone/params.ts';
 import { matchRigs } from '../tone/rigs.ts';
+import { MAX_LINES } from '../report.ts';
 import type { Context } from './context.ts';
 
 /** Amps that fit a tone type, for when no rig name fits. */
@@ -43,7 +44,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
     scanStatus: (text, kind) => c.status('scan', text, kind),
     changed: () => c.touch(),
     tellChange: (what) => c.send.tellChange(what),
-    monitor: (line) => { monitor = [...monitor.slice(-399), line]; },
+    monitor: (line) => { monitor = [...monitor.slice(1 - MAX_LINES), line]; },
     clearReport: () => c.send.clearReport(),
     sendStarted: () => c.send.started(),
     progress: (n, total) => c.send.progress(n, total),

@@ -838,7 +838,7 @@ export const en: Messages = {
   'kemper.stopScan': 'Stop scanning',
   'kemper.scanNoReply': 'The Kemper does not give the rig name. MIDI does come in. Check the input, SysEx and Performance mode, or use "Diagnose" under Advanced.',
   'kemper.scanNothingBack': 'Nothing comes back from the Kemper, so the rig names cannot be read. If the Kemper did switch rig, only the direction to the Kemper works. Close other MIDI programs (such as Rig Manager). With MIDI cables: also connect MIDI OUT of the Kemper. "Diagnose" under Advanced shows more.',
-  'kemper.channelHint': 'Your Kemper is on MIDI channel {channel}. It then does change rig, but probably ignores questions from the app. Set MIDI Global Channel on the Kemper to Omni or 1, and the channel in the app to 1.',
+  'kemper.channelHint': 'Your Kemper is on MIDI channel {channel}. It then does change rig, but probably ignores questions from the app. Set MIDI Global Channel on the Kemper to Omni or 1, and the channel in the app to 1. Then use "Diagnose" under Advanced again.',
   'kemper.scanOtherWays': 'No rig name yet. Trying other ways…',
   'diag.running': 'Running the diagnosis…',
   'diag.insecure': 'The page is not running in a secure context. Open the file directly in Chrome/Edge (double-click it or drag it into Chrome), or over https/localhost.',

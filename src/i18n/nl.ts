@@ -838,7 +838,7 @@ export const nl = {
   'kemper.stopScan': 'Stop scan',
   'kemper.scanNoReply': 'De Kemper geeft de rignaam niet. Er komt wel MIDI binnen. Controleer de ingang, SysEx en Performance mode, of gebruik "Diagnose" onder Geavanceerd.',
   'kemper.scanNothingBack': 'Er komt niets terug van de Kemper, dus de rignamen zijn niet te lezen. Wisselde de Kemper wel van rig, dan werkt alleen de richting naar de Kemper. Sluit andere MIDI-programma\'s (zoals Rig Manager). Met MIDI-kabels: verbind ook MIDI OUT van de Kemper. "Diagnose" onder Geavanceerd laat meer zien.',
-  'kemper.channelHint': 'Je Kemper staat op MIDI-kanaal {channel}. Dan wisselt hij wel van rig, maar negeert hij waarschijnlijk vragen van de app. Zet op de Kemper MIDI Global Channel op Omni of 1, en het kanaal in de app op 1.',
+  'kemper.channelHint': 'Je Kemper staat op MIDI-kanaal {channel}. Dan wisselt hij wel van rig, maar negeert hij waarschijnlijk vragen van de app. Zet op de Kemper MIDI Global Channel op Omni of 1, en het kanaal in de app op 1. Gebruik daarna opnieuw "Diagnose" onder Geavanceerd.',
   'kemper.scanOtherWays': 'Nog geen rignaam. Andere manieren proberen…',
   'diag.running': 'Diagnose loopt…',
   'diag.insecure': 'Pagina draait niet in een veilige context. Open het bestand direct in Chrome/Edge (dubbelklik of sleep het in Chrome), of via https/localhost.',
