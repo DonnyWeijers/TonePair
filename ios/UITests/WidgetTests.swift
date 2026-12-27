@@ -68,6 +68,12 @@ final class WidgetTests: XCTestCase {
     let search = home.searchFields.firstMatch
     XCTAssert(search.waitForExistence(timeout: 10))
     search.tap()
+    // a new simulator can show a tip about typing in place of the keyboard: until it is gone, nothing else takes a tap
+    let tip = home.buttons["Continue"].firstMatch
+    if tip.waitForExistence(timeout: 5) {
+      tip.tap()
+      XCTAssert(tip.waitForNonExistence(timeout: 5), "The keyboard tip stays")
+    }
     search.typeText("TonePair")
     sleep(3)
     shot("search")
