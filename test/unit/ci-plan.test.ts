@@ -36,3 +36,4 @@ test('CI: a file that a unit test reads by name is never only text', () => {
   assert.ok(named.length > 3);
   for (const file of named) assert.notEqual(tests(file), 'none', file);
 });
+
