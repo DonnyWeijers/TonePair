@@ -439,7 +439,8 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
       let asked = Date.now();
       let tone = await fx.readLive();
       answered(asked);
-      if (slow) await fx.askState(true).catch(() => null); // what it says of a tone that TonePair did not edit yet
+      // what it says of a tone that TonePair did not edit yet
+      const before = slow ? await fx.askState(true).catch(() => null) : null;
       ensureActive();
       const ready = () => !interrupted && fx.ready && Date.now() - fresh <= CONFIRM_MS;
       const refresh = async () => {
@@ -535,7 +536,7 @@ export function createEditor(fx: EditorSession, host: EditorHost) {
         const second = await fx.askState().catch(() => null);
         const changed = written.has('amp') || plan.some((it) => !fxEqual(fxValue(tone, it), fxValue(now, it)));
         fx.edited.tried = true;
-        if (changed) fx.edited.learn(first, second, now.name);
+        if (changed) fx.edited.learn(before, first, second, now.name);
       }
       ensureActive();
       const wrong = plan.filter(it => !fxSame(now, it)).map(it => it.label);

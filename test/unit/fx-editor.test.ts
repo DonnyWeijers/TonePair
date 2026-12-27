@@ -68,7 +68,7 @@ function setup() {
     edited: new EditedSign(),
     askState: async () => {
       const answer = await bend.state();
-      if (answer !== null) fx.edited.saw(answer, fx.tone?.name ?? '');
+      if (answer !== null) fx.edited.saw(answer);
       return answer;
     },
   };
@@ -302,7 +302,7 @@ test('live: a failed read, and an idle check that finds another tone, stop it', 
 
 /** A send on an FX100 with reads of 1.6 s that was chosen fresh, with live editing on after it. By default a tone before
  *  it was sent to as well, so the FX100 has shown what choosing another one does. */
-async function slowLive(before: (s: ReturnType<typeof setup>) => void = (s) => { s.fx.edited.learn('yes', 'yes', 'Tone before'); }) {
+async function slowLive(before: (s: ReturnType<typeof setup>) => void = (s) => { s.fx.edited.learn('no', 'yes', 'yes', 'Tone before'); }) {
   const s = setup();
   s.bend.read = () => sleep(1600);
   await s.fx.askState(); // at connecting
@@ -487,7 +487,7 @@ test('live with slow reads: a tone already edited at connecting works after anot
 test('live with slow reads: a pedal that keeps moving on the FX100 does not switch it off while no knob is turned', async () => {
   const s = await slowLive();
   const pedal = setInterval(() => s.editor.event('Amp', 'Volume', Math.random()), 200);
-  s.fx.edited.saw('no', 'Lead');
+  s.fx.edited.saw('no');
   await sleep(5200);
   s.editor.guardTick();
   await sleep(5200);
@@ -505,4 +505,25 @@ test('live with slow reads: off until this FX100 showed that another tone change
   assert.ok(await waitFor(() => !s.page.live, 4000));
   assert.deepEqual(s.writes, []);
   assert.equal(s.fx.edited.known, false);
+});
+
+test('the word of a slow FX100: known only after two sends where it went from something else to the same answer', () => {
+  type Send = [string | null, string | null, string | null, string];
+  const known = (...sends: Send[]) => {
+    const e = new EditedSign();
+    for (const [before, first, second, tone] of sends) {
+      for (const x of [before, first, second]) if (x !== null) e.saw(x);
+      e.learn(before, first, second, tone);
+    }
+    return e.known;
+  };
+  assert.equal(known(['0', '1', '1', 'A'], ['0', '1', '1', 'B']), true);
+  assert.equal(known(['1', '1', '1', 'A'], ['0', '1', '1', 'B']), true, 'edited at connecting');
+  assert.equal(known(['0', '1', '1', 'A']), false, 'one tone');
+  assert.equal(known(['0', '1', '1', 'A'], ['0', '1', '1', 'A']), false, 'the same tone again');
+  assert.equal(known(['0', '1', '1', 'A'], ['1', '1', '1', 'B']), false, 'stays edited');
+  assert.equal(known(['0', '0', '0', 'A'], ['1', '1', '1', 'B'], ['0', '0', '0', 'C']), false, 'only edits on the amp count');
+  assert.equal(known(['0', '1', '1', 'A'], [null, '1', '1', 'B']), false, 'no answer');
+  assert.equal(known(['0', '1', '1', 'A'], ['2', '1', '1', 'B']), false, 'a third answer');
+  assert.equal(known(['0', '1', '1', 'A'], ['0', '1', '0', 'B'], ['0', '1', '1', 'C']), false, 'changes without a reason');
 });

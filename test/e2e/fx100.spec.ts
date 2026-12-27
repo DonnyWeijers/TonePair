@@ -330,7 +330,7 @@ test('FX100 live editing: stays on with slow reads after a send, until another t
   await expect(page.locator('#live')).not.toBeChecked({ timeout: 10_000 });
   await page.waitForTimeout(1000);
   const trace = await page.evaluate(() => (window as any).__fx.trace as { k: string; tone: string; t: number }[]);
-  const change = trace.find((e) => e.k === 'change')!.t;
+  const change = trace.findLast((e) => e.k === 'change')!.t;
   expect(trace.filter((e) => e.k === 'set' && e.t > change + 1500)).toEqual([]); // the window that was always there
 });
 

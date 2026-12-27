@@ -531,7 +531,7 @@ export class Amplifi {
       this.hooks.log(t('fx.log.state', { ms: Date.now() - (this.ed?.sentAt ?? 0), what: r ? hex(r.data.subarray(0, 16)) : t('common.noAnswer') }));
     }
     this.lastState = answer;
-    if (answer !== null) this.edited.saw(answer, this.tone?.name ?? '');
+    if (answer !== null) this.edited.saw(answer);
     return answer;
   }
 

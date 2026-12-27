@@ -1,8 +1,9 @@
 // Whether the live tone was edited since it was chosen, as a quick stand-in for reading the whole tone (ED_DIRTY). A write of
 // TonePair makes the tone edited, and choosing another one on the FX100 should end that: an assumption from the command's name,
 // not seen on a real FX100 yet. So nothing is trusted before this FX100 showed it, on this connection: the answer right after a
-// write is learned as "edited", and only counts once it was another answer after another tone was chosen. Anything else means:
-// not known, and live editing goes off.
+// write is learned as "edited", and only counts after a send to another tone where the answer went from something else to that
+// same "edited". Anything else means: not known, and live editing goes off. What this cannot tell apart is an answer that goes
+// back by itself after a while.
 
 export class EditedSign {
   private readonly answers = new Set<string>();
@@ -24,16 +25,16 @@ export class EditedSign {
     this.proven = false;
   }
 
-  /** Every answer the FX100 gives, as hex, with the name of the live tone as it was read last. */
-  saw(answer: string, tone: string): void {
+  /** Every answer the FX100 gives, as hex. */
+  saw(answer: string): void {
     this.answers.add(answer);
-    if (this.sign !== null && answer !== this.sign && tone !== this.tone) this.proven = true;
   }
 
-  /** `first` came right after a write that changed the tone, `second` after a read that still found that tone. */
-  learn(first: string | null, second: string | null, tone: string): void {
+  /** A send to `tone`: `before` came before its first write, `first` right after a write that changed the tone, `second` after a read that still found that tone. */
+  learn(before: string | null, first: string | null, second: string | null, tone: string): void {
     if (first === null || second === null) return;
     if (first !== second || (this.sign !== null && this.sign !== first)) this.doubt = true;
+    if (this.sign === first && before !== null && before !== first && tone !== this.tone) this.proven = true;
     this.sign = first;
     this.tone = tone;
   }
