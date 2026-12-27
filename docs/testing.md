@@ -45,7 +45,7 @@ testers only ([ios/README.md](../ios/README.md), "TestFlight and the App Store")
 
 1. The script takes the last commit on `main`. That commit needs its web release and a passed full iOS check: *Actions* > *iOS* >
    *Run workflow* on `main`.
-2. Merge nothing to `main` while an upload is planned: each merge needs both again.
+2. Merge nothing to `main` while an upload is planned: each merge needs both again. The owner pauses auto-merge for that time.
 3. Test on a real iPhone and iPad. A build expires after 90 days.
 
 A new app part, extension or permission: say so in the pull request, because the upload settings need it before the next upload.
