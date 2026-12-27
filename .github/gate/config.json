@@ -1,0 +1,12 @@
+{
+  "rules": [
+    { "paths": ["**"], "needs": ["ci.yml/test"] },
+    {
+      "paths": ["ios/**", "src/**", "scripts/build-app.mjs", "package.json", "package-lock.json", "tsconfig.json", ".github/workflows/ios.yml"],
+      "needs": ["ios.yml/macbook"]
+    }
+  ],
+  "ask": [
+    { "paths": ["ios/TonePair/Sources/CloudStore.swift", "ios/icloud.yml"], "why": "changes how saved tones are kept in iCloud, which no test upgrades yet" }
+  ]
+}
