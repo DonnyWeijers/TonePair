@@ -87,6 +87,7 @@ screens go in there. Only the owner uploads to TestFlight, with a script outside
 and never register a self-hosted runner on this public repository.
 
 ## Changes
+- After opening a pull request, wait for its status `gate` and fix what it names. "Needs the owner" is for the owner (`docs/testing.md`).
 - Sending, live changes and their checks go in a device's engine (`kemper-stage.ts`, `amplifi/editor.ts`), which knows
   nothing of the page and is tested in `test/unit/` with a fake device; a unit test checks that `src/devices/` and `src/tone/` use nothing of the page.
 - A new device implements `Device` and is added to `DEVICES` in `src/ui/devices/index.ts`; no device checks in the UI.
