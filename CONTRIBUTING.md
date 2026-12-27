@@ -49,3 +49,4 @@ release when changes land on main. Agree on a minor or major bump with the maint
 before changing both package files. CI builds and tests that version before publishing
 the HTML, SHA256SUMS, build provenance and the Linux amd64 image. Check the version
 in the footer against the release. A rerun of an already released commit keeps its version.
+
