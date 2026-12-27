@@ -36,6 +36,7 @@ export const FX = new Amplifi({
   statusIsError: () => /err/.test($('fxStatus').className),
   ui: fxUi,
   event: (block, param, value) => editor.event(block, param, value),
+  touched: () => editor.touched(),
   serial: () => navigator.serial,
   noSerialText: noSendText,
   inApp: false,
@@ -54,12 +55,12 @@ const editor = createEditor(FX, {
   live: () => $in('live').checked,
   stopLive: () => { $in('live').checked = false; },
   status: (text, kind) => setStatus('sendStatus', text, kind),
-  interrupted: (message) => {
+  interrupted: (message, whole) => {
     $in('live').checked = false;
     $in('fxChangeAmp').checked = false;
     previewAmp();
     fxLog(message);
-    setStatus('sendStatus', t('fx.liveOff', { message }), 'err');
+    setStatus('sendStatus', whole ? message : t('fx.liveOff', { message }), 'err');
   },
   changed: notifyTop,
   tellChange,
