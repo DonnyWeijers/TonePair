@@ -33,7 +33,7 @@ const stage = createStage({
   changed: notifyTop,
   tellChange,
   monitor: (line) => {
-    $('mon').textContent = (line + '\n' + $('mon').textContent).split('\n').slice(0, 60).join('\n');
+    $('mon').textContent = (line + '\n' + $('mon').textContent).split('\n').slice(0, 400).join('\n');
   },
   clearReport, sendStarted, sendReport: showResults, sendStopped,
 }, { rigs: store.get('rigs', []), nameMethod: store.get('nameMethod', { key: 'rig43', h: 0 }) });
@@ -93,6 +93,7 @@ function showResults({ target, via, results }: { target: string; via: string; re
     t('kemper.sent', { rig: target, via, ok, total: results.length }),
     wrong ? t('kemper.differs', { n: wrong }) : '',
     unknown ? t('kemper.unconfirmed', { n: unknown }) : '',
+    unknown === results.length ? stage.channelHint() : '',
     retries ? t('dev.retried', { n: retries }) : '',
     t('kemper.saveOnStage'),
   ].filter(Boolean).join(' '),
@@ -257,6 +258,7 @@ async function scan(): Promise<void> {
   if (failed) setStatus(st, failed.message, 'err');
   else $(st).className = 'status ok';
   $('scanBtn').textContent = t('rig.scan');
+  store.set('nameMethod', stage.nameMethod); // the scan may have found another way to ask
   store.set('rigs', stage.rigs);
   renderRigs();
   if (failed) pending = false; // keep the error on the page
@@ -370,6 +372,7 @@ async function diagnose(): Promise<void> {
       stage.nameMethod = { key: 'pos' };
       store.set('nameMethod', stage.nameMethod);
       add(true, t('diag.fallback'));
+      if (stage.channelHint()) add(false, stage.channelHint());
       setStatus(st, t('diag.fallbackStatus'), 'ok');
       return;
     }

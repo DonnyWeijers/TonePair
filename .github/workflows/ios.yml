@@ -21,25 +21,17 @@ on:
 permissions:
   contents: read
 jobs:
-  macbook:
-    # Without the token (a fork never gets it) this says so and GitHub's Mac does the work. Only a failed app fails this job.
-    if: >-
-      ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft
-      && github.event.pull_request.head.repo.full_name == github.repository
-      && github.event.pull_request.user.login == github.repository_owner)
-      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+  plan:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    concurrency:
-      group: ios-macbook-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    timeout-minutes: 5
     outputs:
-      done: ${{ steps.mac.outputs.done }}
       native: ${{ steps.plan.outputs.native }}
-      watch: ${{ steps.mac.outputs.watch }} # 'missing': no Watch simulator on the MacBook
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Someone else's pull request does not decide what is tested: the plan comes from main
+          ref: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner)) && github.sha || github.event.pull_request.base.sha }}
           persist-credentials: false
           sparse-checkout: scripts
       - name: What this pull request needs
@@ -54,10 +46,28 @@ jobs:
           else # main, or GitHub does not say what changed
             echo native=full | tee -a "$GITHUB_OUTPUT"
           fi
+  macbook:
+    needs: plan
+    # Without the token (a fork never gets it) this says so and GitHub's Mac does the work. Only a failed app fails this job.
+    # When the apps need no check, this says so for everyone, without a Mac.
+    if: >-
+      ${{ needs.plan.outputs.native == 'no' || (github.event_name == 'pull_request' && !github.event.pull_request.draft
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login == github.repository_owner)
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    concurrency:
+      group: ios-macbook-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    outputs:
+      done: ${{ steps.mac.outputs.done }}
+      watch: ${{ steps.mac.outputs.watch }} # 'missing': no Watch simulator on the MacBook
+    steps:
       - name: Ask the MacBook
         id: mac
         env:
-          NATIVE: ${{ steps.plan.outputs.native }}
+          NATIVE: ${{ needs.plan.outputs.native }}
           GH_TOKEN: ${{ secrets.MACBOOK_TOKEN }} # may only start and read workflows of that private repository
           API: repos/${{ github.repository_owner }}/homelab/actions
           PR: ${{ github.event.pull_request.number }} # empty: main
@@ -132,9 +142,9 @@ jobs:
           if-no-files-found: ignore
   native:
     # The MacBook does this check too, so this is only the fallback.
-    needs: macbook
+    needs: [plan, macbook]
     if: >-
-      ${{ !cancelled() && !github.event.pull_request.draft && needs.macbook.outputs.done != 'true'
+      ${{ !cancelled() && needs.plan.result == 'success' && !github.event.pull_request.draft && needs.macbook.outputs.done != 'true'
       && contains(fromJSON('["success", "skipped"]'), needs.macbook.result) }}
     runs-on: macos-15 # has Xcode 26 too, and is free more often than macos-26
     timeout-minutes: 90 # the full check does not fit in 40 on its 3 cores
@@ -152,8 +162,8 @@ jobs:
           echo "$xcode"
       - run: brew install xcodegen
       - name: Build both apps, open every main screen, test the widgets
-        env:
-          ONLY: ${{ !contains(fromJSON('["full", ""]'), needs.macbook.outputs.native || '') && needs.macbook.outputs.native || '' }}
+        env: # everyone's pull request gets the check of what it changes
+          ONLY: ${{ !contains(fromJSON('["full", ""]'), needs.plan.outputs.native || '') && needs.plan.outputs.native || '' }}
         run: ios/mac-check.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

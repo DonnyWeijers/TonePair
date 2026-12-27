@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 /** Only the website has these. test/unit/ios-plan.test.ts checks that none of them is in the app's script. */
 const PAGE = /^(?!src\/ui\/action\.ts$)(src\/(ui|fonts|badges|types)\/|src\/(main|state|offline|audio|demo)\.ts$|src\/[^/]+\.(html|css)$|scripts\/build\.mjs$|tonepair-sw\.js$)/;
 /** No app has these. */
-const OUTSIDE = /^(docs|test|docker|\.github)\/|^[^/]+\.md$|^ios\/(.*\.md|store\/.*)$|^scripts\/(ios-plan\.mjs|calibrate\.ts|ranges\.ts)$/;
+const OUTSIDE = /^(docs|test|docker|\.github)\/|^[^/]+\.md$|^ios\/(.*\.md|store\/.*)$|^scripts\/(ci-plan\.mjs|ios-plan\.mjs|calibrate\.ts|ranges\.ts)$/;
 
 const FEW = 'screen:find screen:sent screen:play screen:nl';
 /** The first line that fits a path says what it needs. A path without a line gets the full check. */

@@ -9,6 +9,7 @@ import { createStage, hex2, NAMEQ, type NameMethod, type Rig } from '../devices/
 import { CATS, isCategory, type Category } from '../tone/data.ts';
 import { G, SLOT, TYPE_PARAM, type SlotName } from '../tone/params.ts';
 import { matchRigs } from '../tone/rigs.ts';
+import { MAX_LINES } from '../report.ts';
 import type { Context } from './context.ts';
 
 /** Amps that fit a tone type, for when no rig name fits. */
@@ -43,7 +44,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
     scanStatus: (text, kind) => c.status('scan', text, kind),
     changed: () => c.touch(),
     tellChange: (what) => c.send.tellChange(what),
-    monitor: (line) => { monitor = [...monitor.slice(-59), line]; },
+    monitor: (line) => { monitor = [...monitor.slice(1 - MAX_LINES), line]; },
     clearReport: () => c.send.clearReport(),
     sendStarted: () => c.send.started(),
     progress: (n, total) => c.send.progress(n, total),
@@ -60,6 +61,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
         t('kemper.sent', { rig: target, via, ok, total: results.length }),
         wrong ? t('kemper.differs', { n: wrong }) : '',
         unknown ? t('kemper.unconfirmed', { n: unknown }) : '',
+        unknown === results.length ? stage.channelHint() : '',
         retries ? t('dev.retried', { n: retries }) : '',
         t('kemper.saveOnStage'),
       ].filter(Boolean).join(' '), wrong ? 'err' : unknown ? '' : 'ok');
@@ -247,6 +249,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
     if (mine !== stage) return; // the demo went on or off
     if (failed) c.status('scan', failed.message, 'err');
     else c.status('scan', c.statuses.scan.text, 'ok');
+    store.set('nameMethod', stage.nameMethod); // the scan may have found another way to ask
     store.set('rigs', stage.rigs);
     toneChanged();
     if (failed) pending = false; // keep the error on the screen
@@ -308,6 +311,7 @@ export function createKemper(c: Context, midi: () => ((o?: MIDIOptions) => Promi
         stage.nameMethod = { key: 'pos' };
         store.set('nameMethod', stage.nameMethod);
         add(true, t('diag.fallback'));
+        if (stage.channelHint()) add(false, stage.channelHint());
         c.status('midi', t('diag.fallbackStatus'), 'ok');
         return;
       }

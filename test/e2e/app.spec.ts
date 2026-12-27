@@ -545,6 +545,7 @@ test('Kemper performance-name mode: the name alone cannot tell the slot, so the 
   await expect(text(page, 'sendStatus')).toContainText('De Kemper meldde niet');
   expect((await sent(page)).filter((m) => m[1] === 99)).toEqual([]); // no parameter was written
   await K({ echo: true }); // UI to MIDI on
+  await page.evaluate(() => (window as any).__kemper.foot(1, true)); // the Stage reports no slot that is active already
   await page.click('#selBtn');
   await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "My Performance" (via performancenaam en slotbericht van de Kemper). Er is nog niets overschreven.');
   await page.click('#live');
