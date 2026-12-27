@@ -71,7 +71,11 @@ final class WidgetTests: XCTestCase {
     search.typeText("TonePair")
     sleep(3)
     shot("search")
-    home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'TonePair'")).allElementsBoundByIndex.last?.tap()
+    guard let found = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'TonePair'")).allElementsBoundByIndex.last else {
+      return XCTFail("TonePair is not in the widget gallery")
+    }
+    // on its place on the screen: iOS 26.2 calls this text "not hittable" while it is in full view
+    found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     sleep(3)
     shot("gallery")
     home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap()
