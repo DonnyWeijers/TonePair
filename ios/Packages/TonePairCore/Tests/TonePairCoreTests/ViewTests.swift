@@ -30,6 +30,7 @@ struct ViewTests {
       case "check": _ = try decoder.decode(CheckView?.self, from: json)
       case "said": _ = try decoder.decode(Said?.self, from: json)
       case "library": _ = try decoder.decode(LibraryView.self, from: json)
+      case "cloud": _ = try decoder.decode(CloudView.self, from: json)
       case "setlists": _ = try decoder.decode([SetlistView].self, from: json)
       case "guitars": _ = try decoder.decode(GuitarsView.self, from: json)
       case "remote": _ = try decoder.decode(RemoteState.Playing?.self, from: json)

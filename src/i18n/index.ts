@@ -29,14 +29,11 @@ export function fromBrowser(list: readonly string[]): Lang {
 }
 
 /**
- * In the iOS app: the app's language (iOS Settings, per app), so the page and the app's own screens agree. On the
- * web (and in an app that does not say): the choice made in the page, else the browser's languages. Without a page
- * (the unit tests): Dutch.
+ * The choice made in the page, else the browser's languages. Without a page (the unit tests, and the native app until
+ * it says its language): Dutch.
  */
 function detect(): Lang {
   if (typeof document === 'undefined') return 'nl';
-  const app = window.TonePairApp?.language;
-  if (isLang(app)) return app;
   const chosen = store.get<unknown>(STORE_KEY, null);
   if (isLang(chosen)) return chosen;
   return fromBrowser(navigator.languages?.length ? navigator.languages : [navigator.language || '']);
@@ -93,15 +90,11 @@ export function translatePage(root: ParentNode = document): void {
   }
 }
 
-/** The language menu in the footer. Not in the app: there iOS Settings chooses the app's language. */
+/** The language menu in the footer. */
 export function initLang(): void {
   translatePage();
   const sel = document.getElementById('langSel') as HTMLSelectElement | null;
   if (!sel) return;
-  if (window.TonePairApp) {
-    (sel.closest('.langrow') as HTMLElement | null)?.setAttribute('hidden', '');
-    return;
-  }
   sel.replaceChildren(
     ...Object.entries(LANGS).map(([k, name]) => {
       const o = new Option(name, k, false, k === lang);

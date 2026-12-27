@@ -312,6 +312,7 @@ for (const seed of SEEDS) {
 type FEvent = { t: number; k: string; tone: string; par?: string; blk?: string; v?: number; asked?: number };
 type FMark = { t: number; n: number; k: 'target' | 'send' | 'sent' | 'foreign' | 'liveon' | 'liveoff'; tone?: string; asked?: number };
 const FX_CONFIRM_MS = 1500; // CONFIRM_MS in src/devices/amplifi/editor.ts
+const FX_READ_MAX_MS = 5000; // READ_MAX_MS there
 /** A read's answer and a write each take a few Bluetooth frames on the way: the app sees a read later than the amp
  *  produced it, and a write arrives later than the app sent it. */
 const FX_TRANSIT_MS = 400;
@@ -326,8 +327,8 @@ const FX_TRANSIT_MS = 400;
  *    editing was on, until a tone is adopted again; a read of another tone does not count when live editing was
  *    switched off while it was on the way (the app drops it);
  *  - not come later than the transit time after live editing was switched off.
- * A write during a send must follow a read asked after the send started, at most CONFIRM_MS (plus transit) before it,
- * and land on the tone the send read first and planned for (or on a tone changed without a message after the newest
+ * A write during a send must follow a read asked after the send started, answered within READ_MAX_MS and at most
+ * CONFIRM_MS (both plus transit) before the write, and land on the tone the send read first and planned for (or on a tone changed without a message after the newest
  * read).
  */
 function checkFx(trace: FEvent[], marks: FMark[]): { what: string; at: number } | null {
@@ -362,7 +363,8 @@ function checkFx(trace: FEvent[], marks: FMark[]): { what: string; at: number } 
       if (send != null) {
         const r = sendRead as FEvent | null;
         if (!r) return bad('no tone read since the send started');
-        if (e.t - (r.asked as number) > FX_CONFIRM_MS + FX_TRANSIT_MS) return bad('the send read the tone ' + (e.t - (r.asked as number)) + ' ms before');
+        if (r.t - (r.asked as number) > FX_READ_MAX_MS + FX_TRANSIT_MS) return bad('the send read the tone in ' + (r.t - (r.asked as number)) + ' ms');
+        if (e.t - r.t > FX_CONFIRM_MS + FX_TRANSIT_MS) return bad('the send had the tone ' + (e.t - r.t) + ' ms before');
         if (e.tone !== sendTone && change < (r.asked as number)) return bad('the send planned for "' + sendTone + '"');
         continue;
       }

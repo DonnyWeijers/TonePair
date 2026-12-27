@@ -3,7 +3,6 @@
 // nothing here sends to a device.
 
 import { $, $in, setStatus } from '../lib/dom.ts';
-import { APP } from '../lib/env.ts';
 import { movedTo } from '../lib/moved.ts';
 import { qr } from '../lib/qr.ts';
 import { date, t } from '../i18n/index.ts';
@@ -23,7 +22,7 @@ import { closeSheet, openSheet } from './sheet.ts';
 import { playing } from './view.ts';
 
 /** Where a link opens: this page (from the old address: the new one, so the link outlives it), or the website when this page is a file or the app. */
-const base = (): string => (!APP && /^https?:$/.test(location.protocol) ? movedTo(location.href) || location.origin + location.pathname : 'https://tonepair.don.sh/');
+const base = (): string => (/^https?:$/.test(location.protocol) ? movedTo(location.href) || location.origin + location.pathname : 'https://tonepair.don.sh/');
 
 const facts = (x: LibraryTone): string =>
   [x.scope === 'song' ? x.artist : '', isCategory(x.category) ? CATS[x.category] : '', guitarName(x.guitar), deviceName(x.device)].filter(Boolean).join(' · ');

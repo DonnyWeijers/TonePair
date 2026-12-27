@@ -18,10 +18,11 @@ private final class App {
   var asked: [(channel: String, message: [String: Any])] = []
   var answers: (String, [String: Any]) -> Result<Any, Error> = { _, _ in .success(["results": [], "status": 200, "text": "{}"]) }
 
-  init(_ stored: [String: String] = [:], mock: String? = nil, before: String = "", fx100: Bool = false) throws {
+  init(_ stored: [String: String] = [:], mock: String? = nil, before: String = "", fx100: Bool = false, cloud: SharedStore? = nil) throws {
     files = try Files(folder: FileManager.default.temporaryDirectory.appendingPathComponent("tonepair-\(UUID().uuidString)"))
     for (key, json) in stored { try files.write(key, json) }
     engine = Engine(files: files, setup: EngineSetup(version: "2.0.0", app: "2.0.0", system: "iPhone, iOS 26", language: "en", hears: true, fx100: fx100))
+    engine.cloud = cloud
     engine.show = { [unowned self] section, json in views[section] = try? JSONSerialization.jsonObject(with: json) as? [String: Any] }
     engine.log = { [unowned self] in logs.append($0) }
     engine.ask = { [unowned self] channel, message, reply in
@@ -34,6 +35,13 @@ private final class App {
   }
 
   func bar(_ key: String) -> String { views["bar"]?[key] as? String ?? "" }
+}
+
+private final class Shared: SharedStore {
+  var values: [String: String] = [:]
+  var signedIn = false
+  func read() -> [String: String] { values }
+  func write(_ changes: [String: String?]) { for (key, text) in changes { values[key] = text } }
 }
 
 private struct Refused: LocalizedError { var errorDescription: String? { "InvalidStateError: The port is gone." } }
@@ -49,6 +57,26 @@ struct EngineTests {
     #expect((app.views["tone"]?["core"] as? [[String: Any]])?.first { $0["key"] as? String == "gain" }?["value"] as? Double == 1.5)
     #expect(app.engine.now("save", ["scope": "song"]) != nil)
     #expect(app.files.stored("tones")?.contains("1.5") == true)
+  }
+
+  @Test func savedTonesGoToTheStoreOfTheOtherDevicesAndBack() async throws {
+    #expect(try App().views["cloud"]?["state"] as? String == "none")
+    let shared = Shared()
+    shared.values["tone.other"] =
+      #"{"at":5,"v":{"name":"Café 🎸","scope":"song","artist":"Band","song":"A","guitar":"hb","device":"kemper","category":"crunch","params":{"gain":5},"at":5}}"#
+    let app = try App(cloud: shared)
+    #expect(app.views["cloud"]?["state"] as? String == "off")
+    app.engine.now("cloud", ["on": true])
+    #expect(app.files.stored("tones")?.contains("Café 🎸") == true)
+    #expect(app.views["cloud"]?["state"] as? String == "on")
+    await app.engine.act("pickExample", ["n": 0])
+    app.engine.now("save", ["scope": "song"])
+    app.engine.now("cloudChanged")
+    #expect(shared.values.keys.filter { $0.hasPrefix("tone.") }.count == 2)
+    app.engine.now("remove", ["id": "other"])
+    app.engine.now("cloudChanged")
+    #expect(shared.values["tone.other"] == nil)
+    #expect(shared.values["gone"]?.contains("tone.other") == true)
   }
 
   @Test func searchGoesThroughTheApp() async throws {

@@ -1,7 +1,7 @@
-// Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift), the helpers in Sources/AppText.swift (text, the page's
-// connection state) and WriteQueue (Sources/WriteQueue.swift) without a device; no CoreMIDI needed. CI runs:
-//   swiftc -swift-version 5 -o miditest ios/TonePairWeb/Sources/MIDIParsing.swift ios/TonePairWeb/Sources/AppText.swift \
-//     ios/TonePairWeb/Sources/WriteQueue.swift ios/Tests/main.swift && ./miditest
+// Checks MIDIParser and SourceTable (Sources/MIDIParsing.swift), the helpers in Sources/AppText.swift and WriteQueue
+// (FX100/WriteQueue.swift) without a device; no CoreMIDI needed, so it runs on Linux (ci.yml, job swift):
+//   swiftc -swift-version 5 -o miditest ios/TonePair/Sources/{MIDIParsing,AppText}.swift ios/TonePair/FX100/WriteQueue.swift \
+//     ios/Tests/main.swift && ./miditest
 
 import Foundation
 
@@ -87,50 +87,6 @@ same(
   itunesSearchURL(term: "+44 Beyoncé & Co")?.absoluteString,
   "https://itunes.apple.com/search?entity=song&limit=8&term=%2B44%20Beyonc%C3%A9%20%26%20Co")
 same("iTunes URL: overlong term refused", itunesSearchURL(term: String(repeating: "a", count: 201))?.absoluteString, nil)
-
-let pageState: [String: Any] = [
-  "device": "kemper",
-  "devices": [["id": "kemper", "name": "Kemper Profiler Stage"], ["id": "fx100", "name": "Line 6 AMPLIFi FX100"], ["bad": 1]] as [[String: Any]],
-  "status": "Verbonden. Kies de Kemper-uitgang.", "kind": "ok", "connect": NSNull(), "target": "Clean Rig",
-  "targetReady": true, "demo": ["on": false, "available": true],
-]
-let conn = PageConnection(pageState)
-same("connection state: device", conn?.device, "kemper")
-same("connection state: devices without a name are dropped", conn?.devices.map(\.id).joined(separator: ","), "kemper,fx100")
-same("connection state: kind", conn?.kind.rawValue, "ok")
-same("connection state: no connect button", conn?.connect, nil)
-same("connection state: demo available", conn.map { "\($0.demoOn) \($0.demoAvailable)" }, "false true")
-same("connection state: unknown kind is neutral", PageConnection(pageState.merging(["kind": "x"]) { $1 })?.kind.rawValue, "")
-same("connection bar: the rig once it is known", conn?.line, "Clean Rig")
-same(
-  "connection bar: the status while no rig is known",
-  PageConnection(pageState.merging(["targetReady": false, "target": "Geen rig gekozen", "status": "MIDI geweigerd."]) { $1 })?.line,
-  "MIDI geweigerd.")
-let withRigs = pageState.merging([
-  "link": "target", "busy": true, "more": true, "targetId": "9:9",
-  "steps": [["title": "Plug in", "body": "USB"], ["title": "Tap Connect"], ["body": "no title"], ["title": "Pick the rig", "body": ""]] as [[String: Any]],
-  "help": ["Switch it on."],
-  "targets": [["id": "current", "label": "Current rig"], ["id": "0:3", "label": "Rig 3"], ["id": "", "label": "none"]] as [[String: Any]],
-]) { $1 }
-let rigs = PageConnection(withRigs)
-same("connection state: steps without a title are dropped", rigs?.steps.map(\.title).joined(separator: ","), "Plug in,Tap Connect,Pick the rig")
-same("connection steps: connected, only the rig is left", rigs.map { "\($0.stepNow) \($0.showsSteps)" }, "2 true")
-same("connection state: rigs", rigs?.targets.map(\.id).joined(separator: ","), "current,0:3")
-same("connection state: an unknown rig is no choice", rigs?.targetId, "")
-same("connection state: busy, more, help", rigs.map { "\($0.busy) \($0.more) \($0.showsHelp)" }, "true true true")
-same("connection state: no demo once connected", rigs.map { "\($0.showsDemo)" }, "false")
-let ready = PageConnection(withRigs.merging(["link": "ready", "targetId": "0:3"]) { $1 })
-same("connection bar: the chosen rig before the first send", PageConnection(withRigs.merging(["link": "ready", "targetReady": false]) { $1 })?.line, "Clean Rig")
-same(
-  "connection bar: an error before the rig",
-  PageConnection(withRigs.merging(["link": "ready", "targetReady": false, "kind": "err", "status": "No answer"]) { $1 })?.line, "No answer")
-same("connection steps: all done", ready.map { "\($0.stepNow) \($0.showsSteps) \($0.targetId)" }, "3 false 0:3")
-same("connection state: an unknown link shows no steps", conn.map { "\($0.link.rawValue) \($0.showsSteps) \($0.showsHelp)" }, "none false false")
-same("connection state: not a state", PageConnection(["op": "connection"]).map { _ in "state" }, nil)
-same(
-  "connection action: JSON argument",
-  connectionScript(["op": "device", "id": "fx100\"); alert(1); (\""]),
-  "window.TonePairNative && window.TonePairNative.connection({\"id\":\"fx100\\\"); alert(1); (\\\"\",\"op\":\"device\"})")
 
 // The FX100 write path with a fake stream that takes `room` bytes at a time.
 var sent: [UInt8] = []

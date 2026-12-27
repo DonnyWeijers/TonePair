@@ -4,9 +4,16 @@ import SwiftUI
 import TonePairCore
 
 struct FindView_: View {
+  @Environment(AppModel.self) private var model
+
   var body: some View {
     List {
-      HearButton()
+      if model.query.isEmpty {
+        Section {
+          HearButton()
+          MusicRow()
+        }
+      }
       SongLists()
     }
     .listStyle(.insetGrouped)
@@ -64,12 +71,43 @@ struct FindKey: View {
 struct HearButton: View {
   @Environment(AppModel.self) private var model
   var body: some View {
-    if model.query.isEmpty {
-      Button { model.sheet = .hear } label: {
-        Label(t("hear.btn"), systemImage: "waveform").foregroundStyle(Theme.text).frame(minHeight: 36)
-      }
+    SourceRow(title: t("hear.btn"), text: t("hear.hold"), symbol: "waveform") { model.sheet = .hear }
       .listRowBackground(Theme.panel)
+  }
+}
+
+/// A way to a song other than the search. Without an action it only tells something.
+struct SourceRow: View {
+  let title: String
+  let text: String
+  let symbol: String
+  var action: (() -> Void)?
+
+  var body: some View {
+    if let action {
+      Button(action: action) { row }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    } else {
+      row.accessibilityElement(children: .combine)
     }
+  }
+
+  private var row: some View {
+    HStack(spacing: 12) {
+      Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accentText).frame(width: 44, height: 44)
+        .background(Theme.accent.opacity(0.18), in: .rect(cornerRadius: 8)).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(2)
+        Text(text).font(.subheadline).foregroundStyle(Theme.secondary)
+      }
+      Spacer(minLength: 4)
+      if action != nil {
+        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+      }
+    }
+    .contentShape(.rect)
   }
 }
 
@@ -122,6 +160,7 @@ struct SongLists: View {
   }
 }
 
+/// No cover: Apple asks for its badge next to each, and a list has no room for that.
 struct SongRow: View {
   let song: FindView.Song
   let open: () -> Void
@@ -129,7 +168,6 @@ struct SongRow: View {
   var body: some View {
     Button(action: open) {
       HStack(spacing: 12) {
-        CoverImage(address: song.artwork, size: 44)
         VStack(alignment: .leading, spacing: 2) {
           Text(song.title).font(.body.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(2)
           Text(song.facts).font(.subheadline).foregroundStyle(Theme.secondary).lineLimit(2)
@@ -195,6 +233,7 @@ struct HearSheet: View {
     case found(HeardSong)
     case failed(String)
   }
+  @Environment(\.accessibilityReduceMotion) private var still
   @State private var now = Now.listening
   @State private var attempt = 0
 
@@ -203,7 +242,7 @@ struct HearSheet: View {
       VStack(spacing: 16) {
         switch now {
         case .listening:
-          Image(systemName: "waveform").font(.system(size: 56)).foregroundStyle(Theme.accentText).symbolEffect(.variableColor.iterative).padding(.top, 24).accessibilityHidden(true)
+          Image(systemName: "waveform").font(.system(size: 56)).foregroundStyle(Theme.accentText).symbolEffect(.variableColor.iterative, isActive: !still).padding(.top, 24).accessibilityHidden(true)
           Text(t("hear.listening")).font(.title(24, .title2)).accessibilityAddTraits(.isHeader)
           Text(t("hear.hold")).foregroundStyle(Theme.secondary)
           Text(t("hear.how")).font(.footnote).foregroundStyle(Theme.secondary)

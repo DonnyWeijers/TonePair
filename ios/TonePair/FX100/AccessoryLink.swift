@@ -18,7 +18,7 @@ enum LinkError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .notFound:
-      return "NotFoundError: " + String(localized: "No FX100 found. Pair the FX100 in Settings > Bluetooth, close the AMPLIFi Remote app completely and try again.")
+      return "NotFoundError: " + String(localized: "No FX100 found. Switch the FX100 on and check in Settings > Bluetooth that it says Connected; if it does not, tap it or pair it again. Close the AMPLIFi Remote app completely and try again.")
     case .cancelled:
       return "NotFoundError: " + String(localized: "No FX100 chosen.")
     case .openFailed(let p):
@@ -116,7 +116,8 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     for st in [s.inputStream as Stream?, s.outputStream as Stream?] {
       guard let st else { continue }
       st.delegate = self
-      st.schedule(in: .main, forMode: .default)
+      // .common, not .default: else nothing arrives while the player scrolls, and a send ends as "no answer"
+      st.schedule(in: .main, forMode: .common)
       st.open()
     }
     isOpen = true
@@ -129,7 +130,7 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     for st in [s.inputStream as Stream?, s.outputStream as Stream?] {
       guard let st else { continue }
       st.close()
-      st.remove(from: .main, forMode: .default)
+      st.remove(from: .main, forMode: .common)
       st.delegate = nil
     }
     isOpen = false
@@ -146,17 +147,6 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
       throw LinkError.stalled
     }
     txBytes += d.count
-  }
-
-  /// Open, send nothing, log what the FX100 sends by itself, close after a few seconds.
-  func listenTest(seconds: Double = 3) {
-    do {
-      try open()
-      log("Luistertest: \(Int(seconds)) s, er wordt niets verstuurd")
-      DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in self?.close() }
-    } catch {
-      log("Luistertest: " + error.localizedDescription)
-    }
   }
 
   /// False when the stream refused bytes.

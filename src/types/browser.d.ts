@@ -41,15 +41,11 @@ interface Navigator {
   readonly userAgentData?: NavigatorUAData;
 }
 
-// Set by the TonePair iOS app before the page loads (ios/TonePairWeb/Sources/PageView.swift).
+// Set for the shared code that runs in the native app (src/native/platform.ts); never on the page.
 interface Window {
-  /** `language`: the app's language (nl or en), so the page speaks it too; older apps leave it out.
+  /** `language`: the app's language (nl or en), for the texts of the shims.
    *  `hears`: the app can hear which song is playing (iOS 17 and newer). */
   readonly TonePairApp?: { readonly platform: string; readonly version: string; readonly language?: string; readonly hears?: boolean };
   /** The app's message handlers (WKScriptMessageHandlerWithReply): tmApp, tmMidi and, in the sideload app, tmSerial. */
   readonly webkit?: { readonly messageHandlers?: Record<string, { postMessage(message: unknown): Promise<unknown> } | undefined> };
-  /** Set by the page in the app (src/ui/native.ts): the app's connection screen calls it with an action. */
-  TonePairNative?: { readonly connection: (action: import('../ui/native.ts').ConnectionAction) => boolean };
-  /** The app's shortcuts (src/ui/shortcuts.ts). */
-  TonePairShortcut?: (action: string, name?: string) => Promise<{ ok: boolean; text: string }>;
 }

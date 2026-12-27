@@ -1,0 +1,10 @@
+# Added to project.yml when TONEPAIR_ICLOUD is YES: iCloud's key-value store for "Keep in sync with iCloud" in the two 2.0 apps.
+# The widgets and the Watch app do not get it. Without this the app shows nothing of iCloud (CloudStore.swift).
+targetTemplates:
+  Native:
+    entitlements:
+      properties:
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+    info:
+      properties:
+        TonePairICloud: "YES"

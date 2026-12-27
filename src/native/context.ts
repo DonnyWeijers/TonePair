@@ -6,6 +6,7 @@ import type { Settings } from '../tone/data.ts';
 import type { Device } from '../devices/device.ts';
 import type { Card } from './card.ts';
 import type { Check, Why } from './check.ts';
+import type { Cloud } from './cloud.ts';
 import type { Devices } from './devices.ts';
 import type { Find } from './find.ts';
 import type { Library } from './library.ts';
@@ -31,6 +32,14 @@ export interface Host {
    *  `check.heard()`. Answers with the name of the input, or why it did not open. */
   listen?(own: string): Promise<{ input: string } | { why: Why; detail?: string }>;
   stopListening?(): void;
+  /** iCloud's key-value store, texts by key; missing in a build without it. */
+  cloud?: {
+    read(): Record<string, string>;
+    /** Null removes a value. */
+    write(changes: Record<string, string | null>): void;
+    /** iOS names an account. When it does not, there can still be one. */
+    signedIn(): boolean;
+  };
   /** Hands a file to the share sheet. */
   file(name: string, text: string): Promise<void>;
   version: string;
@@ -102,6 +111,7 @@ export interface Context {
   setlists: Setlists;
   play: Play;
   check: Check;
+  cloud: Cloud;
 }
 
 const IDS: StatusId[] = ['send', 'midi', 'scan', 'fx', 'fxRead', 'cc', 'ccField', 'find'];

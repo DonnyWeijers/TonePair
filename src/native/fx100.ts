@@ -58,6 +58,7 @@ export function createFx100(c: Context) {
     event: (block, param, value) => editor.event(block, param, value),
     serial: () => c.host.serial,
     noSerialText: noSendText,
+    inApp: true,
     browserNotes: () => [],
   });
 

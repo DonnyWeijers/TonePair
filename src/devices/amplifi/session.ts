@@ -21,6 +21,8 @@ export interface SessionHooks {
   serial(): Navigator['serial'] | undefined;
   /** Explanation shown when the browser has no Web Serial. */
   noSerialText(): string;
+  /** In the iPhone and iPad app: its link says itself what went wrong, and advice about a browser or a computer is wrong there. */
+  inApp: boolean;
   /** Extra lines for the log about the browser (Firefox, ...). */
   browserNotes(): string[];
 }
@@ -34,6 +36,9 @@ interface Service {
   /** Replies still due for commands that timed out. Replies come in order and carry no request id, so the next
    *  `owed` replies belong to those commands and are dropped; a new command waits until they have arrived. */
   owed: number;
+  /** When the last command left and when the first bytes after it came (0: none yet), for the log. */
+  sentAt: number;
+  firstAt: number;
   /** When the oldest of those replies became overdue: the link is given up LATE_MS later even when no new
    *  command comes along to notice. */
   owedSince: number;
@@ -48,6 +53,12 @@ export interface SetItem {
   /** The page's live-editing generation the change was planned in. */
   gen?: number;
 }
+
+/** Bytes for the log, without what can be a text, such as the name the player gave a tone. */
+const noText = (b: Uint8Array): string => hex(b).replace(/\b[2-7][0-9a-f](?: [2-7][0-9a-f]){3,}/g, '(text)');
+
+/** A read of the live tone that takes this long is always logged. */
+const SLOW_READ_MS = 1000;
 
 /** How long a command waits for the late replies of commands that timed out before it gives up on the link. */
 const LATE_MS = 10000;
@@ -83,6 +94,11 @@ export class Amplifi {
   private rxBytes = 0;
   private rxHead: Uint8Array = new Uint8Array(0);
   private keep: ReturnType<typeof setInterval> | undefined;
+  private readonly ownKinds = new Map<string, number>();
+  private ownLogged = 0;
+  private settingsLogged = 0;
+  /** False once the question of logState() got no answer: it is not asked again on this connection. */
+  private stateAnswers = true;
   private loggedAmp: string | null | undefined;
   private readonly hooks: SessionHooks;
 
@@ -93,7 +109,7 @@ export class Amplifi {
   async connect(): Promise<void> {
     const serial = this.hooks.serial();
     if (!serial) throw new Error(this.hooks.noSerialText());
-    this.hooks.status(t('fx.choosePort'));
+    this.hooks.status(t(this.hooks.inApp ? 'fx.opening' : 'fx.choosePort'));
     try {
       this.port = await serial.requestPort({
         filters: [{ bluetoothServiceClassId: AF.SPP }],
@@ -102,7 +118,7 @@ export class Amplifi {
     } catch (e) {
       const err = e as Error;
       throw new Error(
-        err.name === 'NotFoundError'
+        err.name === 'NotFoundError' && !this.hooks.inApp
           ? t('fx.noDevice')
           : err.message,
       );
@@ -127,7 +143,7 @@ export class Amplifi {
     } catch (e) {
       const err = e as Error;
       this.hooks.log(t('fx.log.openFailed', { error: err.name + ': ' + err.message }));
-      throw new Error(t('fx.openFailed'));
+      throw new Error(this.hooks.inApp ? err.message : t('fx.openFailed'));
     }
     this.writer = (this.port.writable as WritableStream<Uint8Array>).getWriter();
     this.dec = new RsmcDecoder();
@@ -162,7 +178,7 @@ export class Amplifi {
           ? t('fx.log.badFrames', { n: this.rxBytes, bad: this.dec.bad, head: hex(this.rxHead), text: txt })
           : t('fx.log.nothing'),
       );
-      throw new Error([this.rxBytes ? t('fx.notAmplifi') : t('fx.noReply'), t('fx.noAnswerChecks')].join(' '));
+      throw new Error([this.rxBytes ? t('fx.notAmplifi') : t('fx.noReply'), t(this.hooks.inApp ? 'fx.noAnswerChecksApp' : 'fx.noAnswerChecks')].join(' '));
     }
     this.keep = setInterval(() => this.keepAlive(), 1000);
     await this.session();
@@ -250,10 +266,24 @@ export class Amplifi {
       if (svc.st.broken) svc.closed = true;
       if (!r.bytes || !r.bytes.length) continue;
       touched.add(svc);
+      svc.firstAt ||= Date.now();
       for (const rec of svc.rec.feed(r.bytes)) this.route(svc, rec);
       if (svc.rec.broken) svc.closed = true;
     }
     for (const svc of touched) if (svc.st.needsAck()) this.enqueue(svc.st.ackSeg()); // otherwise the FX100 stops after 4 KB
+  }
+
+  /** Logs a message the FX100 sent by itself, each kind at most once in 2 s: to find out on a real one whether it tells that
+   *  another tone was chosen. At most 100 messages per connection, and 40 of `setting`s, which also come as the echo of a write. */
+  private logOwn(svc: Service, rec: Rec, setting = ''): void {
+    const kind = [svc.aux, rec.type, rec.data.length, hex(rec.data.subarray(0, 8))].join(' ');
+    const now = Date.now();
+    if ((setting ? this.settingsLogged >= 40 : this.ownLogged >= 100) || now - (this.ownKinds.get(kind) ?? 0) < 2000) return;
+    this.ownKinds.set(kind, now);
+    if (setting) this.settingsLogged++;
+    else this.ownLogged++;
+    const what = setting || noText(rec.data.subarray(0, 16));
+    this.hooks.log(t('fx.log.own', { service: svc === this.ed ? 'editor' : 'librarian', type: rec.type, n: rec.data.length, what }));
   }
 
   private route(svc: Service, rec: Rec): void {
@@ -275,10 +305,13 @@ export class Amplifi {
       const block = this.names[d.getInt32(0, true)];
       const param = this.names[d.getInt32(4, true)];
       const type = d.getInt32(8, true);
-      if (!block || !param || (type !== 3 && type !== 4)) return;
+      if (!block || !param || (type !== 3 && type !== 4)) return this.logOwn(svc, rec);
       const value = type === 3 ? !!d.getInt32(12, true) : d.getFloat32(12, true);
+      this.logOwn(svc, rec, `${block}.${param} = ${typeof value === 'number' ? value.toFixed(3) : value}`);
       this.hooks.event(block, param, value);
+      return;
     }
+    this.logOwn(svc, rec);
   }
 
   private enqueue(p: Uint8Array): void {
@@ -382,6 +415,8 @@ export class Amplifi {
         w = resolve;
       });
       svc.waiter = w;
+      svc.sentAt = Date.now();
+      svc.firstAt = 0;
       if (!(await this.streamWrite(svc, msg))) {
         svc.waiter = null;
         return null;
@@ -405,6 +440,8 @@ export class Amplifi {
       lock: Promise.resolve(),
       waiter: null,
       owed: 0,
+      sentAt: 0,
+      firstAt: 0,
       owedSince: 0,
       closed: false,
     });
@@ -459,22 +496,41 @@ export class Amplifi {
     const eh = await this.call(ed, AF.HANDSHAKE, crc);
     if (!eh || le32(eh.data) !== 0) throw new Error(t('fx.editorHandshake'));
     // read-only, as the official app does when it starts
-    await this.call(ed, AF.ED_DIRTY);
+    this.ownKinds.clear();
+    this.ownLogged = 0;
+    this.settingsLogged = 0;
+    this.stateAnswers = true;
+    await this.logState();
     await this.call(ed, AF.ED_FBV);
     this.ready = true;
     await this.readLive();
   }
 
-  /** Reads the live tone (preset -1). */
-  async snapshot(): Promise<Tone> {
+  /** Asks whether the live tone was edited since it was chosen, and logs the answer and its time. Nothing depends on it yet:
+   *  on a real FX100 this shows whether it can tell quickly that another tone was chosen. */
+  async logState(): Promise<void> {
+    if (!this.stateAnswers) return;
+    const r = await this.call(this.ed, AF.ED_DIRTY);
+    if (!r) this.stateAnswers = false;
+    if (!this.running) return;
+    this.hooks.log(t('fx.log.state', { ms: Date.now() - (this.ed?.sentAt ?? 0), what: r ? hex(r.data.subarray(0, 16)) : t('common.noAnswer') }));
+  }
+
+  /** Reads the live tone (preset -1). A slow read is logged with its times, `log` logs every one. */
+  async snapshot(log = false): Promise<Tone> {
     if (!this.ready) throw new Error(t('fx.notConnected'));
     const r = await this.call(this.lib, AF.LIB_GET_PRESET, u32(-1), 10000);
+    const { sentAt = 0, firstAt = 0 } = this.lib ?? {};
+    const ms = Date.now() - sentAt;
+    if (log || ms >= SLOW_READ_MS) {
+      this.hooks.log(t('fx.log.readTime', { ms, first: firstAt ? firstAt - sentAt : '-', n: r?.data.length ?? 0 }));
+    }
     if (!r || le32(r.data) !== 0 || r.data.length <= 4) throw new Error(t('fx.readFailed'));
     return decodePreset(r.data.slice(4), this.names);
   }
 
   async readLive(): Promise<Tone> {
-    const tone = await this.snapshot();
+    const tone = await this.snapshot(true);
     this.tone = tone;
     this.hooks.log(
       t('fx.log.liveTone', { name: tone.name, blocks: tone.blocks.map((b) => b.symbol + (b.flow ? ' ' + b.flow : '')).join(', ') }),
@@ -496,8 +552,8 @@ export class Amplifi {
     return tone;
   }
 
-  /** Change only the live Amp. Never write parameters using the old model's layout. */
-  async loadAmp(model: string): Promise<Tone> {
+  /** Change only the live Amp. Never write parameters using the old model's layout. `ready`: as in call(). */
+  async loadAmp(model: string, ready?: () => boolean): Promise<Tone> {
     const block = this.ids.get('Amp');
     const id = this.ids.get(model);
     const amp = this.tone?.blocks.find((b) => b.symbol === 'Amp');
@@ -506,8 +562,11 @@ export class Amplifi {
     }
     if (this.draining) throw new Error(t('fx.waitChange'));
     this.hooks.log(t('fx.log.liveAmp', { from: amp.flow ?? '', to: model }));
-    this.tone = null;
-    const r = await this.call(this.ed, AF.ED_LOAD_MODEL, concat(u32(block), u32(id)), 5000);
+    const r = await this.call(this.ed, AF.ED_LOAD_MODEL, concat(u32(block), u32(id)), 5000, () => {
+      if (ready && !ready()) return false;
+      this.tone = null; // from here on the old tone is not what the FX100 plays
+      return true;
+    });
     if (!r || r.data.length < 4 || le32(r.data) !== 0) {
       throw new Error(t('fx.switchUnconfirmed'));
     }
@@ -547,7 +606,7 @@ export class Amplifi {
     }
     const ok = !!r && le32(r.data) === 0;
     this.hooks.log(
-      `${block}.${param} = ${kind === 'b' ? (v ? t('common.on') : t('common.off')) : (v as number).toFixed(3)}: ${ok ? 'ok' : r ? t('fx.log.refused', { code: le32(r.data) }) : t('common.noAnswer')}`,
+      `${block}.${param} = ${kind === 'b' ? (v ? t('common.on') : t('common.off')) : (v as number).toFixed(3)}: ${ok ? 'ok' : r ? t('fx.log.refused', { code: le32(r.data) }) : t('common.noAnswer')} (${Date.now() - (this.ed?.sentAt ?? 0)} ms)`,
     );
     return ok;
   }

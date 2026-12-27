@@ -9,9 +9,31 @@ struct MoreSheet: View {
 
   var body: some View {
     List {
-      Section(t("app.yourTones")) {
+      if let cloud = model.cloud, cloud.state != "none" {
+        Section {
+          Toggle(isOn: Binding { cloud.isOn } set: { model.act("cloud", ["on": $0]) }) { label("icloud", t("cloud.title"), cloud.text) }.tint(Theme.verified)
+          if let problem = cloud.problem {
+            VStack(alignment: .leading, spacing: 12) {
+              label("exclamationmark.icloud", problem.title, problem.text)
+              if problem.settings {
+                Button(t("fail.mic.settings")) {
+                  if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }.buttonStyle(.second)
+              }
+            }
+          }
+        } header: {
+          Text(t("app.yourTones"))
+        } footer: {
+          Text(t("cloud.note")).foregroundStyle(Theme.secondary)
+        }
+        .listRowBackground(Theme.panel)
+      }
+      Section {
         row("square.and.arrow.up", t("app.exportAll"), t("app.exportAllText")) { model.act("exportAll") }
         row("doc", t("app.importFile"), "") { importing = true }
+      } header: {
+        if model.cloud == nil || model.cloud?.state == "none" { Text(t("app.yourTones")) }
       }
       .listRowBackground(Theme.panel)
       Section(t("app.help")) {
@@ -23,7 +45,7 @@ struct MoreSheet: View {
       }
       .listRowBackground(Theme.panel)
       Section {
-        NavigationLink { LongText(title: t("app.privacy"), file: "PRIVACY") } label: { label("hand.raised", t("app.privacy"), t("app.privacyText")) }
+        NavigationLink { LongText(title: t("app.privacy"), file: "PRIVACY") } label: { label("hand.raised", t("app.privacy"), t(model.cloud?.isOn == true ? "cloud.privacy" : "app.privacyText")) }
         NavigationLink { LongText(title: t("app.licences"), file: "NOTICE", more: "LICENSE") } label: {
           label("doc.text", t("app.licences"), t("app.licencesText"))
         }
@@ -42,6 +64,7 @@ struct MoreSheet: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { DoneButton() }
     .modifier(Importing(on: $importing))
+    .modifier(Joining(over: .more))
   }
 
   private func row(_ symbol: String, _ title: String, _ note: String, _ run: @escaping () -> Void) -> some View {

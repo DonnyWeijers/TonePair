@@ -6,5 +6,3 @@ const iPadAsMac = (): boolean => navigator.platform === 'MacIntel' && navigator.
 export const IOS: boolean = /iPad|iPhone|iPod/.test(navigator.userAgent) || iPadAsMac();
 export const IPAD: boolean = /iPad/.test(navigator.userAgent) || iPadAsMac();
 export const FIREFOX: boolean = /Firefox\//.test(navigator.userAgent);
-/** Inside the TonePair iOS app (`ios/`): it adds Web Serial (FX100) and Web MIDI (Kemper) to the page. */
-export const APP: boolean = !!window.TonePairApp;

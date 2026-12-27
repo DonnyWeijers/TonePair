@@ -181,7 +181,7 @@ test.describe('demo device', () => {
     await expect(text(page, 'midiStatus')).toHaveText('Verbonden. Kies nu je rig. De MIDI-poorten staan onder Geavanceerd.');
     await expect(page.locator('#outSel option')).toHaveText('Kemper Profiler Stage (demo)');
     await page.click('#testBtn');
-    await expect(text(page, 'midiStatus')).toContainText('Verbinding in twee richtingen werkt. Actieve rig: "Demo Twin Clean"');
+    await expect(text(page, 'midiStatus')).toContainText('Verbinding in twee richtingen werkt. Actieve rig: "Demo Clean"');
     await search(page);
     await page.click('#rigCount');
     await page.fill('#pTo', '1');
@@ -189,9 +189,9 @@ test.describe('demo device', () => {
     await expect(page.locator('#rigList .rigrow')).toHaveCount(5, { timeout: 20_000 });
     await page.click('#rigList [data-p="0:3"]');
     await page.click('#selBtn');
-    await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "Demo Plexi Crunch" (via rignaam). Er is nog niets overschreven.');
+    await expect(text(page, 'scanSt')).toHaveText('Rig geladen en gecontroleerd: "Demo Crunch" (via rignaam). Er is nog niets overschreven.');
     await page.click('#sendBtn');
-    await expect(text(page, 'sendStatus')).toContainText('Verstuurd naar "Demo Plexi Crunch"');
+    await expect(text(page, 'sendStatus')).toContainText('Verstuurd naar "Demo Crunch"');
     await expect(text(page, 'sendStatus')).toContainText('40/40 bevestigd');
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.click('#demo'); // reloads: nothing of the simulation is left

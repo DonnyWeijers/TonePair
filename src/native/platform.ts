@@ -9,8 +9,8 @@ export type Native = (op: string, a?: string, b?: string | null) => string | und
 const g = globalThis as unknown as Record<string, unknown> & { __native: Native };
 export const native: Native = g.__native;
 
-/** From the app, before the script runs. `hears`: it can hear which song is playing. */
-export interface Config { version: string; app: string; system: string; language: Lang; hears: boolean; fx100: boolean }
+/** From the app, before the script runs. `hears`: it can hear which song is playing; `cloud`: it has iCloud. */
+export interface Config { version: string; app: string; system: string; language: Lang; hears: boolean; fx100: boolean; cloud: boolean }
 export const config = JSON.parse(native('config') ?? '{}') as Config;
 
 const define = (name: string, value: unknown): void => { if (g[name] === undefined) g[name] = value; };

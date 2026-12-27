@@ -94,6 +94,13 @@
     pump(ed);
     if (!replyT) replyT = setTimeout(reply, 8);
   };
+  // a message of a type the page does not know, with a text in it
+  M.say = (type, text) => {
+    const ed = S[0x03ED];
+    ed.out = cat(ed.out, u32(type), u32(4 + text.length), u32(1), new TextEncoder().encode(text));
+    pump(ed);
+    if (!replyT) replyT = setTimeout(reply, 8);
+  };
   M.moveDelay = () => { const f2 = P.FX2.flow; P.FX2.flow = P.FX3.flow; P.FX3.flow = f2; trace({ k: 'change' }) };
   M.tone = () => [M.name || 'Mock Tone', ...Object.entries(P).map(([b, x]) => b + ':' + x.flow)].join('|');
   // the editor answers ms late from the next write of par on (again after an earlier stall)

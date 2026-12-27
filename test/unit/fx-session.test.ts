@@ -25,7 +25,7 @@ async function connected(cfg: Record<string, unknown> = {}) {
   let status = '';
   let failed = false;
   const fx = new Amplifi({
-    log() {}, ui() {}, event() {}, serial: () => navigator.serial, noSerialText: () => '', browserNotes: () => [],
+    log() {}, ui() {}, event() {}, serial: () => navigator.serial, noSerialText: () => '', inApp: false, browserNotes: () => [],
     status: (text, kind) => { status = text; failed = kind === 'err' }, statusIsError: () => failed,
   });
   await fx.connect();
@@ -77,5 +77,17 @@ test('FX100 session: a setting or model outside the allowed list never leaves', 
   assert.equal(await fx.setParam('Amp', 'Volume', 'f', 0.5), false);
   await assert.rejects(fx.loadAmp('Chorus'));
   assert.deepEqual([amp.sets, amp.forbidden], [[], []]);
+  await fx.disconnect();
+});
+
+test('FX100 session: an amp model that may not leave any more is not sent, and the tone stays known', async () => {
+  const { fx, amp } = await connected();
+  const model = 'Line6SuperClean';
+  const cmds = (amp as unknown as { cmds: string[] }).cmds;
+  await assert.rejects(fx.loadAmp(model, () => false));
+  assert.ok(!cmds.includes('ed 8'));
+  assert.ok(fx.tone);
+  assert.ok(await fx.loadAmp(model, () => true));
+  assert.ok(cmds.includes('ed 8'));
   await fx.disconnect();
 });

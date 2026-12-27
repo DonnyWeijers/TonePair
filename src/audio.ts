@@ -9,6 +9,9 @@ import { app, on, vals } from './state.ts';
 import { audioFailure, failMain, showFailure } from './ui/fail.ts';
 import { setKnob } from './ui/knobs.ts';
 import { closeSheet, openedSheet, openSheet } from './ui/sheet.ts';
+import { score } from './tone/score.ts';
+import { typeRef } from './tone/type-ranges.ts';
+import { pickupNow } from './ui/result.ts';
 import { startTune, tuneStep, MAX_ROUNDS, TUNE_KNOBS, type Knobs } from './tone/tune.ts';
 import { CATS, GTR, isCategory } from './tone/data.ts';
 import {
@@ -432,9 +435,11 @@ function showCheck(): void {
   $('cmpRef').innerHTML = out.join('');
   const cat = isCategory(ctx.category) ? CATS[ctx.category] : t('common.unknown');
   const v = m.v;
+  const ofType = typeRef(ctx, pickupNow());
+  const fits = ofType && score(compare(m, ofType.m));
   $('cmpType').textContent =
-    t('check.type', {
-      type: cat,
+    t(fits ? 'check.typeScore' : 'check.type', {
+      type: cat, pct: fits?.percent ?? '',
       list: (['centroid', 'crest', 'decay', 'noise', 'harmonics'] as Metric[]).filter((k) => v[k] != null).map((k) => label(k).toLowerCase() + ' ' + fmt(k, v[k] as number)).join(', '),
     });
 }

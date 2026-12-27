@@ -319,6 +319,7 @@ export function createCard(c: Context) {
     shown: (): LibraryTone | undefined => shown,
     own: (): OwnGuitar[] => own,
     guitarName: (id: string): string => guitarOf(id, own).name,
+    pickup: () => guitarOf(guitar, own).pickup,
     pickups: (): string => GTR[own.find((g) => g.id === guitar)?.base ?? guitar]?.name ?? t('common.unknown'),
     /** Whether a knob is off the value it was suggested at. */
     turned: (): boolean => Object.keys(start).some((k) => vals[k] !== start[k]),
@@ -477,11 +478,12 @@ export function createCard(c: Context) {
       c.library.set(tones().filter((x) => x.guitar !== id));
       guitarsChanged();
     },
-    /** The guitars after an import added some. */
+    /** The guitars after an import added some, or after iCloud brought changes. */
     setGuitars(next: OwnGuitar[]): void {
       if (next === own) return;
       own = next;
       store.set('guitars', own);
+      if (!guitarList(own).some(([k]) => k === guitar)) chooseGuitar(guitar); // iCloud: removed on another device
       c.touch(true);
     },
 

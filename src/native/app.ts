@@ -2,9 +2,9 @@
 // text or nothing out. scripts/build-app.mjs bundles it to dist/core.js.
 
 import { ask, config, fire, native, reply } from './platform.ts';
-// CoreMIDI as Web MIDI and the FX100 link as Web Serial: the same shims as the app with the web view.
-import '../../ios/TonePairWeb/Resources/midi-shim.js';
-import '../../ios/TonePairWeb/Resources/serial-shim.js';
+// CoreMIDI as Web MIDI and the FX100 link as Web Serial.
+import './shims/midi-shim.js';
+import './shims/serial-shim.js';
 import type { Host } from './context.ts';
 import type { Heard, Why } from './check.ts';
 import { createCore } from './core.ts';
@@ -18,6 +18,13 @@ const core = createCore({
   online: () => native('online') !== '',
   listen: (own) => ask('app', { op: 'listen', own }) as ReturnType<NonNullable<Host['listen']>>,
   stopListening: () => void ask('app', { op: 'stopListening' }).catch(() => {}),
+  ...(config.cloud ? {
+    cloud: {
+      read: () => JSON.parse(native('cloudRead') ?? '{}') as Record<string, string>,
+      write: (changes: Record<string, string | null>) => void native('cloudWrite', JSON.stringify(changes)),
+      signedIn: () => native('cloudUser') === 'yes',
+    },
+  } : {}),
   file: async (name, text) => void (await ask('app', { op: 'file', name, text })),
   version: config.version, app: config.app, system: config.system,
 }, config.language);

@@ -15,6 +15,7 @@ import type { SlotName } from '../tone/params.ts';
 import type { Keep } from '../tone/tone-file.ts';
 import { createCard } from './card.ts';
 import { createCheck, type Heard } from './check.ts';
+import { createCloud } from './cloud.ts';
 import { createContext, type Host } from './context.ts';
 import { createDevices } from './devices.ts';
 import { createFind } from './find.ts';
@@ -52,17 +53,20 @@ export function createCore(host: Host, lang: Lang) {
   c.setlists = createSetlists(c);
   c.library = createLibrary(c);
   c.check = createCheck(c);
+  c.cloud = createCloud(c);
   const widgets = createWidgets(c);
   c.library.load();
   c.card.load(c.library.tones());
+  c.cloud.load();
 
   /** Works out the views and hands over the ones that changed. */
   function flush(): void {
     clearTimeout(timer);
     c.play.render(); // it can turn "Send as I go" off
+    if (lists) c.cloud.look();
     const views: Record<string, () => unknown> = {
       tone: c.card.view, bar: c.send.view, device: c.devices.view, find: c.find.view, play: c.play.view, remote: () => c.play.remote(), asks: c.library.asksView,
-      check: c.check.view,
+      check: c.check.view, cloud: c.cloud.view,
       said: () => c.said,
       ...(lists ? { library: () => c.library.view(), setlists: c.setlists.view, guitars: c.card.guitarsView } : {}),
     };
@@ -192,6 +196,9 @@ export function createCore(host: Host, lang: Lang) {
     exportAll: () => library.exportAll(),
     exportTone: (a) => library.exportOne(str(a.id)),
     exportSet: (a) => setlists.exportOne(str(a.id)),
+    cloud: (a) => c.cloud.turn(a.on === true),
+    cloudJoin: (a) => c.cloud.join(a.yes === true),
+    cloudChanged: (a) => c.cloud.changed(str(a.why)),
   };
 
   /** What changes the tone, the device or the lists: refused while a send, a scan or a read runs. */
@@ -208,6 +215,7 @@ export function createCore(host: Host, lang: Lang) {
       return found;
     },
     pickHeard: () => (heard ? find.pickHeard(heard) : false),
+    pickPlaying: (a) => find.pickPlaying(str(a.title), str(a.artist)),
 
     knob: (a) => card.knob(str(a.key), num(a.value)),
     typed: (a) => card.typed(str(a.key), str(a.text)),
@@ -308,6 +316,7 @@ export function createCore(host: Host, lang: Lang) {
     /** Once a second while the app is open. */
     tick(): void {
       devices.fx100.tick();
+      c.cloud.tick();
     },
     /** For the tests. */
     context: c,

@@ -115,6 +115,10 @@ jobs:
           persist-credentials: false
       - run: npm ci && npm run build:app
       - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libjavascriptcoregtk-4.1-dev
+      - name: MIDI parser, FX100 write queue and the app log
+        run: |
+          swiftc -swift-version 5 -o "$RUNNER_TEMP/miditest" ios/TonePair/Sources/{MIDIParsing,AppText}.swift ios/TonePair/FX100/WriteQueue.swift ios/Tests/main.swift
+          "$RUNNER_TEMP/miditest"
       - run: swift test --package-path ios/Packages/TonePairCore
         env:
           JSC_useJIT: 0 # as on an iPhone

@@ -2,7 +2,6 @@
 // tone goes through openTone(), the same path as a recent song: nothing here sends anything to a device.
 
 import { $, $btn, $in, setStatus } from '../lib/dom.ts';
-import { APP } from '../lib/env.ts';
 import { date, t } from '../i18n/index.ts';
 import { deviceName } from './devices/index.ts';
 import { CATS, isCategory } from '../tone/data.ts';
@@ -277,24 +276,22 @@ export function initLibrary(): void {
   document.addEventListener('click', (e) => {
     if (menu && !(e.target as Element).closest?.('.libmenu, .libmore')) setTimeout(closeMenu);
   }, true);
-  if (!APP) {
-    const files = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files') && !library.inert;
-    library.addEventListener('dragover', (e) => {
-      if (!files(e)) return;
-      e.preventDefault();
-      library.classList.add('drop');
-    });
-    library.addEventListener('dragleave', (e) => {
-      if (!library.contains(e.relatedTarget as Node | null)) library.classList.remove('drop');
-    });
-    library.addEventListener('drop', (e) => {
-      if (!files(e)) return;
-      e.preventDefault();
-      library.classList.remove('drop');
-      const f = e.dataTransfer?.files[0];
-      if (f) void readFile(f);
-    });
-  }
+  const files = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files') && !library.inert;
+  library.addEventListener('dragover', (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    library.classList.add('drop');
+  });
+  library.addEventListener('dragleave', (e) => {
+    if (!library.contains(e.relatedTarget as Node | null)) library.classList.remove('drop');
+  });
+  library.addEventListener('drop', (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    library.classList.remove('drop');
+    const f = e.dataTransfer?.files[0];
+    if (f) void readFile(f);
+  });
   document.addEventListener('tonepair:tones', renderList);
   document.addEventListener('tonepair:setlists', renderList); // whether there is something to export
   // another song on the card: it may not be the tone that is marked any more

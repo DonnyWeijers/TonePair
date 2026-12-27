@@ -1,14 +1,13 @@
 // On the site's old address: says that it stops, and takes the player to the new one with their tones and setlists.
 
 import { $, announce } from '../lib/dom.ts';
-import { APP } from '../lib/env.ts';
 import { movedTo } from '../lib/moved.ts';
 import { t } from '../i18n/index.ts';
 import { exportFile } from './list.ts';
 import { setlists, tones } from './saved.ts';
 
 export function initMoved(): void {
-  const to = APP ? '' : movedTo(location.href);
+  const to = movedTo(location.href);
   if (!to) return;
   const address = new URL(to).host;
   let exported = false;
