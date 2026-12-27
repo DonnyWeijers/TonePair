@@ -68,16 +68,14 @@ final class WidgetTests: XCTestCase {
     let search = home.searchFields.firstMatch
     XCTAssert(search.waitForExistence(timeout: 10))
     search.tap()
-    // a new simulator can show a tip about typing in place of the keyboard: until it is gone, nothing else takes a tap
-    let tip = home.buttons["Continue"].firstMatch
-    if tip.waitForExistence(timeout: 5) {
-      tip.tap()
-      XCTAssert(tip.waitForNonExistence(timeout: 5), "The keyboard tip stays")
-    }
     search.typeText("TonePair")
     sleep(3)
     shot("search")
-    home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'TonePair'")).allElementsBoundByIndex.last?.tap()
+    guard let found = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'TonePair'")).allElementsBoundByIndex.last else {
+      return XCTFail("TonePair is not in the widget gallery")
+    }
+    // on its place on the screen: iOS 26.2 calls this text "not hittable" while it is in full view
+    found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     sleep(3)
     shot("gallery")
     home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap()
