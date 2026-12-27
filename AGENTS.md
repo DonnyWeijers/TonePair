@@ -90,7 +90,7 @@ and never register a self-hosted runner on this public repository.
 - After opening a pull request, wait for its status `gate` and fix what it names. "Needs the owner" is for the owner (`docs/testing.md`).
 - When your pull request is finished and comes from the owner's account, let it merge by itself: `gh pr merge <number> --auto --squash`, or
   auto-merge in your GitHub tool. It then merges when `gate` passes. Stay with it until it has merged: when it is behind `main`, run
-  `gh api -X PUT repos/DonnyWeijers/TonePair/pulls/<number>/update-branch`. Never for a draft or someone else's pull request.
+  `gh api -X PUT repos/DonnyWeijers/TonePair/pulls/<number>/update-branch`. Never for a draft or someone else's pull request. Subscribe to the pull request where your tools can do that, so that a failed check wakes you. After three failed tries, stop: comment what fails and what you tried, and leave it to the owner.
 - Sending, live changes and their checks go in a device's engine (`kemper-stage.ts`, `amplifi/editor.ts`), which knows
   nothing of the page and is tested in `test/unit/` with a fake device; a unit test checks that `src/devices/` and `src/tone/` use nothing of the page.
 - A new device implements `Device` and is added to `DEVICES` in `src/ui/devices/index.ts`; no device checks in the UI.
