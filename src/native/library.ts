@@ -16,7 +16,7 @@ import type { Context } from './context.ts';
 import { countSets, countTones, deviceName, joined, toneTitle, typeName } from './names.ts';
 
 const KEY = 'tones';
-/** Where a link opens: the website, or the app when it is there. */
+/** Where a link opens: the website. In the app a link works when it is pasted in Find. */
 const SITE = 'https://tonepair.don.sh/';
 
 /** Letters and digits of a name, for a file name. */

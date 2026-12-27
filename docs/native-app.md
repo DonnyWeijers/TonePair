@@ -105,7 +105,8 @@ iPhone app (`<bundle identifier>.watchkitapp`). It only asks; the script does ev
 - The iPhone app has to be on the screen: in the background iOS can stop it in the middle of a send.
 - Send as I go is shown and can't be turned on from the Watch. The Digital Crown only shows the list.
 
-Left out of 2.0: the live spectrum graph with A/B snapshots (2026-12-23, an agent's choice that the owner can change).
+**The live sound graph** (`GraphCard.swift`, under "Check my tone"): the website's tone analysis with snapshots A and B. The spectrum stays in
+Swift (`SoundGraph.swift` in the package) and never goes to the script. A and B stay in memory until the app closes or another input is used.
 
 ## 5. Tests
 

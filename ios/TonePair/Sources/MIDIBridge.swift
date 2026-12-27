@@ -61,8 +61,8 @@ final class MIDIBridge {
     started = true
     connectSources()
     let p = ports()
-    log("MIDI: uitgangen " + (p.outputs.map { logPortName($0.name) }.joined(separator: ", ").nonEmpty ?? "geen")
-      + ", ingangen " + (p.inputs.map { logPortName($0.name) }.joined(separator: ", ").nonEmpty ?? "geen"))
+    log("MIDI: outputs " + (p.outputs.map { logPortName($0.name) }.joined(separator: ", ").nonEmpty ?? "none")
+      + ", inputs " + (p.inputs.map { logPortName($0.name) }.joined(separator: ", ").nonEmpty ?? "none"))
   }
 
   func ports() -> (inputs: [MIDIPortInfo], outputs: [MIDIPortInfo]) {
@@ -124,7 +124,7 @@ final class MIDIBridge {
       lock.lock()
       sources.forget(src)
       lock.unlock()
-      log("MIDI: kan niet luisteren naar ingang \(logPortName(info(src, prefix: "in").name))")
+      log("MIDI: can't listen to input \(logPortName(info(src, prefix: "in").name))")
     }
   }
 

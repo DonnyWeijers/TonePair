@@ -60,7 +60,7 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     let nc = NotificationCenter.default
     nc.addObserver(self, selector: #selector(changed(_:)), name: .EAAccessoryDidConnect, object: nil)
     nc.addObserver(self, selector: #selector(changed(_:)), name: .EAAccessoryDidDisconnect, object: nil)
-    self.log("Opgegeven protocollen: " + (declared.isEmpty ? "geen" : declared.joined(separator: ", ")))
+    self.log("Declared protocols: " + (declared.isEmpty ? "none" : declared.joined(separator: ", ")))
     refresh()
   }
 
@@ -68,12 +68,12 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
 
   func refresh() {
     accessories = EAAccessoryManager.shared().connectedAccessories
-    log("Accessoires: " + (accessories.isEmpty ? "geen" : accessories.map(describe).joined(separator: " | ")))
+    log("Accessories: " + (accessories.isEmpty ? "none" : accessories.map(describe).joined(separator: " | ")))
   }
 
   @objc private func changed(_ n: Notification) {
     if let a = n.userInfo?[EAAccessoryKey] as? EAAccessory {
-      log((n.name == .EAAccessoryDidConnect ? "Verbonden: " : "Verbroken: ") + describe(a))
+      log((n.name == .EAAccessoryDidConnect ? "Connected: " : "Disconnected: ") + describe(a))
       if n.name == .EAAccessoryDidDisconnect, session?.accessory?.connectionID == a.connectionID {
         close()
         onClosed?()
@@ -84,9 +84,9 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
 
   /// Maker, model, versions and protocols. Not the name (its owner can set it) or the serial number: the log is meant to be shared.
   func describe(_ a: EAAccessory) -> String {
-    let protocols = a.protocolStrings.isEmpty ? "geen" : a.protocolStrings.joined(separator: ", ")
+    let protocols = a.protocolStrings.isEmpty ? "none" : a.protocolStrings.joined(separator: ", ")
     return "\(a.manufacturer) (model \(a.modelNumber), firmware \(a.firmwareRevision), "
-      + "hardware \(a.hardwareRevision)), protocollen: \(protocols)"
+      + "hardware \(a.hardwareRevision)), protocols: \(protocols)"
   }
 
   /// The connected accessories that speak one of our protocols, each with that protocol.
@@ -103,11 +103,11 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     close()
     let found = targets()
     guard let (a, p) = found.first(where: { $0.accessory.connectionID == chosen }) ?? found.first else {
-      log("Geen accessoire met een van de opgegeven protocollen.")
+      log("No accessory with one of the declared protocols.")
       throw LinkError.notFound
     }
     guard let s = EASession(accessory: a, forProtocol: p) else {
-      log("EASession voor \(p) ging niet open.")
+      log("EASession for \(p) did not open.")
       throw LinkError.openFailed(p)
     }
     session = s
@@ -121,7 +121,7 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
       st.open()
     }
     isOpen = true
-    log("Sessie geopend via \(p)")
+    log("Session opened over \(p)")
   }
 
   func close() {
@@ -134,7 +134,7 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
       st.delegate = nil
     }
     isOpen = false
-    log("Sessie gesloten (ontvangen \(rxBytes) bytes, verstuurd \(txBytes) bytes)")
+    log("Session closed (received \(rxBytes) bytes, sent \(txBytes) bytes)")
   }
 
   /// Hands bytes to the FX100. Throws when they can't be sent, so the page never counts a dropped write as done.
@@ -143,7 +143,7 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     if txChunks < 8 { log("→ " + hex(d)) }
     txChunks += 1
     guard queue.add(d), flush() else {
-      fail("De FX100 neemt geen gegevens meer aan.")
+      fail("The FX100 no longer accepts data.")
       throw LinkError.stalled
     }
     txBytes += d.count
@@ -177,11 +177,11 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
         onData?(d)
       }
     case .hasSpaceAvailable:
-      if !flush() { fail("De FX100 neemt geen gegevens meer aan.") }
+      if !flush() { fail("The FX100 no longer accepts data.") }
     case .errorOccurred:
-      fail("Fout in de verbinding: " + (st.streamError?.localizedDescription ?? "onbekend"))
+      fail("Connection error: " + (st.streamError?.localizedDescription ?? "unknown"))
     case .endEncountered:
-      fail("De FX100 sloot de verbinding.")
+      fail("The FX100 closed the connection.")
     default:
       break
     }

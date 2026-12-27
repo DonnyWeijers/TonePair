@@ -70,6 +70,7 @@ final class AppModel {
   #endif
   @ObservationIgnored let log = AppLog()
   @ObservationIgnored let covers = Covers()
+  @ObservationIgnored let graph = GraphModel()
   @ObservationIgnored private var engine: Engine?
   @ObservationIgnored private var bridge: Bridge?
   @ObservationIgnored private var crashes: CrashLog?
@@ -121,6 +122,7 @@ final class AppModel {
       #endif
       devices = boot.devices
       firstRun = boot.first
+      bridge.onCurve = { [weak self] in self?.graph.heard($0) }
       self.bridge = bridge
       self.engine = engine
       let clock = Timer(timeInterval: 1, repeats: true) { [weak self] _ in

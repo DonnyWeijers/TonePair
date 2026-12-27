@@ -10,7 +10,7 @@ final class AuditTests: XCTestCase {
     var found: [String] = []
     var wrong: [String] = []
     let must: XCUIAccessibilityAuditType = [.hitRegion, .sufficientElementDescription, .trait]
-    for screen in ["first", "find", "tone", "device", "connected", "guitar", "save", "sent", "checknew", "check", "more", "problem", "tones", "setlist", "play"] {
+    for screen in ["first", "find", "tone", "device", "connected", "guitar", "save", "sent", "checknew", "check", "checkgraph", "more", "problem", "tones", "setlist", "play"] {
       let app = XCUIApplication()
       app.launchArguments = ["-screen", screen]
       app.launch()
@@ -18,7 +18,7 @@ final class AuditTests: XCTestCase {
         XCTFail("\(screen) did not open")
         continue
       }
-      sleep(["connected", "sent"].contains(screen) ? 9 : screen == "check" ? 20 : 4)
+      sleep(["connected", "sent"].contains(screen) ? 9 : screen.hasPrefix("check") && screen != "checknew" ? 20 : 4)
       do {
         try app.performAccessibilityAudit { issue in
           let element = issue.element.map { "\"\($0.label)\" type \($0.elementType.rawValue) \($0.frame)" } ?? "no element"

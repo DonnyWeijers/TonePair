@@ -28,8 +28,8 @@ one() {
   }
   xcrun simctl ui "$udid" appearance dark
   shot first first "${SMOKE_WAIT:-15}"
-  for screen in ${SCREENS:-find music tone device connected guitar save sent checknew check more icloud icloud-join tones setlist play widgets widgets-more}; do
-    case $screen in connected | sent | widgets*) wait=9 ;; check | large-check) wait=25 ;; *) wait=5 ;; esac
+  for screen in ${SCREENS:-find music tone device connected guitar save sent checknew check checkgraph more icloud icloud-join tones setlist play widgets widgets-more}; do
+    case $screen in connected | sent | widgets*) wait=9 ;; check | checkgraph | large-check) wait=25 ;; *) wait=5 ;; esac
     case $screen in
       nl) shot nl tone 5 -AppleLanguages '(nl)' -AppleLocale nl_NL ;;
       large-*)
@@ -59,6 +59,7 @@ one() {
   shot large-tone tone 5
   shot large-play play 5
   shot large-check check 25
+  shot large-checkgraph checkgraph 25
   shot large-problem problem 5
   xcrun simctl ui "$udid" content_size large
   stop "$udid" "$kind"

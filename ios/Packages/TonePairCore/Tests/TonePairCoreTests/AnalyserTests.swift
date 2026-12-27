@@ -62,6 +62,45 @@ struct AnalyserTests {
     #expect(notes == 3)
   }
 
+  @Test func theGraphComparesTwoSnapshots() throws {
+    func curve(_ f0: Double, overtones: Int) -> Curve {
+      let analyser = Analyser(rate: 48000)
+      _ = analyser.add(pluck(f0, overtones: overtones, seconds: 0.4))
+      return analyser.curve()
+    }
+    let (dark, bright) = (curve(110, overtones: 3), curve(110, overtones: 60))
+    var graph = SoundGraph()
+    graph.use("USB")
+    func snapshot(_ curve: Curve, _ times: Int = 30) -> Bool {
+      graph.begin()
+      for _ in 0..<times { graph.add(curve) }
+      return graph.finish()
+    }
+    #expect(snapshot(dark) && graph.a != nil && graph.b == nil && graph.change == nil)
+    // the highest point is the note itself
+    let top = try #require(graph.live?.points.indices.max { graph.live!.points[$0] < graph.live!.points[$1] })
+    #expect((Curve.frequency(top - 1)...Curve.frequency(top + 2)).contains(110))
+    #expect(abs(try #require(graph.a).bands.map { pow(10, $0 / 10) }.reduce(0, +) - 1) < 1e-6)
+    #expect(snapshot(bright))
+    let change = try #require(graph.change)
+    #expect(change[3] > 10 && change[4] > 10 && change[0] < 0)
+    // the next one moves B to A
+    let b = graph.b
+    #expect(snapshot(dark) && graph.a == b)
+    // silence and a snapshot that is hardly played are refused, and change nothing
+    let quiet = Curve(power: [Double](repeating: 0, count: Analyser.size / 2), binHz: 48000 / 8192)
+    #expect(!snapshot(quiet) && !snapshot(dark, 3) && graph.a == b && graph.live != nil)
+    graph.add(quiet)
+    #expect(graph.live == nil)
+    graph.paused = true
+    graph.add(dark)
+    #expect(graph.live == nil && !graph.recording)
+    graph.use("USB")
+    #expect(graph.a != nil)
+    graph.use("Microphone")
+    #expect(graph.a == nil && graph.b == nil)
+  }
+
   @Test func aFrameComesPerHop() {
     let analyser = Analyser(rate: 48000)
     let frames = analyser.add([Float](repeating: 0.1, count: 1000)) + analyser.add([Float](repeating: 0.1, count: 1100))

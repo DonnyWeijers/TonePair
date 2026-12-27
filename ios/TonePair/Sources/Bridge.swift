@@ -19,6 +19,8 @@ final class Bridge {
   private let midi: MIDIBridge
   private lazy var listener = SongListener(log: { [log] in log.add($0) })
   private let sound = AudioInput()
+  /// The spectrum of what is heard, for the graph of the tone check.
+  var onCurve: (Curve) -> Void = { _ in }
   private let log: AppLog
   #if FX100
     private let link: AccessoryLink
@@ -48,6 +50,7 @@ final class Bridge {
       }
     }
     sound.onFrames = { [weak engine] in engine?.heard($0) }
+    sound.onCurve = { [weak self] in self?.onCurve($0) }
     sound.onInput = { [weak engine] in engine?.inputChanged($0) }
     sound.onLost = { [weak engine] in engine?.inputLost($0) }
     engine.ask = { [weak self] channel, message, reply in

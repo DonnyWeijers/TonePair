@@ -60,6 +60,9 @@ public final class Analyser {
     return out
   }
 
+  /// The spectrum of this moment, for the graph.
+  public func curve() -> Curve { Curve(power: smooth.map { $0 * $0 }, binHz: binHz) }
+
   /// The smoothed power per bin.
   func spectrum(_ time: [Float]) -> [Double] {
     var re = [Double](repeating: 0, count: Self.size)
@@ -71,9 +74,9 @@ public final class Analyser {
 
   // MARK: src/tone/measure.ts
 
-  private static let bands: [(Double, Double)] = [(80, 250), (250, 700), (700, 2000), (2000, 5000), (5000, 10000)]
+  static let bands: [(Double, Double)] = [(80, 250), (250, 700), (700, 2000), (2000, 5000), (5000, 10000)]
   private static let (low, high) = (80.0, 10000.0)
-  private static let silent = -70.0
+  static let silent = -70.0
   private static let upperFloor = -28.0
   private static let (noteLow, noteHigh) = (70.0, 900.0)
 

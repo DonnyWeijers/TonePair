@@ -52,11 +52,17 @@
         tab = screen == "tones" ? .tones : .setlists
         guard let set = setlists.first, screen != "tones" else { return }
         if screen == "play" { startPlaying(set.id) } else { paths[.setlists] = [.setlist(set.id)] }
-      case "check", "checknew":
+      case "check", "checknew", "checkgraph":
         if screen == "check", let frames = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(AudioInput.example(bright: 0.6))) {
           act("checkFile", ["name": "Riff.wav", "artist": tone?.artist ?? "", "song": tone?.title ?? "", "frames": frames])
         }
         sheet = .match
+        guard screen == "checkgraph" else { return }
+        graph.open = true
+        for _ in 0..<2 {
+          try? await Task.sleep(for: .seconds(3.5))
+          graph.snapshot()
+        }
       case "problem": sheet = .problem
       default: break
       }

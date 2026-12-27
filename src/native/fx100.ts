@@ -142,7 +142,7 @@ export function createFx100(c: Context) {
       { title: t('fx.step2'), body: t('fx.step2App') },
       { title: t('fx.step3'), body: t('fx.step3b') },
     ],
-    help: () => [t('fx.help2'), t('fx.help3'), t('fx.help4')],
+    help: () => [t('fx.help2'), t('fx.help3'), t('app.fxLog')],
     targets: () => [],
     target: () => '',
     targetKey: editor.targetKey,
