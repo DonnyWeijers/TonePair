@@ -3,7 +3,9 @@
 // A rig change on the Stage itself without any message: set window.__kemper.rig.
 // Rig-name replies: K.nameDelay (ms), K.silent (no reply), K.otherName (the second input answers with this name).
 // K.nameBy: 'slot' or 'perf', a Stage that answers the slot or performance name question ($47) instead of the rig name.
+// K.nameBy = 'none': no name; text of another address comes in instead, as a real Stage sends by itself.
 // K.product: the only product type this model answers and takes in SysEx (0: an older Profiler). Without it: every type.
+// K.channel: the MIDI Global Channel (1 to 16). On another one than 1 a real Kemper changes rig but takes no SysEx.
 // K.mute: the Stage sends nothing back at all.
 // K.say(bytes): a message from the Stage. K.failSend: the output refuses every message. K.asked/K.answered: times.
 // K.trace: what the Stage saw and said, for the stress test (Date.now() times): rig-name replies on in1 (asked and
@@ -21,6 +23,7 @@
       after?.();
       input.onmidimessage && input.onmidimessage({ data: new Uint8Array(bytes) });
     }, ms);
+  const cc = () => 0xb0 | ((K.channel || 1) - 1);
   K.say = (bytes) => reply(bytes);
   const output = port('out1', 'output');
   // Track NRPN and SysEx separately from the app. Faults affect just Amp.Gain.
@@ -44,8 +47,9 @@
   // A footswitch on the Stage: another rig, reported over MIDI (UI to MIDI on) or not at all.
   K.foot = (slot, reported) => {
     K.rig = `Rig P${K.perf + 1}-${slot}`;
+    K.active = `${K.perf}:${slot}`;
     log({ k: 'foot', rig: K.rig, reported });
-    if (reported) { reply([0xb0, 47, K.perf], 5, () => log({ k: 'reported' })); reply([0xb0, 49 + slot, 1]) }
+    if (reported) { reply([cc(), 47, K.perf], 5, () => log({ k: 'reported' })); reply([cc(), 49 + slot, 1]) }
   };
   // The USB cable is pulled and put back: both ports go, nothing arrives and the output refuses every message.
   const plugged = (state) => {
@@ -71,6 +75,7 @@
       if (d[1] === 6) high = d[2];
       if (d[1] === 38) { set(page, number, high * 128 + d[2]); log({ k: 'write', rig: K.rig, pg: page, num: number, v: high * 128 + d[2] }) }
     }
+    if (d[0] === 240 && K.channel > 1) return;
     if (d[0] === 240 && K.product !== undefined && d[4] !== K.product) return;
     if (d[0] === 240 && d[6] === 1) { set(d[8], d[9], d[10] * 128 + d[11]); log({ k: 'write', rig: K.rig, pg: d[8], num: d[9], v: d[10] * 128 + d[11] }) }
     if (d[0] === 240 && d[6] === 65 && d.length === 11) {
@@ -88,8 +93,9 @@
       if (value !== undefined) reply(frame(pg, num, value));
     }
 
+    if (K.nameBy === 'none' && d[0] === 0xf0 && d[6] === 0x43) reply([0xf0, 0, 0x20, 0x33, 0, 0, 3, 0, 0, 0, 0x30, 0, 0xf7]);
     const nameAsked = { slot: [0x47, 0, 0, 0, 0, 0, 1], perf: [0x47, 0, 0, 0, 1, 0, 0] }[K.nameBy] || [0x43, 0, 0, 1];
-    if (d[0] === 0xf0 && nameAsked.every((b, i) => d[6 + i] === b)) {
+    if (d[0] === 0xf0 && K.nameBy !== 'none' && nameAsked.every((b, i) => d[6 + i] === b)) {
       const answer = (name) => [0xf0, 0, 0x20, 0x33, d[4], d[5], d[6] & 0x0f, ...d.slice(7, -1), ...[...name].map((c) => c.charCodeAt(0)), 0, 0xf7];
       K.asked.push(performance.now());
       const otherName = K.otherName;
@@ -99,15 +105,22 @@
       log({ k: 'ask', id });
       if (!K.silent) reply(answer(name), K.nameDelay || 5, () => { K.answered.push(performance.now()); log({ k: 'reply', name, asked, id }) });
     }
-    // K.ignoreSelect: the Stage does not switch. K.echo: UI to MIDI on, the Stage reports the rig it loads.
-    if ((d[0] & 0xf0) === 0xb0 && d[1] === 47 && !K.ignoreSelect) K.perf = d[2];
+    // K.ignoreSelect: the Stage does not switch. K.echo: UI to MIDI on, with the messages of a real Stage: the
+    // preselected performance, 127 when that is dealt with, and then the slot, but only when it was not active already.
+    if ((d[0] & 0xf0) === 0xb0 && d[1] === 47 && !K.ignoreSelect) { K.perf = d[2]; if (K.echo) reply([cc(), 47, d[2]]) }
     if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54) log({ k: 'select' });
     if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54 && !K.ignoreSelect) {
       K.rig = (K.names || {})[`${K.perf}:${d[1] - 49}`] || `Rig P${K.perf + 1}-${d[1] - 49}`;
-      if (K.echo) { reply([d[0], 47, K.perf]); reply([d[0], d[1], 1]) }
+      const active = `${K.perf}:${d[1] - 49}`;
+      if (K.echo) {
+        reply([0xf0, 0, 0x20, 0x33, 0, 0, 1, 0, 0, 47, 0, 127, 0xf7]);
+        reply([cc(), 47, 127]);
+        if (active !== K.active) { reply([cc(), 47, K.perf]); reply([cc(), d[1], 1]) }
+      }
+      K.active = active;
     }
     // K.echoSlotOnly: the Stage stays where it is and reports only a slot, without its performance
-    if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54 && K.echoSlotOnly) reply([d[0], d[1], 1]);
+    if ((d[0] & 0xf0) === 0xb0 && d[1] >= 50 && d[1] <= 54 && K.echoSlotOnly) reply([cc(), d[1], 1]);
   };
   K.other = other;
   const access = { inputs: new Map([['in1', input], ['in2', other]]), outputs: new Map([['out1', output]]), sysexEnabled: true, onstatechange: null };
