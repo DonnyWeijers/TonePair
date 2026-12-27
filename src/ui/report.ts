@@ -4,7 +4,6 @@
 
 import { announce, demoActive, $, $in, $sel } from '../lib/dom.ts';
 import { saveFile } from '../lib/download.ts';
-import { APP } from '../lib/env.ts';
 import { noteError, seenErrors } from '../lib/errors.ts';
 import { hidden } from '../lib/private.ts';
 import { getLang, LANGS, t } from '../i18n/index.ts';
@@ -16,25 +15,6 @@ import type { DeviceId } from '../devices/device.ts';
 import { ownGuitars, recentSongs } from './result.ts';
 import { openSheet } from './sheet.ts';
 import { lastEnded } from './verification.ts';
-
-/** What the app knows (PageView.swift "readLog"): its version, the system and its log of devices, ports and crashes. */
-interface AppSide {
-  version: string;
-  system: string;
-  lines: string[];
-}
-let appSide: AppSide | null = null;
-
-const native = () => (APP ? window.webkit?.messageHandlers?.tmApp : undefined);
-
-async function readApp(): Promise<void> {
-  try {
-    const got = (await native()?.postMessage({ op: 'readLog' })) as Partial<AppSide> | undefined;
-    if (got) appSide = { version: String(got.version ?? ''), system: String(got.system ?? ''), lines: Array.isArray(got.lines) ? got.lines.map(String) : [] };
-  } catch {
-    /* the report goes without it */
-  }
-}
 
 /** The pickup type of the chosen guitar: its own name is the player's. */
 function pickups(): string {
@@ -52,11 +32,9 @@ function paint(): void {
   const d = dev();
   const send = lastEnded();
   const logs: ReportLog[] = d.log?.() ?? [];
-  if (appSide?.lines.length) logs.push({ title: t('report.appLog'), lines: appSide.lines });
   const text = composeReport({
     version: document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content || '?',
-    app: APP ? appSide?.version || window.TonePairApp?.version || '?' : '',
-    system: appSide?.system || navigator.userAgent,
+    app: '', system: navigator.userAgent,
     device: d.reportName ?? d.name, link: d.link(), demo: demoActive(),
     guitar: pickups(), language: LANGS[getLang()],
     what: $<HTMLTextAreaElement>('repWhat').value,
@@ -73,28 +51,21 @@ const say = (text: string, bad = false): void => {
   announce(text, bad);
 };
 
-/** On the clipboard; in the app through the app, as a web view may refuse. */
 async function copy(done: string): Promise<void> {
   const text = $('repText').textContent ?? '';
   try {
-    const n = native();
-    if (n) await n.postMessage({ op: 'copy', text });
-    else await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(text);
     say(done);
   } catch {
     say(t('report.copyFailed'), true);
   }
 }
 
-async function openReport(): Promise<void> {
+function openReport(): void {
   $('repSt').textContent = '';
   paint();
   openSheet('report');
   $('repText').scrollTop = 0;
-  if (native()) {
-    await readApp();
-    paint();
-  }
 }
 
 export function initReport(): void {
@@ -107,11 +78,10 @@ export function initReport(): void {
     noteError(why instanceof Error ? `${why.name}: ${why.message}` : String(why));
   });
   document.addEventListener('click', (e) => {
-    if ((e.target as Element | null)?.closest?.('[data-report]')) void openReport();
+    if ((e.target as Element | null)?.closest?.('[data-report]')) openReport();
   });
-  $('repGoT').textContent = t(APP ? 'report.share' : 'report.download');
-  $('repGo').classList.toggle('share', APP);
-  $('repNote').textContent = t(APP ? 'report.noteApp' : 'report.noteWeb');
+  $('repGoT').textContent = t('report.download');
+  $('repNote').textContent = t('report.noteWeb');
   $('repWhat').oninput = $('repSongs').onchange = paint;
   $('repGo').onclick = () => void saveFile(t('report.file'), $('repText').textContent ?? '', 'text/plain')
     .catch((err: unknown) => say(t('report.saveFailed', { error: (err as Error).message }), true));

@@ -2,7 +2,7 @@
 
 import { t } from '../../i18n/index.ts';
 import { $, $btn, $in, $sel, notifyTop, setStatus } from '../../lib/dom.ts';
-import { APP, FIREFOX, IOS, IPAD } from '../../lib/env.ts';
+import { FIREFOX, IOS, IPAD } from '../../lib/env.ts';
 import { on, vals } from '../../state.ts';
 import { G, type Group } from '../../tone/params.ts';
 import type { Device } from '../../devices/device.ts';
@@ -24,10 +24,6 @@ function fxLog(text: string): void {
 const fxSet = (text: string, kind: '' | 'ok' | 'err' = ''): void => setStatus('fxStatus', text, kind);
 
 function noSendText(): string {
-  // The app without the FX100 link (the App Store build): the values are set by hand.
-  if (APP) {
-    return t('fx.noSendApp');
-  }
   if (IOS) {
     return [t('fx.noSendIos'), t(IPAD ? 'fx.tipIpad' : 'fx.tipIphone'), t('fx.orComputer')].join(' ');
   }
@@ -43,7 +39,7 @@ export const FX = new Amplifi({
   touched: () => editor.touched(),
   serial: () => navigator.serial,
   noSerialText: noSendText,
-  inApp: APP,
+  inApp: false,
   browserNotes: () =>
     FIREFOX
       ? [
@@ -184,8 +180,7 @@ export const fx100: Device = {
   name: 'Line 6 AMPLIFi FX100',
   short: 'FX100',
   sendTo: 'FX100',
-  // the App Store build has no link to the FX100
-  get blurb() { return t(APP && !navigator.serial ? 'dev.fx100.blurbApp' : 'dev.fx100.blurb'); },
+  get blurb() { return t('dev.fx100.blurb'); },
   pill: 'FX100',
   get sendLabel() { return t('fx.send'); },
   statusId: 'fxStatus',
@@ -195,10 +190,10 @@ export const fx100: Device = {
   link: () => (!navigator.serial ? 'none' : FX.ready ? 'ready' : 'off'),
   steps: () => [
     { title: t('fx.step1'), body: t('fx.step1b') },
-    { title: t('fx.step2'), body: t(APP ? 'fx.step2App' : 'fx.step2b') },
+    { title: t('fx.step2'), body: t('fx.step2b') },
     { title: t('fx.step3'), body: t('fx.step3b') },
   ],
-  help: () => [...(APP ? [] : [t('fx.help1')]), t('fx.help2'), t('fx.help3'), t('fx.help4')],
+  help: () => [t('fx.help1'), t('fx.help2'), t('fx.help3'), t('fx.help4')],
   targets: () => [],
   target: () => '',
   targetKey: editor.targetKey,
@@ -245,10 +240,6 @@ export const fx100: Device = {
 };
 
 export function initFx100(): void {
-  if (APP) {
-    $('fxNote').textContent =
-      t('fx.noteApp');
-  }
   $in('fxChangeAmp').onchange = () => previewAmp();
   FX.liveIdle = notifyTop;
   setInterval(editor.guardTick, 1000);

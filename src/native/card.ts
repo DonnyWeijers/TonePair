@@ -319,6 +319,7 @@ export function createCard(c: Context) {
     shown: (): LibraryTone | undefined => shown,
     own: (): OwnGuitar[] => own,
     guitarName: (id: string): string => guitarOf(id, own).name,
+    pickup: () => guitarOf(guitar, own).pickup,
     pickups: (): string => GTR[own.find((g) => g.id === guitar)?.base ?? guitar]?.name ?? t('common.unknown'),
     /** Whether a knob is off the value it was suggested at. */
     turned: (): boolean => Object.keys(start).some((k) => vals[k] !== start[k]),

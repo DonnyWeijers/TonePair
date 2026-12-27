@@ -230,7 +230,7 @@ private struct SaidLine: View {
         }
       }
     }
-    .animation(.default, value: model.said?.id)
+    .animation(still ? nil : .default, value: model.said?.id)
   }
 }
 

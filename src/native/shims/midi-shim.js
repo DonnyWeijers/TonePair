@@ -1,4 +1,4 @@
-// Web MIDI for the TonePair page inside the iOS app: navigator.requestMIDIAccess backed by the app's CoreMIDI
+// Web MIDI for the logic of the iOS app: navigator.requestMIDIAccess backed by the app's CoreMIDI
 // bridge (MIDIBridge.swift). Only what TonePair uses: port maps, statechange, onmidimessage, send. SysEx is always on.
 (() => {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tmMidi;

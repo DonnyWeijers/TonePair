@@ -1,11 +1,11 @@
-// Draws the iOS app icon (ios/TonePairWeb/Assets.xcassets/AppIcon.appiconset): the page's own mark, the amber
+// Draws the iOS app icon (ios/TonePair/Assets.xcassets/AppIcon.appiconset): the page's own mark, the amber
 // waveform of src/offline.ts, at 1024 px. Three appearances: the default (opaque: App Store icons may not have an
 // alpha channel), dark and tinted (transparent; iOS supplies the background). Run: node scripts/ios-icon.mjs
 import { chromium } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 
-const OUT = 'ios/TonePairWeb/Assets.xcassets/AppIcon.appiconset/';
+const OUT = 'ios/TonePair/Assets.xcassets/AppIcon.appiconset/';
 const SIZE = 1024;
 const WAVE = 'M6 17h4l2.5-7 4 14 3-10 2 6 1.5-3H28'; // src/offline.ts, in a 34-unit box
 

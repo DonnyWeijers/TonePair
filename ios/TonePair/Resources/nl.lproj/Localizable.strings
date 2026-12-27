@@ -1,24 +1,6 @@
-/* The app's own screen (ConnectionView.swift), Dutch. The keys are the English texts in the code; the page has its
-   own texts (src/i18n). */
-"Connection: %@. %@" = "Verbinding: %@. %@";
-"Opens device, status and demo." = "Opent apparaat, status en demo.";
-"Device" = "Apparaat";
-"Status" = "Status";
-"Target" = "Doel";
-"Demo: a simulated Stage" = "Demo: een gesimuleerde Stage";
-"Connecting, scanning rigs, sending and reading back work, but nothing goes to a real device. The page reloads when you switch the demo on or off." = "Verbinden, rigs scannen, sturen en teruglezen werken, maar er gaat niets naar een echt apparaat. De pagina laadt opnieuw als je de demo aan- of uitzet.";
-"Connection" = "Verbinding";
-"Done" = "Klaar";
-"Demo" = "Demo";
-"Don't see your device?" = "Zie je je apparaat niet?";
-"Rig to edit" = "Rig om te bewerken";
-"Choose a rig" = "Kies een rig";
-"More settings" = "Meer instellingen";
-"Scan rigs, Diagnose and Advanced" = "Rigs scannen, Diagnose en Geavanceerd";
-"Which knob is which number" = "Welke knop is welk nummer";
-"Advanced" = "Geavanceerd";
+/* What the Swift code says itself (MIDI, FX100, shortcuts), Dutch. The keys are the English texts in the code; everything else
+   comes from src/i18n. */
 "Cancel" = "Annuleer";
-"OK" = "OK";
 "Starting MIDI failed" = "MIDI starten mislukt";
 "Opening the MIDI input failed" = "MIDI-ingang maken mislukt";
 "Opening the MIDI output failed" = "MIDI-uitgang maken mislukt";
@@ -26,7 +8,6 @@
 "Sending MIDI failed" = "MIDI versturen mislukt";
 "The MIDI output is gone." = "De MIDI-uitgang bestaat niet meer.";
 "Not sent: an earlier MIDI message was refused." = "Niet verstuurd: een eerder MIDI-bericht werd geweigerd.";
-"Connected" = "Verbonden";
 "Choose the FX100" = "Kies de FX100";
 "No FX100 chosen." = "Geen FX100 gekozen.";
 "No FX100 found. Switch the FX100 on and check in Settings > Bluetooth that it says Connected; if it does not, tap it or pair it again. Close the AMPLIFi Remote app completely and try again." = "Geen FX100 gevonden. Zet de FX100 aan en kijk in Instellingen > Bluetooth of er Verbonden bij staat; zo niet, tik erop of koppel hem opnieuw. Sluit de AMPLIFi Remote-app helemaal en probeer het opnieuw.";

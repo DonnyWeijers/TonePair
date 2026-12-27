@@ -3,8 +3,8 @@
 What to build first, for people and agents. The issues hold the detail; this page holds the order. Set on
 2026-12-20 with MoSCoW, scoped to **the first App Store release (v1, #16)**.
 
-**Open on 2026-12-24:** #18 (the owner's checks and the submission), #158 (the switch to 2.0, waits for the owner's tests on
-real devices) and #14 (tone-type targets, waits for the owner's recordings: [calibration.md](calibration.md)). #16, #47 and #148 are
+**Open on 2026-12-25:** #18 (the owner's checks and the submission), #158 (the switch to 2.0, waits for the owner's tests on
+real devices) and #14 (tone-type targets: built, waits for the owner's recordings, see [calibration.md](calibration.md)). #16, #47 and #148 are
 lists, with nothing to build in the issue itself.
 
 ## Picking the next issue
@@ -53,7 +53,7 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | done | #135 Saved tones: per song, a My tones list, export and import | |
 | done | #136 Setlists: Previous and Next, and Send as I go | #135 |
 | done | #51 Report a problem: a text the player reads and shares, no reporting service | |
-| done | #49 Hear which song is playing (ShazamKit, app only); reading what Apple Music plays stays in #47 | |
+| done | #49 Hear which song is playing (ShazamKit, app only); the song Apple Music plays (#199) and iCloud sync (#200) came from #47 | |
 | done | From #47: other Kemper models, shortcuts for setlists and saved tones, one tone as a link or QR code (#48), other gear over MIDI; none tried on real gear yet | #135, #136 |
 | 18 | #149 Native app 1: Swift package, shared data and texts, vectors and CI | |
 | 19 | #150 Native app 2: tone rules and song search | #149 |

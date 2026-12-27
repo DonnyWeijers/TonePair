@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Decides per open pull request whether it may merge, and posts that as the commit status "gate", which main requires.
+
+The same file in every app repo: change it in the shared copy of the owner, never in the app. .github/gate/config.json says what an app needs.
+gate.yml runs it from main, so a pull request cannot change its own gate. It reads through the API and never runs code of a pull request.
+
+  success   may merge
+  failure   a check failed or something looks odd: the agent fixes it
+  pending   checks still run, or only the owner can decide ("Needs the owner")
+
+The owner lets a held pull request through with the label merge-ok, added after the last push; someone else's with an approving review.
+"""
+import glob
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter
+
+LABEL = "merge-ok"
+GATE_FILES = [".github/gate/**", ".github/workflows/gate.yml", ".github/workflows/gate-signal.yml"]
+SIGNAL = "gate-signal.yml"   # only starts the gate, says nothing about the code
+WORKFLOWS = [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+TESTS = re.compile(r"(^|/)[^/]*Tests?/|(^|/)tests?/|Tests?\.swift$|\.(test|spec)\.[jt]sx?$|(^|/)test_[^/]*\.py$|_test\.(py|go)$")
+TEST_CASE = re.compile(r"\bfunc\s+test\w*\s*\(|@Test\b|^\s*(?:test|it)(?:\.each\b[^\n]*)?\s*\(|^\s*(?:async\s+)?def\s+test_|^func\s+Test\w+\(", re.M)
+SKIPPED = re.compile(r"\b(?:test|it|describe)\.(?:skip|only|todo|fixme)\b|XCTSkip|\.disabled\(|@unittest\.skip|pytest\.mark\.skip|\bt\.Skip")
+RIGHTS = re.compile(r"com\.apple\.(?:developer|security)\.[\w.-]+|NS\w+UsageDescription|keychain-access-groups|aps-environment|UIBackgroundModes"
+                    r"|UISupportedExternalAccessoryProtocols")
+BUILD_CODE = re.compile(r"\b(?:pre|post)\w*Scripts\b|PBXShellScriptBuildPhase|\.plugin\(|\.macro\(|buildToolPlugins")
+PACKAGE = re.compile(r"(?:https?://|git@)[^\s\"',)]+")
+APP_FILE = re.compile(r"^ios/.*(\.entitlements|\.plist|\.ya?ml|\.pbxproj|\.xcconfig|/Package\.swift|/Package\.resolved)$")
+FINE = {"success", "skipped", "neutral"}
+
+
+def matches(path, patterns):
+    """The last pattern that fits decides; one that starts with ! excludes."""
+    hit = False
+    for pattern in patterns:
+        want = not pattern.startswith("!")
+        if re.match(glob.translate(pattern.lstrip("!"), recursive=True, include_hidden=True), path):
+            hit = want
+    return hit
+
+
+def latest_runs(runs):
+    """The newest pull_request run per workflow file: a draft leaves skipped runs behind."""
+    newest = {}
+    for run in sorted((r for r in runs if r["event"] == "pull_request"), key=lambda r: (r["created_at"], r["id"])):
+        newest[run["path"].split("@")[0].rsplit("/", 1)[-1]] = run
+    newest.pop(SIGNAL, None)
+    return newest
+
+
+def check_tests(runs, needs):
+    """(state, text) of everything that ran and of everything that had to run."""
+    waiting, wrong = [], []
+    newest = latest_runs(runs)
+    for name, run in sorted(newest.items()):
+        if run["status"] != "completed":
+            waiting.append(name)
+        elif run["conclusion"] not in FINE:
+            wrong.append(f"{name} {run['conclusion']}")
+    for need in sorted(needs):
+        workflow, job = need.split("/", 1)   # "ios.yml/macbook|native": one of the two is enough, unless the other failed
+        run = newest.get(workflow)
+        if run is None:
+            waiting.append(need)
+        elif run["status"] == "completed" and run["conclusion"] in FINE:
+            found = [j["conclusion"] for j in run["jobs"] if matches(j["name"], job.split("|"))]
+            if "success" not in found:   # skipped is not passed
+                wrong.append(f"{need} did not run")
+            elif set(found) - FINE:
+                wrong.append(f"{need} failed")
+    if wrong:
+        return "failure", ", ".join(wrong)
+    if waiting:
+        return "pending", "Waiting for " + ", ".join(dict.fromkeys(waiting))
+    return "success", "Checks passed"
+
+
+def jobs_in(text):
+    part = re.split(r"^jobs:\s*(?:#.*)?$", text, maxsplit=1, flags=re.M)
+    return set(re.findall(r"^  ([\w-]+):\s*(?:#.*)?$", part[1], re.M)) if len(part) == 2 else set()
+
+
+def more(pattern, base, head):
+    return len(re.findall(pattern, head, re.M)) > len(re.findall(pattern, base, re.M))
+
+
+def new(pattern, base, head):
+    pattern = re.compile(pattern) if isinstance(pattern, re.Pattern) else re.compile(pattern, re.M)
+    return sorted(set(pattern.findall(head)) - set(pattern.findall(base)))
+
+
+def look_at_ci(path, base, head):
+    """What a change in .github can do to the checks. (fix, ask)"""
+    fix, ask = [], []
+    name = path.rsplit("/", 1)[-1]
+    gone = sorted(jobs_in(base) - jobs_in(head))
+    if gone:
+        ask.append(f"{name}: job removed: {', '.join(gone)}")
+    if new(r"\bsecrets\.(\w+)", base + " secrets.GITHUB_TOKEN", head) or more(r"\bsecrets\s*\[|toJSON\(\s*secrets|secrets:\s*inherit", base, head):
+        ask.append(f"{name}: new secret")
+    if more(r":\s*write\b|write-all", base, head):
+        ask.append(f"{name}: more write access")
+    if more(r"^\s*pull_request_target\b|^\s*workflow_run\b", base, head):
+        ask.append(f"{name}: runs with rights on pull requests")
+    if more(r"continue-on-error:\s*(?!false)\S", base, head) or more(r"\|\|\s*(?:true|:|exit 0)(?:\s|$)|\bset \+e\b", base, head):
+        fix.append(f"{name}: a step may fail now")
+    conditions = Counter(re.findall(r"^\s*-?\s*if:\s*(.+)$", head, re.M)) - Counter(re.findall(r"^\s*-?\s*if:\s*(.+)$", base, re.M))
+    if base and [c for c in conditions if not re.fullmatch(r"[\s${}!'\"]*(?:cancelled|always|failure)\(\)[\s}'\"]*", c)]:
+        fix.append(f"{name}: a condition can skip a step or job now")
+    loose = [u for u in new(r"\buses:\s*([^\s#]+)", base, head) if not u.startswith("./") and not re.search(r"@(?:[0-9a-f]{40}|sha256:[0-9a-f]{64})$", u)]
+    if loose:
+        fix.append(f"{name}: not pinned to a commit: {', '.join(loose)}")
+    return fix, ask
+
+
+def look_at_risk(files, texts, config):
+    """Odd things that tests do not catch: (fix, ask). fix is for the agent, ask is for the owner."""
+    fix, ask = [], []
+    paths = [f["filename"] for f in files] + [f["previous_filename"] for f in files if f.get("previous_filename")]
+    if any(matches(p, GATE_FILES) for p in paths):
+        ask.append("changes the gate itself")
+    # Totals over the whole pull request, so that moving something to another file is no change
+    before = {"cases": 0, "skipped": 0}
+    after = dict(before)
+    old_app, new_app = "", ""
+    for file in files:
+        path = file["filename"]
+        old = file.get("previous_filename") or path
+        base, head = texts.get(path, ("", ""))
+        if matches(path, WORKFLOWS) or matches(old, WORKFLOWS):
+            if file["status"] == "removed" or not matches(path, WORKFLOWS):
+                ask.append(f"workflow removed: {old.rsplit('/', 1)[-1]}")
+            else:
+                found = look_at_ci(path, base, head)
+                fix += found[0]
+                ask += found[1]
+        elif path.startswith(".github/") and more(r"\|\|\s*(?:true|:|exit 0)(?:\s|$)|\bset \+e\b|^\s*exit 0\b", base, head):
+            fix.append(f"{path}: a step may fail now")
+        for where, text, total in ((old, base, before), (path, head, after)):   # a test that moves out of the tests is gone
+            if TESTS.search(where):
+                total["cases"] += len(TEST_CASE.findall(text))
+                total["skipped"] += len(SKIPPED.findall(text))
+        if APP_FILE.search(path):
+            old_app += base + "\n"
+            new_app += head + "\n"
+    if after["cases"] < before["cases"]:
+        fix.append(f"{before['cases'] - after['cases']} test(s) fewer")
+    if after["skipped"] > before["skipped"]:
+        fix.append("a test is skipped now")
+    rights = new(RIGHTS, old_app, new_app)
+    if rights:
+        ask.append("new app permission: " + ", ".join(rights))
+    if len(BUILD_CODE.findall(new_app)) > len(BUILD_CODE.findall(old_app)):
+        ask.append("new script or plugin in the app's build")
+    packages = [p for p in new(PACKAGE, old_app, new_app) if not re.search(r"apple\.com/DTDs/|w3\.org/", p)]
+    if packages:
+        ask.append("new package or address in the app's build: " + ", ".join(packages))
+    if not config.get("build_is_contained") and "ios/setup.sh" in paths:
+        ask.append("ios/setup.sh runs in the owner's Mac account")
+    for rule in config.get("ask", []):
+        if any(matches(p, rule["paths"]) for p in paths):
+            ask.append(rule["why"])
+    return fix, ask
+
+
+def needed(files, config):
+    """The checks these files need, and the files that no rule knows."""
+    needs, unknown = set(), []
+    for file in files:
+        for path in filter(None, (file["filename"], file.get("previous_filename"))):
+            fits = [r for r in config["rules"] if matches(path, r["paths"])]
+            for rule in fits:
+                needs |= set(rule["needs"])
+            if not fits and not matches(path, config.get("free", [])):
+                unknown.append(path)
+    return needs, unknown
+
+
+def released(pr, pushes, reviews, events, owner):
+    """The owner looked at exactly this version."""
+    if pr["user"]["login"] != owner:   # nobody can approve a pull request of their own
+        mine = [r for r in reviews if r["user"]["login"] == owner and r["state"] in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")]
+        return bool(mine) and mine[-1]["state"] == "APPROVED" and mine[-1]["commit_id"] == pr["head"]["sha"]
+    if LABEL not in [label["name"] for label in pr["labels"]] or not pushes:
+        return False
+    added = [e for e in events if e["event"] == "labeled" and e["label"]["name"] == LABEL]
+    return bool(added) and added[-1]["actor"]["login"] == owner and added[-1]["created_at"] > max(p["timestamp"] for p in pushes)
+
+
+def foreign(pr, pushes, owner, repo):
+    """Why this is not purely the owner's, or an empty text."""
+    if pr["user"]["login"] != owner:
+        return f"pull request of {pr['user']['login']}"
+    if ((pr["head"].get("repo") or {}).get("full_name") or "").lower() != repo.lower():
+        return "comes from a fork"
+    if not pushes or pushes[0]["after"] != pr["head"]["sha"]:
+        return "not known who pushed the last commit"
+    others = sorted({(p.get("actor") or {}).get("login") or "someone unknown" for p in pushes} - {owner})
+    return f"commits pushed by {', '.join(others)}" if others else ""
+
+
+def decide(data):
+    """(state, text) for one pull request. data holds everything GitHub knows about it."""
+    pr, config, owner = data["pr"], data["config"], data["owner"]
+    if data.get("paused"):
+        return "pending", "Paused for all pull requests"
+    if pr["draft"]:
+        return "pending", "Draft"
+    if not data["files"] or len(data["files"]) < pr.get("changed_files", 0):   # GitHub lists at most 3000
+        return "pending", "Needs the owner: not all changed files are known"
+    needs, unknown = needed(data["files"], config)
+    state, text = check_tests(data["runs"], needs)
+    if state != "success":
+        return state, text
+    if released(pr, data["pushes"], data["reviews"], data["events"], owner):
+        return "success", f"Checks passed, {owner} looked at this version"
+    other = foreign(pr, data["pushes"], owner, data["repo"])
+    if other:
+        return "pending", f"Needs the owner: {other}"
+    fix, ask = look_at_risk(data["files"], data["texts"], config)
+    if unknown:
+        fix.append("no rule in .github/gate/config.json for " + ", ".join(unknown[:3]))
+    if fix:
+        return "failure", "Fix: " + "; ".join(fix + ask)
+    if ask:
+        return "pending", "Needs the owner: " + "; ".join(ask)
+    return "success", text
+
+
+# --- GitHub ---
+
+def api(path, body=None, raw=False):
+    request = urllib.request.Request(
+        os.environ.get("GITHUB_API_URL", "https://api.github.com") + "/" + path,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "X-GitHub-Api-Version": "2022-11-28",
+                 "Accept": "application/vnd.github.raw+json" if raw else "application/vnd.github+json"})
+    with urllib.request.urlopen(request, timeout=30) as answer:
+        content = answer.read()
+    return content.decode("utf-8", "replace") if raw else json.loads(content)
+
+
+def pages(path, key=None):
+    items, page = [], 1
+    while True:
+        part = api(f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}")
+        part = part[key] if key else part
+        items += part
+        if len(part) < 100:
+            return items
+        page += 1
+
+
+def content(repo, path, sha):
+    try:
+        return api(f"repos/{repo}/contents/{urllib.parse.quote(path)}?ref={sha}", raw=True)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return ""
+        raise
+
+
+def collect(repo, owner, number, config, paused):
+    pr = api(f"repos/{repo}/pulls/{number}")
+    sha = pr["head"]["sha"]
+    data = {"repo": repo, "owner": owner, "pr": pr, "config": config, "paused": paused, "files": [], "runs": [], "texts": {},
+            "pushes": [], "reviews": [], "events": []}
+    if paused or pr["draft"]:
+        return data
+    data["files"] = pages(f"repos/{repo}/pulls/{number}/files")
+    data["runs"] = pages(f"repos/{repo}/actions/runs?head_sha={sha}&event=pull_request", "workflow_runs")
+    for run in latest_runs(data["runs"]).values():
+        run["jobs"] = pages(f"repos/{repo}/actions/runs/{run['id']}/jobs", "jobs")
+    if check_tests(data["runs"], needed(data["files"], config)[0])[0] != "success":
+        return data   # nothing more to look at yet
+    data["reviews"] = pages(f"repos/{repo}/pulls/{number}/reviews")
+    data["events"] = pages(f"repos/{repo}/issues/{number}/events")
+    if ((pr["head"].get("repo") or {}).get("full_name") or "").lower() == repo.lower():
+        ref = urllib.parse.quote("refs/heads/" + pr["head"]["ref"], safe="")
+        for push in api(f"repos/{repo}/activity?ref={ref}&per_page=100"):   # newest first; an older branch of the same name does not count
+            if not data["pushes"] and push["after"] != sha:
+                continue   # later than the version this is about
+            data["pushes"].append(push)
+            if push["activity_type"] == "branch_creation":
+                break
+    base = api(f"repos/{repo}/compare/{pr['base']['sha']}...{sha}")["merge_base_commit"]["sha"]
+    for file in data["files"]:
+        path, old = file["filename"], file.get("previous_filename") or file["filename"]
+        if path.startswith(".github/") or old.startswith(".github/") or TESTS.search(path) or TESTS.search(old) or APP_FILE.search(path):
+            data["texts"][path] = ("" if file["status"] == "added" else content(repo, old, base),
+                                   "" if file["status"] == "removed" else content(repo, path, sha))
+    return data
+
+
+def main():
+    repo, dry = os.environ["GITHUB_REPOSITORY"], "--dry-run" in sys.argv
+    owner = repo.split("/")[0]
+    with open(os.environ.get("GATE_CONFIG", ".github/gate/config.json"), encoding="utf-8") as file:
+        config = json.load(file)
+    only = [int(a) for a in sys.argv[1:] if a.isdigit()]   # by hand: these pull requests, also closed ones
+    about = os.environ.get("GATE_SHA")   # the version that a workflow finished for; empty: every open pull request
+    numbers = only or [p["number"] for p in pages(f"repos/{repo}/pulls?state=open") if about in (None, "", p["head"]["sha"])]
+    wrong = 0
+    for number in numbers:
+        sha = None
+        try:
+            data = collect(repo, owner, number, config, os.environ.get("GATE_PAUSED") == "yes")
+            sha = data["pr"]["head"]["sha"]
+            state, text = decide(data)
+        except (urllib.error.URLError, KeyError, TypeError, ValueError, TimeoutError) as error:   # one odd pull request does not stop the others
+            wrong += 1
+            print(f"#{number}: {type(error).__name__}: {error}", file=sys.stderr)
+            continue   # without a new status the last one stays, and a new commit has none: it cannot merge
+        print(f"#{number} {sha[:7]} {state}: {text}")
+        if dry:
+            continue
+        text = text if len(text) <= 140 else text[:137] + "..."
+        last = [s for s in api(f"repos/{repo}/commits/{sha}/status")["statuses"] if s["context"] == "gate"]
+        if not last or (last[0]["state"], last[0]["description"]) != (state, text):
+            api(f"repos/{repo}/statuses/{sha}", {"context": "gate", "state": state, "description": text})
+    sys.exit(1 if wrong else 0)
+
+
+if __name__ == "__main__":
+    main()

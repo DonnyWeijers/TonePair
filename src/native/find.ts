@@ -42,7 +42,7 @@ export function createFind(c: Context) {
   };
   const row = (x: Track, tags?: string) => {
     const s = asSong(x, tags);
-    return { title: x.trackName, facts: joined(x.artistName, knownType(s)), artwork: x.artworkUrl100 ?? '', saved: !!c.card.toneFor(s) };
+    return { title: x.trackName, facts: joined(x.artistName, knownType(s)), saved: !!c.card.toneFor(s) };
   };
 
   async function pick(hit: Track, cached?: string, tone?: LibraryTone): Promise<boolean> {
@@ -211,7 +211,7 @@ export function createFind(c: Context) {
         tips: failed.why === 'none' ? [t('fail.tip1'), t('fail.tip2'), t('fail.tip3')] : [],
       },
       recent: recent.map((r) => row(r.track, r.tags)),
-      examples: EXAMPLES.map((e) => ({ title: e.song, facts: joined(e.artist, knownType(e)), artwork: '', saved: !!c.card.toneFor(e) })),
+      examples: EXAMPLES.map((e) => ({ title: e.song, facts: joined(e.artist, knownType(e)), saved: !!c.card.toneFor(e) })),
     }),
   };
 }

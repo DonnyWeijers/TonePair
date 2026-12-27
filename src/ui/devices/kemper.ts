@@ -7,7 +7,7 @@ import { $, $btn, $in, $sel, esc, notifyTop, setStatus, store } from '../../lib/
 import { settings, slotError, to14, type Result, type Setting } from '../../devices/kemper-check.ts';
 import { createStage, hex2, NAMEQ } from '../../devices/kemper-stage.ts';
 import { clearReport, hasReport, sendReset, sendStarted, sendStopped, showReport, tellChange } from '../verification.ts';
-import { APP, IOS } from '../../lib/env.ts';
+import { IOS } from '../../lib/env.ts';
 import { hide } from '../../lib/private.ts';
 import { app, fxType, on, vals } from '../../state.ts';
 import { CATS, isCategory, type Category } from '../../tone/data.ts';
@@ -33,7 +33,7 @@ const stage = createStage({
   changed: notifyTop,
   tellChange,
   monitor: (line) => {
-    $('mon').textContent = (line + '\n' + $('mon').textContent).split('\n').slice(0, 60).join('\n');
+    $('mon').textContent = (line + '\n' + $('mon').textContent).split('\n').slice(0, 400).join('\n');
   },
   clearReport, sendStarted, sendReport: showResults, sendStopped,
 }, { rigs: store.get('rigs', []), nameMethod: store.get('nameMethod', { key: 'rig43', h: 0 }) });
@@ -60,7 +60,7 @@ function fillPorts(): void {
     'midiStatus',
     o.length
       ? t('kemper.ports', { outs: o.map((p) => p.name).join(', '), ins: i.map((p) => p.name).join(', ') || t('common.none') })
-      : t(APP ? 'kemper.noPortsApp' : 'kemper.noPorts'),
+      : t('kemper.noPorts'),
     o.length ? 'ok' : 'err',
   );
   $('outSel').innerHTML = o.map((p) => `<option value="${esc(p.id)}">${esc(p.name || '?')}</option>`).join('') || `<option value="">${t('common.none')}</option>`;
@@ -93,6 +93,7 @@ function showResults({ target, via, results }: { target: string; via: string; re
     t('kemper.sent', { rig: target, via, ok, total: results.length }),
     wrong ? t('kemper.differs', { n: wrong }) : '',
     unknown ? t('kemper.unconfirmed', { n: unknown }) : '',
+    unknown === results.length ? stage.channelHint() : '',
     retries ? t('dev.retried', { n: retries }) : '',
     t('kemper.saveOnStage'),
   ].filter(Boolean).join(' '),
@@ -257,6 +258,7 @@ async function scan(): Promise<void> {
   if (failed) setStatus(st, failed.message, 'err');
   else $(st).className = 'status ok';
   $('scanBtn').textContent = t('rig.scan');
+  store.set('nameMethod', stage.nameMethod); // the scan may have found another way to ask
   store.set('rigs', stage.rigs);
   renderRigs();
   if (failed) pending = false; // keep the error on the page
@@ -267,8 +269,8 @@ async function scan(): Promise<void> {
 
 /** What to check when the Stage gives no answer or no port: shown by the diagnosis. */
 function checklist(add: (ok: boolean | null, text: string) => void): void {
-  add(null, t(APP ? 'diag.directionTestApp' : 'diag.directionTest'));
-  add(null, t(APP ? 'diag.checklistApp' : 'diag.checklist'));
+  add(null, t('diag.directionTest'));
+  add(null, t('diag.checklist'));
 }
 
 /** The last diagnosis, for a problem report. */
@@ -370,6 +372,7 @@ async function diagnose(): Promise<void> {
       stage.nameMethod = { key: 'pos' };
       store.set('nameMethod', stage.nameMethod);
       add(true, t('diag.fallback'));
+      if (stage.channelHint()) add(false, stage.channelHint());
       setStatus(st, t('diag.fallbackStatus'), 'ok');
       return;
     }
@@ -400,13 +403,13 @@ export const kemper: Device = {
     return $sel('rigSel').value ? 'ready' : 'target';
   },
   steps: () => [
-    { title: t('kemper.step1'), body: t(APP ? 'kemper.step1App' : 'kemper.step1b') },
-    { title: t('kemper.step2'), body: t(APP ? 'kemper.step2App' : 'kemper.step2b') },
+    { title: t('kemper.step1'), body: t('kemper.step1b') },
+    { title: t('kemper.step2'), body: t('kemper.step2b') },
     { title: t('kemper.step3'), body: t('kemper.step3b') },
   ],
   help: () => [
-    ...(APP ? [] : [t('kemper.help1')]), t('kemper.help2'), ...(APP ? [] : [t('kemper.help3')]),
-    t(APP ? 'kemper.help4App' : 'kemper.help4'), t('kemper.help5'),
+    t('kemper.help1'), t('kemper.help2'), t('kemper.help3'),
+    t('kemper.help4'), t('kemper.help5'),
   ],
   targets: () => [...$sel('rigSel').options].filter((o) => o.value).map((o) => ({ id: o.value, label: o.textContent ?? '' })),
   target: () => $sel('rigSel').value,
@@ -525,19 +528,13 @@ function exclusive(action: () => Promise<void>): () => Promise<void> {
 }
 
 export function initKemper(): void {
-  if (APP) {
-    setStatus(
-      'midiStatus',
-      t('kemper.notConnectedApp'),
-    );
-  }
   for (const id of ['rigSel', 'inSel', 'outSel', 'ch', 'proto']) {
     $(id).addEventListener('change', () => { stage.disarm(); invalidateCheck(); });
   }
   $('inSel').addEventListener('change', () => { stage.forgetPosition($sel('inSel').value); });
   $('rigSel').addEventListener('change', () => { handPicked = true; });
   $('midiBtn').onclick = exclusive(async () => {
-    setStatus('midiStatus', t(APP ? 'kemper.lookingApp' : 'kemper.looking'));
+    setStatus('midiStatus', t('kemper.looking'));
     try {
       const access = await navigator.requestMIDIAccess({ sysex: true });
       access.onstatechange = fillPorts;

@@ -60,6 +60,7 @@ struct SetlistsView: View {
 
 struct SetlistScreen: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var still
   let id: String
   @State private var adding = false
   @State private var renaming = false
@@ -100,12 +101,12 @@ struct SetlistScreen: View {
         let song = place.song
         try? await Task.sleep(for: .milliseconds(400)) // the list has to be there
         if Task.isCancelled { return }
-        withAnimation {
+        withAnimation(still ? nil : .default) {
           list.scrollTo(song, anchor: .center)
           marked = song
         }
         try? await Task.sleep(for: .seconds(2))
-        withAnimation { marked = nil }
+        withAnimation(still ? nil : .default) { marked = nil }
         if !Task.isCancelled { model.songToShow = nil }
       }
     }
@@ -292,10 +293,11 @@ struct PlayingView: View {
       }
       HStack(spacing: 8) {
         Button(play.previousLabel, systemImage: "chevron.left") { model.act("playStep", ["by": -1]) }
+          .lineLimit(1).minimumScaleFactor(0.5)
           .buttonStyle(.second).disabled(!play.previous || model.locked).keyboardShortcut(.leftArrow, modifiers: [])
         Button { model.act("playStep", ["by": 1]) } label: {
           VStack(spacing: 2) {
-            Text(play.nextLabel)
+            Text(play.nextLabel).lineLimit(1).minimumScaleFactor(0.5)
             Text(play.nextSong).font(.caption).lineLimit(1).opacity(0.8)
           }
         }

@@ -38,8 +38,7 @@ default of every parameter are the editor's, as a file has to list them.
    whether to keep it, or try `TonePair`.
 3. **Which device.** The file has the HX Stomp device id. HX Edit converts presets between the Helix family, but this
    is not checked for Helix Floor/LT, and an HX Effects has no amp.
-4. **iOS app.** `saveFile` uses `navigator.share` with a file in the app. Not tried in the app's web view; if it is
-   not available there, the app needs a native handler that passes the bytes to the share sheet (the app only passes bytes).
+4. **iOS app.** The app opens the share sheet with the file. Not tried on a real iPhone.
 
 ## Checklist on a machine with HX Edit (acceptance: "the file imports and the values match the card")
 

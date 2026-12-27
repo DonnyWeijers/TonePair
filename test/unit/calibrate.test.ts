@@ -9,6 +9,9 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { framesOf, label, readFolder, readWav } from '../../scripts/calibrate.ts';
 import { DEVICES, fit, judge, TYPES, validate, type Sample } from '../../scripts/ranges.ts';
+import { typeRef } from '../../src/tone/type-ranges.ts';
+import { compare } from '../../src/tone/measure.ts';
+import { score } from '../../src/tone/score.ts';
 import { note, riff, rng, SR } from './audio-fixtures.ts';
 
 /** A WAV file: 16 or 24 bit, or 32 bit float, the same sound on every channel. */
@@ -102,6 +105,24 @@ test('calibration: says which rigs are missing, and is not ready without them', 
   assert.equal(judge({ decay: 300 }, fit(made(5))), null);
 });
 
+test('calibration: a tone type is a reference for the input and the pickups it was recorded with', () => {
+  const bands = { low: 0, lowmid: 0, mid: 0, high: 0, presence: 0 };
+  const ranges = fit(made(5).map((s) => ({ ...s, v: { ...bands, ...s.v, centroid: 1000, decay: 300 } })));
+  const all = { usb: { pickup: 'hb', types: ranges } } as const;
+  const now = { artist: 'a', song: 'b', guitar: 'hb', device: 'kemper', capture: 'usb', rig: '', category: 'crunch' } as const;
+  const ref = typeRef(now, 'hb', all)!;
+  assert.ok(Math.abs(ref.m.v.centroid! - 1000) < 0.01);
+  assert.ok(ref.m.spread.centroid! > 5 && ref.m.spread.centroid! < 10, String(ref.m.spread.centroid));
+  assert.equal(ref.m.v.decay, undefined); // the live meter hears no single note
+  assert.equal(score(compare({ v: ref.m.v, spread: {} }, ref.m))?.level, 'matched');
+  assert.equal(score(compare({ v: typeRef({ ...now, category: 'high_gain' }, 'hb', all)!.m.v, spread: {} }, ref.m))?.level, 'far');
+  assert.equal(typeRef(now, 'sc', all), null);
+  assert.equal(typeRef({ ...now, capture: 'mic' }, 'hb', all), null);
+  assert.equal(typeRef({ ...now, category: '' }, 'hb', all), null);
+  assert.equal(typeRef(now, 'hb', { usb: { pickup: 'hb', types: fit(made(5)) } }), null); // not every band
+  assert.equal(typeRef(now, 'hb', {}), null);
+});
+
 test('calibration: from recordings to a report, without a file when they are too few', () => {
   const folder = mkdtempSync(join(tmpdir(), 'calibrate-'));
   try {
@@ -118,7 +139,7 @@ test('calibration: from recordings to a report, without a file when they are too
     assert.ok(samples[1].v.crest! < samples[0].v.crest!);
     assert.deepEqual(refused.map((x) => x.split(':')[0]), ['kemper_usb_crunch_c_1.wav', 'todo.txt']);
     const out = join(folder, 'ranges.json');
-    const run = spawnSync(process.execPath, [fileURLToPath(new URL('../../scripts/calibrate.ts', import.meta.url)), folder, '--out', out], { encoding: 'utf8' });
+    const run = spawnSync(process.execPath, [fileURLToPath(new URL('../../scripts/calibrate.ts', import.meta.url)), folder, '--out', out, '--pickup', 'hb'], { encoding: 'utf8' });
     assert.equal(run.status, 1, run.stderr);
     assert.match(run.stdout, /Still to record: .*fx100 high-gain \(2 more\)/);
     assert.equal(existsSync(out), false);

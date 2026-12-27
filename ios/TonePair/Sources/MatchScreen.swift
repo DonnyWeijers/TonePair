@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 
 struct MatchScreen: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var still
   @Environment(\.dismiss) private var dismiss
   @Environment(\.scenePhase) private var scene
   @State private var choosing = false
@@ -96,7 +97,7 @@ struct MatchScreen: View {
 
   private func running(_ check: CheckView) -> some View {
     VStack(spacing: 16) {
-      Image(systemName: "waveform").font(.system(size: 56)).foregroundStyle(Theme.accentText).symbolEffect(.variableColor.iterative).padding(.top, 24)
+      Image(systemName: "waveform").font(.system(size: 56)).foregroundStyle(Theme.accentText).symbolEffect(.variableColor.iterative, isActive: !still).padding(.top, 24)
         .accessibilityHidden(true)
       Text(check.status.text).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
         .onChange(of: check.status.text, initial: true) { AccessibilityNotification.Announcement(check.status.text).post() }
@@ -146,7 +147,7 @@ struct MatchScreen: View {
       let measure = Button(t("app.measure")) { model.act("checkMeasure") }
       if check.reference || check.result != nil { measure.buttonStyle(.second) } else { measure.buttonStyle(.main) }
       Text(t("app.measureHelp")).font(.footnote).foregroundStyle(Theme.secondary)
-      if check.reference, model.device?.link != "none" {
+      if check.reference, !check.byType, model.device?.link != "none" {
         Button(t("tune.btn")) { model.act("checkTune") }.buttonStyle(.second).disabled(!check.canTune)
         if !check.canTune { Text(t("tune.noLive")).font(.footnote).foregroundStyle(Theme.secondary) }
       }
@@ -194,6 +195,7 @@ struct MatchScreen: View {
 /// The ring of 60 ticks that fills to the score, and a bar per band: the line in the middle is the tone that was kept.
 private struct Meter: View {
   @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.dynamicTypeSize) private var textSize
   let meter: CheckView.Meter
 
   private var color: Color {
@@ -214,40 +216,61 @@ private struct Meter: View {
         }
         VStack(spacing: 0) {
           Text(meter.percent.map { "\($0)%" } ?? "–").font(.value(44, .largeTitle)).minimumScaleFactor(0.5).lineLimit(1)
-          Text(t("match.goal")).font(.caption).foregroundStyle(Theme.secondary)
+          Text(t("match.goal")).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.5)
         }
-        .frame(width: 140)
+        .frame(width: 124)
       }
       .frame(width: 204, height: 204)
       .animation(still ? nil : .easeOut(duration: 0.15), value: meter.percent)
       Label { Text(meter.word) } icon: { if let symbol { Image(systemName: symbol).foregroundStyle(color) } }
         .font(.title(26, .title2))
       Text(meter.detail).multilineTextAlignment(.center).foregroundStyle(Theme.secondary).frame(minHeight: 44, alignment: .top)
-      HStack(alignment: .top, spacing: 6) {
-        ForEach(meter.bands, id: \.name) { band in
-          VStack(spacing: 4) {
-            ZStack {
-              RoundedRectangle(cornerRadius: 6).fill(Theme.raised)
-              Capsule().fill(band.off ? Theme.failed : Theme.verified)
-                .frame(width: 14, height: max(3, abs(band.fill) * 30)).offset(y: -band.fill * 15)
-              Rectangle().fill(Theme.text).frame(height: 1)
-            }
-            .frame(height: 66)
-            .accessibilityHidden(true)
-            Text(band.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.6)
-            Text(band.value).font(.value(12, .caption)).lineLimit(1).minimumScaleFactor(0.6)
-            Text(band.note.isEmpty ? " " : band.note).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
-          }
-          .frame(maxWidth: .infinity)
-          .accessibilityElement(children: .combine)
-        }
-      }
-      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      if textSize.isAccessibilitySize { bandRows } else { bandBars }
       VStack(alignment: .leading, spacing: 4) {
-        Text(t("match.legend"))
+        if !textSize.isAccessibilitySize { Text(meter.legend) } // the rows have no line and no bar
         Text(meter.vs)
       }
       .font(.footnote).foregroundStyle(Theme.secondary).frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  private var bandBars: some View {
+    HStack(alignment: .top, spacing: 6) {
+      ForEach(meter.bands, id: \.name) { band in
+        VStack(spacing: 4) {
+          ZStack {
+            RoundedRectangle(cornerRadius: 6).fill(Theme.raised)
+            Capsule().fill(band.off ? Theme.failed : Theme.verified)
+              .frame(width: 14, height: max(3, abs(band.fill) * 30)).offset(y: -band.fill * 15)
+            Rectangle().fill(Theme.text).frame(height: 1)
+          }
+          .frame(height: 66)
+          .accessibilityHidden(true)
+          Text(band.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.6)
+          Text(band.value).font(.value(12, .caption)).lineLimit(1).minimumScaleFactor(0.6)
+          Text(band.note.isEmpty ? " " : band.note).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+      }
+    }
+  }
+
+  /// Large text: five columns leave no room for the names, so the bars make way for rows.
+  private var bandRows: some View {
+    VStack(spacing: 10) {
+      ForEach(meter.bands, id: \.name) { band in
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(alignment: .firstTextBaseline) {
+            Text(band.name)
+            Spacer(minLength: 8)
+            Text(band.value).font(.value(17, .body)).foregroundStyle(band.off ? Theme.failed : Theme.text)
+          }
+          .lineLimit(1).minimumScaleFactor(0.6)
+          if !band.note.isEmpty { Text(band.note).font(.footnote).foregroundStyle(Theme.secondary) }
+        }
+        .accessibilityElement(children: .combine)
+      }
     }
   }
 }

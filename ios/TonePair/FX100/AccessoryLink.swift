@@ -149,17 +149,6 @@ final class AccessoryLink: NSObject, ObservableObject, StreamDelegate {
     txBytes += d.count
   }
 
-  /// Open, send nothing, log what the FX100 sends by itself, close after a few seconds.
-  func listenTest(seconds: Double = 3) {
-    do {
-      try open()
-      log("Luistertest: \(Int(seconds)) s, er wordt niets verstuurd")
-      DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in self?.close() }
-    } catch {
-      log("Luistertest: " + error.localizedDescription)
-    }
-  }
-
   /// False when the stream refused bytes.
   private func flush() -> Bool {
     guard let out = session?.outputStream else { return true }

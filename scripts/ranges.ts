@@ -6,6 +6,7 @@
 
 import { METRICS, type Metric } from '../src/tone/measure.ts';
 import { CATS, type Category } from '../src/tone/data.ts';
+import { LOG, type Range, type Ranges } from '../src/tone/type-ranges.ts';
 
 export const DEVICES = ['kemper', 'fx100'] as const;
 export type Device = (typeof DEVICES)[number];
@@ -19,8 +20,6 @@ export interface Sample {
   rig: string;
   v: Partial<Record<Metric, number>>;
 }
-export type Range = [middle: number, spread: number];
-export type Ranges = Record<Category, Partial<Record<Metric, Range>>>;
 
 /** The rigs each tone type needs per device: with one left out, the other three still make a range. */
 export const RIGS = 2;
@@ -30,8 +29,6 @@ export const RIGHT_PER_TYPE = 0.6;
 
 /** Not the noise floor: that is the input and the room, not the tone type. */
 const USED = METRICS.filter((m) => m !== 'noise');
-/** Heard and timed in proportions: twice as bright, half as long. */
-const LOG = new Set<Metric>(['centroid', 'decay']);
 /** The least spread: a few alike rigs must not make a range narrower than one player repeats a riff. */
 const LEAST: Record<Metric, number> = {
   low: 1, lowmid: 1, mid: 1, high: 1, presence: 1, centroid: Math.log(1.05), crest: 1, decay: Math.log(1.5), noise: 6, harmonics: 3,

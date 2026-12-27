@@ -1,6 +1,6 @@
 // Demo device: a simulated Kemper Profiler Stage behind navigator.requestMIDIAccess, so the whole flow (connect,
-// diagnosis, rig scan, send with read-back, live changes) can be tried without hardware, in any browser and in the
-// iOS app. Nothing leaves the page. The simulation is in devices/kemper-demo.ts.
+// diagnosis, rig scan, send with read-back, live changes) can be tried without hardware, in any browser.
+// Nothing leaves the page. The simulation is in devices/kemper-demo.ts.
 
 import { $, $in, demoActive, setDemo, setStatus } from './lib/dom.ts';
 import { simulatedStage } from './devices/kemper-demo.ts';

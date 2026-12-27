@@ -1,4 +1,4 @@
-// The page's history, without URLs, so it works from file:// and in the app's web view. An entry's state is
+// The page's history, without URLs, so it works from file://. An entry's state is
 // { view, sheet }. Opening a sheet pushes one entry; Back lands on an entry without that sheet and closes it. The
 // popstate listener never opens a sheet, so Forward cannot reopen one, and then shows the entry's view (view.ts).
 

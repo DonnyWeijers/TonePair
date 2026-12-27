@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, mock, test } from 'node:test';
 import { runInThisContext } from 'node:vm';
 import { sleep, waitFor } from '../../src/lib/time.ts';
+import { CATS } from '../../src/tone/data.ts';
+import { TYPE_RANGES } from '../../src/tone/type-ranges.ts';
 import { createCore } from '../../src/native/core.ts';
 import type { Host } from '../../src/native/context.ts';
 
@@ -328,6 +330,29 @@ const riffOf = (views: Record<string, any>) => ({ name: 'riff.wav', artist: view
 /** Frames of a riff: the share of each band, as the app gives them. `ms` of them, 20 ms apart. */
 const riff = (bands: number[], ms = 4000, peak = 0.5) => Array.from({ length: ms / 20 }, (_, i) => (
   { ago: ms - i * 20, level: -20, bands, centroid: 900, rms: 0.1, peak, note: null }));
+
+test('native core: without a saved tone the tone match compares with the tone type, once that has ranges', async () => {
+  const { core, act, views } = await withStageInput(() => {});
+  const range = { low: [-7, 1], lowmid: [-5.2, 1], mid: [-5.2, 1], high: [-10, 1], presence: [-10, 1] };
+  TYPE_RANGES.usb = { pickup: 'hb', types: Object.fromEntries(Object.keys(CATS).map((c) => [c, range])) as never };
+  try {
+    await act('checkStart');
+    assert.equal(views.check.reference, true);
+    assert.equal(views.check.byType, true);
+    assert.equal(views.check.canTune, false);
+    assert.ok(views.check.meter.vs.includes(views.check.type), views.check.meter.vs);
+    core.context.check.heard(riff([2, 3, 3, 1, 1]));
+    await sleep(5);
+    assert.equal(views.check.meter.percent, 100);
+    // a recording of the song comes first
+    act('checkFile', { ...riffOf(views), frames: riff([2, 3, 3, 1, 1], 8000) });
+    await sleep(5);
+    assert.equal(views.check.byType, false);
+    await act('checkStop');
+  } finally {
+    delete TYPE_RANGES.usb;
+  }
+});
 
 test('native core: the tone match shows the score against a recording, names a knob and says when it matches', async () => {
   let stops = 0;

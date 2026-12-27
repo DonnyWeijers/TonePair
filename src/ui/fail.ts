@@ -4,12 +4,12 @@
 // send are here; the search fills its own (result.ts).
 
 import { $, announce, esc } from '../lib/dom.ts';
-import { APP, IOS } from '../lib/env.ts';
+import { IOS } from '../lib/env.ts';
 import { noteError } from '../lib/errors.ts';
 import { t } from '../i18n/index.ts';
 import { dev } from './devices/index.ts';
 import type { AudioFail } from '../audio.ts';
-import { connectionAction } from './connection.ts';
+import { chooseDevice } from './connection.ts';
 
 type Action = [label: string, press: () => void];
 
@@ -73,20 +73,16 @@ export function showFailure(host: HTMLElement, f: Failure, quiet = false): void 
 /** The main button of the card, for the focus. */
 export const failMain = (host: HTMLElement): HTMLButtonElement | null => host.querySelector('.failacts button');
 
-/** Why the tone analysis does not hear anything, and how to allow it here. In the app the switch is in Settings. */
+/** Why the tone analysis does not hear anything, and how to allow it here. */
 export function audioFailure(e: AudioFail, retry: () => void, skip: () => void): Failure {
   const again: Action = [t('fail.retry'), retry];
   const leave: Action = [t('fail.mic.skip'), skip];
   const more = e.detail ? { title: t('fail.details'), lines: [e.detail] } : undefined;
-  const native = window.webkit?.messageHandlers?.tmApp;
   if (e.why === 'blocked') {
-    const app = APP && !!native;
     return {
       kind: 'blocked', icon: 'mic', title: t('fail.mic.title'), text: t('fail.mic.text'), more,
-      steps: app ? [t('fail.mic.app1'), t('fail.mic.app2'), t('fail.mic.app3')]
-        : [t(IOS ? 'fail.mic.ios' : 'fail.mic.web'), t('fail.mic.allow'), t('fail.mic.then')],
-      main: app ? [t('fail.mic.settings'), () => void native?.postMessage({ op: 'openSettings' }).catch(() => {})] : again,
-      others: app ? [again, leave] : [leave],
+      steps: [t(IOS ? 'fail.mic.ios' : 'fail.mic.web'), t('fail.mic.allow'), t('fail.mic.then')],
+      main: again, others: [leave],
     };
   }
   if (e.why === 'unsupported') {
@@ -100,8 +96,8 @@ export function audioFailure(e: AudioFail, retry: () => void, skip: () => void):
   };
 }
 
-/** The address to open in a browser that can send; none in the app or for a saved copy of the page. */
-const address = (): string => (!APP && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '');
+/** The address to open in a browser that can send; none for a saved copy of the page. */
+const address = (): string => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : '');
 
 async function copyAddress(): Promise<void> {
   const st = $('noSendSt');
@@ -129,12 +125,12 @@ export function renderNoSend(): void {
     return;
   }
   const byHand: Action = [t('fail.send.hand'), () => {
-    if (connectionAction({ op: 'device', id: 'manual' })) $('song').focus({ preventScroll: true });
+    if (chooseDevice('manual')) $('song').focus({ preventScroll: true });
   }];
   showFailure(host, {
     kind: 'none', icon: 'device', main: byHand,
-    title: t(APP ? 'fail.send.titleApp' : 'fail.send.title', { device: d.short }),
-    text: t(APP ? 'fail.send.textApp' : 'fail.send.text'),
+    title: t('fail.send.title', { device: d.short }),
+    text: t('fail.send.text'),
     others: address() ? [[t('fail.send.copy'), () => void copyAddress()]] : [],
     more: { title: t('fail.send.why'), lines: [d.noSendText()] },
   }, true);

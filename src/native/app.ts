@@ -2,9 +2,9 @@
 // text or nothing out. scripts/build-app.mjs bundles it to dist/core.js.
 
 import { ask, config, fire, native, reply } from './platform.ts';
-// CoreMIDI as Web MIDI and the FX100 link as Web Serial: the same shims as the app with the web view.
-import '../../ios/TonePairWeb/Resources/midi-shim.js';
-import '../../ios/TonePairWeb/Resources/serial-shim.js';
+// CoreMIDI as Web MIDI and the FX100 link as Web Serial.
+import './shims/midi-shim.js';
+import './shims/serial-shim.js';
 import type { Host } from './context.ts';
 import type { Heard, Why } from './check.ts';
 import { createCore } from './core.ts';

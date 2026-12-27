@@ -31,6 +31,8 @@ import { closeSheet, initSheets, openedSheet, openSheet } from './sheet.ts';
 let own: OwnGuitar[] = [];
 export const ownGuitars = (): OwnGuitar[] => own;
 export const guitarName = (id: string): string => guitarOf(id, own).name;
+/** The pickups of the chosen guitar. */
+export const pickupNow = () => guitarOf($sel('gtr').value, own).pickup;
 
 const fillVals = (src: Settings | null, useOffsets = true): void => {
   Object.assign(vals, knobValues(src, useOffsets ? guitarOf($sel('gtr').value, own).offsets : {}));
