@@ -66,10 +66,11 @@ public struct SoundGraph: Sendable, Equatable {
 
   public var recording: Bool { take != nil }
 
-  public mutating func add(_ curve: Curve) {
+  /// `show` false leaves the live line as it is; a snapshot hears every curve.
+  public mutating func add(_ curve: Curve, show: Bool = true) {
     let whole = curve.bands.reduce(0, +)
     let shares = curve.bands.map { $0 / max(whole, 1e-20) }
-    if !paused { live = curve.loud ? Trace(curve.points, shares) : nil }
+    if show, !paused { live = curve.loud ? Trace(curve.points, shares) : nil }
     guard take != nil else { return }
     take!.all += 1
     guard curve.loud else { return }
@@ -100,6 +101,7 @@ public struct SoundGraph: Sendable, Equatable {
   /// The input that is heard from now on. Two inputs sound different, so snapshots of another one go.
   public mutating func use(_ name: String) {
     live = nil
+    paused = false
     guard name != input else { return }
     if !input.isEmpty { (a, b, take) = (nil, nil, nil) }
     input = name

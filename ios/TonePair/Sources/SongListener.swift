@@ -99,7 +99,7 @@ final class SongListener {
     if let code = (error as? SHError)?.code, code == .signatureInvalid || code == .signatureDurationInvalid {
       return ["why": "none"]  // too little sound to recognise
     }
-    log("Nummer herkennen mislukt: " + detail)
+    log("Recognising the song failed: " + detail)
     let network = chain.first { $0.domain == NSURLErrorDomain }?.code
     switch network {
     case NSURLErrorNotConnectedToInternet, NSURLErrorDataNotAllowed:

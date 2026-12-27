@@ -18,22 +18,25 @@ final class GraphModel {
   func heard(_ curve: Curve) {
     guard open else { return }
     let now = Date()
-    if calm, !sound.recording, now.timeIntervalSince(drawn) < 0.5 { return }
-    drawn = now
-    sound.add(curve)
+    let show = !calm || now.timeIntervalSince(drawn) >= 0.5
+    guard show || sound.recording else { return }
+    if show { drawn = now }
+    sound.add(curve, show: show)
   }
 
   func use(_ input: String) {
     guard !input.isEmpty else { return }
-    let had = sound.a != nil
+    let (had, was) = (sound.a != nil, sound.recording)
     sound.use(input)
-    if had, sound.a == nil { status = Status(text: "", kind: "") }
+    if was, !sound.recording { timer?.cancel() }
+    if (had && sound.a == nil) || (was && !sound.recording) { status = Status(text: "", kind: "") }
   }
 
   func pause() { sound.paused.toggle() }
 
   func snapshot() {
     guard !sound.recording else { return }
+    timer?.cancel()
     sound.begin()
     say("snap.recording")
     timer = Task { [weak self] in
