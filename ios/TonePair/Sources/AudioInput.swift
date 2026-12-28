@@ -7,6 +7,8 @@ import TonePairCore
 @MainActor
 final class AudioInput {
   var onFrames: ([Frame]) -> Void = { _ in }
+  /// The spectrum of this moment, for the graph.
+  var onCurve: (Curve) -> Void = { _ in }
   /// Another input is in use from now on.
   var onInput: (String) -> Void = { _ in }
   /// The input is gone: "lost" or "busy".
@@ -87,7 +89,10 @@ final class AudioInput {
     let node = engine.inputNode
     let format = node.outputFormat(forBus: 0)
     guard format.sampleRate > 0, format.channelCount > 0 else { throw BridgeError(text: "No sound format") }
-    Self.tap(node, format) { [weak self] frames in self?.onFrames(frames) }
+    Self.tap(node, format) { [weak self] frames, curve in
+      self?.onFrames(frames)
+      self?.onCurve(curve)
+    }
     engine.prepare()
     do { try engine.start() } catch {
       node.removeTap(onBus: 0)
@@ -96,12 +101,13 @@ final class AudioInput {
   }
 
   /// Outside the main actor: the block runs on the thread of the sound.
-  nonisolated private static func tap(_ node: AVAudioInputNode, _ format: AVAudioFormat, _ heard: @escaping @MainActor ([Frame]) -> Void) {
+  nonisolated private static func tap(_ node: AVAudioInputNode, _ format: AVAudioFormat, _ heard: @escaping @MainActor ([Frame], Curve) -> Void) {
     let analyser = Analyser(rate: format.sampleRate)
     node.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in
       let frames = analyser.add(mono(buffer))
       guard !frames.isEmpty else { return }
-      DispatchQueue.main.async { MainActor.assumeIsolated { heard(frames) } }
+      let curve = analyser.curve()
+      DispatchQueue.main.async { MainActor.assumeIsolated { heard(frames, curve) } }
     }
   }
 
@@ -196,12 +202,15 @@ final class AudioInput {
       let analyser = Analyser(rate: 48000)
       let sound = Self.riff(2, bright: 1)
       var at = 0
-      var left = StoreShots.on ? 80 : .max  // for the App Store the meter stands still in the picture, not halfway to another number
+      // For the App Store the meter stands still in the picture, not halfway to another number. The graph stands still after its two
+      // snapshots: Xcode's audit does not finish on a screen that keeps changing.
+      var left = StoreShots.on ? 80 : UserDefaults.standard.string(forKey: "screen") == "checkgraph" ? 150 : .max
       riff = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
         MainActor.assumeIsolated {
           guard left > 0 else { return }
           left -= 1
           self?.onFrames(analyser.add(sound[at..<at + 4800]))
+          self?.onCurve(analyser.curve())
           at = (at + 4800) % sound.count
         }
       }

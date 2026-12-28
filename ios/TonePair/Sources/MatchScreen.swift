@@ -21,6 +21,9 @@ struct MatchScreen: View {
       .frame(maxWidth: 640)
       .frame(maxWidth: .infinity)
     }
+    #if DEBUG
+      .defaultScrollAnchor(UserDefaults.standard.string(forKey: "screen") == "checkgraph" ? .bottom : nil)
+    #endif
     .background(Theme.background)
     .navigationTitle(model.check?.song ?? t("match.title"))
     .navigationBarTitleDisplayMode(.inline)
@@ -48,6 +51,7 @@ struct MatchScreen: View {
     } else if check.solo {
       note(t("match.solo"))
       Button(t("match.toRhythm")) { model.act("checkRhythm") }.buttonStyle(.main)
+      GraphCard(graph: model.graph, input: check.input)
     } else if !check.running.isEmpty {
       running(check)
     } else {
@@ -60,6 +64,7 @@ struct MatchScreen: View {
       if let result = check.result { outcome(result) }
       StatusLine(status: check.status)
       tools(check)
+      GraphCard(graph: model.graph, input: check.input)
     }
   }
 

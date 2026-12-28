@@ -136,7 +136,7 @@ OS versions here.
 - [ ] The same with the Stage connected over USB: note whether iOS listens to the Stage or to the iPhone's own microphone.
 - [ ] *Meld een probleem* (under More): the text names no rig, sharing it opens the share sheet and Mail gets the file,
       *Kopieer de tekst* pastes in Notes, and *Open een GitHub-issue* opens Safari with the text ready to paste.
-- [ ] Delete one of your own guitars: the app asks first; *Annuleer* keeps it, *OK* deletes it.
+- [ ] Delete one of your own guitars: the app asks first, and only *Remove* deletes it.
 
 ## Find an accessory's protocol name
 

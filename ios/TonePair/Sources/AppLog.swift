@@ -1,5 +1,4 @@
-// The app's own log: accessory and MIDI events, shown on the sideload build's diagnostics tab and shown in
-// a problem report made in the page (PageView.swift "readLog"). Main thread only.
+// The app's own log: accessory and MIDI events, for the Bluetooth log in "Your device" and the problem report. Main thread only.
 
 import Combine
 import Foundation

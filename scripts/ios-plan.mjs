@@ -27,7 +27,7 @@ const PARTS = [
   [/^ios\/TonePair\/Sources\/MusicRow\.swift$/, 'screen:find screen:music'],
   [/^ios\/TonePair\/Sources\/(ToneScreen|Dial)\.swift$/, 'screen:tone screen:sent screen:save screen:nl screen:large-tone'],
   [/^ios\/TonePair\/Sources\/GuitarSheet\.swift$/, 'screen:guitar'],
-  [/^ios\/TonePair\/Sources\/(MatchScreen|AudioInput)\.swift$/, 'screen:checknew screen:check screen:large-check'],
+  [/^ios\/TonePair\/Sources\/(MatchScreen|AudioInput|GraphCard)\.swift$/, 'screen:checknew screen:check screen:checkgraph screen:large-check screen:large-checkgraph'],
   [/^ios\/TonePair\/Sources\/MoreSheet\.swift$/, 'screen:more screen:problem screen:icloud'],
   [/^ios\/TonePair\/Sources\/CloudStore\.swift$/, 'screen:icloud screen:icloud-join'],
   [/^ios\/TonePair\/Sources\/MyTones\.swift$/, 'screen:tones screen:save'],
