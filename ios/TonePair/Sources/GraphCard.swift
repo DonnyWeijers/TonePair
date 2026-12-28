@@ -8,11 +8,14 @@ import TonePairCore
 final class GraphModel {
   private(set) var sound = SoundGraph()
   private(set) var status = Status(text: "", kind: "")
+  /// The numbers of now, which change twice a second at most: faster than that nobody can read them.
+  private(set) var bands: [Double]?
   /// Unfolded. While it is closed nothing is drawn or kept.
   var open = false
   /// At most two pictures a second.
   @ObservationIgnored var calm = false
   @ObservationIgnored private var drawn = Date.distantPast
+  @ObservationIgnored private var counted = Date.distantPast
   @ObservationIgnored private var timer: Task<Void, Never>?
 
   func heard(_ curve: Curve) {
@@ -22,12 +25,16 @@ final class GraphModel {
     guard show || sound.recording else { return }
     if show { drawn = now }
     sound.add(curve, show: show)
+    guard now.timeIntervalSince(counted) >= 0.5 else { return }
+    counted = now
+    bands = sound.live?.bands
   }
 
   func use(_ input: String) {
     guard !input.isEmpty else { return }
     let (had, was) = (sound.a != nil, sound.recording)
     sound.use(input)
+    bands = nil
     if was, !sound.recording { timer?.cancel() }
     if (had && sound.a == nil) || (was && !sound.recording) { status = Status(text: "", kind: "") }
   }
@@ -112,7 +119,7 @@ struct GraphCard: View {
         }
       }
       Text("\(hertz(range.0))–\(hertz(range.1)) Hz · \(t("bandKnob.\(id)"))").font(.caption).foregroundStyle(Theme.secondary)
-      Text("\(t("bands.thNow")) \(number(graph.sound.live?.bands[n]))   A \(number(graph.sound.a?.bands[n]))   B \(number(graph.sound.b?.bands[n]))")
+      Text("\(t("bands.thNow")) \(number(graph.bands?[n]))   A \(number(graph.sound.a?.bands[n]))   B \(number(graph.sound.b?.bands[n]))")
         .font(.value(12, .caption)).foregroundStyle(Theme.secondary)
     }
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -202,7 +202,9 @@ final class AudioInput {
       let analyser = Analyser(rate: 48000)
       let sound = Self.riff(2, bright: 1)
       var at = 0
-      var left = StoreShots.on ? 80 : .max  // for the App Store the meter stands still in the picture, not halfway to another number
+      // For the App Store the meter stands still in the picture, not halfway to another number. The graph stands still after its two
+      // snapshots: Xcode's audit does not finish on a screen that keeps changing.
+      var left = StoreShots.on ? 80 : UserDefaults.standard.string(forKey: "screen") == "checkgraph" ? 150 : .max
       riff = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
         MainActor.assumeIsolated {
           guard left > 0 else { return }
