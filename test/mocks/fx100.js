@@ -84,13 +84,24 @@
     s.out = cat(s.out, u32(1), u32(data.length), data); pump(s);
   };
   // Changes made on the amp itself, without any message to the host: another tone, or the delay moved to FX2.
-  M.rename = (name) => { M.name = name; trace({ k: 'change' }) };
+  M.edited = !!CFG.edited; // since the tone was chosen; choosing another one ends it
+  M.rename = (name) => { M.name = name; M.edited = false; trace({ k: 'change' }) };
   // a knob turned on the amp itself: the amp reports it as an event
   M.event = (par, v) => {
     P.Amp.p[par + 'State'][1] = v;
+    M.edited = true;
     trace({ k: 'event', par, v });
     const ed = S[0x03ED];
     ed.out = cat(ed.out, u32(4), u32(16), u32(id('Amp')), u32(id(par)), u32(4), f32(v));
+    pump(ed);
+    if (!replyT) replyT = setTimeout(reply, 8);
+  };
+  // a knob on the amp that TonePair does not set
+  M.touch = () => {
+    M.edited = true;
+    trace({ k: 'touch' });
+    const ed = S[0x03ED];
+    ed.out = cat(ed.out, u32(4), u32(16), u32(id('Amp')), u32(id('Volume')), u32(4), f32(0.3));
     pump(ed);
     if (!replyT) replyT = setTimeout(reply, 8);
   };
@@ -101,7 +112,7 @@
     pump(ed);
     if (!replyT) replyT = setTimeout(reply, 8);
   };
-  M.moveDelay = () => { const f2 = P.FX2.flow; P.FX2.flow = P.FX3.flow; P.FX3.flow = f2; trace({ k: 'change' }) };
+  M.moveDelay = () => { const f2 = P.FX2.flow; P.FX2.flow = P.FX3.flow; P.FX3.flow = f2; M.edited = false; trace({ k: 'change' }) };
   M.tone = () => [M.name || 'Mock Tone', ...Object.entries(P).map(([b, x]) => b + ':' + x.flow)].join('|');
   // the editor answers ms late from the next write of par on (again after an earlier stall)
   M.stall = (par, ms) => { CFG.stall = { par, ms }; S[0x03ED].stalled = false };
@@ -131,12 +142,18 @@
       return setTimeout(() => { trace({ k: 'read', tone, asked }); respond(s, body); if (!replyT) replyT = setTimeout(reply, 8) }, CFG.slowRead);
     }
     if (!lib && cmd === 1) return respond(s, u32(CFG.fw));
-    if (!lib && (cmd === 0x0F || cmd === 0x10)) return respond(s, cat(u32(0), u32(0)));
+    if (!lib && cmd === 0x0F) { // edited: noEdited = it always says no
+      const yes = M.edited && !CFG.noEdited;
+      trace({ k: 'state', yes });
+      return respond(s, cat(u32(0), u32(yes ? 1 : 0)));
+    }
+    if (!lib && cmd === 0x10) return respond(s, cat(u32(0), u32(0)));
     if (!lib && cmd === 8 && args.length === 8 && NAMES[a.getUint32(0, true)] === 'Amp') {
       const flow = NAMES[a.getUint32(4, true)];
       if (amps.includes(flow)) {
         if (CFG.rejectModel) return respond(s, u32(7));
         if (!CFG.ignoreModel) {
+          M.edited = true;
           const gain = flow === 'Line6SuperClean' ? 'GainState' : 'DriveState';
           P.Amp = { flow, p: { [gain]: [3, 0.1], BassState: [3, 0.5], MidState: [3, 0.5], TrebleState: [3, 0.5], PresenceState: [3, 0.5] } };
         }
@@ -161,7 +178,7 @@
         return respond(s, u32(7));
       }
       const ignore = par === 'Bass' && (CFG.wrongBass || (CFG.retryBass && !M.sets.some(it => it.par === par)));
-      if (!ignore) x.p[k][1] = v;
+      if (!ignore && x.p[k][1] !== v) { x.p[k][1] = v; M.edited = true }
       M.sets.push({ blk, par, v: vt === 4 ? Math.round(v * 1000) / 1000 : v });
       respond(s, u32(0));
       if (ignore) return;
