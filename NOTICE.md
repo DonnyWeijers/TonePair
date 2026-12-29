@@ -16,8 +16,8 @@ JavaScript port of the AMPLIFi protocol code in Amplifree:
 > Licensed under the Apache License, Version 2.0 (see `LICENSE`).
 
 Source: <https://github.com/zz9pa/Amplifree>. Changes: ported from Kotlin to JavaScript (Web Serial instead of
-Android Bluetooth) and reduced to connecting, reading the live tone and setting live parameters. Preset saves and
-loads, model changes, the tuner and preset scanning were left out.
+Android Bluetooth) and reduced to connecting, reading the live tone, setting live parameters and, when the player turns
+it on, loading an amp model. Preset saves and loads, other model changes, the tuner and preset scanning were left out.
 
 ## Fonts
 
