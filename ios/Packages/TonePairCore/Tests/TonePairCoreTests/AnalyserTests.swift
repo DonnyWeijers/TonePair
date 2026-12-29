@@ -101,6 +101,11 @@ struct AnalyserTests {
     #expect(graph.a == nil && graph.b == nil)
   }
 
+  @Test func aDifferenceThatRoundsToNothingHasNoSign() {
+    #expect([-0.04, 0, 0.04, 0.06, -1.26].map(SoundGraph.signed) == ["0.0", "0.0", "0.0", "+0.1", "-1.3"])
+    #expect(SoundGraph.text(-0.01) == "0.0")
+  }
+
   @Test func aFrameComesPerHop() {
     let analyser = Analyser(rate: 48000)
     let frames = analyser.add([Float](repeating: 0.1, count: 1000)) + analyser.add([Float](repeating: 0.1, count: 1100))

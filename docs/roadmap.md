@@ -3,7 +3,7 @@
 What to build first, for people and agents. The issues hold the detail; this page holds the order. Set on
 2026-12-20 with MoSCoW, scoped to **the first App Store release (v1, #16)**.
 
-**Open on 2026-12-25:** #18 (the owner's checks and the submission), #158 (the switch to 2.0, waits for the owner's tests on
+**Open on 2026-12-29:** #18 (the owner's checks and the submission), #158 (2.0 is the app since #196, waits for the owner's tests on
 real devices) and #14 (tone-type targets: built, waits for the owner's recordings, see [calibration.md](calibration.md)). #16, #47 and #148 are
 lists, with nothing to build in the issue itself.
 
@@ -55,29 +55,29 @@ In this order afterwards. Each keeps its `v1.1+` label.
 | done | #51 Report a problem: a text the player reads and shares, no reporting service | |
 | done | #49 Hear which song is playing (ShazamKit, app only); the song Apple Music plays (#199) and iCloud sync (#200) came from #47 | |
 | done | From #47: other Kemper models, shortcuts for setlists and saved tones, one tone as a link or QR code (#48), other gear over MIDI; none tried on real gear yet | #135, #136 |
-| 18 | #149 Native app 1: Swift package, shared data and texts, vectors and CI | |
-| 19 | #150 Native app 2: tone rules and song search | #149 |
-| 20 | #151 Native app 3: Kemper engine on CoreMIDI | #150 |
-| 21 | #152 Native app 4: saved tones, setlists, files, the move of 1.x data | #150 |
-| 22 | #153 Native app 5: shell, first run, Find and the tone screen | #152, #164 |
-| 23 | #154 Native app 6: device sheet, Send, Adjust live, failure states | #151, #153 |
-| 24 | #155 Native app 7: My tones, setlists, Shortcuts, song recognition, report a problem | #154 |
-| 25 | #156 Native app 8: tone check, match meter, tuning loop | #154 |
-| 26 | #157 Native app 9: FX100 | #154 |
+| done | #149 Native app 1: Swift package, shared data and texts, vectors and CI | |
+| done | #150 Native app 2: tone rules and song search | #149 |
+| done | #151 Native app 3: Kemper engine on CoreMIDI | #150 |
+| done | #152 Native app 4: saved tones, setlists, files, the move of 1.x data | #150 |
+| done | #153 Native app 5: shell, first run, Find and the tone screen | #152, #164 |
+| done | #154 Native app 6: device sheet, Send, Adjust live, failure states | #151, #153 |
+| done | #155 Native app 7: My tones, setlists, Shortcuts, song recognition, report a problem | #154 |
+| done | #156 Native app 8: tone check, match meter, tuning loop | #154 |
+| done | #157 Native app 9: FX100 | #154 |
 | 27 | #158 Native app 10: parity, the owner's tests, the switch to 2.0 | #155, #156, #157, #168, #170, #171 |
-| 28 | #164 Native app: the smallest Xcode project, colours, fonts, three tabs | #149 |
-| 29 | #165 Native app, Find | #164, #150 |
-| 30 | #166 Native app, the tone screen | #165, #152 |
-| 31 | #167 Native app, the device sheet | #166, #151 |
-| 32 | #168 Native app, first run | #167 |
-| 33 | #169 Native app, My tones | #166, #152 |
-| 34 | #170 Native app, More | #169 |
-| 35 | #171 Native app, iPad layout | #166 |
-| 36 | #172 A playing setlist as a Live Activity | #155 |
-| 37 | #173 Apple Watch: the remote for a setlist | #172, #155 |
-| 38 | #179 Native app, widget: a setlist on the Home Screen | #155 |
-| 39 | #180 Native app, widget: the knobs of your last tone, also in StandBy | #166 |
-| 40 | #181 Native app, control: "Hear which song is playing" | #155 |
+| done | #164 Native app: the smallest Xcode project, colours, fonts, three tabs | #149 |
+| done | #165 Native app, Find | #164, #150 |
+| done | #166 Native app, the tone screen | #165, #152 |
+| done | #167 Native app, the device sheet | #166, #151 |
+| done | #168 Native app, first run | #167 |
+| done | #169 Native app, My tones | #166, #152 |
+| done | #170 Native app, More | #169 |
+| done | #171 Native app, iPad layout | #166 |
+| done | #172 A playing setlist as a Live Activity | #155 |
+| done | #173 Apple Watch: the remote for a setlist | #172, #155 |
+| done | #179 Native app, widget: a setlist on the Home Screen | #155 |
+| done | #180 Native app, widget: the knobs of your last tone, also in StandBy | #166 |
+| done | #181 Native app, control: "Hear which song is playing" | #155 |
 
 #148 tracks the native app (TonePair 2.0): native screens, with the website's own logic behind them. **Building started on
 2026-12-23**, in a few pull requests that each close several of these issues: the table is in
@@ -87,8 +87,7 @@ In this order afterwards. Each keeps its `v1.1+` label.
 owner on 2026-12-23: one issue per screen, whose blockers set the order among steps 18 to 27. #179 to #181 are the widgets the owner chose on 2026-12-23, built after the main app works. The
 owner asked for #173 the same day. #172, #173 and #179 to #181 are built.
 
-#174 (pick 16, Could, labels `bug` and `web`) is the one website fix from that review: "Check my tone" wraps next to
-the sent chip on a phone. It is not blocked and not part of the native app.
+#174 is the one website fix from that review, and done: "Check my tone" wrapped next to the sent chip on a phone.
 
 #47 is the backlog of everything else; an item there gets its own issue and a place in this list when it is planned.
 

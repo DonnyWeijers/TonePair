@@ -265,13 +265,16 @@ function draw(live: number[] | null): void {
   if (live) line(x, live, '#ffb444');
 }
 
-const f1 = (v: number | null | undefined): string => (v == null ? '–' : v.toFixed(1));
+/** One decimal, and never "-0.0". */
+const f1 = (v: number | null | undefined): string => (v == null ? '–' : v.toFixed(1).replace(/^-0\.0$/, '0.0'));
+/** A difference: with a plus when it is more, and no sign when it rounds to nothing. */
+const change = (d: number): string => (Number(f1(d)) > 0 ? '+' : '') + f1(d);
 
 function renderBands(): void {
   $('bandT').innerHTML = BANDS.map((b, j) => {
     const d = snapA && snapB ? snapB[j] - snapA[j] : null;
     const colour = d == null || Math.abs(d) < 1.5 ? 'inherit' : d > 0 ? 'var(--ok)' : 'var(--hot)';
-    return `<tr><td>${t(`band.${b[0]}`)} <span style="color:var(--mute)">${b[1]}–${b[2] >= 1000 ? b[2] / 1000 + 'k' : b[2]} Hz</span></td><td>${f1(lastRel?.[j])}</td><td>${f1(snapA?.[j])}</td><td>${f1(snapB?.[j])}</td><td style="color:${colour}">${d == null ? '–' : (d > 0 ? '+' : '') + d.toFixed(1)}</td><td>${t(`bandKnob.${b[0]}`)}</td></tr>`;
+    return `<tr><td>${t(`band.${b[0]}`)} <span style="color:var(--mute)">${b[1]}–${b[2] >= 1000 ? b[2] / 1000 + 'k' : b[2]} Hz</span></td><td>${f1(lastRel?.[j])}</td><td>${f1(snapA?.[j])}</td><td>${f1(snapB?.[j])}</td><td style="color:${colour}">${d == null ? '–' : change(d)}</td><td>${t(`bandKnob.${b[0]}`)}</td></tr>`;
   }).join('');
 }
 
@@ -426,7 +429,7 @@ function showCheck(): void {
         `<div class="bands"><table><thead><tr><th>${t('check.thMeasure')}</th><th>${t('check.thRef')}</th><th>${t('check.thNow')}</th><th>${t('check.thDiff')}</th><th>${t('check.thTol')}</th></tr></thead><tbody>` +
           rows.map((r) => {
             const pct = r.metric === 'centroid' || r.metric === 'decay';
-            const d = (r.diff > 0 ? '+' : '') + r.diff.toFixed(1) + (pct ? ' %' : ' dB');
+            const d = change(r.diff) + (pct ? ' %' : ' dB');
             return `<tr><td>${label(r.metric)}</td><td>${fmt(r.metric, r.ref)}</td><td>${fmt(r.metric, r.now)}</td><td${r.clear ? ' style="color:var(--accent2)"' : ''}>${d}</td><td>± ${r.tol.toFixed(1)}${pct ? ' %' : ' dB'}</td></tr>`;
           }).join('') + '</tbody></table></div>',
       );

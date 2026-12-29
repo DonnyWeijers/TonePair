@@ -53,6 +53,14 @@ public struct SoundGraph: Sendable, Equatable {
   /// The lowest and highest frequency of each band (Hz), in the order of `Trace.bands`.
   public static let ranges = Analyser.bands
 
+  /// A level in dB as text: one decimal, and never "-0.0".
+  public static func text(_ level: Double) -> String {
+    let text = String(format: "%.1f", level)
+    return text == "-0.0" ? "0.0" : text
+  }
+  /// A difference in dB as text: with a plus when it is more, and no sign when it rounds to nothing.
+  public static func signed(_ change: Double) -> String { (change >= 0.05 ? "+" : "") + text(change) }
+
   /// Nil while nobody plays.
   public private(set) var live: Trace?
   public private(set) var a: Trace?
