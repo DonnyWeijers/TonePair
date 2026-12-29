@@ -114,7 +114,7 @@ struct GraphCard: View {
         Text(t("band.\(id)"))
         Spacer(minLength: 8)
         if let change {
-          Text((change > 0 ? "+" : "") + number(change) + " dB").font(.value(15, .subheadline))
+          Text(SoundGraph.signed(change) + " dB").font(.value(15, .subheadline))
             .foregroundStyle(abs(change) < 1.5 ? Theme.text : change > 0 ? Theme.verified : Theme.accentText)
         }
       }
@@ -126,7 +126,7 @@ struct GraphCard: View {
     .accessibilityElement(children: .combine)
   }
 
-  private func number(_ value: Double?) -> String { value.map { String(format: "%.1f", $0) } ?? "–" }
+  private func number(_ value: Double?) -> String { value.map(SoundGraph.text) ?? "–" }
   private func hertz(_ f: Double) -> String { f >= 1000 ? "\(Int(f / 1000))k" : "\(Int(f))" }
 
   // MARK: the graph
