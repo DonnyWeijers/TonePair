@@ -42,7 +42,7 @@ English: it follows your browser's language, and the menu at the bottom of the p
 |---|---|---|
 | Kemper Profiler Stage (MK1) | Works | USB MIDI (NRPN or SysEx) via Web MIDI |
 | Kemper Profiler Head, Rack, Player and the MK 2 models | Should work, not tried on one: [Kemper](https://www.kemper-amps.com/faqs) says every Profiler has MIDI over USB. Run **Diagnose** first; it finds how the model answers. A Player has fewer effect blocks, so some settings can stay unconfirmed | The same |
-| Line 6 AMPLIFi FX100 | New in v13.0.0; tested against a simulated FX100, not yet on the device | Bluetooth (SPP) via Web Serial |
+| Line 6 AMPLIFi FX100 | New in v13.0.0; tested in the browser against a simulated FX100, not yet on the device. The iOS app of 1.x worked with a real one | Bluetooth (SPP) via Web Serial |
 | Line 6 Helix / HX | Preset file (`.hlx`) made in the page; structure not yet checked against the editor, see [docs/helix-export.md](docs/helix-export.md) | None: you import the file with HX Edit |
 | Other gear that listens to MIDI control changes | You fill in the number (CC) of each knob from its manual. One way: TonePair sends and cannot check. Tested against a simulated device only | A MIDI output (USB or an interface) via Web MIDI |
 
@@ -147,8 +147,9 @@ reading the live tone and editing it. With explicit opt-in, TonePair loads a liv
 it before setting knobs. The command whitelist excludes preset saves, preset loads, changes to other models
 and firmware commands.
 
-On iPhone and iPad no browser can open that connection. A test app in [`ios/`](ios/README.md) wraps the page and
-bridges it to the FX100 through Apple's ExternalAccessory framework.
+On iPhone and iPad no browser can open that connection. The app in [`ios/`](ios/README.md) has its own SwiftUI screens and
+runs the same TypeScript for the tones and the devices. Its sideload version reaches the FX100 through Apple's
+ExternalAccessory framework; the App Store version has no FX100 connection.
 
 ## Releases
 
