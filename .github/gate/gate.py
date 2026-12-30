@@ -29,6 +29,34 @@ TEST_CASE = re.compile(r"\bfunc\s+test\w*\s*\(|@Test\b|^\s*(?:test|it)(?:\.each\
 SKIPPED = re.compile(r"\b(?:test|it|describe)\.(?:skip|only|todo|fixme)\b|XCTSkip|\.disabled\(|@unittest\.skip|pytest\.mark\.skip|\bt\.Skip")
 RIGHTS = re.compile(r"com\.apple\.(?:developer|security)\.[\w.-]+|NS\w+UsageDescription|keychain-access-groups|aps-environment|UIBackgroundModes"
                     r"|UISupportedExternalAccessoryProtocols")
+# In plain words, for the owner. A name that is not here is shown as it is.
+MEANS = {
+    "UIBackgroundModes": "run in the background", "UISupportedExternalAccessoryProtocols": "connect to an accessory",
+    "NSBluetoothAlwaysUsageDescription": "use Bluetooth", "NSCalendarsFullAccessUsageDescription": "read and change the calendar",
+    "NSCalendarsWriteOnlyAccessUsageDescription": "add to the calendar", "NSCameraUsageDescription": "use the camera",
+    "NSContactsUsageDescription": "read contacts", "NSFaceIDUsageDescription": "use Face ID", "NSHealthShareUsageDescription": "read Health data",
+    "NSHealthUpdateUsageDescription": "write Health data", "NSHomeKitUsageDescription": "control the home",
+    "NSLocalNetworkUsageDescription": "find devices on the home network", "NSLocationAlwaysAndWhenInUseUsageDescription": "see the location, always",
+    "NSLocationWhenInUseUsageDescription": "see the location", "NSMicrophoneUsageDescription": "use the microphone",
+    "NSMotionUsageDescription": "read motion data", "NSPhotoLibraryAddUsageDescription": "add photos", "NSPhotoLibraryUsageDescription": "see photos",
+    "NSRemindersFullAccessUsageDescription": "read and change reminders", "NSSpeechRecognitionUsageDescription": "recognise speech",
+    "NSUserTrackingUsageDescription": "track the user", "aps-environment": "get push notifications", "keychain-access-groups": "share passwords between apps",
+    "com.apple.developer.applesignin": "use Sign in with Apple", "com.apple.developer.associated-domains": "open links of a website",
+    "com.apple.developer.healthkit": "use Health", "com.apple.developer.weatherkit": "use Apple's weather",
+    "com.apple.security.application-groups": "share data with its widgets",
+}
+# Apple's page on how to add it; the first that fits. An entitlement can need a tick in the developer account, the others are only in the app.
+APPLE = "https://developer.apple.com/"
+PAGES = [
+    (r"UIBackgroundModes", APPLE + "documentation/xcode/configuring-background-execution-modes"),
+    (r"UISupportedExternalAccessoryProtocols", APPLE + "documentation/bundleresources/information-property-list/uisupportedexternalaccessoryprotocols"),
+    (r"NS\w+UsageDescription", APPLE + "documentation/uikit/requesting-access-to-protected-resources"),
+    (r"keychain-access-groups", APPLE + "documentation/xcode/configuring-keychain-sharing"),
+    (r"aps-environment|com\.apple\.developer\..*|com\.apple\.security\.application-groups", APPLE + "help/account/identifiers/enable-app-capabilities"),
+    (r".*", APPLE + "documentation/bundleresources/entitlements"),
+]
+OWNER = "Needs the owner: "             # open-prs.py looks for these two
+ALLOW = f". To allow: label {LABEL}"
 BUILD_CODE = re.compile(r"\b(?:pre|post)\w*Scripts\b|PBXShellScriptBuildPhase|\.plugin\(|\.macro\(|buildToolPlugins")
 PACKAGE = re.compile(r"(?:https?://|git@)[^\s\"',)]+")
 APP_FILE = re.compile(r"^ios/.*(\.entitlements|\.plist|\.ya?ml|\.pbxproj|\.xcconfig|/Package\.swift|/Package\.resolved)$")
@@ -155,7 +183,7 @@ def look_at_risk(files, texts, config):
         fix.append("a test is skipped now")
     rights = new(RIGHTS, old_app, new_app)
     if rights:
-        ask.append("new app permission: " + ", ".join(rights))
+        ask.insert(0, "new app permission: " + ", ".join(f"{MEANS[r]} ({r})" if r in MEANS else r for r in rights))   # first: the end can be cut off
     if len(BUILD_CODE.findall(new_app)) > len(BUILD_CODE.findall(old_app)):
         ask.append("new script or plugin in the app's build")
     packages = [p for p in new(PACKAGE, old_app, new_app) if not re.search(r"apple\.com/DTDs/|w3\.org/", p)]
@@ -213,7 +241,7 @@ def decide(data):
     if pr["draft"]:
         return "pending", "Draft"
     if not data["files"] or len(data["files"]) < pr.get("changed_files", 0):   # GitHub lists at most 3000
-        return "pending", "Needs the owner: not all changed files are known"
+        return "pending", OWNER + "not all changed files are known"
     needs, unknown = needed(data["files"], config)
     state, text = check_tests(data["runs"], needs)
     if state != "success":
@@ -222,15 +250,27 @@ def decide(data):
         return "success", f"Checks passed, {owner} looked at this version"
     other = foreign(pr, data["pushes"], owner, data["repo"])
     if other:
-        return "pending", f"Needs the owner: {other}"
+        return "pending", OWNER + other
     fix, ask = look_at_risk(data["files"], data["texts"], config)
     if unknown:
         fix.append("no rule in .github/gate/config.json for " + ", ".join(unknown[:3]))
     if fix:
         return "failure", "Fix: " + "; ".join(fix + ask)
     if ask:
-        return "pending", "Needs the owner: " + "; ".join(ask)
+        return "pending", OWNER + "; ".join(ask) + ALLOW
     return "success", text
+
+
+def fit(text, size=140):
+    """GitHub takes 140 characters: cut in the reasons, never in how to allow it."""
+    end = ALLOW if text.endswith(ALLOW) else ""
+    return text if len(text) <= size else text[:size - 3 - len(end)] + "..." + end
+
+
+def page(text):
+    """Apple's page for the first new permission in this text, for the link behind the status. Empty without one."""
+    found = RIGHTS.search(text) if text.startswith(OWNER + "new app permission: ") else None
+    return next(url for name, url in PAGES if re.fullmatch(name, found[0])) if found else ""
 
 
 # --- GitHub ---
@@ -317,13 +357,14 @@ def main():
             wrong += 1
             print(f"#{number}: {type(error).__name__}: {error}", file=sys.stderr)
             continue   # without a new status the last one stays, and a new commit has none: it cannot merge
-        print(f"#{number} {sha[:7]} {state}: {text}")
+        link = page(text)
+        print(f"#{number} {sha[:7]} {state}: {text}" + (f" {link}" if link else ""))
         if dry:
             continue
-        text = text if len(text) <= 140 else text[:137] + "..."
+        text = fit(text)
         last = [s for s in api(f"repos/{repo}/commits/{sha}/status")["statuses"] if s["context"] == "gate"]
-        if not last or (last[0]["state"], last[0]["description"]) != (state, text):
-            api(f"repos/{repo}/statuses/{sha}", {"context": "gate", "state": state, "description": text})
+        if not last or (last[0]["state"], last[0]["description"], last[0]["target_url"] or "") != (state, text, link):
+            api(f"repos/{repo}/statuses/{sha}", {"context": "gate", "state": state, "description": text, **({"target_url": link} if link else {})})
     sys.exit(1 if wrong else 0)
 
 
