@@ -34,16 +34,16 @@ MEANS = {
     "UIBackgroundModes": "run in the background", "UISupportedExternalAccessoryProtocols": "connect to an accessory",
     "NSBluetoothAlwaysUsageDescription": "use Bluetooth", "NSCalendarsFullAccessUsageDescription": "read and change the calendar",
     "NSCalendarsWriteOnlyAccessUsageDescription": "add to the calendar", "NSCameraUsageDescription": "use the camera",
-    "NSContactsUsageDescription": "read contacts", "NSFaceIDUsageDescription": "use Face ID", "NSHealthShareUsageDescription": "read Health data",
+    "NSContactsUsageDescription": "read and change contacts", "NSFaceIDUsageDescription": "use Face ID", "NSHealthShareUsageDescription": "read Health data",
     "NSHealthUpdateUsageDescription": "write Health data", "NSHomeKitUsageDescription": "control the home",
     "NSLocalNetworkUsageDescription": "find devices on the home network", "NSLocationAlwaysAndWhenInUseUsageDescription": "see the location, always",
     "NSLocationWhenInUseUsageDescription": "see the location", "NSMicrophoneUsageDescription": "use the microphone",
-    "NSMotionUsageDescription": "read motion data", "NSPhotoLibraryAddUsageDescription": "add photos", "NSPhotoLibraryUsageDescription": "see photos",
+    "NSMotionUsageDescription": "read motion data", "NSPhotoLibraryAddUsageDescription": "add photos", "NSPhotoLibraryUsageDescription": "see and change photos",
     "NSRemindersFullAccessUsageDescription": "read and change reminders", "NSSpeechRecognitionUsageDescription": "recognise speech",
     "NSUserTrackingUsageDescription": "track the user", "aps-environment": "get push notifications", "keychain-access-groups": "share passwords between apps",
     "com.apple.developer.applesignin": "use Sign in with Apple", "com.apple.developer.associated-domains": "open links of a website",
     "com.apple.developer.healthkit": "use Health", "com.apple.developer.weatherkit": "use Apple's weather",
-    "com.apple.security.application-groups": "share data with its widgets",
+    "com.apple.security.application-groups": "share data between apps and widgets",
 }
 # Apple's page on how to add it; the first that fits. An entitlement can need a tick in the developer account, the others are only in the app.
 APPLE = "https://developer.apple.com/"
@@ -151,7 +151,8 @@ def look_at_risk(files, texts, config):
     """Odd things that tests do not catch: (fix, ask). fix is for the agent, ask is for the owner."""
     fix, ask = [], []
     paths = [f["filename"] for f in files] + [f["previous_filename"] for f in files if f.get("previous_filename")]
-    if any(matches(p, GATE_FILES) for p in paths):
+    gate_changed = any(matches(p, GATE_FILES) for p in paths)
+    if gate_changed:
         ask.append("changes the gate itself")
     # Totals over the whole pull request, so that moving something to another file is no change
     before = {"cases": 0, "skipped": 0}
@@ -183,7 +184,7 @@ def look_at_risk(files, texts, config):
         fix.append("a test is skipped now")
     rights = new(RIGHTS, old_app, new_app)
     if rights:
-        ask.insert(0, "new app permission: " + ", ".join(f"{MEANS[r]} ({r})" if r in MEANS else r for r in rights))   # first: the end can be cut off
+        ask.insert(1 if gate_changed else 0, (f"{len(rights)} new app permissions: " if len(rights) > 1 else "new app permission: ") + ", ".join(f"{MEANS[r]} ({r})" if r in MEANS else r for r in rights))   # early: the end can be cut off
     if len(BUILD_CODE.findall(new_app)) > len(BUILD_CODE.findall(old_app)):
         ask.append("new script or plugin in the app's build")
     packages = [p for p in new(PACKAGE, old_app, new_app) if not re.search(r"apple\.com/DTDs/|w3\.org/", p)]
@@ -262,14 +263,26 @@ def decide(data):
 
 
 def fit(text, size=140):
-    """GitHub takes 140 characters: cut in the reasons, never in how to allow it."""
-    end = ALLOW if text.endswith(ALLOW) else ""
-    return text if len(text) <= size else text[:size - 3 - len(end)] + "..." + end
+    """GitHub takes 140 characters. What does not fit is counted, so that no reason disappears unseen, and how to allow it always stays."""
+    if len(text) <= size:
+        return text
+    if not text.endswith(ALLOW):
+        return text[:size - 3] + "..."
+    reasons = text.removesuffix(ALLOW).split("; ")
+    for shown in range(len(reasons), 0, -1):
+        rest = len(reasons) - shown
+        end = (f"; {rest} more" if rest else "") + ALLOW
+        before = "; ".join([*reasons[:shown - 1], ""])
+        room = size - len(end) - len(before)
+        if len(reasons[shown - 1]) <= room:
+            return before + reasons[shown - 1] + end
+        if room >= 45 or shown == 1:   # enough to read what it is about
+            return before + reasons[shown - 1][:room - 3] + "..." + end
 
 
 def page(text):
     """Apple's page for the first new permission in this text, for the link behind the status. Empty without one."""
-    found = RIGHTS.search(text) if text.startswith(OWNER + "new app permission: ") else None
+    found = RIGHTS.search(re.split(r"new app permissions?: ", text, maxsplit=1)[-1]) if text.startswith(OWNER) and "new app permission" in text else None
     return next(url for name, url in PAGES if re.fullmatch(name, found[0])) if found else ""
 
 
