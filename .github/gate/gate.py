@@ -41,7 +41,7 @@ MEANS = {
     "NSMotionUsageDescription": "read motion data", "NSPhotoLibraryAddUsageDescription": "add photos", "NSPhotoLibraryUsageDescription": "see and change photos",
     "NSRemindersFullAccessUsageDescription": "read and change reminders", "NSSpeechRecognitionUsageDescription": "recognise speech",
     "NSUserTrackingUsageDescription": "track the user", "aps-environment": "get push notifications", "keychain-access-groups": "share passwords between apps",
-    "com.apple.developer.applesignin": "use Sign in with Apple", "com.apple.developer.associated-domains": "open links of a website",
+    "com.apple.developer.applesignin": "use Sign in with Apple", "com.apple.developer.associated-domains": "use links and logins of a website",
     "com.apple.developer.healthkit": "use Health", "com.apple.developer.weatherkit": "use Apple's weather",
     "com.apple.security.application-groups": "share data between apps and widgets",
 }
