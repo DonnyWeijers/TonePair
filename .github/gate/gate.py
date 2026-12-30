@@ -263,7 +263,9 @@ def decide(data):
 
 
 def fit(text, size=140):
-    """GitHub takes 140 characters. What does not fit is counted, so that no reason disappears unseen, and how to allow it always stays."""
+    """GitHub takes 140 characters. Apple's names go first, then what does not fit is counted: no reason disappears unseen, and how to allow it stays."""
+    if len(text) > size:
+        text = re.sub(rf" \((?:{RIGHTS.pattern})\)", "", text)
     if len(text) <= size:
         return text
     if not text.endswith(ALLOW):
