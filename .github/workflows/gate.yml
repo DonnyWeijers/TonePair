@@ -5,6 +5,9 @@ name: Gate
 # workflow_run takes this file from main, not from the pull request, so a pull request cannot change its own gate. That gives it
 # rights a pull request does not have: never check out or run code of a pull request here. gate-signal.yml starts it for what no
 # other workflow notices, such as a label. Not pull_request_target: GitHub blocks that in public repos.
+#
+# The status comes from a GitHub App of its own, because any workflow can post one as GitHub Actions, also one that a pull request
+# adds. The app's key is in the environment "gate", which only main may use.
 on:
   workflow_run:
     workflows: ['*', '!Gate']
@@ -15,25 +18,36 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
-  statuses: write
+  statuses: read
 concurrency: gate-${{ github.event.workflow_run.head_sha || 'all' }} # of one version only the newest in line has to run
 jobs:
   decide:
     runs-on: ${{ fromJSON(vars.GATE_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 10
+    environment:
+      name: gate
+      deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: .github/gate
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.GATE_CLIENT_ID }}
+          private-key: ${{ secrets.GATE_PRIVATE_KEY }}
+          permission-statuses: write
       - name: Look at the pull request, or at all when started by hand
         env:
           GH_TOKEN: ${{ github.token }}
+          GATE_TOKEN: ${{ steps.app.outputs.token }}
+          GATE_APP: ${{ steps.app.outputs.app-slug }}
           GATE_PAUSED: ${{ vars.GATE_PAUSED }}
           GATE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: >-
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges --memory=512m --memory-swap=512m --pids-limit=64
-          -v "$PWD/.github/gate:/w/.github/gate:ro" -w /w -e GH_TOKEN -e GATE_PAUSED -e GATE_SHA -e GITHUB_REPOSITORY -e GITHUB_API_URL
+          -v "$PWD/.github/gate:/w/.github/gate:ro" -w /w -e GH_TOKEN -e GATE_TOKEN -e GATE_APP -e GATE_PAUSED -e GATE_SHA -e GITHUB_REPOSITORY -e GITHUB_API_URL
           python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
           python .github/gate/gate.py
