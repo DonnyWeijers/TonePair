@@ -9,6 +9,7 @@ gate.yml runs it from main, so a pull request cannot change its own gate. It rea
   pending   checks still run, or only the owner can decide ("Needs the owner")
 
 The owner lets a held pull request through with the label merge-ok, added after the last push; someone else's with an approving review.
+The account that "updates" in the config names merges its own pull requests when it turned auto-merge on and only version numbers went up.
 """
 import glob
 import json
@@ -60,6 +61,20 @@ ALLOW = f". To allow: label {LABEL}"
 BUILD_CODE = re.compile(r"\b(?:pre|post)\w*Scripts\b|PBXShellScriptBuildPhase|\.plugin\(|\.macro\(|buildToolPlugins")
 PACKAGE = re.compile(r"(?:https?://|git@)[^\s\"',)]+")
 APP_FILE = re.compile(r"^ios/.*(\.entitlements|\.plist|\.ya?ml|\.pbxproj|\.xcconfig|/Package\.swift|/Package\.resolved)$")
+# Files that a package manager writes: too much changes there to compare, only where it downloads from, what may run a script, and that no hash
+# changes under the same version
+LOCKS = re.compile(r"(^|/)(bun\.lock|go\.sum)$")
+LOCK_HASH = re.compile(r"\b(?:sha\d+-|h1:)[\w+/=]+")
+SOURCE = re.compile(r"\b[a-z][a-z+.-]*://[^\s\"'/]+|\b(?:git@|(?:github|gitlab|bitbucket|file|link):)[^\s\"',]+")
+# A version, or a hash that pins one. Not an address such as 10.0.0.1, and not a lone number: a change of those is no update
+VERSION = re.compile(r"(?<![\d.])\d+\.\d+(?:\.\d+)?(?:-(?:0\.)?\d{14}-[0-9a-f]{12})?(?![\w.])")
+HASH = re.compile(r"\bsha256:[0-9a-f]{64}\b|@[0-9a-f]{40}\b")
+# The lines with a dependency, with every version as 0 and every hash as #. Any other number in a file is no version
+DEPENDENCY = [
+    (re.compile(r"(^|/)package\.json$"), re.compile(r'^\s*"(?!version")[^"]+": "[\^~]?v?0[\w.-]*",?\s*$')),
+    (re.compile(r"(^|/)go\.mod$"), re.compile(r"^\s*(?:require )?[\w./~-]+ v0(?:\s*// indirect)?\s*$")),
+    (re.compile(r"\.(ya?ml|sh)$|Dockerfile[^/]*$"), re.compile(r"[\w/]@#|[\w/]#|\b(?:npm|bun) install .*\w@0(?!\w)")),
+]
 FINE = {"success", "skipped", "neutral"}
 
 
@@ -198,6 +213,72 @@ def look_at_risk(files, texts, config):
     return fix, ask
 
 
+def by_updater(pr, config):
+    """The account for updates made this and turned auto-merge on: it does that only for small updates. Someone else's click does not count."""
+    name = config.get("updates")
+    return bool(name) and pr["user"]["login"] == name and ((pr.get("auto_merge") or {}).get("enabled_by") or {}).get("login") == name
+
+
+def number(version):
+    """1.4.5 as numbers, and of a Go version without a tag (0.0.0-20261204153200-39a2...) also the moment: those come before the release itself"""
+    first, *rest = version.split("-", 1)
+    return [int(n) for n in first.split(".")], re.findall(r"\d{14}", rest[0]) if rest else ["released"]
+
+
+def settings(text):
+    """A package.json without its dependencies. One that can't be read stays text, so that any change in it counts."""
+    try:
+        return {k: v for k, v in json.loads(text).items() if k not in ("dependencies", "devDependencies")}
+    except (ValueError, AttributeError):
+        return text
+
+
+def look_at_update(files, texts):
+    """Why this is more than small updates, or an empty list. Auto-merge stays on when a pull request changes later, so it proves too little by itself."""
+    why = []
+    for file in files:
+        path = file["filename"]
+        name = path.rsplit("/", 1)[-1]
+        if file["status"] != "modified" or path not in texts:
+            why.append(f"{name}: {file['status'] if file['status'] != 'modified' else 'not read'}")
+            continue
+        base, head = texts[path]
+        if base == head:   # only the right to run it changed
+            why.append(f"{name}: changed without other text")
+            continue
+        if name == "go.sum" and path[:-3] + "mod" not in texts:
+            why.append(f"{name}: changed without go.mod")
+        if LOCKS.search(path):
+            sources = new(SOURCE, base, head)
+            if sources:
+                why.append(f"{name}: new address {', '.join(sources)}")
+            if more(r'"trustedDependencies"', base, head):
+                why.append(f"{name}: new install script")
+            hashes = [{LOCK_HASH.sub("#", line): LOCK_HASH.findall(line) for line in text.split("\n")} for text in (base, head)]
+            if any(hashes[0].get(line, found) != found for line, found in hashes[1].items()):
+                why.append(f"{name}: other code under the same version")
+            continue
+        old, now = base.split("\n"), head.split("\n")
+        plain = [HASH.sub("#", VERSION.sub("0", line)) for line in old]
+        line_of = next((line for file_name, line in DEPENDENCY if file_name.search(path)), None)
+        if plain != [HASH.sub("#", VERSION.sub("0", line)) for line in now] or not line_of or any(
+                a != b and not line_of.search(line) for a, b, line in zip(old, now, plain)) or (
+                name == "package.json" and settings(base) != settings(head)):
+            why.append(f"{name}: more than versions changed")
+            continue
+        for before, after in zip(old, now):
+            if before == after:
+                continue
+            steps = [(number(a), number(b)) for a, b in zip(VERSION.findall(before), VERSION.findall(after))]
+            if any(a[0][0] != b[0][0] for a, b in steps):
+                why.append(f"{name}: new major version")
+            elif any(b < a for a, b in steps):
+                why.append(f"{name}: older version")
+            elif re.search(r"@[0-9a-f]{40}\b", before) and VERSION.findall(before) == VERSION.findall(after):   # someone moved the tag
+                why.append(f"{name}: other code under the same version")
+    return list(dict.fromkeys(why))
+
+
 def needed(files, config):
     """The checks these files need, and the files that no rule knows."""
     needs, unknown = set(), []
@@ -249,12 +330,16 @@ def decide(data):
         return state, text
     if released(pr, data["pushes"], data["reviews"], data["events"], owner):
         return "success", f"Checks passed, {owner} looked at this version"
-    other = foreign(pr, data["pushes"], owner, data["repo"])
+    update = by_updater(pr, config)
+    other = foreign(pr, data["pushes"], pr["user"]["login"] if update else owner, data["repo"])
     if other:
         return "pending", OWNER + other
     fix, ask = look_at_risk(data["files"], data["texts"], config)
     if unknown:
         fix.append("no rule in .github/gate/config.json for " + ", ".join(unknown[:3]))
+    if update:   # no agent fixes these, and merge-ok does not work on them
+        held = look_at_update(data["files"], data["texts"]) + ask + fix
+        return ("pending", f"{OWNER}update: " + "; ".join(held)) if held else ("success", "Checks passed, small update")
     if fix:
         return "failure", "Fix: " + "; ".join(fix + ask)
     if ask:
@@ -344,10 +429,11 @@ def collect(repo, owner, number, config, paused):
             data["pushes"].append(push)
             if push["activity_type"] == "branch_creation":
                 break
+    update = by_updater(pr, config)
     base = api(f"repos/{repo}/compare/{pr['base']['sha']}...{sha}")["merge_base_commit"]["sha"]
     for file in data["files"]:
         path, old = file["filename"], file.get("previous_filename") or file["filename"]
-        if path.startswith(".github/") or old.startswith(".github/") or TESTS.search(path) or TESTS.search(old) or APP_FILE.search(path):
+        if update or path.startswith(".github/") or old.startswith(".github/") or TESTS.search(path) or TESTS.search(old) or APP_FILE.search(path):
             data["texts"][path] = ("" if file["status"] == "added" else content(repo, old, base),
                                    "" if file["status"] == "removed" else content(repo, path, sha))
     return data
