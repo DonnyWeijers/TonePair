@@ -72,6 +72,8 @@ SOURCE = re.compile(r"\b[a-z][a-z+.-]*://[^\s\"'/]+|\b(?:git@|(?:github|gitlab|b
 # A version, or a hash that pins one. Not an address such as 10.0.0.1, and not a lone number: a change of those is no update
 VERSION = re.compile(r"(?<![\d.])\d+\.\d+(?:\.\d+)?(?:-(?:0\.)?\d{14}-[0-9a-f]{12})?(?![\w.])")
 HASH = re.compile(r"\bsha256:[0-9a-f]{64}\b|@[0-9a-f]{40}\b")
+# One pinned thing: name, hash and the version in the note behind it. A line can hold more than one
+PIN = re.compile(rf"\S*?(?:{HASH.pattern})(?:\s*#\s*\S+)?")
 # The lines with a dependency, with every version as 0 and every hash as #. Any other number in a file is no version
 DEPENDENCY = [
     (re.compile(r"(^|/)package\.json$"), re.compile(r'^\s*"(?!version")[^"]+": "[\^~]?v?0[\w.-]*",?\s*$')),
@@ -276,12 +278,13 @@ def look_at_update(files, texts):
         for before, after in zip(old, now):
             if before == after:
                 continue
-            steps = [(number(a), number(b)) for a, b in zip(VERSION.findall(before), VERSION.findall(after))]
+            steps = [(number(a), number(b)) for a, b in zip(VERSION.findall(before), VERSION.findall(after)) if a != b]
+            pins = zip(PIN.findall(before), PIN.findall(after))
             if any(a[0][0] != b[0][0] for a, b in steps):
                 why.append(f"{name}: new major version")
             elif any(b < a for a, b in steps):
                 why.append(f"{name}: older version")
-            elif all(a == b for a, b in steps):   # someone moved the tag, built the image again, or two commits of the same second
+            elif any(a == b for a, b in steps) or any(HASH.findall(a) != HASH.findall(b) and VERSION.findall(a) == VERSION.findall(b) for a, b in pins):   # someone moved the tag, built the image again, or two commits of the same second
                 why.append(f"{name}: other code under the same version")
     return list(dict.fromkeys(why))
 
