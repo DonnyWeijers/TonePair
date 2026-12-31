@@ -69,16 +69,18 @@ APP_FILE = re.compile(r"^ios/.*(\.entitlements|\.plist|\.ya?ml|\.pbxproj|\.xccon
 LOCKS = re.compile(r"(^|/)(bun\.lock|go\.sum)$")
 LOCK_HASH = re.compile(r"\b(?:sha\d+-|h1:)[\w+/=]+")
 SOURCE = re.compile(r"\b[a-z][a-z+.-]*://[^\s\"'/]+|\b(?:git@|(?:github|gitlab|bitbucket|file|link):)[^\s\"',]+")
-# A version, or a hash that pins one. Not an address such as 10.0.0.1, and not a lone number: a change of those is no update
+# A version. Not an address such as 10.0.0.1, and not a lone number: a change of those is no update
 VERSION = re.compile(r"(?<![\d.])\d+\.\d+(?:\.\d+)?(?:-(?:0\.)?\d{14}-[0-9a-f]{12})?(?![\w.])")
-HASH = re.compile(r"\bsha256:[0-9a-f]{64}\b|@[0-9a-f]{40}\b")
-# One pinned thing: name, hash and the version in the note behind it. A line can hold more than one
-PIN = re.compile(rf"\S*?(?:{HASH.pattern})(?:\s*#\s*\S+)?")
-# The lines with a dependency, with every version as 0 and every hash as #. Any other number in a file is no version
+# How a dependency is written: in which files, in which part of a line, and what of it an update may change. All the rest of the line has to stay the same
+CODE, LINE = re.compile(r"\.(ya?ml|sh)$|Dockerfile[^/]*$"), re.compile("^.*$")
+# npm install as the first command of a line, with options that say nothing else, and packages. It ends where another command starts
+INSTALL = re.compile(r"^\s*(?:(?:- )?run: |RUN |bash -c ')?(?:npm|bun) install(?: (?:-g|--global|--silent|--no-save|--ignore-scripts|--prefix [\w./-]+|(?:@[\w.-]+/)?\w[\w.-]*(?:@[\w.-]+)?)(?![^\s\"'`;&|)]))+")
 DEPENDENCY = [
-    (re.compile(r"(^|/)package\.json$"), re.compile(r'^\s*"(?!version")[^"]+": "[\^~]?v?0[\w.-]*",?\s*$')),
-    (re.compile(r"(^|/)go\.mod$"), re.compile(r"^\s*(?:require )?[\w./~-]+ v0(?:\s*// indirect)?\s*$")),
-    (re.compile(r"\.(ya?ml|sh)$|Dockerfile[^/]*$"), re.compile(r"[\w/]@#|[\w/]#|\b(?:npm|bun) install .*\w@0(?!\w)")),
+    (re.compile(r"(^|/)package\.json$"), LINE, re.compile(r'^\s*"(?!version")[^"]+": "[\^~]?(?P<version>v?\d[\w.-]*)",?\s*$')),
+    (re.compile(r"(^|/)go\.mod$"), LINE, re.compile(r"^\s*(?:require )?[\w./~-]+ (?P<version>v\d[\w.-]*)(?:\s*// indirect)?\s*$")),
+    (CODE, re.compile("^.*@sha256:.*$"), re.compile(r"[\w./:-]*?[\w-](?::(?P<version>\w[\w.+-]*))?@(?P<hash>sha256:[0-9a-f]{64})\b")),   # an image: the version is its tag
+    (CODE, LINE, re.compile(r"^\s*(?:- )?uses: [\w./-]+@(?P<hash>[0-9a-f]{40})\b(?:\s*#\s*(?P<version>v?\d\S*))?")),   # an action: only the note behind it has the version
+    (CODE, INSTALL, re.compile(r"(?<= )(?:@[\w.-]+/)?\w[\w.-]*@(?P<version>\d+\.\d[\w.-]*)")),
 ]
 FINE = {"success", "skipped", "neutral"}
 
@@ -234,6 +236,23 @@ def number(version):
     return [int(n) for n in first.split(".")], re.findall(r"\d{14}", rest[0]) if rest else ["released"]
 
 
+def apart(path, line):
+    """A line without the versions and hashes of its dependencies, and those by themselves: [(version, hash)]"""
+    found = []
+
+    def cut(ref):
+        parts, text = ref.groupdict(), ref[0]
+        for start, end in sorted((ref.span(name) for name in parts if parts[name]), reverse=True):
+            text = text[:start - ref.start()] + "\0" + text[end - ref.start():]
+        found.append((parts.get("version") or "", parts.get("hash") or ""))
+        return text
+
+    for file_name, part, ref in DEPENDENCY:
+        if file_name.search(path):
+            line = part.sub(lambda text, ref=ref: ref.sub(cut, text[0]), line)
+    return line, found
+
+
 def settings(text):
     """A package.json without its dependencies. One that can't be read stays text, so that any change in it counts."""
     try:
@@ -267,24 +286,21 @@ def look_at_update(files, texts):
             if any(hashes[0].get(line, found) != found for line, found in hashes[1].items()):
                 why.append(f"{name}: other code under the same version")
             continue
-        old, now = base.split("\n"), head.split("\n")
-        plain = [HASH.sub("#", VERSION.sub("0", line)) for line in old]
-        line_of = next((line for file_name, line in DEPENDENCY if file_name.search(path)), None)
-        if plain != [HASH.sub("#", VERSION.sub("0", line)) for line in now] or not line_of or any(
-                a != b and not line_of.search(line) for a, b, line in zip(old, now, plain)) or (
+        old, now = ([apart(path, line) for line in text.split("\n")] for text in (base, head))
+        pairs = [(a, b) for (_, before), (_, after) in zip(old, now) for a, b in zip(before, after) if a != b]
+        if [(line, len(found)) for line, found in old] != [(line, len(found)) for line, found in now] or any(VERSION.sub("0", a[0]) != VERSION.sub("0", b[0]) for a, b in pairs) or (
                 name == "package.json" and settings(base) != settings(head)):
             why.append(f"{name}: more than versions changed")
             continue
-        for before, after in zip(old, now):
-            if before == after:
-                continue
-            steps = [(number(a), number(b)) for a, b in zip(VERSION.findall(before), VERSION.findall(after)) if a != b]
-            pins = zip(PIN.findall(before), PIN.findall(after))
+        for before, after in pairs:
+            steps = [(number(a), number(b)) for a, b in zip(VERSION.findall(before[0]), VERSION.findall(after[0])) if a != b]
             if any(a[0][0] != b[0][0] for a, b in steps):
                 why.append(f"{name}: new major version")
             elif any(b < a for a, b in steps):
                 why.append(f"{name}: older version")
-            elif any(a == b for a, b in steps) or any(HASH.findall(a) != HASH.findall(b) and VERSION.findall(a) == VERSION.findall(b) for a, b in pins):   # someone moved the tag, built the image again, or two commits of the same second
+            elif steps and before[1] and before[1] == after[1]:
+                why.append(f"{name}: other version of the same code")
+            elif all(a == b for a, b in steps):   # someone moved the tag, built the image again, or two commits of the same second
                 why.append(f"{name}: other code under the same version")
     return list(dict.fromkeys(why))
 
