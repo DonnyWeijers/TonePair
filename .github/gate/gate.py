@@ -61,12 +61,20 @@ ALLOW = f". To allow: label {LABEL}"
 BUILD_CODE = re.compile(r"\b(?:pre|post)\w*Scripts\b|PBXShellScriptBuildPhase|\.plugin\(|\.macro\(|buildToolPlugins")
 PACKAGE = re.compile(r"(?:https?://|git@)[^\s\"',)]+")
 APP_FILE = re.compile(r"^ios/.*(\.entitlements|\.plist|\.ya?ml|\.pbxproj|\.xcconfig|/Package\.swift|/Package\.resolved)$")
-# Files that a package manager writes: too much changes there to compare, only where it downloads from and what may run a script
-LOCKS = re.compile(r"(^|/)(bun\.lock|package-lock\.json|go\.sum)$")
+# Files that a package manager writes: too much changes there to compare, only where it downloads from, what may run a script, and that no hash
+# changes under the same version
+LOCKS = re.compile(r"(^|/)(bun\.lock|go\.sum)$")
+LOCK_HASH = re.compile(r"\b(?:sha\d+-|h1:)[\w+/=]+")
 SOURCE = re.compile(r"\b[a-z][a-z+.-]*://[^\s\"'/]+|\b(?:git@|(?:github|gitlab|bitbucket|file|link):)[^\s\"',]+")
 # A version, or a hash that pins one. Not an address such as 10.0.0.1, and not a lone number: a change of those is no update
 VERSION = re.compile(r"(?<![\d.])\d+\.\d+(?:\.\d+)?(?:-(?:0\.)?\d{14}-[0-9a-f]{12})?(?![\w.])")
 HASH = re.compile(r"\bsha256:[0-9a-f]{64}\b|@[0-9a-f]{40}\b")
+# The lines with a dependency, with every version as 0 and every hash as #. Any other number in a file is no version
+DEPENDENCY = [
+    (re.compile(r"(^|/)package\.json$"), re.compile(r'^\s*"(?!version")[^"]+": "[\^~]?v?0[\w.-]*",?\s*$')),
+    (re.compile(r"(^|/)go\.mod$"), re.compile(r"^\s*(?:require )?[\w./~-]+ v0(?:\s*// indirect)?\s*$")),
+    (re.compile(r"\.(ya?ml|sh)$|Dockerfile[^/]*$"), re.compile(r"[\w/]@#|[\w/]#|\b(?:npm|bun) install .*\w@0(?!\w)")),
+]
 FINE = {"success", "skipped", "neutral"}
 
 
@@ -211,6 +219,12 @@ def by_updater(pr, config):
     return bool(name) and pr["user"]["login"] == name and ((pr.get("auto_merge") or {}).get("enabled_by") or {}).get("login") == name
 
 
+def number(version):
+    """1.4.5 as numbers, and of a Go version without a tag (0.0.0-20261204153200-39a2...) also the moment"""
+    first, *rest = version.split("-", 1)
+    return [int(n) for n in first.split(".")], re.findall(r"\d{14}", rest[0]) if rest else []
+
+
 def look_at_update(files, texts):
     """Why this is more than small updates, or an empty list. Auto-merge stays on when a pull request changes later, so it proves too little by itself."""
     why = []
@@ -225,19 +239,24 @@ def look_at_update(files, texts):
             sources = new(SOURCE, base, head)
             if sources:
                 why.append(f"{name}: new address {', '.join(sources)}")
-            if more(r'"hasInstallScript": true|"trustedDependencies"', base, head):
+            if more(r'"trustedDependencies"', base, head):
                 why.append(f"{name}: new install script")
+            hashes = [{LOCK_HASH.sub("#", line): LOCK_HASH.findall(line) for line in text.split("\n")} for text in (base, head)]
+            if any(hashes[0].get(line, found) != found for line, found in hashes[1].items()):
+                why.append(f"{name}: other code under the same version")
             continue
         old, now = base.split("\n"), head.split("\n")
-        if [HASH.sub("#", VERSION.sub("0", line)) for line in old] != [HASH.sub("#", VERSION.sub("0", line)) for line in now]:
+        plain = [HASH.sub("#", VERSION.sub("0", line)) for line in old]
+        line_of = next((line for file_name, line in DEPENDENCY if file_name.search(path)), None)
+        if plain != [HASH.sub("#", VERSION.sub("0", line)) for line in now] or not line_of or any(
+                a != b and not line_of.search(line) for a, b, line in zip(old, now, plain)):
             why.append(f"{name}: more than versions changed")
             continue
         for before, after in zip(old, now):
             if before == after:
                 continue
-            steps = [([int(n) for n in a.split("-")[0].split(".")], [int(n) for n in b.split("-")[0].split(".")])
-                     for a, b in zip(VERSION.findall(before), VERSION.findall(after))]
-            if any(a[0] != b[0] for a, b in steps):
+            steps = [(number(a), number(b)) for a, b in zip(VERSION.findall(before), VERSION.findall(after))]
+            if any(a[0][0] != b[0][0] for a, b in steps):
                 why.append(f"{name}: new major version")
             elif any(b < a for a, b in steps):
                 why.append(f"{name}: older version")
