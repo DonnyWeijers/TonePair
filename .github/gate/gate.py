@@ -3,13 +3,15 @@
 
 The same file in every app repo: change it in the shared copy of the owner, never in the app. .github/gate/config.json says what an app needs.
 gate.yml runs it from main, so a pull request cannot change its own gate. It reads through the API and never runs code of a pull request.
+The status comes from a GitHub App that only the gate can use, and main takes it from that app alone: a workflow in a pull request can post one of the same name.
 
   success   may merge
   failure   a check failed or something looks odd: the agent fixes it
   pending   checks still run, or only the owner can decide ("Needs the owner")
 
-The owner lets a held pull request through with the label merge-ok, added after the last push; someone else's with an approving review.
-The account that "updates" in the config names merges its own pull requests when it turned auto-merge on and only version numbers went up.
+The owner lets a held pull request through with the label merge-ok, set with the owner's own app after the last push. A label set in another way does not
+count, because agents share the owner's login. That works for pull requests of the owner and of the account that "updates" in the config names, not for others.
+That account merges its own pull requests when it turned auto-merge on and only version numbers went up.
 """
 import glob
 import json
@@ -22,6 +24,7 @@ import urllib.request
 from collections import Counter
 
 LABEL = "merge-ok"
+APP = "donnyweijers-merge-ok"            # the owner's app: GitHub writes with each label which app set it
 GATE_FILES = [".github/gate/**", ".github/workflows/gate.yml", ".github/workflows/gate-signal.yml"]
 SIGNAL = "gate-signal.yml"   # only starts the gate, says nothing about the code
 WORKFLOWS = [".github/workflows/*.yml", ".github/workflows/*.yaml"]
@@ -57,7 +60,7 @@ PAGES = [
     (r".*", APPLE + "documentation/bundleresources/entitlements"),
 ]
 OWNER = "Needs the owner: "             # open-prs.py looks for these two
-ALLOW = f". To allow: label {LABEL}"
+ALLOW = ". To allow: approve it"
 BUILD_CODE = re.compile(r"\b(?:pre|post)\w*Scripts\b|PBXShellScriptBuildPhase|\.plugin\(|\.macro\(|buildToolPlugins")
 PACKAGE = re.compile(r"(?:https?://|git@)[^\s\"',)]+")
 APP_FILE = re.compile(r"^ios/.*(\.entitlements|\.plist|\.ya?ml|\.pbxproj|\.xcconfig|/Package\.swift|/Package\.resolved)$")
@@ -66,14 +69,18 @@ APP_FILE = re.compile(r"^ios/.*(\.entitlements|\.plist|\.ya?ml|\.pbxproj|\.xccon
 LOCKS = re.compile(r"(^|/)(bun\.lock|go\.sum)$")
 LOCK_HASH = re.compile(r"\b(?:sha\d+-|h1:)[\w+/=]+")
 SOURCE = re.compile(r"\b[a-z][a-z+.-]*://[^\s\"'/]+|\b(?:git@|(?:github|gitlab|bitbucket|file|link):)[^\s\"',]+")
-# A version, or a hash that pins one. Not an address such as 10.0.0.1, and not a lone number: a change of those is no update
+# A version. Not an address such as 10.0.0.1, and not a lone number: a change of those is no update
 VERSION = re.compile(r"(?<![\d.])\d+\.\d+(?:\.\d+)?(?:-(?:0\.)?\d{14}-[0-9a-f]{12})?(?![\w.])")
-HASH = re.compile(r"\bsha256:[0-9a-f]{64}\b|@[0-9a-f]{40}\b")
-# The lines with a dependency, with every version as 0 and every hash as #. Any other number in a file is no version
+# How a dependency is written: in which files, in which part of a line, and what of it an update may change. All the rest of the line has to stay the same
+CODE, LINE = re.compile(r"\.(ya?ml|sh)$|Dockerfile[^/]*$"), re.compile("^.*$")
+# npm install as the first command of a line, with options that say nothing else, and packages. It ends where another command starts
+INSTALL = re.compile(r"^\s*(?:(?:- )?run: |RUN |bash -c ')?(?:npm|bun) install(?: (?:-g|--global|--silent|--no-save|--ignore-scripts|--prefix [\w./-]+|(?:@[\w.-]+/)?\w[\w.-]*(?:@[\w.-]+)?)(?![^\s\"'`;&|)]))+")
 DEPENDENCY = [
-    (re.compile(r"(^|/)package\.json$"), re.compile(r'^\s*"(?!version")[^"]+": "[\^~]?v?0[\w.-]*",?\s*$')),
-    (re.compile(r"(^|/)go\.mod$"), re.compile(r"^\s*(?:require )?[\w./~-]+ v0(?:\s*// indirect)?\s*$")),
-    (re.compile(r"\.(ya?ml|sh)$|Dockerfile[^/]*$"), re.compile(r"[\w/]@#|[\w/]#|\b(?:npm|bun) install .*\w@0(?!\w)")),
+    (re.compile(r"(^|/)package\.json$"), LINE, re.compile(r'^\s*"(?!version")[^"]+": "[\^~]?(?P<version>v?\d[\w.-]*)",?\s*$')),
+    (re.compile(r"(^|/)go\.mod$"), LINE, re.compile(r"^\s*(?:require )?[\w./~-]+ (?P<version>v\d[\w.-]*)(?:\s*// indirect)?\s*$")),
+    (CODE, re.compile("^.*@sha256:.*$"), re.compile(r"[\w./:-]*?[\w-](?::(?P<version>\w[\w.+-]*))?@(?P<hash>sha256:[0-9a-f]{64})\b")),   # an image: the version is its tag
+    (CODE, LINE, re.compile(r"^\s*(?:- )?uses: [\w./-]+@(?P<hash>[0-9a-f]{40})\b(?:\s*#\s*(?P<version>v?\d\S*))?")),   # an action: only the note behind it has the version
+    (CODE, INSTALL, re.compile(r"(?<= )(?:@[\w.-]+/)?\w[\w.-]*@(?P<version>\d+\.\d[\w.-]*)")),
 ]
 FINE = {"success", "skipped", "neutral"}
 
@@ -213,16 +220,37 @@ def look_at_risk(files, texts, config):
     return fix, ask
 
 
-def by_updater(pr, config):
-    """The account for updates made this and turned auto-merge on: it does that only for small updates. Someone else's click does not count."""
-    name = config.get("updates")
-    return bool(name) and pr["user"]["login"] == name and ((pr.get("auto_merge") or {}).get("enabled_by") or {}).get("login") == name
+def is_update(pr, config):
+    """The account for updates made this."""
+    return bool(config.get("updates")) and pr["user"]["login"] == config["updates"]
+
+
+def by_itself(pr):
+    """Its author turned auto-merge on. The account for updates does that only for small ones. Someone else's click does not count."""
+    return ((pr.get("auto_merge") or {}).get("enabled_by") or {}).get("login") == pr["user"]["login"]
 
 
 def number(version):
     """1.4.5 as numbers, and of a Go version without a tag (0.0.0-20261204153200-39a2...) also the moment: those come before the release itself"""
     first, *rest = version.split("-", 1)
     return [int(n) for n in first.split(".")], re.findall(r"\d{14}", rest[0]) if rest else ["released"]
+
+
+def apart(path, line):
+    """A line without the versions and hashes of its dependencies, and those by themselves: [(version, hash)]"""
+    found = []
+
+    def cut(ref):
+        parts, text = ref.groupdict(), ref[0]
+        for start, end in sorted((ref.span(name) for name in parts if parts[name]), reverse=True):
+            text = text[:start - ref.start()] + "\0" + text[end - ref.start():]
+        found.append((parts.get("version") or "", parts.get("hash") or ""))
+        return text
+
+    for file_name, part, ref in DEPENDENCY:
+        if file_name.search(path):
+            line = part.sub(lambda text, ref=ref: ref.sub(cut, text[0]), line)
+    return line, found
 
 
 def settings(text):
@@ -258,23 +286,21 @@ def look_at_update(files, texts):
             if any(hashes[0].get(line, found) != found for line, found in hashes[1].items()):
                 why.append(f"{name}: other code under the same version")
             continue
-        old, now = base.split("\n"), head.split("\n")
-        plain = [HASH.sub("#", VERSION.sub("0", line)) for line in old]
-        line_of = next((line for file_name, line in DEPENDENCY if file_name.search(path)), None)
-        if plain != [HASH.sub("#", VERSION.sub("0", line)) for line in now] or not line_of or any(
-                a != b and not line_of.search(line) for a, b, line in zip(old, now, plain)) or (
+        old, now = ([apart(path, line) for line in text.split("\n")] for text in (base, head))
+        pairs = [(a, b) for (_, before), (_, after) in zip(old, now) for a, b in zip(before, after) if a != b]
+        if [(line, len(found)) for line, found in old] != [(line, len(found)) for line, found in now] or any(VERSION.sub("0", a[0]) != VERSION.sub("0", b[0]) for a, b in pairs) or (
                 name == "package.json" and settings(base) != settings(head)):
             why.append(f"{name}: more than versions changed")
             continue
-        for before, after in zip(old, now):
-            if before == after:
-                continue
-            steps = [(number(a), number(b)) for a, b in zip(VERSION.findall(before), VERSION.findall(after))]
+        for before, after in pairs:
+            steps = [(number(a), number(b)) for a, b in zip(VERSION.findall(before[0]), VERSION.findall(after[0])) if a != b]
             if any(a[0][0] != b[0][0] for a, b in steps):
                 why.append(f"{name}: new major version")
             elif any(b < a for a, b in steps):
                 why.append(f"{name}: older version")
-            elif re.search(r"@[0-9a-f]{40}\b", before) and VERSION.findall(before) == VERSION.findall(after):   # someone moved the tag
+            elif steps and before[1] and before[1] == after[1]:
+                why.append(f"{name}: other version of the same code")
+            elif all(a == b for a, b in steps):   # someone moved the tag, built the image again, or two commits of the same second
                 why.append(f"{name}: other code under the same version")
     return list(dict.fromkeys(why))
 
@@ -292,15 +318,13 @@ def needed(files, config):
     return needs, unknown
 
 
-def released(pr, pushes, reviews, events, owner):
-    """The owner looked at exactly this version."""
-    if pr["user"]["login"] != owner:   # nobody can approve a pull request of their own
-        mine = [r for r in reviews if r["user"]["login"] == owner and r["state"] in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")]
-        return bool(mine) and mine[-1]["state"] == "APPROVED" and mine[-1]["commit_id"] == pr["head"]["sha"]
+def released(pr, pushes, events, owner):
+    """The owner looked at exactly this version, and said so with the owner's app."""
     if LABEL not in [label["name"] for label in pr["labels"]] or not pushes:
         return False
     added = [e for e in events if e["event"] == "labeled" and e["label"]["name"] == LABEL]
-    return bool(added) and added[-1]["actor"]["login"] == owner and added[-1]["created_at"] > max(p["timestamp"] for p in pushes)
+    return bool(added) and added[-1]["actor"]["login"] == owner and (added[-1].get("performed_via_github_app") or {}).get("slug") == APP \
+        and added[-1]["created_at"] > max(p["timestamp"] for p in pushes)
 
 
 def foreign(pr, pushes, owner, repo):
@@ -328,22 +352,27 @@ def decide(data):
     state, text = check_tests(data["runs"], needs)
     if state != "success":
         return state, text
-    if released(pr, data["pushes"], data["reviews"], data["events"], owner):
+    update = is_update(pr, config)
+    ours = update or pr["user"]["login"] == owner
+    if ours and released(pr, data["pushes"], data["events"], owner):
         return "success", f"Checks passed, {owner} looked at this version"
-    update = by_updater(pr, config)
+    allow = ALLOW if ours and data["pushes"] else ""   # nobody can let the others through
     other = foreign(pr, data["pushes"], pr["user"]["login"] if update else owner, data["repo"])
-    if other:
-        return "pending", OWNER + other
+    if other and not update:
+        return "pending", OWNER + other + allow
     fix, ask = look_at_risk(data["files"], data["texts"], config)
     if unknown:
         fix.append("no rule in .github/gate/config.json for " + ", ".join(unknown[:3]))
-    if update:   # no agent fixes these, and merge-ok does not work on them
-        held = look_at_update(data["files"], data["texts"]) + ask + fix
-        return ("pending", f"{OWNER}update: " + "; ".join(held)) if held else ("success", "Checks passed, small update")
+    if update:   # no agent fixes these
+        odd = look_at_update(data["files"], data["texts"]) + ask + fix
+        held = ([other] if other else []) + (["update: " + "; ".join(odd)] if odd else [])
+        if not held and by_itself(pr):
+            return "success", "Checks passed, small update"   # the repo ci looks for this text
+        return "pending", OWNER + "; ".join(held or [f"pull request of {pr['user']['login']}"]) + allow
     if fix:
         return "failure", "Fix: " + "; ".join(fix + ask)
     if ask:
-        return "pending", OWNER + "; ".join(ask) + ALLOW
+        return "pending", OWNER + "; ".join(ask) + allow
     return "success", text
 
 
@@ -376,10 +405,11 @@ def page(text):
 # --- GitHub ---
 
 def api(path, body=None, raw=False):
+    """Reads with the token of GitHub Actions, writes with the one of the gate's own app: that can do nothing but post a status."""
     request = urllib.request.Request(
         os.environ.get("GITHUB_API_URL", "https://api.github.com") + "/" + path,
         data=None if body is None else json.dumps(body).encode(),
-        headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "X-GitHub-Api-Version": "2022-11-28",
+        headers={"Authorization": "Bearer " + os.environ["GH_TOKEN" if body is None else "GATE_TOKEN"], "X-GitHub-Api-Version": "2022-11-28",
                  "Accept": "application/vnd.github.raw+json" if raw else "application/vnd.github+json"})
     with urllib.request.urlopen(request, timeout=30) as answer:
         content = answer.read()
@@ -410,7 +440,7 @@ def collect(repo, owner, number, config, paused):
     pr = api(f"repos/{repo}/pulls/{number}")
     sha = pr["head"]["sha"]
     data = {"repo": repo, "owner": owner, "pr": pr, "config": config, "paused": paused, "files": [], "runs": [], "texts": {},
-            "pushes": [], "reviews": [], "events": []}
+            "pushes": [], "events": []}
     if paused or pr["draft"]:
         return data
     data["files"] = pages(f"repos/{repo}/pulls/{number}/files")
@@ -419,7 +449,6 @@ def collect(repo, owner, number, config, paused):
         run["jobs"] = pages(f"repos/{repo}/actions/runs/{run['id']}/jobs", "jobs")
     if check_tests(data["runs"], needed(data["files"], config)[0])[0] != "success":
         return data   # nothing more to look at yet
-    data["reviews"] = pages(f"repos/{repo}/pulls/{number}/reviews")
     data["events"] = pages(f"repos/{repo}/issues/{number}/events")
     if ((pr["head"].get("repo") or {}).get("full_name") or "").lower() == repo.lower():
         ref = urllib.parse.quote("refs/heads/" + pr["head"]["ref"], safe="")
@@ -429,7 +458,7 @@ def collect(repo, owner, number, config, paused):
             data["pushes"].append(push)
             if push["activity_type"] == "branch_creation":
                 break
-    update = by_updater(pr, config)
+    update = is_update(pr, config)
     base = api(f"repos/{repo}/compare/{pr['base']['sha']}...{sha}")["merge_base_commit"]["sha"]
     for file in data["files"]:
         path, old = file["filename"], file.get("previous_filename") or file["filename"]
@@ -444,6 +473,7 @@ def main():
     owner = repo.split("/")[0]
     with open(os.environ.get("GATE_CONFIG", ".github/gate/config.json"), encoding="utf-8") as file:
         config = json.load(file)
+    me = "" if dry else os.environ["GATE_APP"] + "[bot]"
     only = [int(a) for a in sys.argv[1:] if a.isdigit()]   # by hand: these pull requests, also closed ones
     about = os.environ.get("GATE_SHA")   # the version that a workflow finished for; empty: every open pull request
     numbers = only or [p["number"] for p in pages(f"repos/{repo}/pulls?state=open") if about in (None, "", p["head"]["sha"])]
@@ -463,8 +493,9 @@ def main():
         if dry:
             continue
         text = fit(text)
-        last = [s for s in api(f"repos/{repo}/commits/{sha}/status")["statuses"] if s["context"] == "gate"]
-        if not last or (last[0]["state"], last[0]["description"], last[0]["target_url"] or "") != (state, text, link):
+        # The newest one, also when someone else posted it: then the gate's own has to come after it
+        last = next((s for s in api(f"repos/{repo}/commits/{sha}/statuses?per_page=100") if s["context"] == "gate"), None)
+        if not last or (last.get("creator") or {}).get("login") != me or (last["state"], last["description"], last["target_url"] or "") != (state, text, link):
             api(f"repos/{repo}/statuses/{sha}", {"context": "gate", "state": state, "description": text, **({"target_url": link} if link else {})})
     sys.exit(1 if wrong else 0)
 

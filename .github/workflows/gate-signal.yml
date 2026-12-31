@@ -1,11 +1,9 @@
 name: Gate signal
-# Does nothing itself: when it is done, gate.yml looks at the pull request again. For what no other workflow notices: a label, a
-# review, a draft that is ready, auto-merge on or off, a pull request that starts no check. The same file in every app repo, like gate.yml.
+# Does nothing itself: when it is done, gate.yml looks at the pull request again. For what no other workflow notices: a label,
+# a draft that is ready, auto-merge on or off, a pull request that starts no check. The same file in every app repo, like gate.yml.
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled, edited, auto_merge_enabled, auto_merge_disabled]
-  pull_request_review:
-    types: [submitted, dismissed]
 permissions: {}
 jobs:
   signal:
