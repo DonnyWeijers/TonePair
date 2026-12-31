@@ -220,9 +220,17 @@ def by_updater(pr, config):
 
 
 def number(version):
-    """1.4.5 as numbers, and of a Go version without a tag (0.0.0-20261204153200-39a2...) also the moment"""
+    """1.4.5 as numbers, and of a Go version without a tag (0.0.0-20261204153200-39a2...) also the moment: those come before the release itself"""
     first, *rest = version.split("-", 1)
-    return [int(n) for n in first.split(".")], re.findall(r"\d{14}", rest[0]) if rest else []
+    return [int(n) for n in first.split(".")], re.findall(r"\d{14}", rest[0]) if rest else ["released"]
+
+
+def settings(text):
+    """A package.json without its dependencies. One that can't be read stays text, so that any change in it counts."""
+    try:
+        return {k: v for k, v in json.loads(text).items() if k not in ("dependencies", "devDependencies")}
+    except (ValueError, AttributeError):
+        return text
 
 
 def look_at_update(files, texts):
@@ -235,6 +243,11 @@ def look_at_update(files, texts):
             why.append(f"{name}: {file['status'] if file['status'] != 'modified' else 'not read'}")
             continue
         base, head = texts[path]
+        if base == head:   # only the right to run it changed
+            why.append(f"{name}: changed without other text")
+            continue
+        if name == "go.sum" and path[:-3] + "mod" not in texts:
+            why.append(f"{name}: changed without go.mod")
         if LOCKS.search(path):
             sources = new(SOURCE, base, head)
             if sources:
@@ -249,7 +262,8 @@ def look_at_update(files, texts):
         plain = [HASH.sub("#", VERSION.sub("0", line)) for line in old]
         line_of = next((line for file_name, line in DEPENDENCY if file_name.search(path)), None)
         if plain != [HASH.sub("#", VERSION.sub("0", line)) for line in now] or not line_of or any(
-                a != b and not line_of.search(line) for a, b, line in zip(old, now, plain)):
+                a != b and not line_of.search(line) for a, b, line in zip(old, now, plain)) or (
+                name == "package.json" and settings(base) != settings(head)):
             why.append(f"{name}: more than versions changed")
             continue
         for before, after in zip(old, now):
