@@ -5,6 +5,7 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled, edited, auto_merge_enabled, auto_merge_disabled]
 permissions: {}
+concurrency: gate-signal-${{ github.event.pull_request.number }} # of one pull request only the newest in line has to run
 jobs:
   signal:
     runs-on: ${{ fromJSON(vars.GATE_RUNNER || '"ubuntu-24.04"') }}
