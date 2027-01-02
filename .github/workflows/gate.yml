@@ -19,9 +19,12 @@ permissions:
   issues: read
   pull-requests: read
   statuses: read
-concurrency: gate-${{ github.event.workflow_run.head_sha || 'all' }} # of one version only the newest in line has to run
+# Two things never change the answer, and then no runner has to start: a run that was not for a pull request, and a signal that was skipped. Such a run
+# gets a group of its own. In the group of its version it would push out a run that waits there and does have to look.
+concurrency: gate-${{ (github.event_name == 'workflow_run' && (github.event.workflow_run.event != 'pull_request' || startsWith(github.event.workflow_run.path, '.github/workflows/gate-signal.yml') && github.event.workflow_run.conclusion == 'skipped')) && github.run_id || github.event.workflow_run.head_sha || 'all' }} # of one version only the newest in line has to run
 jobs:
   decide:
+    if: ${{ !(github.event_name == 'workflow_run' && (github.event.workflow_run.event != 'pull_request' || startsWith(github.event.workflow_run.path, '.github/workflows/gate-signal.yml') && github.event.workflow_run.conclusion == 'skipped')) }}
     runs-on: ${{ fromJSON(vars.GATE_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     environment:
